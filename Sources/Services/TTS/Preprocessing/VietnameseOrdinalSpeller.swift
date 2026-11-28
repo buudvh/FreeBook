@@ -13,9 +13,12 @@ enum VietnameseOrdinalSpeller {
     /// Các từ mở đầu một số thứ tự. `hạng`/`đứng thứ` dùng cùng luật với `thứ`.
     private static let irregularOrdinals: [String: String] = ["1": "nhất", "4": "tư"]
 
-    /// `thứ 1`, `Thứ 4`, `hạng 1` — chỉ khớp khi **đúng một** chữ số và không dính chữ số khác.
+    /// `thứ 1`, `Thứ 4`, `hạng 1` — chỉ khớp khi **đúng một** chữ số và không dính chữ số khác. Dấu `,` / `.` ngay sau
+    /// chỉ chặn khi kèm chữ số (số thập phân "thứ 1,5", "1.000"); trước 1.3.1144 chặn cả "Thứ 4, ngày 5" và "đứng thứ
+    /// 1." (đọc "thứ bốn" / "thứ một"). `/` và `:` chặn hẳn: vtts chạy bước này **trước** bộ đọc ngày / giờ của runtime C
+    /// ("thứ 1/4", "1:30").
     private static let pattern = try! NSRegularExpression(
-        pattern: #"\b(thứ|hạng)(\s+)([14])(?![\d,.])\b"#,
+        pattern: #"\b(thứ|hạng)(\s+)([14])(?![\d/:]|[.,]\d)\b"#,
         options: [.caseInsensitive]
     )
 

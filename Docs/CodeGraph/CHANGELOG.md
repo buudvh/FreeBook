@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1144] - 2026-11-29
+
+### fix: vtts đọc số thứ tự thứ 1, thứ 4 thành thứ nhất, thứ tư, và mọi trình đọc offline đọc đúng Thứ 4 đứng trước dấu phẩy
+
+- Anh Bửu: "Vtts các chữ như Thứ 1, thứ 4 đọc chưa đúng" → duyệt plan. vtts đưa chữ số thẳng vào runtime C (đọc theo số đếm: "thứ một", "thứ bốn"), không qua bộ đọc số thứ tự của NghiTTS / VieNeu.
+- `VttsTTSService`: chạy `VietnameseOrdinalSpeller.apply` trên chữ đã NFC, trước runtime ⇒ "thứ 1" → "thứ nhất", "thứ 4" → "thứ tư", "hạng 1" → "hạng nhất", "lần / chương thứ 1" → "thứ nhất". Áp cả khi vtts là giọng dự phòng. Không qua `normalizeVietnameseText`: runtime tự đọc ngày / giờ / đơn vị.
+- `VietnameseOrdinalSpeller`: lookahead `(?![\d,.])` → `(?![\d/:]|[.,]\d)` — dấu `,` / `.` sau số chỉ chặn khi kèm chữ số (số thập phân "1,5", "1.000"). Trước đây "Thứ 4, ngày 5", "đứng thứ 1." đọc sai ở **cả NghiTTS và VieNeu** (Nano, Turbo, bộ chọn model lai đọc chữ đã chuẩn hoá). `/`, `:` chặn hẳn ("thứ 1/4", "1:30" để runtime vtts đọc ngày / giờ).
+- Không đổi: "thứ 14", "thứ 21" (đọc "mười bốn", "hai mươi mốt"), "Thứ 2" … "Thứ 7". Thử regex bằng Python: 13 câu mẫu ra đúng.
+- `.claude/rules/tts.md` ghi chú. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1143] - 2026-11-29
 
 ### fix: phiên âm tiếng Nhật viết âm kép hàng -o như kyo, ryo thành hai âm tiết để vtts không đánh vần từng chữ
@@ -361,22 +371,3 @@ Giao diện cho kho tiền tố / hậu tố riêng truyện (plan "Tiền tố 
 - Hàng Tiền tố / Hậu tố ở màn Sửa từ của màn duyệt đọc danh sách hiệu lực của truyện (riêng rồi chung không trùng chữ, `LocalNameFilterAffixScopedEntry`): chip ✓ mở đúng phạm vi, ● tính trên danh sách hiệu lực, "+ X" / "+ Thêm …" mặc định R. Luật "nằm trong name" dời vào `LocalNameFilterAffixListFlavor.usablePosition` để màn quản lý dùng chung. Không có thao tác nhấn giữ.
 - Nút tròn ⚙ (dáng nút Quản lý nghĩa, màu nhấn) cuối dòng "Tiền tố" ⇒ màn **Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView` + `LocalNameFilterAffixManagerGroupView`): name + âm Hán-Việt, một thẻ bốn nhóm Tiền tố · Riêng truyện / Chung, Hậu tố · Riêng truyện / Chung, chỉ mục nằm trong name (cùng luật chip ✓), nhóm rỗng "Chưa có"; chip chung bị bản riêng che thì mờ + "bị che". Chạm chip ⇒ Sửa từ của mục; ⓧ ⇒ hỏi "Xoá hậu tố X?" (dòng phụ nói phạm vi) rồi xoá; "+ Thêm" ⇒ Thêm từ với cả cụm, R | C theo nhóm. Mỗi thao tác lưu ngay, ghép lại nghĩa các name trong màn duyệt + toast "Đã thêm / Đã lưu / Đã xoá hậu tố X · ghép lại N name". Khối hàng phụ `LocalNameFilterReviewAffixRows` giữ màn quản lý và số `revision` để hai hàng đọc lại sau mỗi lần ghi.
 - Màn danh sách Hậu tố / Tiền tố mở từ sheet Lọc name local (`LocalNameFilterSuffixListView(flavor:bookId:)`) có hàng chip phạm vi "Chung N · Riêng truyện N" trên hàng chip loại; Riêng truyện thêm / sửa / xoá trên kho riêng, hàng không ghi "tự thêm"; "Khôi phục mặc định" chỉ cho Chung. Hàng của sheet ghi "1.299 · N riêng" khi truyện có mục riêng.
-
-## [1.3.1114] - 2026-11-28
-
-### feat: màn Sửa từ có hàng Tiền tố, Hậu tố mở vừa khít nội dung thay vì nửa màn
-
-Mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2, mục C10 (sheet Sửa từ có hai hàng Tiền tố / Hậu tố mở
-vừa khít nội dung, tối đa toàn màn; luồng AI và từ điển giữ nửa màn).
-
-- `DictEntryEditSheet` chế độ từ điển có `accessoryRows` (màn duyệt Lọc name local, mọi name trừ họ tộc) ⇒ bộ nấc
-  `[.height(vừa khít), .large]` với `presentationDetents(_:selection:)`: mở ở nấc cao đúng từ tiêu đề tới nút Cập nhật +
-  hàng tra cứu ngoài, vẫn kéo lên toàn màn được; nội dung dài hơn màn thì hệ thống kẹp ở toàn màn, cuộn như cũ.
-- Đo bằng `GeometryReader` + `PreferenceKey` (iOS 17) ở `DictEntryEditSheet+FittedDetent`: sheet mở ở nấc tạm đã biết
-  giá trị (420pt) ⇒ số đo vùng cuộn đầu tiên cho phần đầu sheet ngoài vùng cuộn (tính một lần rồi giữ, ngoài 20…140pt ⇒
-  56pt); nấc vừa khít = phần đầu + chiều cao tự nhiên của nội dung trong `ScrollView`. Lần khớp đầu lên hoặc xuống, sau
-  đó chỉ nâng (chip / token / hàng phụ về muộn), không hạ ⇒ gõ chữ, bàn phím hiện / ẩn không làm sheet giật. Nấc vừa
-  khít đổi chỉ dời lựa chọn khi đang ở nấc vừa khít cũ; đã kéo lên `.large` thì giữ.
-- Luồng AI, từ điển, Pronouns, chế độ danh sách giữ nguyên bộ nấc cũ (`.medium` + `.large`, danh sách chỉ `.large`).
-
-Chưa biên dịch được tại chỗ (Windows); check_architecture chỉ còn violation cũ JSDom.swift.

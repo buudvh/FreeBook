@@ -3,7 +3,8 @@ import Foundation
 /// Trình đọc **vtts Việt–Anh (Offline)** — `LocalTTSEngine` cho `tool == "vtts"`. Model C99 siêu nhẹ (2,6 MB mỗi giọng,
 /// release v0.4.0 của https://github.com/tuanpmt/vtts, đóng sẵn trong IPA) đọc tiếng Việt, tiếng Anh và câu trộn:
 /// front-end của vtts chọn ngôn ngữ theo **từng từ** (chế độ `auto`, tiếng Anh tra từ điển VLEX dựng từ CMUdict) và tự
-/// chuẩn hoá số / ngày / giờ ⇒ không đi qua `TextPreprocessor` của NghiTTS.
+/// chuẩn hoá số / ngày / giờ ⇒ không đi qua `TextPreprocessor` của NghiTTS. Runtime đọc số theo số đếm ("thứ 4" →
+/// "thứ bốn") ⇒ số thứ tự đổi trước bằng `VietnameseOrdinalSpeller` như NghiTTS / VieNeu (1.3.1144, anh Bửu).
 ///
 /// ## Cùng hợp đồng với NghiTTS / VieNeu
 /// - Đi qua `PiperSynthesisCoordinator` ⇒ 4 mức ưu tiên, gộp theo `synthesisKey`, mỗi lúc một lượt tổng hợp. Lượt bị
@@ -131,7 +132,8 @@ final class VttsTTSService: LocalTTSEngine, @unchecked Sendable {
             dictionary = await VttsPhoneticDictionary.shared.all()
         }
         let prepared = VttsTextFrontend.prepare(text, tool: Self.tool, dictionary: dictionary)
-        let spoken = prepared.text.precomposedStringWithCanonicalMapping
+        // NFC trước: chữ "thứ" dạng tổ hợp (chép từ web) không khớp regex của bộ đọc số thứ tự.
+        let spoken = VietnameseOrdinalSpeller.apply(prepared.text.precomposedStringWithCanonicalMapping)
         try Task.checkCancellation()
 
         let started = ProcessInfo.processInfo.systemUptime
