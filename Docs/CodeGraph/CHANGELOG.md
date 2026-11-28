@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1143] - 2026-11-29
+
+### fix: phiên âm tiếng Nhật viết âm kép hàng -o như kyo, ryo thành hai âm tiết để vtts không đánh vần từng chữ
+
+- Anh Bửu: "Xem thử các âm kép tiếng nhật đang phiên âm thế nào" → duyệt plan. Soát bảng `JapaneseTransliterator.romajiToViSyllable` (dùng chung vtts / NghiTTS / Siri / Google / tiện ích; VieNeu có bảng riêng, không đổi): yō-on hàng `-o` ra "kiô", "riô", "niô", "hiô", "miô", "ghiô", "biô", "piô" — "iô" không phải vần tiếng Việt nên vtts (`parse_syl` của runtime C) không nhận làm âm tiết và **đánh vần từng chữ** ("ca i ô"), dính cả "Mangekyō" của 1.3.1136, "Tōkyō", "Kyōto", "Ryōma", "Hyōga".
+- Hàng `-o` nay viết hai âm tiết như cách phiên âm tiếng Việt quen dùng (Tô-ki-ô, Ki-ô-tô): kyo → "ki ô", ryo → "ri ô"…; hàng `-a` / `-u` ("kia", "kiu") giữ một âm tiết.
+- `appendingFinal`: gắn âm cuối ("n", bán nguyên âm "i", phụ âm sokuon) vào vần "ia" / "iu" của yō-on thì tách nguyên âm cuối ra trước ("nyan" → "ni an", "kyun" → "ki un"), vì "nian", "kiun" cũng bị vtts đánh vần. "gia" / "giu" (`ja` / `ju`) không tách.
+- Mô phỏng bằng Python bảng thật: Mangekyō → "man ghê ki ô", Tōkyō → "tô ki ô", Kyōto → "ki ô tô", Ryōma → "ri ô ma", Myōjin → "mi ô gin"; không đổi: Ryūjin "riu gin", Hokkaido "hôc kai đô", gyūdon "ghiu đôn", Byakugan "bia ku gan", Sakura, Naruto, senpai.
+- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1142] - 2026-11-28
 
 ### feat: mở lại gói tạm của lọc name local thì bỏ tích hết và chỉ tích name chưa có trong Name hoặc VP
@@ -368,32 +378,5 @@ vừa khít nội dung, tối đa toàn màn; luồng AI và từ điển giữ 
   đó chỉ nâng (chip / token / hàng phụ về muộn), không hạ ⇒ gõ chữ, bàn phím hiện / ẩn không làm sheet giật. Nấc vừa
   khít đổi chỉ dời lựa chọn khi đang ở nấc vừa khít cũ; đã kéo lên `.large` thì giữ.
 - Luồng AI, từ điển, Pronouns, chế độ danh sách giữ nguyên bộ nấc cũ (`.medium` + `.large`, danh sách chỉ `.large`).
-
-Chưa biên dịch được tại chỗ (Windows); check_architecture chỉ còn violation cũ JSDom.swift.
-
-## [1.3.1113] - 2026-11-28
-
-### feat: màn duyệt tên riêng có nút ▼ thay chữ Lưu, menu thêm Xuất file các mục đang tích
-
-Mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M1, mục C8 (anh Bửu chốt: nút ▼ thay chữ Lưu, xuất mục
-đang tích). Áp cho cả luồng AI và Lọc name local (`ReaderAINameReviewSheet`).
-
-- Góc phải header: icon `arrowtriangle.down.fill` 17pt nửa đậm, khung `HeaderMetrics.iconFrameWidth` ×
-  `iconFrameHeight` canh phải (mép icon chạm lề), `ToolbarItem(.topBarTrailing)`, nhãn trợ năng "Lưu hoặc xuất name".
-  Menu luôn mở được: "Lưu vào Name riêng" (person.fill) · "Lưu vào VP riêng" (character.book.closed) — giữ y hành vi cũ
-  kể cả popup ba cách lưu, mờ khi chưa tích mục nào — · ngăn cách · "Xuất file" (square.and.arrow.up, dòng phụ "N mục
-  đang tích"), mờ khi không có dòng nào để xuất.
-- Xuất file (`ReaderAINameReviewSheet+Export`): nội dung là **đúng** tập Lưu sẽ ghi — `recordsToSave` mới ở `+Save`
-  (mục đang tích, luồng AI bỏ hàng gạch, khoá đã trim, nghĩa `normalizeMeaning`, khoá lặp giữ mục đầu, cùng luật
-  `AIHarnessService.saveExtractedEntries`); phép đếm "đã có" của popup Lưu cũng đọc từ đây. Mỗi dòng `chữ Hán=nghĩa`
-  UTF-8, file `Name_<tên truyện>_<yyyyMMddHHmmss>.txt` ở thư mục tạm, mở `ShareSheet` (không kính); ghi lỗi ⇒ toast lỗi
-  + log ❌; chia sẻ xong toast "Xuất file name thành công!".
-- Đặt tên file tách thành `DictionaryExportFileName` (Views/Dictionary) dùng chung với danh sách VP / Name
-  (`DictionaryListView.generateExportURL`): tên truyện DB ⇒ tên truyền vào ⇒ `bookId` ⇒ "Chung", luôn dịch qua
-  `ChineseTextPipeline.meta` (phồn → giản theo truyện), bỏ ký tự cấm; `exportNameOptions` dời vào đó. Tên file danh sách
-  VP / Name không đổi.
-- Tên truyện: luồng lọc local tra `Book` theo `bookId` trong `modelContext` (chỉ khi container có `Book` trong schema,
-  không thì lùi về `bookId`); luồng AI nhận `exportBookTitle` = tên truyện màn AI đang hiện (màn AI có thể mở bằng
-  UIKit, không có `ModelContainer`) nên tên file luồng AI theo tên hiển thị.
 
 Chưa biên dịch được tại chỗ (Windows); check_architecture chỉ còn violation cũ JSDom.swift.

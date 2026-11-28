@@ -136,14 +136,18 @@ final class JapaneseTransliterator {
         // cho `tsu` ra "chu", trùng hoàn toàn với `chu` (ちゅ) nên hai âm khác hẳn nghe như một; "su" tách
         // được chúng ra và vẫn đúng phụ âm /s/. Khác `su`→"xu" (す) ở hàng `sa` bên dưới — cố ý.
         "tsu": "su",
-        "kya": "kia", "kyu": "kiu", "kyo": "kiô",
-        "nya": "nia", "nyu": "niu", "nyo": "niô",
-        "hya": "hia", "hyu": "hiu", "hyo": "hiô",
-        "mya": "mia", "myu": "miu", "myo": "miô",
-        "rya": "ria", "ryu": "riu", "ryo": "riô",
-        "gya": "ghia", "gyu": "ghiu", "gyo": "ghiô",
-        "bya": "bia", "byu": "biu", "byo": "biô",
-        "pya": "pia", "pyu": "piu", "pyo": "piô",
+        // Yō-on hàng `-o` viết **hai âm tiết** (1.3.1137, anh Bửu soát âm kép): "iô" không phải vần tiếng Việt ⇒ vtts
+        // (`parse_syl`) không nhận "kiô" làm âm tiết và **đánh vần từng chữ** ("ca i ô"). "ki-ô" là cách phiên âm tiếng
+        // Việt quen dùng (Tô-ki-ô, Ki-ô-tô). Hàng `-a` / `-u` ("kia", "kiu") là vần thật nên giữ một âm tiết — trừ khi có
+        // phụ âm cuối dính vào ("nyan", "kyun"): xem `appendingFinal`.
+        "kya": "kia", "kyu": "kiu", "kyo": "ki-ô",
+        "nya": "nia", "nyu": "niu", "nyo": "ni-ô",
+        "hya": "hia", "hyu": "hiu", "hyo": "hi-ô",
+        "mya": "mia", "myu": "miu", "myo": "mi-ô",
+        "rya": "ria", "ryu": "riu", "ryo": "ri-ô",
+        "gya": "ghia", "gyu": "ghiu", "gyo": "ghi-ô",
+        "bya": "bia", "byu": "biu", "byo": "bi-ô",
+        "pya": "pia", "pyu": "piu", "pyo": "pi-ô",
         "ka": "ka", "ki": "ki", "ku": "ku", "ke": "kê", "ko": "kô",
         "sa": "xa", "si": "xi", "su": "xu", "se": "xê", "so": "xô",
         "ta": "ta", "ti": "chi", "tu": "chu", "te": "tê", "to": "tô",
@@ -287,9 +291,9 @@ final class JapaneseTransliterator {
         var mergedIndexOfSyllable = [Int](repeating: 0, count: viSyllables.count)
         for (index, syllable) in viSyllables.enumerated() {
             if syllable == "n", index > 0, !merged.isEmpty {
-                merged[merged.count - 1] += "n"
+                merged[merged.count - 1] = appendingFinal("n", to: merged[merged.count - 1])
             } else if syllable == "i", index > 0, let previous = merged.last, canTakeGlideI(previous) {
-                merged[merged.count - 1] += "i"
+                merged[merged.count - 1] = appendingFinal("i", to: previous)
             } else {
                 merged.append(syllable)
             }
@@ -310,7 +314,7 @@ final class JapaneseTransliterator {
                         let mergedIdx = mergedIndexOfSyllable[si]
                         if mergedIdx > 0 && mergedIdx < merged.count {
                             let sokuVi = sokuonCoda(sokuChar)
-                            merged[mergedIdx - 1] = merged[mergedIdx - 1] + sokuVi
+                            merged[mergedIdx - 1] = appendingFinal(sokuVi, to: merged[mergedIdx - 1])
                         }
                         break
                     }
@@ -332,6 +336,19 @@ final class JapaneseTransliterator {
     private static func canTakeGlideI(_ syllable: String) -> Bool {
         guard let last = syllable.last else { return false }
         return "aăâeêoôơuư".contains(last)
+    }
+
+    /// Gắn âm cuối ("n", bán nguyên âm "i", phụ âm sokuon) vào âm tiết trước. Vần "ia" / "iu" của yō-on hàng `-a` / `-u`
+    /// không nhận âm cuối ("nian", "kiun", "kiai" không phải âm tiết Việt — vtts đánh vần từng chữ) ⇒ tách nguyên âm cuối
+    /// thành âm tiết riêng trước khi gắn: "nia" + "n" → "ni-an", "kiu" + "n" → "ki-un". "gia" / "giu" (`ja` / `ju`) là
+    /// phụ âm đầu "gi" + vần "a" / "u" nên nhận âm cuối bình thường ("gian").
+    private static func appendingFinal(_ final: String, to syllable: String) -> String {
+        let chars = Array(syllable)
+        guard chars.count >= 3, let last = chars.last, last == "a" || last == "u", chars[chars.count - 2] == "i",
+              !"aăâeêoôơuưiy".contains(chars[chars.count - 3]), !syllable.hasSuffix("gia"), !syllable.hasSuffix("giu") else {
+            return syllable + final
+        }
+        return String(chars.dropLast()) + "-" + String(last) + final
     }
 
     private static func sokuonCoda(_ char: Character) -> String {
