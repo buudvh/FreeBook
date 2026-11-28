@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1145] - 2026-11-29
+
+### fix: chip Hán Việt lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn bị tách ở dấu /
+
+- Anh Bửu: "Xử lý phiên âm khi có / cho phiên âm nhiều nghĩa sai dẫn đến chip hán việt bị tách ra do dấu /" → duyệt plan. Từ điển Phiên âm có chữ nhiều cách đọc (`行=hành/hàng`); `ReaderSelectionCoordinator.hanViet(for:)` ghép nguyên giá trị nên 行走 ra "hành/hàng tẩu", rồi bộ dựng chip (`ReaderView.meaningParts`, cắt mọi chuỗi ở "/") tách thành hai chip sai "hành" và "hàng tẩu"; chế độ HV của panel Dịch còn điền nguyên chuỗi vào ô nghĩa (lưu ra từ hai nghĩa sai).
+- `hanViet(for:)` nay lấy **cách đọc đầu** của mỗi chữ (`LocalNameFilterRules.firstReading`: tách `/` `|` `;`, bỏ phần rỗng — "/hàng" ⇒ "hàng"; không có gì ⇒ giữ chữ Hán) ⇒ 行走 = một chip "hành tẩu". `ManageDefinitionsView.makeHanViet` (bản chép) gọi hàm này.
+- Áp cho panel Dịch Reader + truyện tranh, màn Sửa / Thêm từ, sheet tra từ trình duyệt (chip "Hán Việt"), màn Quản lý nghĩa.
+- Chưa sửa (lỗi riêng, ghi ở `.claude/rules/translation.md`): đường dịch ghép nguyên giá trị Phiên âm cho chữ lạ / tên tác giả / token rule `<hv>` `<hn>` ⇒ bản dịch có thể ra "hành/hàng".
+- Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
+
 ## [1.3.1144] - 2026-11-29
 
 ### fix: vtts đọc số thứ tự thứ 1, thứ 4 thành thứ nhất, thứ tư, và mọi trình đọc offline đọc đúng Thứ 4 đứng trước dấu phẩy
@@ -359,15 +369,3 @@ Plan "Tiền tố hậu tố riêng truyện" mục C11, mockup bản 3 https://
 - Hàng **Phân loại** (`LocalNameFilterReviewCategoryRow`) đứng trên hàng Tiền tố trong khối hàng phụ của màn Sửa từ (luồng lọc name local, mọi name trừ họ tộc): nhãn + nút "?", bốn ô Nhân danh / Địa danh / Tổ chức / Thuật ngữ có chấm màu của badge nhóm (`LocalNameFilterCategoryBadge.color(for:)`), bên phải ghi "Lúc lọc: X" khi đã đổi khác nhóm lúc lọc (chỉ nhớ trong lượt duyệt).
 - Đổi nhóm ⇒ badge và số trên chip lọc của màn duyệt đổi ngay, hàng Tiền tố / Hậu tố gợi ý loại theo nhóm mới (`affixKind(for:)` nay đọc nhãn badge, chỉ hỏi loại lúc lọc để loại họ tộc). `LocalNameFilterReviewSuffixContext.changeKind` xếp vào cùng hàng đợi với ghép lại sau khi thêm hậu tố: ghi nghĩa máy + loại mới vào gói tạm (`autoMeanings`), ghép lại nghĩa theo nhóm mới chỉ khi nghĩa đang hiện chưa sửa tay (đổi cả cờ "đoán"). Gói cũ không có nghĩa máy ghép ⇒ chỉ đổi nhãn. Không nhớ cho lần lọc sau.
 - Phần "lấy mô hình Latin + dựng bộ ghép bằng danh sách hiệu lực của truyện + chạy ngoài main" tách thành `composeMeanings` dùng chung cho ghép lại sau khi thêm hậu tố và đổi phân loại.
-
-## [1.3.1115] - 2026-11-28
-
-### feat: tiền tố hậu tố riêng truyện ở màn Sửa từ có cụm R | C, màn quản lý tiền tố hậu tố của name và chip phạm vi ở danh sách
-
-Giao diện cho kho tiền tố / hậu tố riêng truyện (plan "Tiền tố hậu tố riêng truyện" mục B6, B7, C9; mockup bản 3 https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2–M6, anh Bửu duyệt). Lõi (kho riêng + API phạm vi) đã có ở commit trước.
-
-- Màn Sửa từ chế độ danh sách có thêm hai chỗ cắm (`DictEntryEditListMode`): `caseRowTrailing` (phần đặt cuối hàng aa…AA) và `interceptSave` (nơi mở nhận việc lưu để hỏi lại trước). Các chế độ khác không đổi.
-- Cụm **R | C** `DictEntryEditScopeToggle` (kiểu nút đoạn R | C của panel Dịch Reader, không ghim) ở màn thêm / sửa hậu tố, tiền tố khi mở từ một truyện (`LocalNameFilterSuffixEditorSheet(bookId:)`): thêm mới mặc định R, sửa thì đúng phạm vi của mục; badge còn "Hậu tố" / "Tiền tố". Ghi qua `store.save(...scope:bookId:original:)`: C → R tạo bản riêng (bản chung giữ cho truyện khác), R → C ghi lên chung rồi xoá bản riêng — chung đã có chữ đó ⇒ hộp "Ghi đè hậu tố chung X?" trước khi ghi. "Về bản gốc" / "Nghĩa gốc" chỉ khi đang ở C. Callback lưu đổi thành `SaveRequest` (khoá, nghĩa, loại, vị trí, phạm vi, mục bị thay).
-- Hàng Tiền tố / Hậu tố ở màn Sửa từ của màn duyệt đọc danh sách hiệu lực của truyện (riêng rồi chung không trùng chữ, `LocalNameFilterAffixScopedEntry`): chip ✓ mở đúng phạm vi, ● tính trên danh sách hiệu lực, "+ X" / "+ Thêm …" mặc định R. Luật "nằm trong name" dời vào `LocalNameFilterAffixListFlavor.usablePosition` để màn quản lý dùng chung. Không có thao tác nhấn giữ.
-- Nút tròn ⚙ (dáng nút Quản lý nghĩa, màu nhấn) cuối dòng "Tiền tố" ⇒ màn **Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView` + `LocalNameFilterAffixManagerGroupView`): name + âm Hán-Việt, một thẻ bốn nhóm Tiền tố · Riêng truyện / Chung, Hậu tố · Riêng truyện / Chung, chỉ mục nằm trong name (cùng luật chip ✓), nhóm rỗng "Chưa có"; chip chung bị bản riêng che thì mờ + "bị che". Chạm chip ⇒ Sửa từ của mục; ⓧ ⇒ hỏi "Xoá hậu tố X?" (dòng phụ nói phạm vi) rồi xoá; "+ Thêm" ⇒ Thêm từ với cả cụm, R | C theo nhóm. Mỗi thao tác lưu ngay, ghép lại nghĩa các name trong màn duyệt + toast "Đã thêm / Đã lưu / Đã xoá hậu tố X · ghép lại N name". Khối hàng phụ `LocalNameFilterReviewAffixRows` giữ màn quản lý và số `revision` để hai hàng đọc lại sau mỗi lần ghi.
-- Màn danh sách Hậu tố / Tiền tố mở từ sheet Lọc name local (`LocalNameFilterSuffixListView(flavor:bookId:)`) có hàng chip phạm vi "Chung N · Riêng truyện N" trên hàng chip loại; Riêng truyện thêm / sửa / xoá trên kho riêng, hàng không ghi "tự thêm"; "Khôi phục mặc định" chỉ cho Chung. Hàng của sheet ghi "1.299 · N riêng" khi truyện có mục riêng.

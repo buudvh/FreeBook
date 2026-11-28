@@ -43,11 +43,9 @@ struct ManageDefinitionsView: View {
         )
     }
 
+    /// Cùng luật với chip Hán Việt (chữ nhiều cách đọc ⇒ cách đọc đầu, 1.3.1145), chỉ hạ chữ thường.
     private static func makeHanViet(for word: String) -> String {
-        let phienAm = TranslationManager.shared.phienAmMap
-        return word.map { phienAm[String($0)] ?? String($0) }
-            .joined(separator: " ")
-            .lowercased()
+        ReaderSelectionCoordinator.hanViet(for: word).lowercased()
     }
 
     var body: some View {
