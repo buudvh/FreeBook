@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1158] - 2026-11-29
+
+### docs: ghi đường chữ chung của TTS offline và checklist thêm trình đọc mới vào tts.md
+
+- Tài liệu cho đợt chuẩn hoá tiền xử lý chữ TTS offline (1.3.1147–1157). Không đổi code.
+- `.claude/rules/tts.md`: đoạn mới "Đường chữ chung của trình đọc offline" — năm bước cố định của `OfflineTTSTextPipeline`, kiểu `Prepared` chỉ pipeline tạo được, luật `VietnameseReadingRule` opt-out + thứ tự, công tắc chung "Chuẩn hóa cách đọc số", ba profile và `runtimeReads` của vtts, luật số La Mã một chữ, **checklist thêm trình đọc offline mới** (profile, `textProfile`, hàng cài đặt, snapshot / fingerprint, bộ câu mẫu đọc thử: "thứ 1", "Thứ 4, ngày 5", "8/1999", "3/11/2002", "Chương IV", "I am Iron Man.", "In 2020, he left.", "50.000đ", "5km", "Kamar-Taj", "Sasuke-kun", "Mangekyō"). Sửa các chỗ còn nhắc lối vào đã gỡ (`preprocessAroundJoinedWords`, `synthesisText`, `normalizeVietnameseText`, `VttsTextFrontend`).
+- `.claude/rules/tts-vieneu.md`: đường chữ Nano / Turbo / bộ chọn model đọc lai trỏ về pipeline profile `.vieNeu`.
+
 ## [1.3.1157] - 2026-11-29
 
 ### feat: công tắc Chuẩn hóa cách đọc số thành công tắc chung ở Cài đặt TTS cho NghiTTS, VieNeu, vtts
@@ -328,15 +336,3 @@ sách không phải name nhiều lắm. Mà ko xuất được để gửi bạn
   `HauTo|TienTo|KhongPhaiName_<Chung|RiengTruyen>_<yyyyMMddHHmmss>.txt`. Helper mới `LocalNameFilterListExport`.
 - Ghi file lỗi ⇒ toast lỗi + log ❌. `translation.md` ghi thêm.
 Chưa biên dịch được tại chỗ (Windows); check_architecture chỉ còn violation cũ JSDom.swift.
-
-## [1.3.1128] - 2026-11-28
-
-### docs: ghi chú lọc name local cho lõi Latin tin Name, Nới đoán tên Latin, Không phải name riêng truyện, ghim R C và lịch sử lọc
-
-Cập nhật `.claude/rules/` cho đợt 1.3.1121–1127 (mockup N1–N6, H1–H5 https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2).
-- `translation.md`: lõi tên Latin tin mục Name / VP riêng (`trustedValue`, `latinCore(of:)`); công tắc Nới đoán tên Latin
-  theo truyện + theo name (kèm số đo vì sao mặc định tắt); `rulesVersion` 4; bản tham chiếu `latin_core_of` (env `NAMES`,
-  `LOOSE`); Không phải name riêng truyện + thùng rác ba lựa chọn; ghim R | C + badge R / C; Lịch sử lọc thay section gói tạm.
-- `ui-conventions.md`: ghim R | C và badge góc của chip ✓.
-- `storage.md`: khoá `localNameFilterLooseLatinByBook`, `localNameFilterBookBlockedTerms`, thư mục `name_filter_history/`.
-- `books-sources.md`: các kho theo truyện mới trong Đổi nguồn / xoá truyện.

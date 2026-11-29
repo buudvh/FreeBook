@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1128] - 2026-11-28
+
+### docs: ghi chú lọc name local cho lõi Latin tin Name, Nới đoán tên Latin, Không phải name riêng truyện, ghim R C và lịch sử lọc
+
+Cập nhật `.claude/rules/` cho đợt 1.3.1121–1127 (mockup N1–N6, H1–H5 https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2).
+- `translation.md`: lõi tên Latin tin mục Name / VP riêng (`trustedValue`, `latinCore(of:)`); công tắc Nới đoán tên Latin
+  theo truyện + theo name (kèm số đo vì sao mặc định tắt); `rulesVersion` 4; bản tham chiếu `latin_core_of` (env `NAMES`,
+  `LOOSE`); Không phải name riêng truyện + thùng rác ba lựa chọn; ghim R | C + badge R / C; Lịch sử lọc thay section gói tạm.
+- `ui-conventions.md`: ghim R | C và badge góc của chip ✓.
+- `storage.md`: khoá `localNameFilterLooseLatinByBook`, `localNameFilterBookBlockedTerms`, thư mục `name_filter_history/`.
+- `books-sources.md`: các kho theo truyện mới trong Đổi nguồn / xoá truyện.
+
 ## [1.3.1127] - 2026-11-28
 
 ### feat: sheet lọc name local thay gói tạm chưa lưu bằng hàng Lịch sử lọc và trang lịch sử riêng có xoá, dọn dẹp, chọn nhiều
