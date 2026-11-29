@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1144] - 2026-11-29
+
+### fix: vtts đọc số thứ tự thứ 1, thứ 4 thành thứ nhất, thứ tư, và mọi trình đọc offline đọc đúng Thứ 4 đứng trước dấu phẩy
+
+- Anh Bửu: "Vtts các chữ như Thứ 1, thứ 4 đọc chưa đúng" → duyệt plan. vtts đưa chữ số thẳng vào runtime C (đọc theo số đếm: "thứ một", "thứ bốn"), không qua bộ đọc số thứ tự của NghiTTS / VieNeu.
+- `VttsTTSService`: chạy `VietnameseOrdinalSpeller.apply` trên chữ đã NFC, trước runtime ⇒ "thứ 1" → "thứ nhất", "thứ 4" → "thứ tư", "hạng 1" → "hạng nhất", "lần / chương thứ 1" → "thứ nhất". Áp cả khi vtts là giọng dự phòng. Không qua `normalizeVietnameseText`: runtime tự đọc ngày / giờ / đơn vị.
+- `VietnameseOrdinalSpeller`: lookahead `(?![\d,.])` → `(?![\d/:]|[.,]\d)` — dấu `,` / `.` sau số chỉ chặn khi kèm chữ số (số thập phân "1,5", "1.000"). Trước đây "Thứ 4, ngày 5", "đứng thứ 1." đọc sai ở **cả NghiTTS và VieNeu** (Nano, Turbo, bộ chọn model lai đọc chữ đã chuẩn hoá). `/`, `:` chặn hẳn ("thứ 1/4", "1:30" để runtime vtts đọc ngày / giờ).
+- Không đổi: "thứ 14", "thứ 21" (đọc "mười bốn", "hai mươi mốt"), "Thứ 2" … "Thứ 7". Thử regex bằng Python: 13 câu mẫu ra đúng.
+- `.claude/rules/tts.md` ghi chú. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1143] - 2026-11-29
 
 ### fix: phiên âm tiếng Nhật viết âm kép hàng -o như kyo, ryo thành hai âm tiết để vtts không đánh vần từng chữ

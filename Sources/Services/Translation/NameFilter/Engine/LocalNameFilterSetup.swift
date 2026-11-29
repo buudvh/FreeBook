@@ -68,6 +68,9 @@ struct LocalNameFilterSetup {
     /// Danh sách người dùng, hậu tố Nhân danh → nghĩa đầu — danh xưng của nghĩa tên người (`personTitle`).
     private let personSuffixes: [LocalNameFilterWord: String]
     private let personSuffixMaxLength: Int
+    /// Đợt 13 (1.3.1174): hậu tố Nhân danh **1 chữ** người dùng tự thêm / tự sửa (khác dòng file gốc) — danh xưng ngay, không
+    /// cần chốt thân tộc của bộ luật (`USER_SINGLE_TITLES` của `lacpipe.py`).
+    private let userSingleTitles: Set<UInt32>
     /// Mọi khoá ≥ 2 chữ của danh sách người dùng (mọi loại) — phần thừa của `glued_fragment` là một trong số này ⇒ giữ.
     private let glueKeepWords: Set<LocalNameFilterWord>
     /// Đợt 4 (`SUFFIX_BY_FIRST` của `lacpipe.py`): mọi khoá ≥ 2 chữ của danh sách người dùng (mọi loại) theo **chữ đầu** —
@@ -142,6 +145,19 @@ struct LocalNameFilterSetup {
         self.meaningSuffixes = meaningSuffixes
         self.personSuffixes = personSuffixes
         personSuffixMaxLength = personSuffixes.keys.map(\.count).max() ?? 0
+        // Đợt 13: hậu tố Nhân danh 1 chữ khác dòng file gốc (thêm mới, đổi nghĩa / loại / vị trí) ⇒ người dùng tự đặt.
+        let bundledLines = LocalNameFilterSuffixStore.shared.base.linesByKey
+        var userSingles = Set<UInt32>()
+        for suffix in configuration.suffixes where suffix.kind == .person {
+            let word = LocalNameFilterWord(suffix.key)
+            guard word.count == 1 else { continue }
+            if let line = bundledLines[suffix.key], line.value.kind == .person, line.value.meaning == suffix.meaning,
+               line.value.position == suffix.position {
+                continue
+            }
+            userSingles.insert(word[0])
+        }
+        userSingleTitles = userSingles
         self.glueKeepWords = glueKeepWords
         var suffixesByFirst: [UInt32: [LocalNameFilterWord]] = [:]
         for word in glueKeepWords { suffixesByFirst[word[0], default: []].append(word) }
@@ -207,7 +223,8 @@ struct LocalNameFilterSetup {
 
     /// `title_of(w, sl)` của `lacpipe.py` — danh xưng cuối của **nghĩa** tên người (L11): hậu tố Nhân danh **dài nhất**
     /// (6 … 2 chữ) của danh sách người dùng nằm trong phần sau họ (`surnameLength` chữ), phần trước còn ≥ 1 chữ (陈太上长老
-    /// ⇒ 太上长老); không có ⇒ danh xưng 1 chữ đã qua chốt của bộ luật (`titles`: chữ thân tộc đứng sau ≥ 3 tên khác nhau).
+    /// ⇒ 太上长老); không có ⇒ danh xưng 1 chữ đã qua chốt của bộ luật (`titles`: chữ thân tộc đứng sau ≥ 3 tên khác nhau)
+    /// **hoặc** hậu tố Nhân danh 1 chữ người dùng tự thêm / tự sửa (đợt 13: 水灵蜂 + 蜂 = ong ⇒ "Thủy Linh ong").
     /// Trả khoá + nghĩa đầu; `nil` = không có danh xưng.
     func personTitle(
         of word: LocalNameFilterWord,
@@ -224,6 +241,10 @@ struct LocalNameFilterSetup {
         }
         if givenLength >= 1, word.count >= 2, let key = word.suffix(1).termKey, titles.contains(key),
            let meaning = pronouns[key] {
+            return (word.suffix(1), meaning)
+        }
+        if givenLength >= 1, word.count >= 2, userSingleTitles.contains(word.last),
+           let meaning = personSuffixes[word.suffix(1)] {
             return (word.suffix(1), meaning)
         }
         return nil

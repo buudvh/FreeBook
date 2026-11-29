@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1174] - 2026-11-29
+
+### fix: lọc name local áp hậu tố Nhân danh 1 chữ anh tự thêm như 蜂 = ong (水灵蜂 ⇒ Thủy Linh ong), name thêm từ màn Sửa từ có hàng Phân loại
+
+- Anh Bửu 2026-11-29: "Tôi lọc được thuỷ linh phong, chữ phong của ong, thêm hậu tố ong nhưng ko đổi", "Có lỗi thêm tên mới từ sửa từ ko có phân loại, ko thêm phân loại đc".
+- Hậu tố 1 chữ: 水灵蜂 là Nhân danh nên hậu tố thêm từ màn Sửa từ lưu loại Nhân danh; luật cũ chỉ nhận danh xưng 1 chữ khi là chữ thân tộc **và** đứng sau ≥ 3 tên trong truyện (chặn 王 帝 神 của file gốc) ⇒ hậu tố anh tự thêm cũng bị chặn. Nay hậu tố Nhân danh 1 chữ **anh tự thêm / tự sửa** (khác dòng file gốc về nghĩa, loại hoặc vị trí — `LocalNameFilterSetup.userSingleTitles`) là danh xưng ngay ⇒ 水灵蜂 ⇒ "Thủy Linh ong"; chữ có sẵn của file gốc giữ luật cũ. Áp cả lúc lọc, lúc ghép lại sau khi thêm hậu tố và gói tạm.
+- Python (`lacpipe.py`, bản vá `round20_patch_user_titles.py`, bản cũ `lacpipe_before_r20.py`) 11 truyện với danh sách hậu tố của anh: chỉ đổi 2 hàng, đều tốt lên nhờ 语 = ngữ anh đã thêm — 鲁恩语 ⇒ "Lỗ Ân ngữ", 莫里安语 ⇒ "Mạc Lý An ngữ".
+- Name mới từ màn Sửa từ: chọn một phần chữ ⇒ name mới mang nhãn "Tên riêng" của luồng AI, không thuộc 4 nhóm ⇒ màn Sửa từ của nó ẩn hàng Phân loại / Tiền tố / Hậu tố. Nay ở luồng lọc local name mới nhận nhóm của name đang sửa (không rõ ⇒ Nhân danh), đổi được ở hàng Phân loại (`ReaderAINameReviewSheet.applyEdit`). Luồng AI giữ nguyên.
+- Bộ đo dùng chung `.fittedScrollSheet` (19 sheet ngắn, 1.3.1170) theo hai luật vừa thêm cho màn Sửa từ ở 1.3.1171–1172: không đổi nấc lúc sheet còn đang trượt lên (`FittedSheetOpeningProbe` — `viewDidAppear`, dự phòng 0,8 s; đổi giữa chừng có thể làm sheet lồng tự đóng) và giữ nấc suốt lúc bàn phím hiện (đổi lúc bàn phím trượt lên làm ô nhập mất focus); nấc lúc mở = nấc vừa khít lần trước của cùng sheet trong phiên ⇒ từ lần mở thứ hai không giật. `ui-conventions.md`: bốn điều bắt buộc cho sheet vừa nội dung.
+- `.claude/rules/translation.md`: ghi luật mới.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1173] - 2026-11-29
 
 ### fix: tìm truyện trong Kệ rồi chạm một truyện thì bàn phím ẩn trước khi mở reader, không còn nằm đè lên màn đọc
@@ -299,13 +311,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Áp cho panel Dịch Reader + truyện tranh, màn Sửa / Thêm từ, sheet tra từ trình duyệt (chip "Hán Việt"), màn Quản lý nghĩa.
 - Chưa sửa (lỗi riêng, ghi ở `.claude/rules/translation.md`): đường dịch ghép nguyên giá trị Phiên âm cho chữ lạ / tên tác giả / token rule `<hv>` `<hn>` ⇒ bản dịch có thể ra "hành/hàng".
 - Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
-
-## [1.3.1144] - 2026-11-29
-
-### fix: vtts đọc số thứ tự thứ 1, thứ 4 thành thứ nhất, thứ tư, và mọi trình đọc offline đọc đúng Thứ 4 đứng trước dấu phẩy
-
-- Anh Bửu: "Vtts các chữ như Thứ 1, thứ 4 đọc chưa đúng" → duyệt plan. vtts đưa chữ số thẳng vào runtime C (đọc theo số đếm: "thứ một", "thứ bốn"), không qua bộ đọc số thứ tự của NghiTTS / VieNeu.
-- `VttsTTSService`: chạy `VietnameseOrdinalSpeller.apply` trên chữ đã NFC, trước runtime ⇒ "thứ 1" → "thứ nhất", "thứ 4" → "thứ tư", "hạng 1" → "hạng nhất", "lần / chương thứ 1" → "thứ nhất". Áp cả khi vtts là giọng dự phòng. Không qua `normalizeVietnameseText`: runtime tự đọc ngày / giờ / đơn vị.
-- `VietnameseOrdinalSpeller`: lookahead `(?![\d,.])` → `(?![\d/:]|[.,]\d)` — dấu `,` / `.` sau số chỉ chặn khi kèm chữ số (số thập phân "1,5", "1.000"). Trước đây "Thứ 4, ngày 5", "đứng thứ 1." đọc sai ở **cả NghiTTS và VieNeu** (Nano, Turbo, bộ chọn model lai đọc chữ đã chuẩn hoá). `/`, `:` chặn hẳn ("thứ 1/4", "1:30" để runtime vtts đọc ngày / giờ).
-- Không đổi: "thứ 14", "thứ 21" (đọc "mười bốn", "hai mươi mốt"), "Thứ 2" … "Thứ 7". Thử regex bằng Python: 13 câu mẫu ra đúng.
-- `.claude/rules/tts.md` ghi chú. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.

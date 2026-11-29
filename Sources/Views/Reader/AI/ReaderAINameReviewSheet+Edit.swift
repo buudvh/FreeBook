@@ -173,6 +173,15 @@ extension ReaderAINameReviewSheet {
         let editedKey = AINameEdit.key(key)
         if let index = updated.firstIndex(where: { AINameEdit.key($0.original) == editedKey }) {
             updated[index].isGuessedMeaning = false
+            // Luồng lọc local (1.3.1174, anh Bửu: "thêm tên mới từ sửa từ ko có phân loại, ko thêm phân loại đc"): mục thêm từ
+            // một phần chữ mang nhãn "Tên riêng" của luồng AI ⇒ không thuộc 4 nhóm ⇒ màn Sửa từ ẩn hàng Phân loại / Tiền tố /
+            // Hậu tố. Lấy nhóm của name đang sửa (không rõ ⇒ Nhân danh); đổi được ở hàng Phân loại.
+            if case let .add(_, _, anchorKey) = edit, localSuffixContext != nil,
+               LocalNameFilterCategoryBadge.category(forLabel: updated[index].category) == nil {
+                let anchorLabel = updated.first { AINameEdit.key($0.original) == anchorKey }?.category ?? ""
+                let category = LocalNameFilterCategoryBadge.category(forLabel: anchorLabel) ?? .person
+                updated[index].category = category.label
+            }
         }
         names = updated
         onEditName(edit)
