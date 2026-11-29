@@ -2,6 +2,19 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1120] - 2026-11-28
+
+### fix: bấm thể loại lúc màn xem đang tải phim sắp tự phát không đóng màn kẻo huỷ lượt phát
+
+Vá 1.3.1119: màn bìa (`!watchOwnsSession`) hiện cả lúc phim đang tải mà "Tự phát" bật (hoặc tự sang phim đề xuất /
+mục playlist, hoặc vừa bấm ▶ đang chuẩn bị) — bấm thể loại / Xem thêm lúc đó, lối "đóng màn rồi mở trang" chạy
+`watch.cancel()` nên phim chưa kịp phát đã bị huỷ.
+- `VideoWatchModel.isAboutToPlay` (`+Playback`): đang chuẩn bị phát, hoặc chưa xét tự phát (`didConsiderAutoplay`) mà
+  tự phát / `autoNext` / `playlistStart` sẽ phát khi mục lục sẵn sàng (phim lỗi thì không).
+- `VideoPlayerScreen+Exit.openCategory`: chỉ đóng màn bìa khi không `isAboutToPlay`; còn lại giữ trang đè lên màn xem
+  như trước 1.3.1119 (phim tải xong vẫn tự phát bên dưới, chọn phim đổi tại chỗ).
+- Ghi chú `.claude/rules/comic-video.md`. Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1119] - 2026-11-28
 
 ### feat: chọn phim trong danh sách thể loại mở từ màn xem phim giữ lại danh sách, thu nhỏ phim là về lại danh sách

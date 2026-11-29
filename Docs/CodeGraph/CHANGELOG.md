@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1150] - 2026-11-29
+
+### fix: số La Mã một chữ I, V, X chỉ đọc thành số khi đứng sau Chương, Hồi, Quyển, Phần, Tập…, không còn đọc I am thành một am
+
+- Bước 4 của đợt chuẩn hoá tiền xử lý chữ TTS offline — anh Bửu chọn gộp vào đợt này (29/11). **Đổi tiếng NghiTTS / VieNeu** (Nano, Turbo, bộ chọn model đọc lai); vtts chưa áp luật La Mã (bước sau).
+- Lỗi: luật số La Mã (`VietnameseReadingRule.romanNumerals`) đổi **mọi** I / V / X đứng riêng thành số ⇒ "I am" đọc "một am", "tia X" → "tia mười", "chữ V" → "chữ năm", "S.H.I.E.L.D" → "S.H.1.E.L.D", "X-Men" → "10-Men".
+- Nay số La Mã **một chữ** chỉ đổi khi đứng ngay sau chữ báo thứ tự (không phân biệt hoa thường, bản thân chữ số phải viết hoa): Chương, Hồi, Quyển, Phần, Tập, Kỳ / Kì, Khoá / Khóa, Bài, Mục, Điều, Thế kỷ / kỉ, Thế chiến, Vol (`VietnameseReadingRegex.romanSingleAfterOrdinalWord`). Số **nhiều chữ** (II, IV, XII, XXI…) đổi như cũ ở mọi chỗ ("Vua Louis XIV", "Napoleon III"); L, C, D, M một chữ vốn không đổi (vượt 30).
+- Thử bằng bản Python dùng **cùng chuỗi regex** (script so khớp chuỗi Swift / Python): 30 câu mẫu ra đúng — "Chương I: Khởi đầu" → 1, "CHƯƠNG I" → 1, "Thế chiến I, Thế Chiến II" → 1, 2, "Vol. I" → 1, "Mục I.2" → "Mục 1.2", "Chương i" / "Chương L" / "Phầnn I" giữ nguyên.
+- Đổi kèm theo (cần anh Bửu xác nhận): "Elizabeth I", "Lần thứ I" nay giữ chữ "I" (trước "Elizabeth một", "thứ nhất") vì "thứ" và tên người không nằm trong danh sách chữ báo thứ tự.
+- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1149] - 2026-11-29
 
 ### refactor: engine TTS offline chỉ nhận chữ Prepared của pipeline, LocalTTSEngine bắt buộc khai textProfile, mỗi trình đọc một bản tra từ điển phiên âm
@@ -344,16 +355,3 @@ Nối tiếp "màn Sửa từ của lọc name local ghim được R hoặc C l�
 - Màn Sửa từ của màn duyệt (N6): hàng "Nới đoán tên Latin" + `?` + công tắc ngay dưới hàng Phân loại (`LocalNameFilterReviewLooseRow`), chỉ khi truyện bật "Ưu tiên tên Latin" và name có nghĩa máy ghép (trừ họ tộc). Áp **chỉ cho name đang sửa**: ghi đè nằm ở nghĩa máy ghép của gói tạm (`LocalNameFilterDraft.AutoMeaning.loosensLatin`, trường tuỳ chọn — gói cũ đọc được; init bắt buộc truyền để mọi lần ghép lại giữ ghi đè), `LocalNameFilterReviewSuffixContext.changeLoose` xếp cùng hàng đợi với thêm hậu tố / đổi Phân loại, ghép lại name đó theo công tắc mới; nghĩa máy đổi ⇒ áp lên hàng kể cả nghĩa đã sửa tay (mockup N6), cờ "đoán" theo kết quả, ô nghĩa của màn Sửa từ theo; không đổi ⇒ toast nhắc. Giá trị mở đầu = ghi đè của name, chưa có ⇒ công tắc của truyện.
 - Bộ ghép nghĩa: `LocalNameFilterMeaningComposer.init?(…, loosensLatin:)` + `meaning(…, loosensLatin:)` (ghi đè theo name, dựng bộ ghép thứ hai khi cần); dấu gói tạm `signature(…, loosensLatin:)` (bắt buộc, cả ba chỗ tính dấu truyền giá trị hiệu lực của truyện — ghi đè theo name không vào dấu, nó áp lúc ghép lại); gói tạm tự cập nhật / ghép lại sau khi thêm hậu tố / đổi Phân loại đều ghép theo ghi đè của từng name. `rulesVersion = 4` ⇒ mọi gói tạm ghép lại một lần (nghĩa đã sửa tay giữ).
 - Nấc vừa khít của màn Sửa từ: hàng Nới nằm trong `accessoryRows` và hiện / ẩn quyết định đồng bộ lúc dựng sheet ⇒ `DictEntryEditSheet+FittedDetent` đo cả hàng ngay lần đầu, không cần sửa cách đo.
-
-## [1.3.1120] - 2026-11-28
-
-### fix: bấm thể loại lúc màn xem đang tải phim sắp tự phát không đóng màn kẻo huỷ lượt phát
-
-Vá 1.3.1119: màn bìa (`!watchOwnsSession`) hiện cả lúc phim đang tải mà "Tự phát" bật (hoặc tự sang phim đề xuất /
-mục playlist, hoặc vừa bấm ▶ đang chuẩn bị) — bấm thể loại / Xem thêm lúc đó, lối "đóng màn rồi mở trang" chạy
-`watch.cancel()` nên phim chưa kịp phát đã bị huỷ.
-- `VideoWatchModel.isAboutToPlay` (`+Playback`): đang chuẩn bị phát, hoặc chưa xét tự phát (`didConsiderAutoplay`) mà
-  tự phát / `autoNext` / `playlistStart` sẽ phát khi mục lục sẵn sàng (phim lỗi thì không).
-- `VideoPlayerScreen+Exit.openCategory`: chỉ đóng màn bìa khi không `isAboutToPlay`; còn lại giữ trang đè lên màn xem
-  như trước 1.3.1119 (phim tải xong vẫn tự phát bên dưới, chọn phim đổi tại chỗ).
-- Ghi chú `.claude/rules/comic-video.md`. Chưa build (Windows), chưa thử máy.

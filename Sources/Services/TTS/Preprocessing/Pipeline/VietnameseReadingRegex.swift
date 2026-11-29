@@ -37,6 +37,12 @@ enum VietnameseReadingRegex {
     static let romanInvalidRepeat = try! NSRegularExpression(pattern: #"([IVXLCD])\1{3,}|VV|LL|DD"#, options: [])
     static let romanWordBoundary = try! NSRegularExpression(pattern: #"[\wà-ỹ]"#, options: [.caseInsensitive])
     static let romanNumerals = try! NSRegularExpression(pattern: #"(^|[\s\W])([IVXLCDMivxlcdm]+)(?=[\s\W]|$)"#, options: [])
+    /// Số La Mã **một chữ** (I, V, X) chỉ khi đứng ngay sau chữ báo thứ tự (không phân biệt hoa thường; bản thân chữ số
+    /// phải viết hoa). Thử bằng Python trước khi đưa vào (cùng chuỗi regex): "I am", "tia X", "chữ V" giữ nguyên.
+    static let romanSingleAfterOrdinalWord = try! NSRegularExpression(
+        pattern: #"(?i:\b(chương|hồi|quyển|phần|tập|kỳ|kì|khoá|khóa|bài|mục|điều|thế\s+kỷ|thế\s+kỉ|thế\s+chiến|vol\.?))(\s+)([IVX])(?=[\s\W]|$)"#,
+        options: []
+    )
 
     static let currencyVND = try! NSRegularExpression(pattern: #"(\d+(?:,\d+)?)\s*(?:đồng|VND|vnđ)\b"#, options: [.caseInsensitive])
     static let currencyD = try! NSRegularExpression(pattern: #"(\d+(?:,\d+)?)[đđ](?![a-zà-ỹ])"#, options: [.caseInsensitive])
