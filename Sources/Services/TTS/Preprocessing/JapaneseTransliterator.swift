@@ -102,8 +102,11 @@ final class JapaneseTransliterator {
                 if i < chars.count - 1 {
                     let nextCharStr = String(chars[i+1])
                     if let nextRomaji = kanaToRomaji[nextCharStr], let firstLetter = nextRomaji.first {
-                        // Nhân đôi phụ âm đứng trước (trừ nguyên âm)
-                        if !"aeiou".contains(firstLetter) {
+                        // Nhân đôi phụ âm đứng trước (trừ nguyên âm); trước "ch" viết "t" theo Hepburn (マッチャ → "matcha",
+                        // không phải "maccha" — 1.3.1176, `transliterateRomaji` đọc "tch" là âm ngắt "t").
+                        if nextRomaji.hasPrefix("ch") {
+                            result += "t"
+                        } else if !"aeiou".contains(firstLetter) {
                             result += String(firstLetter)
                         }
                     }
@@ -127,8 +130,13 @@ final class JapaneseTransliterator {
     // Hàng `u` (ku, su, tsu, nu, fu, mu, ru, gu, zu, bu, pu, và `u` trơ) viết bằng **"u"**, không phải
     // "ư". /u/ tiếng Nhật là nguyên âm tròn môi không căng; "u" tiếng Việt là /u/ — sai rất ít. "ư" là
     // /ɨ/ không tròn môi, espeak-vi đọc ra một âm khác hẳn, làm "Naruto" nghe thành "na-rư-tô" và
-    // "sushi" thành "xư-si". Hệ quả biết trước: `tu` ra "chu" như `chu`, và `zu` ra "du"
-    // trùng `yu` — chỉ **khoá** của dictionary literal cần khác nhau, trùng giá trị thì vô hại.
+    // "sushi" thành "xư-si". Hệ quả biết trước: `zu` ra "du" trùng `yu` — chỉ **khoá** của dictionary
+    // literal cần khác nhau, trùng giá trị thì vô hại.
+    //
+    // **Không có dấu gạch nối** (1.3.1176, anh Bửu: "đảm bảo đừng có dấu gạch nối làm gì nhé"): giá trị nhiều âm
+    // tiết viết cách bằng dấu cách ("ki a", "ki ô"), `appendingFinal` tách bằng dấu cách và `transliterateRomaji` ghép
+    // âm tiết bằng dấu cách ⇒ mọi đường dùng bảng này (vtts, NghiTTS, Siri, Google, tiện ích, chip gợi ý, Phiên âm lại)
+    // nhận chữ không có "-".
     private static let romajiToViSyllable: [String: String] = [
         "sha": "sa", "shi": "si", "shu": "su", "she": "sê", "sho": "sô",
         "cha": "cha", "chi": "chi", "chu": "chu", "che": "chê", "cho": "chô",
@@ -137,22 +145,24 @@ final class JapaneseTransliterator {
         // được chúng ra và vẫn đúng phụ âm /s/. Khác `su`→"xu" (す) ở hàng `sa` bên dưới — cố ý.
         "tsu": "su",
         // Yō-on hàng `-o` viết **hai âm tiết** (1.3.1137, anh Bửu soát âm kép): "iô" không phải vần tiếng Việt ⇒ vtts
-        // (`parse_syl`) không nhận "kiô" làm âm tiết và **đánh vần từng chữ** ("ca i ô"). "ki-ô" là cách phiên âm tiếng
+        // (`parse_syl`) không nhận "kiô" làm âm tiết và **đánh vần từng chữ** ("ca i ô"). "ki ô" là cách phiên âm tiếng
         // Việt quen dùng (Tô-ki-ô, Ki-ô-tô). Hàng `-a` cũng **hai âm tiết** (1.3.1175, anh Bửu: "Trừ vần u để vần khác tách
         // ra hết đi", hàng ny cũng tách — không dùng "nh"): "ia" tiếng Việt là nguyên âm đôi /iə/ nên "kia", "nia" nghe như
-        // "ki-ơ", "ni-ơ" chứ không phải "kya", "nya" (cùng lý do hàng ya ở dưới bỏ "ia"). Chỉ hàng `-u` ("kiu" = "i" + bán
+        // "ki ơ", "ni ơ" chứ không phải "kya", "nya" (cùng lý do hàng ya ở dưới bỏ "ia"). Chỉ hàng `-u` ("kiu" = "i" + bán
         // nguyên âm "u", nghe gần đúng) giữ một âm tiết — trừ khi có phụ âm cuối dính vào ("kyun"): xem `appendingFinal`.
-        "kya": "ki-a", "kyu": "kiu", "kyo": "ki-ô",
-        "nya": "ni-a", "nyu": "niu", "nyo": "ni-ô",
-        "hya": "hi-a", "hyu": "hiu", "hyo": "hi-ô",
-        "mya": "mi-a", "myu": "miu", "myo": "mi-ô",
-        "rya": "ri-a", "ryu": "riu", "ryo": "ri-ô",
-        "gya": "ghi-a", "gyu": "ghiu", "gyo": "ghi-ô",
-        "bya": "bi-a", "byu": "biu", "byo": "bi-ô",
-        "pya": "pi-a", "pyu": "piu", "pyo": "pi-ô",
+        "kya": "ki a", "kyu": "kiu", "kyo": "ki ô",
+        "nya": "ni a", "nyu": "niu", "nyo": "ni ô",
+        "hya": "hi a", "hyu": "hiu", "hyo": "hi ô",
+        "mya": "mi a", "myu": "miu", "myo": "mi ô",
+        "rya": "ri a", "ryu": "riu", "ryo": "ri ô",
+        "gya": "ghi a", "gyu": "ghiu", "gyo": "ghi ô",
+        "bya": "bi a", "byu": "biu", "byo": "bi ô",
+        "pya": "pi a", "pyu": "piu", "pyo": "pi ô",
         "ka": "ka", "ki": "ki", "ku": "ku", "ke": "kê", "ko": "kô",
         "sa": "xa", "si": "xi", "su": "xu", "se": "xê", "so": "xô",
-        "ta": "ta", "ti": "chi", "tu": "chu", "te": "tê", "to": "tô",
+        // `ti` / `tu` chỉ đến từ katakana ティ / トゥ (Hepburn viết ち = `chi`, つ = `tsu`) ⇒ đọc đúng "ti" / "tu" như
+        // "tea", "two" (1.3.1176, anh Bửu duyệt — trước ra "chi" / "chu", trùng ち / ちゅ: パーティ đọc "pa chi").
+        "ta": "ta", "ti": "ti", "tu": "tu", "te": "tê", "to": "tô",
         "na": "na", "ni": "ni", "nu": "nu", "ne": "nê", "no": "nô",
         "ha": "ha", "hi": "hi", "hu": "hu", "he": "hê", "ho": "hô",
         "fu": "phu",
@@ -273,6 +283,11 @@ final class JapaneseTransliterator {
                 sokuonChars.append((simplifiedChars.count, chars[i]))
                 simplifiedChars.append(chars[i])
                 i += 2
+            } else if i + 2 < chars.count && chars[i] == "t" && chars[i+1] == "c" && chars[i+2] == "h" {
+                // Hepburn viết っち là "tchi" ("matcha", "kotchi"), không phải "cchi" (1.3.1176) ⇒ "t" là âm ngắt: bỏ
+                // "t", gắn âm cuối "t" vào âm trước ("mat cha"). Trước đây "t" đứng một mình không cắt được ⇒ giữ nguyên chữ.
+                sokuonChars.append((simplifiedChars.count, "t"))
+                i += 1
             } else {
                 simplifiedChars.append(chars[i])
                 i += 1
@@ -326,7 +341,7 @@ final class JapaneseTransliterator {
 
         // Không bao giờ trả rỗng: một token biến thành "" là **mất chữ** khi đọc, và pipeline chỉ có
         // chốt chống rỗng ở mức cả chunk (`PiperTTSService.isUnspeakable`), không có chốt mức token.
-        let result = merged.joined(separator: "-")
+        let result = merged.joined(separator: " ")
         return result.isEmpty ? word : result
     }
 
@@ -342,8 +357,8 @@ final class JapaneseTransliterator {
 
     /// Gắn âm cuối ("n", bán nguyên âm "i", phụ âm sokuon) vào âm tiết trước. Vần "iu" của yō-on hàng `-u` không nhận âm
     /// cuối ("kiun", "kiui" không phải âm tiết Việt — vtts đánh vần từng chữ) ⇒ tách nguyên âm cuối thành âm tiết riêng
-    /// trước khi gắn: "kiu" + "n" → "ki-un". Hàng `-a` / `-o` đã viết hai âm tiết trong bảng nên gắn thẳng ("ni-a" + "n" →
-    /// "ni-an"); nhánh "ia" giữ lại phòng khi bảng có vần đó. "gia" / "giu" (`ja` / `ju`) là phụ âm đầu "gi" + vần "a" /
+    /// trước khi gắn: "kiu" + "n" → "ki un". Hàng `-a` / `-o` đã viết hai âm tiết trong bảng nên gắn thẳng ("ni a" + "n" →
+    /// "ni an"); nhánh "ia" giữ lại phòng khi bảng có vần đó. "gia" / "giu" (`ja` / `ju`) là phụ âm đầu "gi" + vần "a" /
     /// "u" nên nhận âm cuối bình thường ("gian").
     private static func appendingFinal(_ final: String, to syllable: String) -> String {
         let chars = Array(syllable)
@@ -351,14 +366,16 @@ final class JapaneseTransliterator {
               !"aăâeêoôơuưiy".contains(chars[chars.count - 3]), !syllable.hasSuffix("gia"), !syllable.hasSuffix("giu") else {
             return syllable + final
         }
-        return String(chars.dropLast()) + "-" + String(last) + final
+        return String(chars.dropLast()) + " " + String(last) + final
     }
 
     private static func sokuonCoda(_ char: Character) -> String {
         let mapping: [Character: String] = [
             "k": "c", "s": "t", "t": "t", "p": "p",
             "g": "c", "b": "p", "d": "t", "z": "t",
-            "n": "n", "m": "m"
+            "n": "n", "m": "m",
+            // Cách viết "cch" (っち kiểu không Hepburn: "macchi") ⇒ âm cuối "t" như "tch", không để "c" trần.
+            "c": "t"
         ]
         if let mapped = mapping[char] {
             return mapped

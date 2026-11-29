@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1178] - 2026-11-29
+
+### fix: phiên âm tiếng Nhật bỏ hết dấu gạch nối, ティ đọc ti, Matcha đọc mat cha, VieNeu tách âm kép hàng a như các trình đọc khác
+
+- Anh Bửu 2026-11-29, sau khi xem bảng phiên âm đầy đủ: "Sửa luôn, và đảm bảo đừng có dấu gạch nối làm gì nhé. Áp dụng chung tất cả tts và mục dùng đến phiên âm nhật nhé" (hai chỗ lệch Javis báo: ティ đọc "chi", chữ "tch" không phiên âm).
+- **Không còn dấu gạch nối**: bảng `JapaneseTransliterator.romajiToViSyllable` viết âm kép bằng dấu cách ("ki a", "ki ô"), `appendingFinal` tách bằng dấu cách ("ki un"), `transliterateRomaji` ghép âm tiết bằng dấu cách. Từ nối có phần đọc kiểu Nhật ghép bằng dấu cách: `TTSJapaneseTextTransliterator` (vtts / Siri / Google / tiện ích) và `transliterateToken` của NghiTTS — "Sasuke-kun" → "xa xu kê kun"; gạch nối giữa hai phần không phải tiếng Nhật ở NghiTTS giữ như cũ. Chip gợi ý và Phiên âm lại vốn đã bỏ gạch (`stripSyllableDashes`), VieNeu vốn ghép bằng dấu cách.
+- **ティ / トゥ** (`ti` / `tu`) đọc "ti" / "tu" thay vì "chi" / "chu" (trùng ち / ちゅ): パーティ "pa ti".
+- **"tch" là âm ngắt** như phụ âm đôi: `transliterateRomaji` và `ForeignScriptClassifier.simplifySokuon` nhận "tch" ⇒ Matcha "mat cha", kotchi "kôt chi", Itchō "it chô" (trước giữ nguyên chữ vì "t" đứng một mình không cắt được). Kana っ trước ち viết "t" theo Hepburn (マッチャ → "matcha"); cách viết "cch" cũng ra âm cuối "t".
+- **VieNeu theo cùng luật âm kép**: hàng a của âm ghép (`VieNeuRomajiSyllabifier.phonemes`) từ `kˈiə` (nguyên âm đôi, nghe "ki ơ") thành hai âm tiết `kˈi ˈaː` như hàng o; hàng u giữ `kˈiw`. VieNeu vốn đọc "ti" và "tch" đúng. Bản chép Python `Scripts/gen_vieneu_romaji_english_lookalikes.py` sửa theo + thêm ca Byakuya, Hyakki, `--selftest` ĐẠT 51 ca; danh sách loại trừ không cần sinh lại (luật cắt âm tiết không đổi).
+- Mô phỏng Python trên bảng thật: không giá trị nào còn "-"; Byakugan "bi a ku gan", Kyōto "ki ô tô", Konnyaku "kôn ni a ku", Matcha "mat cha", pati "pa ti", Hyakki "hi ac ki", Sapporo "xap pô rô"; Sasuke, Hokkaido, Konnichiwa không đổi.
+- `.claude/rules/tts.md`: ghi luật bảng âm chung + không gạch nối.
+- Chưa build (máy Windows), chưa nghe thử trên máy.
+
 ## [1.3.1177] - 2026-11-29
 
 ### fix: màn Sửa từ không tự focus lại ô nghĩa lúc đang đóng sau Lưu hay vuốt xuống, Sửa từ không vẽ lại giữa lúc chuyển Quản lý ⇄ Thêm / Sửa, lưu lại gói đã lưu cộng dồn số đã lưu
@@ -305,14 +318,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `LocalTTSEngine` thêm yêu cầu **bắt buộc** `textProfile: OfflineTTSTextProfile` — Piper `.nghiTTS`, VieNeu Nano / Turbo / đọc lai `.vieNeu`, vtts `.vtts`; ba service gọi pipeline bằng `textProfile` của chính nó.
 - Protocol tra từ điển `OfflineTTSPhoneticLexicon` (công tắc, chụp bảng một lần mỗi lượt gọi, tra theo khoá chuẩn hoá của kho), mỗi trình đọc một bản: `NghiTTSPhoneticLexicon` (hạ chữ thường, thử thêm bản gấp dấu), `VieNeuPhoneticLexicon` (gấp dấu), `VttsPhoneticLexicon` (giữ dấu). Bước 2 của pipeline và bước mã hoá VieNeu dùng chung một bản chụp. Trình đọc mới: viết một bản + thêm case `OfflineTTSTextProfile.DictionaryKind`.
 - Chưa biên dịch được tại chỗ (Windows).
-
-## [1.3.1148] - 2026-11-29
-
-### refactor: ba trình đọc offline NghiTTS, VieNeu, vtts đi chung đường chữ OfflineTTSTextPipeline với profile riêng từng trình đọc
-
-- Bước 2 của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11). Ba trình đọc offline đi chung một đường chữ `OfflineTTSTextPipeline` (`Services/TTS/Preprocessing/Pipeline/`), mỗi trình đọc khai chỗ khác nhau ở `OfflineTTSTextProfile` (mọi trường bắt buộc: `language` chỉ Việt / song ngữ, từ điển + phạm vi, tiếng Anh, tiếng Nhật, bước mã hoá cuối, `runtimeReads`, theo công tắc số hay không).
-- Các bước cố định: chặn chữ rỗng → từ điển phiên âm trên chữ gốc (cách đọc đi nguyên văn) → mỗi mẩu còn lại: NFC → móc riêng (NghiTTS kana → romaji; vtts phiên âm tiếng Nhật) → mọi `VietnameseReadingRule` trừ `runtimeReads` (song ngữ: chỉ trong câu tiếng Việt, `VietnameseSentenceGate` chép luật tách câu + ngưỡng ≥ 20% chữ ngoài ASCII của runtime vtts) → **bước mã hoá riêng luôn cuối** (`TextPreprocessor.encodeForPiper` của NghiTTS, `VieNeuJapanesePreprocessor.encode` của VieNeu, chữ thường của vtts) → ghép, chặn rỗng lần cuối.
-- Chỗ gọi: `PiperTTSService`, `VieNeuTTSService` (Nano), `VieNeuTurboTextFrontend` (Turbo), `VttsTTSService`; bộ chọn model đọc lai VieNeu dùng `OfflineTTSTextPipeline.normalize` (chỉ bước đọc số, đồng bộ — ra y hệt `normalizeVietnameseText` cũ). Gỡ lối vào cũ: `TextPreprocessor.preprocess` / `preprocessAroundJoinedWords` / `normalizeVietnameseText` / `processVietnameseText`, `VieNeuJapanesePreprocessor.synthesisText` / `applyUsingStoredFlags` (nhánh romaji tự động luôn tắt từ 1.3.899 gỡ theo), `VttsTextFrontend`. Từ điển chụp một lần mỗi lượt gọi (VieNeu trước đây lấy bảng hai lần).
-- Không đổi tiếng NghiTTS / VieNeu: kana → romaji nay chạy sau NFC — bảng kana tra theo `String` (so khớp chính tắc) nên kết quả như cũ; mẩu chữ quanh từ nối không còn gọi đệ quy cả đường (tách token của mẩu con ra đúng token cũ ⇒ không có từ nối nào khớp lại).
-- vtts đổi rất nhỏ (đã tính trước): NFC nay chạy **trước** phiên âm tiếng Nhật; bộ đọc số thứ tự chỉ chạy trong câu tiếng Việt (câu < 20% từ có chữ Việt như "Hello thứ 1 is…" để runtime đọc), không còn chạm cách đọc lấy từ từ điển vtts. Bộ đọc số thứ tự của vtts vẫn chạy cả khi tắt "Chuẩn hóa cách đọc số" (`followsNumericToggle: false`, nối công tắc chung ở bước sau). Các luật khác của vtts nằm trong `runtimeReads` (runtime tự đọc hoặc chưa chuyển) ⇒ chưa đổi.
-- Log `🚀 [TextPipeline] <trình đọc>: N từ nối có trong từ điển phiên âm` thay dòng `[Preprocess]` cũ. Baseline dòng `TextPreprocessor.swift` 462 → 442. Thử cổng câu bằng bản Python (6 câu mẫu). Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.

@@ -152,9 +152,11 @@ def render(syllables) -> str:
         else:
             tail += syllable["coda"]
         if syllable["onset"] in PALATAL_ONSETS:
-            # Âm ghép đọc theo cách A anh Bửu chọn: kya → kia, kyu → kiu, kyo → ki-ô (hai âm tiết).
+            # Âm ghép đọc theo cách A anh Bửu chọn: kyu → kiu một âm tiết; kya → ki a, kyo → ki ô hai âm tiết (hàng a tách từ
+            # 1.3.1176, trước là kia).
             if syllable["vowel"] == "a":
-                parts.append(onset + "ˈiə" + tail)
+                parts.append(onset + "ˈi")
+                parts.append("ˈaː" + tail)
             elif syllable["vowel"] == "u":
                 parts.append(onset + "ˈiw" + tail)
             else:
@@ -182,6 +184,8 @@ EXPECTED = {
     "Satou": "sˈaː t̪ˈo", "Gojo": "ɣˈo zˈo", "Satoru": "sˈaː t̪ˈo ɹˈu",
     # Mẫu F cách A
     "Otsutsuki": "ˈo sˈu sˈu kˈi", "Kyoko": "kˈi ˈo kˈo", "Ryuji": "ɹˈiw zˈi", "Tokyo": "t̪ˈo kˈi ˈo",
+    # Hàng a tách hai âm tiết (1.3.1176)
+    "Byakuya": "bˈi ˈaː kˈu jˈaː", "Hyakki": "hˈi ˈaːɜk kˈi", "Kyan": None,
     # Biến thể chính tả
     "Ohno": "ˈo nˈo", "Satoh": "sˈaː t̪ˈo", "Kyouko": "kˈi ˈo kˈo", "Sensei": "sˈen sˈe", "Jun'ichi": "zˈun ˈi tʃˈi",
     "Shin'ya": "sˈin jˈaː", "Senpai": "sˈen pˈaːj", "Ryuu": None, "Kun": None,

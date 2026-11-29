@@ -46,11 +46,11 @@ extension TextPreprocessor {
         }
 
         // Tiếng Nhật trước (khi bật), còn lại theo luật tiếng Anh (khi bật); tắt cả hai nhánh của từ đó ⇒ giữ nguyên.
-        func reading(of word: String) -> String {
+        func reading(of word: String) -> (text: String, isJapanese: Bool) {
             if japanese, JapaneseTransliterator.isJapaneseRomaji(word) || isName(word) {
-                return JapaneseTransliterator.transliterateRomaji(word)
+                return (JapaneseTransliterator.transliterateRomaji(word), true)
             }
-            return english ? EnglishPhonemeTransliterator.transliterate(word) : word
+            return (english ? EnglishPhonemeTransliterator.transliterate(word) : word, false)
         }
 
         let transliterated: String
@@ -59,23 +59,44 @@ extension TextPreprocessor {
         } else if japanese, JapaneseTransliterator.isJapaneseRomaji(cacheKey, hadLongVowel: longVowel) || isName(cacheKey) {
             transliterated = JapaneseTransliterator.transliterateRomaji(cacheKey)
         } else if cacheKey.contains("-") || cacheKey.contains(".") {
-            var partsResult = ""
+            // Gạch nối cạnh một phần đọc kiểu Nhật thành dấu cách — phiên âm Nhật không mang "-" (1.3.1176, anh Bửu: "đảm
+            // bảo đừng có dấu gạch nối"): "sasuke-kun" → "xa xu kê kun". Dấu chấm, và gạch nối giữa hai phần không phải
+            // tiếng Nhật, giữ như cũ.
+            enum Piece { case part(String, isJapanese: Bool), separator(Character) }
+            var pieces: [Piece] = []
             var currentPart = ""
             func flushPart() {
                 guard !currentPart.isEmpty else { return }
-                partsResult += VietnameseWordChecker.isVietnameseWord(currentPart) ? currentPart : reading(of: currentPart)
+                if VietnameseWordChecker.isVietnameseWord(currentPart) {
+                    pieces.append(.part(currentPart, isJapanese: false))
+                } else {
+                    let read = reading(of: currentPart)
+                    pieces.append(.part(read.text, isJapanese: read.isJapanese))
+                }
                 currentPart = ""
             }
             for char in cacheKey {
                 if char == "-" || char == "." {
                     flushPart()
-                    partsResult.append(char)
+                    pieces.append(.separator(char))
                 } else {
                     currentPart.append(char)
                 }
             }
             flushPart()
-            transliterated = partsResult
+            func isJapanesePart(at index: Int) -> Bool {
+                guard pieces.indices.contains(index), case .part(_, let isJapanese) = pieces[index] else { return false }
+                return isJapanese
+            }
+            transliterated = pieces.indices.map { index -> String in
+                switch pieces[index] {
+                case .part(let text, _):
+                    return text
+                case .separator(let char):
+                    let nextToJapanese = isJapanesePart(at: index - 1) || isJapanesePart(at: index + 1)
+                    return char == "-" && nextToJapanese ? " " : String(char)
+                }
+            }.joined()
         } else if english {
             transliterated = EnglishPhonemeTransliterator.transliterate(cacheKey)
         } else {

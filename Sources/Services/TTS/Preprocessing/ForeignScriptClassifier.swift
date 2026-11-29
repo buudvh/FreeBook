@@ -195,6 +195,10 @@ enum ForeignScriptClassifier {
                 count += 1
                 result.append(chars[index])
                 index += 2
+            } else if index + 2 < chars.count, chars[index] == "t", chars[index + 1] == "c", chars[index + 2] == "h" {
+                // っち viết "tch" theo Hepburn ("kotchi") — cùng luật âm ngắt với `JapaneseTransliterator` (1.3.1176).
+                count += 1
+                index += 1
             } else {
                 result.append(chars[index])
                 index += 1

@@ -105,9 +105,11 @@ enum TTSJapaneseTextTransliterator {
             // `transliterateRomaji` trả **nguyên từ** khi không cắt được thành âm tiết ⇒ không phải bản phiên âm.
             guard reading.lowercased() != piece.lowercased() else { return piece }
             changed = true
-            return matchingCase(reading.replacingOccurrences(of: "-", with: " "), like: piece)
+            return matchingCase(reading, like: piece)
         }
-        return changed ? spoken.joined(separator: "-") : nil
+        // Có phần đã phiên âm ⇒ ghép bằng dấu cách, không giữ gạch nối của từ gốc (1.3.1176, anh Bửu: "đảm bảo đừng có
+        // dấu gạch nối"): "Sasuke-kun" → "Xa xu kê kun".
+        return changed ? spoken.joined(separator: " ") : nil
     }
 
     /// Giữ chữ hoa đầu của tên riêng ("Sakura" → "Xa cư ra").
@@ -152,7 +154,7 @@ enum TTSJapaneseTextTransliterator {
 
     private static func appendReading(of kanaRun: String, to result: inout String, changes: inout [String]) {
         let romaji = JapaneseTransliterator.convertToRomaji(kanaRun)
-        let reading = JapaneseTransliterator.transliterateRomaji(romaji).replacingOccurrences(of: "-", with: " ")
+        let reading = JapaneseTransliterator.transliterateRomaji(romaji)
         if let last = result.last, last.isLetter || last.isNumber { result.append(" ") }
         result += reading.isEmpty ? kanaRun : reading
         if !reading.isEmpty { changes.append("\(kanaRun)→\(reading)") }

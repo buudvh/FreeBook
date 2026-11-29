@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1148] - 2026-11-29
+
+### refactor: ba trình đọc offline NghiTTS, VieNeu, vtts đi chung đường chữ OfflineTTSTextPipeline với profile riêng từng trình đọc
+
+- Bước 2 của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11). Ba trình đọc offline đi chung một đường chữ `OfflineTTSTextPipeline` (`Services/TTS/Preprocessing/Pipeline/`), mỗi trình đọc khai chỗ khác nhau ở `OfflineTTSTextProfile` (mọi trường bắt buộc: `language` chỉ Việt / song ngữ, từ điển + phạm vi, tiếng Anh, tiếng Nhật, bước mã hoá cuối, `runtimeReads`, theo công tắc số hay không).
+- Các bước cố định: chặn chữ rỗng → từ điển phiên âm trên chữ gốc (cách đọc đi nguyên văn) → mỗi mẩu còn lại: NFC → móc riêng (NghiTTS kana → romaji; vtts phiên âm tiếng Nhật) → mọi `VietnameseReadingRule` trừ `runtimeReads` (song ngữ: chỉ trong câu tiếng Việt, `VietnameseSentenceGate` chép luật tách câu + ngưỡng ≥ 20% chữ ngoài ASCII của runtime vtts) → **bước mã hoá riêng luôn cuối** (`TextPreprocessor.encodeForPiper` của NghiTTS, `VieNeuJapanesePreprocessor.encode` của VieNeu, chữ thường của vtts) → ghép, chặn rỗng lần cuối.
+- Chỗ gọi: `PiperTTSService`, `VieNeuTTSService` (Nano), `VieNeuTurboTextFrontend` (Turbo), `VttsTTSService`; bộ chọn model đọc lai VieNeu dùng `OfflineTTSTextPipeline.normalize` (chỉ bước đọc số, đồng bộ — ra y hệt `normalizeVietnameseText` cũ). Gỡ lối vào cũ: `TextPreprocessor.preprocess` / `preprocessAroundJoinedWords` / `normalizeVietnameseText` / `processVietnameseText`, `VieNeuJapanesePreprocessor.synthesisText` / `applyUsingStoredFlags` (nhánh romaji tự động luôn tắt từ 1.3.899 gỡ theo), `VttsTextFrontend`. Từ điển chụp một lần mỗi lượt gọi (VieNeu trước đây lấy bảng hai lần).
+- Không đổi tiếng NghiTTS / VieNeu: kana → romaji nay chạy sau NFC — bảng kana tra theo `String` (so khớp chính tắc) nên kết quả như cũ; mẩu chữ quanh từ nối không còn gọi đệ quy cả đường (tách token của mẩu con ra đúng token cũ ⇒ không có từ nối nào khớp lại).
+- vtts đổi rất nhỏ (đã tính trước): NFC nay chạy **trước** phiên âm tiếng Nhật; bộ đọc số thứ tự chỉ chạy trong câu tiếng Việt (câu < 20% từ có chữ Việt như "Hello thứ 1 is…" để runtime đọc), không còn chạm cách đọc lấy từ từ điển vtts. Bộ đọc số thứ tự của vtts vẫn chạy cả khi tắt "Chuẩn hóa cách đọc số" (`followsNumericToggle: false`, nối công tắc chung ở bước sau). Các luật khác của vtts nằm trong `runtimeReads` (runtime tự đọc hoặc chưa chuyển) ⇒ chưa đổi.
+- Log `🚀 [TextPipeline] <trình đọc>: N từ nối có trong từ điển phiên âm` thay dòng `[Preprocess]` cũ. Baseline dòng `TextPreprocessor.swift` 462 → 442. Thử cổng câu bằng bản Python (6 câu mẫu). Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1147] - 2026-11-29
 
 ### refactor: tách bộ đọc số tiếng Việt khỏi TextPreprocessor thành VietnameseTextNormalizer với 19 luật đọc có tên, không đổi tiếng
