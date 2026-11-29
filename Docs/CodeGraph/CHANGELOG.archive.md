@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1124] - 2026-11-28
+
+### fix: sửa tiền tố hậu tố có sẵn mà nhấn giữ R hoặc C thì chỉ ghim mặc định, không đổi phạm vi của mục đang sửa
+
+Nối tiếp "màn Sửa từ của lọc name local ghim được R hoặc C làm mặc định khi thêm tiền tố hậu tố" (mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N3; session chính chốt 2026-11-28).
+
+- `DictEntryEditScopeToggle` thêm `selectsOnPin` (mặc định `true`): thêm mới ⇒ nhấn giữ vừa ghim vừa chọn luôn nút đó như trước; `false` ⇒ chỉ ghim mặc định + toast, phạm vi đang chọn giữ nguyên.
+- `LocalNameFilterSuffixEditorSheet` truyền `selectsOnPin: original == nil` ⇒ sửa mục có sẵn (màn danh sách, chip ✓, màn Quản lý) nhấn giữ không còn chuyển mục R sang C (đường R → C ghi đè Chung) hay ngược lại; đổi phạm vi của mục chỉ bằng chạm R / C.
+
 ## [1.3.1123] - 2026-11-28
 
 ### feat: màn Sửa từ của lọc name local ghim được R hoặc C làm mặc định khi thêm tiền tố hậu tố, chip có sẵn mang badge R hoặc C

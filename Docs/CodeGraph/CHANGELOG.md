@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1154] - 2026-11-29
+
+### feat: vtts đọc đơn vị đo như 5km, 20kg, 5-10km trong câu tiếng Việt thay vì đánh vần
+
+- Bước 5d của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật đơn vị đo (`.units`, `.unitRangesAndRatios` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
+- Runtime vtts không có bảng đơn vị: chữ sau số bị đánh vần ("5km", "20kg", "3m²"). Nay trong câu tiếng Việt: "5km" → "5 ki-lô-mét", "20 kg" → "20 ki-lô-gam", "5-10km" → "5 đến 10 ki-lô-mét", "3/4kg" → "3 phần 4 ki-lô-gam", "1m70" → "1 mét70"; chữ số giữ nguyên cho runtime đọc số đếm. Bản đọc có gạch nối ("ki-lô-mét", "xăng-ti-mét"): front-end vtts coi `-` là chỗ ngắt nên đọc từng âm tiết; "25°C" → "25 độ C" — runtime đọc chữ C đơn lẻ viết hoa trong câu Việt là "xê", như cách nó tự đọc "°C".
+- Khác nhỏ đã tính: "8h30" (giờ — runtime vẫn tự đọc giờ) trong câu Việt nay qua luật đơn vị trước ("8 giờ30") ⇒ đọc "tám giờ ba mươi" như NghiTTS, không còn chữ "phút" của runtime. Câu tiếng Anh để nguyên.
+- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1153] - 2026-11-29
 
 ### feat: vtts đọc khoảng ngày 5-7/8 và khoảng năm 1990-2000 có chữ đến trong câu tiếng Việt
@@ -337,12 +346,3 @@ Nối tiếp "lọc name local tin Name và VP riêng cho lõi tên Latin, thêm
 
 - Mockup N6 vẽ nhãn "đoán" trong ô nghĩa của màn Sửa từ; vì `DictEntryEditSheet.swift` sát 400 dòng, nhãn vàng "đoán" (cùng kiểu nhãn của hàng màn duyệt `ReaderAINameReviewBadges`: chữ vàng, viền vàng mờ) đặt ở cuối hàng "Nới đoán tên Latin", ngay trước công tắc (`LocalNameFilterReviewLooseRow.isGuessed`), không đụng file gốc của màn Sửa từ.
 - Theo cờ `isGuessedMeaning` của name đang sửa (`LocalNameFilterReviewAffixRows.isGuessedMeaning`, `ReaderAINameReviewSheet+Edit` truyền mỗi lần dựng) ⇒ bật / tắt Nới ghép lại ra nghĩa đoán / không đoán thì nhãn hiện / ẩn theo. Nhãn thấp hơn công tắc nên hàng không cao thêm, nấc vừa khít không đổi.
-
-## [1.3.1124] - 2026-11-28
-
-### fix: sửa tiền tố hậu tố có sẵn mà nhấn giữ R hoặc C thì chỉ ghim mặc định, không đổi phạm vi của mục đang sửa
-
-Nối tiếp "màn Sửa từ của lọc name local ghim được R hoặc C làm mặc định khi thêm tiền tố hậu tố" (mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N3; session chính chốt 2026-11-28).
-
-- `DictEntryEditScopeToggle` thêm `selectsOnPin` (mặc định `true`): thêm mới ⇒ nhấn giữ vừa ghim vừa chọn luôn nút đó như trước; `false` ⇒ chỉ ghim mặc định + toast, phạm vi đang chọn giữ nguyên.
-- `LocalNameFilterSuffixEditorSheet` truyền `selectsOnPin: original == nil` ⇒ sửa mục có sẵn (màn danh sách, chip ✓, màn Quản lý) nhấn giữ không còn chuyển mục R sang C (đường R → C ghi đè Chung) hay ngược lại; đổi phạm vi của mục chỉ bằng chạm R / C.
