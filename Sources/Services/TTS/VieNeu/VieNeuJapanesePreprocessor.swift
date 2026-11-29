@@ -1,6 +1,7 @@
 import Foundation
 
-/// Tiền xử lý **riêng cho VieNeu-TTS**: gấp macron + từ điển tiếng Nhật + phiên âm romaji.
+/// Tiền xử lý **riêng cho VieNeu-TTS**: gấp macron + từ điển phiên âm VieNeu + tên kiểu Nhật đọc theo âm tiết — bước mã hoá
+/// cuối của `OfflineTTSTextPipeline` (profile `.vieNeu`).
 ///
 /// ## Ràng buộc cứng — KHÔNG có nhánh tiếng Anh
 /// Không gọi `EnglishPhonemeTransliterator`, không gọi `EspeakPhonemizer`, và **không đọc
@@ -9,8 +10,8 @@ import Foundation
 /// không khớp từ điển thì **giữ nguyên** — đúng bằng hành vi trước khi có tính năng này, nên không hồi quy.
 ///
 /// ## Vì sao đặt ở tầng service
-/// `VieNeuTTSService.executeInternalSynthesis` gọi hàm này nên **cả Reader lẫn màn "Nghe thử"** đi cùng
-/// một đường — đúng như lớp số/ngày (`normalizeVietnameseText`) đang làm.
+/// `VieNeuTTSService` (Nano) và `VieNeuTurboTextFrontend` (Turbo) gọi pipeline ở tầng service nên **cả Reader lẫn
+/// thử giọng** đi cùng một đường với bước đọc số.
 enum VieNeuJapanesePreprocessor {
 
     /// Khoá `UserDefaults` **riêng của VieNeu** — cố ý **không** dùng `PreprocessorSettingKey` của NghiTTS. Mặc định
@@ -30,41 +31,23 @@ enum VieNeuJapanesePreprocessor {
         String(text.map { macronMap[$0] ?? $0 })
     }
 
-    /// Đọc cờ từ điển từ `UserDefaults` rồi chạy. Tách ra để tầng service chỉ thêm **một dòng** (Nano và Turbo cùng gọi).
+    /// Bước mã hoá **cuối** của VieNeu trong `OfflineTTSTextPipeline` (`OfflineTTSTextProfile.Encoding.vieNeuRawPhonemes`),
+    /// Nano và Turbo cùng gọi. `table` = bảng từ điển phiên âm VieNeu pipeline đã chụp (rỗng khi công tắc tắt);
+    /// `nameSyllablesEnabled` = công tắc "Phiên âm tiếng Nhật" của VieNeu.
     ///
-    /// **Phiên âm romaji tự động luôn tắt** từ 1.3.899 (công tắc "Tự động phiên âm tiếng Nhật" ở Cài đặt TTS đã bỏ): giá
-    /// trị cũ ở khoá `vieneuJapaneseTransliterationEnabled` bị bỏ qua, không xoá. Từ điển phiên âm vẫn theo cờ của nó.
-    static func applyUsingStoredFlags(text: String) async -> String {
-        await apply(
-            text: text,
-            dictionaryEnabled: UserDefaults.standard.bool(forKey: dictionaryEnabledKey),
-            japaneseTransliterationEnabled: false,
-            nameSyllablesEnabled: VieNeuJapaneseNameReader.isEnabled
-        )
-    }
-
     /// Thứ tự quyết định (giữ nguyên như đã chốt trong plan):
     /// 0. gấp macron — **luôn**;
-    /// 1. cả ba cờ tắt ⇒ trả luôn (đường nhanh, không token hoá);
-    /// 2. kana/katakana → romaji, chỉ khi cờ phiên âm bật;
-    /// 3. từng token: **từ điển trước**, rồi tên kiểu Nhật viết hoa (`VieNeuJapaneseNameReader`, 1.3.950 — cờ riêng,
-    ///    mặc định bật), rồi mới tới đường romaji tự động.
-    static func apply(
-        text: String,
-        dictionaryEnabled: Bool,
-        japaneseTransliterationEnabled: Bool,
-        nameSyllablesEnabled: Bool = false
-    ) async -> String {
+    /// 1. bảng rỗng và tắt đọc tên ⇒ trả luôn (đường nhanh, không token hoá);
+    /// 2. từng token: **từ điển trước**, rồi tên kiểu Nhật viết hoa (`VieNeuJapaneseNameReader`, 1.3.950).
+    ///
+    /// **Phiên âm romaji tự động luôn tắt** từ 1.3.899 (công tắc "Tự động phiên âm tiếng Nhật" ở Cài đặt TTS đã bỏ): giá
+    /// trị cũ ở khoá `vieneuJapaneseTransliterationEnabled` bị bỏ qua, không xoá — nhánh kana → romaji / romaji tự động
+    /// (luôn nhận cờ `false`) đã gỡ cùng lối vào cũ `applyUsingStoredFlags`.
+    static func encode(_ text: String, table: [String: String], nameSyllablesEnabled: Bool) -> String {
         let folded = foldMacrons(text)
-        guard dictionaryEnabled || japaneseTransliterationEnabled || nameSyllablesEnabled else { return folded }
+        guard !table.isEmpty || nameSyllablesEnabled else { return folded }
 
-        // Lấy **cả bảng** một lần: tra từng token qua actor sẽ tốn một lượt nhảy actor cho mỗi token.
-        let table = dictionaryEnabled ? await VieNeuJapaneseDictionary.shared.all() : [:]
-
-        let pipelineInput = japaneseTransliterationEnabled
-            ? JapaneseTransliterator.convertToRomaji(folded)
-            : folded
-
+        let pipelineInput = folded
         let source = pipelineInput as NSString
         let matches = PreprocessorRegex.token.matches(
             in: pipelineInput,
@@ -93,12 +76,7 @@ enum VieNeuJapanesePreprocessor {
                 consumedEnd = matches[index + 1].range.location + matches[index + 1].range.length
                 index += 1
             } else {
-                result += replacement(
-                    for: token,
-                    table: table,
-                    japaneseTransliterationEnabled: japaneseTransliterationEnabled,
-                    nameSyllablesEnabled: nameSyllablesEnabled
-                )
+                result += replacement(for: token, table: table, nameSyllablesEnabled: nameSyllablesEnabled)
             }
             lastOffset = consumedEnd
             index += 1
@@ -109,11 +87,10 @@ enum VieNeuJapanesePreprocessor {
         return result
     }
 
-    /// Một token: **từ điển thắng**, rồi tên kiểu Nhật, rồi mới tới đường tự động. Không khớp gì thì trả nguyên token.
+    /// Một token: **từ điển thắng**, rồi tên kiểu Nhật. Không khớp gì thì trả nguyên token.
     private static func replacement(
         for token: String,
         table: [String: String],
-        japaneseTransliterationEnabled: Bool,
         nameSyllablesEnabled: Bool
     ) -> String {
         // Bảng rỗng (từ điển tắt) thì khỏi chuẩn hoá khoá: bước này chạy cho **mọi** token của mọi đoạn đọc.
@@ -121,12 +98,6 @@ enum VieNeuJapanesePreprocessor {
         // Tên kiểu Nhật viết hoa ⇒ phiên âm theo âm tiết (1.3.950). Đứng **sau** từ điển để người dùng sửa tay được; token
         // có gạch nối thì từ điển được tra lại theo từng phần bên trong (1.3.960).
         if nameSyllablesEnabled, let name = VieNeuJapaneseNameReader.replacement(for: token, dictionary: table) { return name }
-        guard japaneseTransliterationEnabled, token.count > 1 else { return token }
-        let key = VieNeuJapaneseDictionary.normalizedKey(token)
-        guard ForeignScriptClassifier.isJapaneseRomaji(key) else { return token }
-        let romaji = JapaneseTransliterator.transliterateRomaji(key)
-        // `transliterateRomaji` trả **nguyên khoá** khi không cắt được thành âm tiết ⇒ không phải bản dịch.
-        guard romaji.lowercased() != key else { return token }
-        return romaji.replacingOccurrences(of: "-", with: " ")
+        return token
     }
 }

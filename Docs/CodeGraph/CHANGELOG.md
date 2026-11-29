@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1148] - 2026-11-29
+
+### refactor: ba trình đọc offline NghiTTS, VieNeu, vtts đi chung đường chữ OfflineTTSTextPipeline với profile riêng từng trình đọc
+
+- Bước 2 của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11). Ba trình đọc offline đi chung một đường chữ `OfflineTTSTextPipeline` (`Services/TTS/Preprocessing/Pipeline/`), mỗi trình đọc khai chỗ khác nhau ở `OfflineTTSTextProfile` (mọi trường bắt buộc: `language` chỉ Việt / song ngữ, từ điển + phạm vi, tiếng Anh, tiếng Nhật, bước mã hoá cuối, `runtimeReads`, theo công tắc số hay không).
+- Các bước cố định: chặn chữ rỗng → từ điển phiên âm trên chữ gốc (cách đọc đi nguyên văn) → mỗi mẩu còn lại: NFC → móc riêng (NghiTTS kana → romaji; vtts phiên âm tiếng Nhật) → mọi `VietnameseReadingRule` trừ `runtimeReads` (song ngữ: chỉ trong câu tiếng Việt, `VietnameseSentenceGate` chép luật tách câu + ngưỡng ≥ 20% chữ ngoài ASCII của runtime vtts) → **bước mã hoá riêng luôn cuối** (`TextPreprocessor.encodeForPiper` của NghiTTS, `VieNeuJapanesePreprocessor.encode` của VieNeu, chữ thường của vtts) → ghép, chặn rỗng lần cuối.
+- Chỗ gọi: `PiperTTSService`, `VieNeuTTSService` (Nano), `VieNeuTurboTextFrontend` (Turbo), `VttsTTSService`; bộ chọn model đọc lai VieNeu dùng `OfflineTTSTextPipeline.normalize` (chỉ bước đọc số, đồng bộ — ra y hệt `normalizeVietnameseText` cũ). Gỡ lối vào cũ: `TextPreprocessor.preprocess` / `preprocessAroundJoinedWords` / `normalizeVietnameseText` / `processVietnameseText`, `VieNeuJapanesePreprocessor.synthesisText` / `applyUsingStoredFlags` (nhánh romaji tự động luôn tắt từ 1.3.899 gỡ theo), `VttsTextFrontend`. Từ điển chụp một lần mỗi lượt gọi (VieNeu trước đây lấy bảng hai lần).
+- Không đổi tiếng NghiTTS / VieNeu: kana → romaji nay chạy sau NFC — bảng kana tra theo `String` (so khớp chính tắc) nên kết quả như cũ; mẩu chữ quanh từ nối không còn gọi đệ quy cả đường (tách token của mẩu con ra đúng token cũ ⇒ không có từ nối nào khớp lại).
+- vtts đổi rất nhỏ (đã tính trước): NFC nay chạy **trước** phiên âm tiếng Nhật; bộ đọc số thứ tự chỉ chạy trong câu tiếng Việt (câu < 20% từ có chữ Việt như "Hello thứ 1 is…" để runtime đọc), không còn chạm cách đọc lấy từ từ điển vtts. Bộ đọc số thứ tự của vtts vẫn chạy cả khi tắt "Chuẩn hóa cách đọc số" (`followsNumericToggle: false`, nối công tắc chung ở bước sau). Các luật khác của vtts nằm trong `runtimeReads` (runtime tự đọc hoặc chưa chuyển) ⇒ chưa đổi.
+- Log `🚀 [TextPipeline] <trình đọc>: N từ nối có trong từ điển phiên âm` thay dòng `[Preprocess]` cũ. Baseline dòng `TextPreprocessor.swift` 462 → 442. Thử cổng câu bằng bản Python (6 câu mẫu). Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1147] - 2026-11-29
 
 ### refactor: tách bộ đọc số tiếng Việt khỏi TextPreprocessor thành VietnameseTextNormalizer với 19 luật đọc có tên, không đổi tiếng
@@ -354,16 +365,3 @@ vừa mở, không về màn đầu.
 - Giữ nguyên: `‹` của trang về màn gốc; bấm thể loại khác trong phim mới ⇒ trang mới thay trang cũ; nút Home về Khám phá
   và đóng luôn trang. Màn nghe nhạc không có trang danh sách mở từ trong nó nên không đổi.
 - Ghi chú: `.claude/rules/comic-video.md`. Chưa build (Windows), chưa thử máy.
-
-## [1.3.1118] - 2026-11-28
-
-### docs: ghi chú lọc name local cho tiền tố hậu tố riêng truyện, tên kiểu Latin, luật L16, nút ▼ xuất file và hàng Phân loại
-
-Cập nhật `.claude/rules/` cho đợt 1.3.1112–1117 (plan / mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2).
-- `translation.md`: kho tiền tố / hậu tố riêng truyện (`LocalNameFilterBookAffixStore`, danh sách hiệu lực Riêng + Chung,
-  API phạm vi R | C và luật chuyển C → R / R → C); tên kiểu Latin `latinAffixed`; L16; `rulesVersion` 3; bản tham chiếu
-  Python `latin_affixed` / `latin_core`; chip phạm vi ở màn danh sách; nút ▼ + Xuất file; màn Quản lý tiền tố, hậu tố;
-  hàng Phân loại; sheet Sửa từ vừa khít; cụm R | C ở màn Sửa từ chế độ danh sách.
-- `ui-conventions.md`: cụm R | C (`DictEntryEditScopeToggle`, chỗ cắm `caseRowTrailing` / `interceptSave`); tên file xuất
-  `DictionaryExportFileName`; nút ▼ của màn duyệt name.
-- `storage.md`: khoá `localNameFilterBookSuffixes` / `localNameFilterBookPrefixes`.

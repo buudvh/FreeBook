@@ -274,15 +274,10 @@ final class VieNeuTTSService: LocalTTSEngine, @unchecked Sendable {
         if PiperTTSService.isUnspeakable(text) {
             return silencePayload(text: text, speed: speed)
         }
-        // Mở rộng số/ngày/tháng trước khi đưa cho engine — `sea_g2p.bin` không có chữ số, nếu không
-        // `8/1999` bị nuốt 10 ký tự. Dùng entry chung `normalizeVietnameseText` (không espeak, vì vocab
-        // VieNeu không chứa IPA), đồng nhất với NghiTTS xử lý số ở service qua `preprocess`.
-        //
-        // Rồi mới tới **tiền xử lý riêng của VieNeu** (`VieNeuJapanesePreprocessor`): gấp macron luôn, cộng
-        // từ điển tiếng Nhật + phiên âm romaji khi 2 cờ riêng của VieNeu được bật. Đặt ở tầng service nên
-        // **cả Reader lẫn màn "Nghe thử"** đi cùng một đường. **Không** có nhánh tiếng Anh/IPA.
-        // Từ nối có trong từ điển (`S.H.I.E.L.D`, `X-Men`) được tra trên chữ gốc trước hai lớp trên (`synthesisText`).
-        let normalizedText = await VieNeuJapanesePreprocessor.synthesisText(for: text)
+        // Đường chữ chung của trình đọc offline (profile `.vieNeu`): từ nối có trong từ điển tra trên chữ gốc → đọc số /
+        // ngày / tháng (`sea_g2p.bin` không có chữ số, không có bước này `8/1999` bị nuốt 10 ký tự) → bước mã hoá riêng
+        // của VieNeu (`VieNeuJapanesePreprocessor.encode`: gấp macron, từ điển, tên Nhật). **Không** có nhánh tiếng Anh/IPA.
+        let normalizedText = await OfflineTTSTextPipeline.prepare(text, profile: .vieNeu).text
         let coreMLBefore = VieNeuCoreMLReaderRoute.shared.counters()
         let output = try engine.synthesize(
             text: normalizedText,

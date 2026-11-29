@@ -1,0 +1,152 @@
+import Foundation
+
+/// Đường chữ **chung** của mọi trình đọc offline (NghiTTS, VieNeu Nano / Turbo, vtts): chữ một đoạn (đã qua thay thế từ
+/// TTS) ⇒ chữ đưa vào engine. Trình đọc chỉ khai chỗ khác nhau ở `OfflineTTSTextProfile`; thứ tự các bước cố định ở đây
+/// để trình đọc mới không lặp lại lỗi bỏ sót luật đọc số (vtts từng đọc "thứ 1" là "thứ một" vì đưa chữ số thẳng vào
+/// runtime).
+///
+/// ## Các bước
+/// 1. Chữ rỗng / chỉ khoảng trắng ⇒ rỗng.
+/// 2. **Từ điển phiên âm trên chữ gốc** (`+Dictionary`): cách đọc lấy từ từ điển đi **nguyên văn** — các bước sau không đụng.
+/// 3. Mỗi mẩu chữ còn lại: NFC → móc riêng trước khi đọc số (NghiTTS: kana → romaji; vtts: phiên âm tiếng Nhật) → mọi
+///    `VietnameseReadingRule` trừ `runtimeReads` (song ngữ: chỉ trong câu tiếng Việt — `VietnameseSentenceGate`).
+/// 4. **Bước mã hoá riêng của engine — luôn cuối** (`OfflineTTSTextProfile.Encoding`).
+/// 5. Ghép các mẩu, chặn chữ rỗng lần cuối.
+///
+/// Gọi ở **tầng service** của từng engine (giọng dự phòng nhận chữ gốc và áp cài đặt của chính nó). Khoá tổng hợp / khoá
+/// đệm tiếng tính trên chữ **trước** pipeline ⇒ đổi đầu ra ở đây không làm cũ đệm.
+enum OfflineTTSTextPipeline {
+    struct Output: Sendable {
+        let text: String
+        /// Số từ khớp từ điển phiên âm ở bước 2; `nil` khi công tắc từ điển của trình đọc tắt.
+        let dictionaryHits: Int?
+        /// Công tắc "Phiên âm tiếng Nhật" của trình đọc lúc chạy.
+        let japaneseEnabled: Bool
+        /// Cặp "từ→cách đọc" của móc tiếng Nhật trước khi đọc số (vtts, cho log).
+        let japaneseChanges: [String]
+    }
+
+    /// Cài đặt ảnh hưởng tới chữ — đọc **một lần** mỗi lượt gọi.
+    struct Settings {
+        let numericNormalization: Bool
+        let dictionaryEnabled: Bool
+        let japaneseEnabled: Bool
+        /// Cấu hình của bước mã hoá NghiTTS; `nil` với engine khác.
+        let piper: PreprocessorRuntimeConfig?
+
+        static func load(for profile: OfflineTTSTextProfile) -> Settings {
+            let defaults = UserDefaults.standard
+            let piper = profile.encoding == .piperPhonemes ? PreprocessorRuntimeConfig.load() : nil
+            let dictionaryEnabled: Bool
+            switch profile.dictionary.kind {
+            case .nghiTTS: dictionaryEnabled = piper?.dictionaryReplacementEnabled ?? PreprocessorRuntimeConfig.load().dictionaryReplacementEnabled
+            case .vieNeu: dictionaryEnabled = defaults.bool(forKey: VieNeuJapanesePreprocessor.dictionaryEnabledKey)
+            case .vtts: dictionaryEnabled = VttsPhoneticDictionary.isEnabled
+            }
+            let numericKey = PreprocessorSettingKey.numericNormalizationEnabled
+            return Settings(
+                numericNormalization: defaults.object(forKey: numericKey) == nil ? true : defaults.bool(forKey: numericKey),
+                dictionaryEnabled: dictionaryEnabled,
+                japaneseEnabled: TTSJapaneseTransliterationSettings.isEnabled(forTool: profile.tool, defaults: defaults),
+                piper: piper
+            )
+        }
+    }
+
+    // MARK: - Lối vào
+
+    static func prepare(_ text: String, profile: OfflineTTSTextProfile) async -> Output {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return Output(text: "", dictionaryHits: nil, japaneseEnabled: false, japaneseChanges: [])
+        }
+        let settings = Settings.load(for: profile)
+        // Từ điển chụp một lần mỗi lượt gọi — tra từng token qua actor sẽ tốn một lượt nhảy actor cho mỗi token.
+        var table: [String: String]?
+        if settings.dictionaryEnabled {
+            table = await dictionaryTable(profile.dictionary.kind)
+        }
+        let split = dictionaryPieces(of: text, profile: profile, table: table ?? [:])
+
+        var outputs: [String] = []
+        outputs.reserveCapacity(split.pieces.count)
+        var japaneseChanges: [String] = []
+        for piece in split.pieces {
+            if let reading = piece.reading {
+                outputs.append(reading)
+                continue
+            }
+            let normalized = normalizeStage(piece.raw, profile: profile, settings: settings)
+            japaneseChanges += normalized.japaneseChanges
+            outputs.append(await encode(normalized.text, profile: profile, settings: settings, table: table ?? [:]))
+        }
+
+        let assembled = assemble(split, outputs: outputs, scope: profile.dictionary.scope)
+        if split.hits > 0, profile.dictionary.scope == .joinedWords {
+            AppLogger.shared.log("🚀 [TextPipeline] \(profile.tool): \(split.hits) từ nối có trong từ điển phiên âm, tra trên chữ gốc.")
+        }
+        return Output(
+            text: assembled.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : assembled,
+            dictionaryHits: table == nil ? nil : split.hits,
+            japaneseEnabled: settings.japaneseEnabled,
+            japaneseChanges: japaneseChanges
+        )
+    }
+
+    /// Chỉ bước 3 (NFC → móc → luật đọc), không từ điển, không mã hoá — đồng bộ, cho chỗ cần đoán chữ engine sẽ thấy mà
+    /// không đổi được nó (bộ chọn model đọc lai VieNeu: đầu vào đổi là model đổi ⇒ tiếng đổi).
+    static func normalize(_ text: String, profile: OfflineTTSTextProfile) -> String {
+        normalizeStage(text, profile: profile, settings: Settings.load(for: profile)).text
+    }
+
+    // MARK: - Các bước
+
+    private static func normalizeStage(
+        _ text: String,
+        profile: OfflineTTSTextProfile,
+        settings: Settings
+    ) -> (text: String, japaneseChanges: [String]) {
+        var e = text.precomposedStringWithCanonicalMapping
+        var changes: [String] = []
+        switch profile.japanese {
+        case .nghi:
+            // Tra bảng kana theo `String` (so khớp chính tắc) ⇒ kết quả như khi chạy trước NFC.
+            if settings.japaneseEnabled { e = JapaneseTransliterator.convertToRomaji(e) }
+        case .spelling:
+            if settings.japaneseEnabled {
+                let result = TTSJapaneseTextTransliterator.applyReportingChanges(e, tool: profile.tool)
+                e = result.text
+                changes = result.changes
+            }
+        case .vieNeuNames:
+            break  // ở bước mã hoá
+        }
+
+        let numeric = profile.followsNumericToggle ? settings.numericNormalization : true
+        let skipped = profile.runtimeReads
+        switch profile.language {
+        case .vietnameseOnly:
+            e = VietnameseTextNormalizer.normalize(e, numericNormalization: numeric, skipping: skipped)
+        case .bilingual:
+            e = VietnameseSentenceGate.transformVietnameseSentences(in: e) {
+                VietnameseTextNormalizer.normalize($0, numericNormalization: numeric, skipping: skipped)
+            }
+        }
+        return (e, changes)
+    }
+
+    private static func encode(
+        _ text: String,
+        profile: OfflineTTSTextProfile,
+        settings: Settings,
+        table: [String: String]
+    ) async -> String {
+        switch profile.encoding {
+        case .piperPhonemes:
+            return await TextPreprocessor.shared.encodeForPiper(text, config: settings.piper ?? PreprocessorRuntimeConfig.load())
+        case .vieNeuRawPhonemes:
+            return VieNeuJapanesePreprocessor.encode(text, table: table, nameSyllablesEnabled: settings.japaneseEnabled)
+        case .plainText:
+            return text
+        }
+    }
+}

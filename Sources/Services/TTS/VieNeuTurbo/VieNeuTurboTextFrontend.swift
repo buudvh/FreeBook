@@ -2,11 +2,9 @@ import Foundation
 
 /// Chữ → chuỗi phiên âm **sea-g2p** cho Turbo. audio.cpp đọc phiên âm, không đọc chữ thô (doc `vieneu_v3_turbo.md`).
 ///
-/// Đi **đúng hai lớp tiền xử lý** của đường Nano (`VieNeuTTSService.executeInternalSynthesis`), không viết bản thứ hai:
-/// 1. `TextPreprocessor.normalizeVietnameseText` — mở rộng số / ngày / đơn vị (`sea_g2p.bin` không có chữ số);
-/// 2. `VieNeuJapanesePreprocessor.applyUsingStoredFlags` — gấp macron + từ điển / romaji tiếng Nhật theo cờ của VieNeu;
-///
-/// (cả hai gói trong `VieNeuJapanesePreprocessor.synthesisText`, vốn tra từ nối có trong từ điển trên chữ gốc trước)
+/// Đi **đúng đường chữ** của Nano (`VieNeuTTSService.executeInternalSynthesis`), không viết bản thứ hai:
+/// `OfflineTTSTextPipeline.prepare(_:profile: .vieNeu)` — từ nối có trong từ điển tra trên chữ gốc, đọc số / ngày / đơn vị
+/// (`sea_g2p.bin` không có chữ số), rồi bước mã hoá của VieNeu (gấp macron + từ điển + tên Nhật) —
 /// rồi `SeaG2P.phonemizeTextWithEmotions` — cùng hàm Nano dùng. **Không** áp `VieNeuConfig.applyingEmotionTags`: ký
 /// hiệu ①…③ là từ vựng của Nano; Turbo nhận nguyên `<|emotion_k|>` như bản Python.
 ///
@@ -51,7 +49,7 @@ final class VieNeuTurboTextFrontend: @unchecked Sendable {
 
     func prepare(_ text: String) async throws -> Prepared {
         let started = ProcessInfo.processInfo.systemUptime
-        let normalized = await VieNeuJapanesePreprocessor.synthesisText(for: text)
+        let normalized = await OfflineTTSTextPipeline.prepare(text, profile: .vieNeu).text
         let phonemes = try phonemize(normalized)
         return Prepared(
             phonemes: phonemes,

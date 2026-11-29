@@ -3,8 +3,9 @@ import Foundation
 /// Trình đọc **vtts Việt–Anh (Offline)** — `LocalTTSEngine` cho `tool == "vtts"`. Model C99 siêu nhẹ (2,6 MB mỗi giọng,
 /// release v0.4.0 của https://github.com/tuanpmt/vtts, đóng sẵn trong IPA) đọc tiếng Việt, tiếng Anh và câu trộn:
 /// front-end của vtts chọn ngôn ngữ theo **từng từ** (chế độ `auto`, tiếng Anh tra từ điển VLEX dựng từ CMUdict) và tự
-/// chuẩn hoá số / ngày / giờ ⇒ không đi qua `TextPreprocessor` của NghiTTS. Runtime đọc số theo số đếm ("thứ 4" →
-/// "thứ bốn") ⇒ số thứ tự đổi trước bằng `VietnameseOrdinalSpeller` như NghiTTS / VieNeu (1.3.1144, anh Bửu).
+/// chuẩn hoá số / ngày / giờ ⇒ không đi qua bước mã hoá Piper của NghiTTS. Chữ đi qua đường chung
+/// `OfflineTTSTextPipeline` (profile `.vtts`): luật đọc tiếng Việt runtime chưa tự đọc (`runtimeReads`) chạy trong câu tiếng
+/// Việt — vd runtime đọc số theo số đếm ("thứ 4" → "thứ bốn") ⇒ số thứ tự đổi trước như NghiTTS / VieNeu (1.3.1144).
 ///
 /// ## Cùng hợp đồng với NghiTTS / VieNeu
 /// - Đi qua `PiperSynthesisCoordinator` ⇒ 4 mức ưu tiên, gộp theo `synthesisKey`, mỗi lúc một lượt tổng hợp. Lượt bị
@@ -16,12 +17,11 @@ import Foundation
 /// - Khoảng lặng đuôi theo `boundaryKind`: `VieNeuTTSEngine.pauseSeconds(for:)` — cùng khoá `*PauseDuration` và mặc định
 ///   với NghiTTS — **chia cho tốc độ tạo tiếng** (như Nano) để nhịp giữ như lúc trình phát kéo cả đoạn. Giữa các câu trong
 ///   đoạn: 150 ms của vtts (`VTTS_CHUNK_GAP_MS`, không đổi theo tốc độ).
-/// - Chữ tới đây đã qua `TTSReplacementManager` ở tầng trên. Ở đây áp **từ điển phiên âm vtts** (1.3.1041, log `dict=`)
-///   rồi "Phiên âm tiếng Nhật" của **chính** trình đọc cho phần chữ còn lại (`VttsTextFrontend`)
-///   (`TTSJapaneseTextTransliterator`, khoá `ttsJapaneseTransliterationEnabled.vtts`, chưa có khoá ⇒ tắt; log `jp=` từ
-///   1.3.1037) — ở tầng service
-///   để giọng dự phòng nhận chữ gốc (`tts.md`) — rồi chuẩn hoá NFC: chữ lấy từ web đôi khi ở dạng NFD (dấu tách rời),
-///   front-end C so từng code point.
+/// - Chữ tới đây đã qua `TTSReplacementManager` ở tầng trên. Pipeline áp **từ điển phiên âm vtts** (1.3.1041, log `dict=`)
+///   trên chữ gốc, chuẩn hoá NFC (chữ lấy từ web đôi khi ở dạng NFD, front-end C so từng code point), rồi "Phiên âm tiếng
+///   Nhật" của **chính** trình đọc cho phần chữ còn lại (`TTSJapaneseTextTransliterator`, khoá
+///   `ttsJapaneseTransliterationEnabled.vtts`, chưa có khoá ⇒ tắt; log `jp=` từ 1.3.1037) — ở tầng service để giọng dự
+///   phòng nhận chữ gốc (`tts.md`).
 /// - Đuôi cụt ở chỗ vtts nối mảnh làm nhỏ dần (`VttsEdgeFade`), rồi chỉnh tiếng + kéo mức + ghìm đỉnh (`VttsLoudness`,
 ///   "bản 4" anh Bửu chọn, 1.3.1036) — model xuất nhỏ và đục.
 /// - WAV PCM16 mono ở tần số của model (22 050 Hz); `pcmDuration` gồm khoảng lặng đuôi; RTF (`TTSEngineRTFStore`) chia
@@ -125,15 +125,10 @@ final class VttsTTSService: LocalTTSEngine, @unchecked Sendable {
             AppLogger.shared.log("❌ [Vtts] Bản build thiếu tài sản vtts (thư mục \(VttsRuntime.assetSubdirectory)/ trong bundle)")
             throw VttsRuntime.Failure.missingAssets
         }
-        // Từ điển phiên âm vtts trước, phiên âm tiếng Nhật sau (`VttsTextFrontend`, 1.3.1041).
-        // Không viết `cond ? await … : nil`: Swift cấm `await` bên phải toán tử không phải phép gán.
-        var dictionary: [String: String]?
-        if VttsPhoneticDictionary.isEnabled {
-            dictionary = await VttsPhoneticDictionary.shared.all()
-        }
-        let prepared = VttsTextFrontend.prepare(text, tool: Self.tool, dictionary: dictionary)
-        // NFC trước: chữ "thứ" dạng tổ hợp (chép từ web) không khớp regex của bộ đọc số thứ tự.
-        let spoken = VietnameseOrdinalSpeller.apply(prepared.text.precomposedStringWithCanonicalMapping)
+        // Đường chữ chung của trình đọc offline (profile `.vtts`): từ điển phiên âm vtts trên chữ gốc (1.3.1041) → NFC →
+        // phiên âm tiếng Nhật → luật đọc tiếng Việt runtime chưa tự đọc, chỉ trong câu tiếng Việt (số thứ tự, 1.3.1144).
+        let prepared = await OfflineTTSTextPipeline.prepare(text, profile: .vtts)
+        let spoken = prepared.text
         try Task.checkCancellation()
 
         let started = ProcessInfo.processInfo.systemUptime

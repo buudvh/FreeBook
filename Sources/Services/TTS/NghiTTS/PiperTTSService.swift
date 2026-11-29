@@ -163,7 +163,8 @@ final class PiperTTSService: LocalTTSEngine, @unchecked Sendable {
             return PiperSynthesisPayload(data: silenceData, pcmDuration: spec.pcmDuration, speechDuration: 0)
         }
 
-        let preprocessedText = await TextPreprocessor.shared.preprocess(text)
+        // Đường chữ chung của trình đọc offline (profile `.nghiTTS`); bước cuối là mã hoá Piper của `TextPreprocessor`.
+        let preprocessedText = await OfflineTTSTextPipeline.prepare(text, profile: .nghiTTS).text
         if Self.isUnspeakable(preprocessedText) {
             let spec = Self.makeSilenceSpec(text: text, speed: speed)
             let silenceData = WAVEncoder.encodePCM16(

@@ -190,7 +190,7 @@ final class VieNeuTTSEngine: @unchecked Sendable {
     // MARK: - Tổng hợp
 
     /// Tổng hợp **một đoạn văn** thành WAV 24 kHz. `text` tới đây đã qua `applyReplacements` (thay thế
-    /// ký tự chung, mọi engine) và `normalizeVietnameseText` (mở rộng số/ngày, không espeak) — đều ở
+    /// ký tự chung, mọi engine) và `OfflineTTSTextPipeline` (mở rộng số/ngày, không espeak) — đều ở
     /// tầng trên — nên engine chỉ tách chunk và tổng hợp, **không** tự tiền xử lý.
     /// `flowBackend` ("Tăng tốc Core ML" của trình đọc): chạy vòng Euler + codec bằng backend đó thay ORT (`+Flow`).
     /// `nil` = ORT.
@@ -217,7 +217,7 @@ final class VieNeuTTSEngine: @unchecked Sendable {
         // Văn bản tới đây đã đi qua **hai** lớp tiền xử lý ở tầng trên:
         // 1. `TTSReplacementManager.applyReplacements` (thay thế ký tự chung, mọi engine) — tại
         //    `TTSManager.speakCurrent` / `scheduleNghiRefill`.
-        // 2. `TextPreprocessor.normalizeVietnameseText` (mở rộng số/ngày, không espeak) — tại
+        // 2. `OfflineTTSTextPipeline.prepare(_:profile: .vieNeu)` (mở rộng số/ngày, không espeak) — tại
         //    `VieNeuTTSService.executeInternalSynthesis` / `…Stream`. `sea_g2p.bin` không có chữ số nên
         //    bước này bắt buộc, nếu không `8/1999` bị nuốt 10 ký tự.
         // Engine KHÔNG tự tiền xử lý — nhận văn bản đã sẵn sàng để tách chunk.

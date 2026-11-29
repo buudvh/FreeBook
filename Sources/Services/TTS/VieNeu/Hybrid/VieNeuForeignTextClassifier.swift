@@ -4,7 +4,7 @@ import Foundation
 /// Turbo không. Báo cáo `Docs/Reports/2026-11-14-vieneu-nano-turbo-theo-ngon-ngu.md` §1–2.
 ///
 /// ## Vì sao thực chất chỉ là tiếng Anh
-/// Nano và Turbo dùng **chung** đường chữ (`normalizeVietnameseText` → từ điển tiếng Nhật → sea-g2p); khác nhau chỉ ở model
+/// Nano và Turbo dùng **chung** đường chữ (`OfflineTTSTextPipeline` profile `.vieNeu` → sea-g2p); khác nhau chỉ ở model
 /// âm thanh, và Turbo chỉ học Việt + Anh. Chữ Hán / kana thì **không** model nào đọc ⇒ đoạn có chúng luôn ở Nano (Turbo
 /// gặp chữ Hán trong chuỗi phiên âm có thể ra tiếng lạ).
 ///
@@ -14,9 +14,9 @@ import Foundation
 /// trong từ điển phiên âm tiếng Nhật đang bật, không phải tên kiểu Nhật mà `VieNeuJapaneseNameReader` đọc theo âm tiết. Đoạn sang Turbo khi có **≥ 2 token lạ** hoặc **1 token lạ dài ≥ 5 chữ** —
 /// một từ Anh lẻ trong câu Việt giữ Nano: đổi giọng nghe tệ hơn giọng lơ lớ.
 ///
-/// Chạy trên chữ **sau** `normalizeVietnameseText` + gấp macron — gần đúng chữ engine phiên âm. Tất định theo chữ ⇒ khoá
-/// tổng hợp (`TTSSynthesisIdentity`) tính lại được ở mọi chỗ. Có đệm theo chữ (khoá tổng hợp và lượt tổng hợp hỏi cùng
-/// một đoạn nhiều lần).
+/// Chạy trên chữ **sau** bước đọc số của pipeline (`OfflineTTSTextPipeline.normalize`) + gấp macron — gần đúng chữ engine
+/// phiên âm. Tất định theo chữ ⇒ khoá tổng hợp (`TTSSynthesisIdentity`) tính lại được ở mọi chỗ. Có đệm theo chữ (khoá
+/// tổng hợp và lượt tổng hợp hỏi cùng một đoạn nhiều lần).
 final class VieNeuForeignTextClassifier: @unchecked Sendable {
     struct Verdict: Sendable {
         let prefersTurbo: Bool
@@ -87,7 +87,8 @@ final class VieNeuForeignTextClassifier: @unchecked Sendable {
 
     private static func classify(_ text: String, japaneseKeys: Set<String>, readsJapaneseNames: Bool) -> Verdict {
         if containsCJK(text) { return Verdict(prefersTurbo: false, foreignTokens: []) }
-        let normalized = VieNeuJapanesePreprocessor.foldMacrons(TextPreprocessor.normalizeVietnameseText(text))
+        // Cùng bước đọc số của pipeline (không từ điển, không mã hoá) — đổi đầu vào ở đây là đổi model ⇒ đổi tiếng.
+        let normalized = VieNeuJapanesePreprocessor.foldMacrons(OfflineTTSTextPipeline.normalize(text, profile: .vieNeu))
         let source = normalized as NSString
         let matches = tokenRegex.matches(in: normalized, options: [], range: NSRange(location: 0, length: source.length))
         var foreign: [String] = []

@@ -213,11 +213,6 @@ final actor TextPreprocessor {
         return e.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Dời sang `VietnameseTextNormalizer` (luật có tên ở `VietnameseReadingRule`); giữ lối vào cũ cho nơi gọi hiện có.
-    static func processVietnameseText(_ text: String, config: PreprocessorRuntimeConfig) -> String {
-        VietnameseTextNormalizer.normalize(text, numericNormalization: config.numericNormalizationEnabled)
-    }
-
     enum DictionaryType {
         case acronym
         case word
@@ -373,27 +368,12 @@ final actor TextPreprocessor {
         return transliterated
     }
 
-    // MARK: - Main Preprocess Pipeline
-    func preprocess(_ text: String) -> String {
-        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            Self.preprocessLog("🚀 [Preprocess] Text is empty, returning empty string.")
-            return ""
-        }
-
-        let runtimeConfig = PreprocessorRuntimeConfig.load()
-        // Từ nối có trong từ điển (`Kamar-Taj`, `S.H.I.E.L.D`): tra trên chữ gốc, trước khi số La Mã / dọn `-` làm vỡ token.
-        if let joined = preprocessAroundJoinedWords(text, config: runtimeConfig) { return joined }
-
-        // 0. Chuyển đổi Hiragana/Katakana tiếng Nhật sang Romaji
-        let pipelineInput: String
-        if runtimeConfig.japaneseTransliterationEnabled {
-            pipelineInput = JapaneseTransliterator.convertToRomaji(text)
-        } else {
-            pipelineInput = text
-        }
-
-        let processedVi = Self.processVietnameseText(pipelineInput, config: runtimeConfig)
-
+    // MARK: - Bước mã hoá của NghiTTS
+    /// Bước **cuối** của `OfflineTTSTextPipeline` cho NghiTTS (`OfflineTTSTextProfile.Encoding.piperPhonemes`): nhận chữ đã
+    /// qua từ điển từ nối, kana → romaji và các luật đọc tiếng Việt; bỏ emoji / ký tự ngoài bảng, hạ chữ thường, viết tắt +
+    /// từ điển tối đa 4 từ (sentinel `\u{FEFF}`), phiên âm từng token Anh / Nhật, gỡ sentinel. Chạy trong actor vì đệm phiên
+    /// âm là trạng thái của actor.
+    func encodeForPiper(_ processedVi: String, config runtimeConfig: PreprocessorRuntimeConfig) -> String {
         let cleaned = Self.cleanEmojisAndSymbols(processedVi)
 
         let lowercased = cleaned.lowercased()

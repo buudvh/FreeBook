@@ -10,7 +10,7 @@ import Foundation
 /// ## Vì sao phải tra trên chữ **gốc**, trước đường tiền xử lý
 /// Đường tiền xử lý làm vỡ từ nối trước khi tới bước tra từ điển:
 /// - số La Mã: `S.H.I.E.L.D` → `S.H.1.E.L.D`, `X-Men` → `10-Men`; số thập phân: `v1.2` → `v một phẩy hai`
-///   (`processVietnameseText`, NghiTTS lẫn VieNeu);
+///   (`VietnameseTextNormalizer`, NghiTTS lẫn VieNeu);
 /// - NghiTTS còn đổi mọi `-` không nằm giữa hai chữ số thành dấu cách (`cleanEmojisAndSymbols`), và bước tra cụm chỉ
 ///   ghép tối đa 4 mẩu.
 ///
