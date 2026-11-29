@@ -85,14 +85,16 @@ extension ReaderAINameReviewSheet {
         }
     }
 
-    /// Bước 2: chốt cách lưu. Sheet đóng ngay sau khi giao việc cho `onSave` — màn gọi (luồng AI) thay nội dung tin nhắn
-    /// bằng bản tóm tắt nên danh sách ở đây thành dữ liệu cũ. Popup gọi bước này **sau khi** đóng hẳn.
+    /// Bước 2: chốt cách lưu. Luồng AI: sheet đóng ngay sau khi giao việc cho `onSave` — màn gọi thay nội dung tin nhắn
+    /// bằng bản tóm tắt nên danh sách ở đây thành dữ liệu cũ. Luồng lọc local (`prefilledNames != nil`): **không** đóng — màn
+    /// duyệt là gốc của màn "Lọc name local" toàn màn, `onSave` tự đưa về bước chọn (`LocalNameFilterSheet.save`; gọi
+    /// `dismiss()` ở đây sẽ đóng cả màn). Popup gọi bước này **sau khi** đóng hẳn.
     func executeSave(isName: Bool, mode: DataImportMode) {
         // Hàng gạch không bao giờ được lưu (ô chọn đã khoá; lọc thêm cho chắc).
         let chosen = names.filter { $0.isSelected && !isStruck($0) }
         guard !chosen.isEmpty else { return }
         onSave(chosen, isName, mode)
-        dismiss()
+        if prefilledNames == nil { dismiss() }
     }
 
     /// Toast sau khi lưu xong — dùng chung luồng AI (`ReaderAIFullScreenView.saveNamesToDictionary`) và Lọc name local

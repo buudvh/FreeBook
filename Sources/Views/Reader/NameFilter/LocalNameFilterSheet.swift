@@ -1,12 +1,17 @@
 import SwiftUI
 
-/// Sheet "Lọc name local" (Reader › "…", plan 2026-11-27, mockup khung 2–4; bản LAC: mockup LAC khung 1–5): tự dò tên
+/// Màn "Lọc name local" (Reader › "…", plan 2026-11-27, mockup khung 2–4; bản LAC: mockup LAC khung 1–5): tự dò tên
 /// người / địa danh / tổ chức / thuật ngữ trong chữ Hán các chương đã tải, ngay trên máy, không gọi AI, rồi duyệt và lưu
 /// vào Name / VP riêng của truyện.
 ///
-/// Ba bước trong **một** sheet, theo `LocalNameFilterSession.phase`:
-/// 1. Chọn phạm vi (`+Setup`): như "Lọc name nhiều chương" của AI (`ReaderAIBatchPromptSheet`) bỏ "Tiếp nối"; không đọc /
-///    ghi mặc định của sheet AI. Hàng "Lịch sử lọc ›" ở đầu (`+History`, trang `LocalNameFilterHistoryView` — mỗi lần lọc,
+/// Từ 1.3.1166 mở **toàn màn hình** như màn Trợ lý AI (anh Bửu: "sửa lại sheet lọc name local thành full màn hình luôn,
+/// kiểu như AI" — `ReaderView+LocalNameFilter`, `fullScreenCover`): nút ⌄ trước tiêu đề "Lọc name local" để đóng, không
+/// vuốt đóng; tên type giữ chữ "Sheet".
+///
+/// Ba bước trong **một** màn, theo `LocalNameFilterSession.phase`:
+/// 1. Chọn phạm vi (`+Setup`, mục Phạm vi lọc ở `+Scope`): như "Lọc name nhiều chương" của AI (`ReaderAIBatchPromptSheet`),
+///    "Tiếp nối lần lọc trước" theo điểm tiếp nối riêng (`LocalNameFilterResumeStore`); không đọc / ghi mặc định của sheet
+///    AI. Hàng "Lịch sử lọc ›" ở đầu (`+History`, trang `LocalNameFilterHistoryView` — mỗi lần lọc,
 ///    đã lưu / chưa lưu, mở lại gói tạm), "Loại cần tìm" (`+Categories`,
 ///    nhớ bằng `@AppStorage`), "Ít nhất N lần" (mặc định 3), "Độ dài name" (thanh kéo hai đầu, nhớ bằng `@AppStorage`) +
 ///    "Ưu tiên tên Latin" + "Nới đoán tên Latin" + "Ưu tiên tên Nhật" (theo truyện, `LocalNameFilterLatinPreferenceStore`), mục
@@ -18,15 +23,15 @@ import SwiftUI
 ///    phân tích nốt phần đã đọc rồi sang bước 3. Lỗi ⇒ "Quay lại" / "Thử lại" (đúng cấu hình cũ).
 /// 3. Duyệt: thay cả gốc sheet bằng `ReaderAINameReviewSheet` (danh sách có sẵn, sắp "Nhiều lần nhất", chip lọc loại,
 ///    badge NE / VP + name đã có bỏ chọn sẵn, ✕ có "Không phải name"); lưu thẳng qua `AIHarnessService.saveExtractedEntries`
-///    như màn AI. Nút ‹ ở header ⇒ giữ gói tạm (không toast) rồi về bước 1, sheet không đóng
-///    (`LocalNameFilterSession.leaveReview`).
-/// Đóng sheet (vuốt xuống) ở bất kỳ bước nào ⇒ huỷ lượt lọc; đang duyệt mà chưa Lưu ⇒ giữ gói tạm + toast. `onDisappear`
+///    như màn AI. Nút ‹ ở header ⇒ giữ gói tạm (không toast) rồi về bước 1, màn không đóng
+///    (`LocalNameFilterSession.leaveReview`). Lưu ⇒ cũng về bước 1, chọn sẵn "Tiếp nối lần lọc trước" (`save`).
+/// Đóng màn (⌄ ở bước 1 / 2) ⇒ huỷ lượt lọc; đang duyệt mà chưa Lưu ⇒ giữ gói tạm + toast. `onDisappear`
 /// gắn ở `ZStack` ngoài cùng, sống qua mọi lần đổi bước (gắn vào `Group` thì SwiftUI rải xuống từng nhánh, đổi bước là
 /// tưởng đóng sheet). App vào nền lúc đang duyệt ⇒ cũng giữ gói (không toast).
 struct LocalNameFilterSheet: View {
-    /// Kiểu chọn chương bắt đầu (bỏ "Tiếp nối" của sheet AI: lọc local không lưu tiến độ).
+    /// Kiểu chọn chương bắt đầu — 4 kiểu như sheet AI; `resume` theo `LocalNameFilterResumeStore`.
     enum ScanStart: Hashable {
-        case current, first, custom
+        case current, resume, first, custom
     }
 
     static let minCountChoices = [2, 3, 5, 10]
@@ -40,6 +45,7 @@ struct LocalNameFilterSheet: View {
     let convertsTraditionalToSimplified: Bool
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
     /// `false` khi sheet đang đóng thật; vẫn `true` lúc chỉ bị màn toàn màn che (xem `closeSheet`).
     @Environment(\.isPresented) private var isPresented
     @State var session = LocalNameFilterSession()
@@ -61,6 +67,8 @@ struct LocalNameFilterSheet: View {
     @State var loosensLatinGuess: Bool = false
     /// "Ưu tiên tên Nhật" của truyện này — như `prefersLatinNames` (`LocalNameFilterLatinPreferenceStore.japanese`).
     @State var prefersJapaneseNames: Bool = false
+    /// Điểm tiếp nối của truyện (`LocalNameFilterResumeStore`) — đọc lại mỗi lần bước chọn hiện ra; `nil` = chưa lọc lần nào.
+    @State var resumeChapterIndex: Int? = nil
     /// Số mục của bốn danh sách (hậu tố, tiền tố, họ, "Không phải name") — đọc lại mỗi khi quay về từ màn quản lý. Hậu tố /
     /// tiền tố: số Chung + số riêng của truyện này (hàng ghi "1.299 · 3 riêng").
     @State var suffixCount: Int = 0
@@ -101,7 +109,10 @@ struct LocalNameFilterSheet: View {
             } else {
                 NavigationStack {
                     phaseContent
-                        .pageTitle("Lọc name local")
+                        // Màn toàn màn không vuốt đóng được ⇒ ⌄ trước tiêu đề như màn Trợ lý AI (ui-conventions).
+                        .pageTitle("Lọc name local", leadingIcon: HeaderLeadingIconButton(
+                            systemName: "chevron.down", accessibilityLabel: "Đóng Lọc name local"
+                        ) { dismiss() })
                         .safeAreaInset(edge: .bottom) { bottomBar }
                         .navigationDestination(isPresented: $showsHistory) {
                             LocalNameFilterHistoryView(bookId: bookId) { draft in
@@ -111,7 +122,6 @@ struct LocalNameFilterSheet: View {
                 }
             }
         }
-        .presentationDragIndicator(.visible)
         .onDisappear { closeSheet() }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
@@ -217,11 +227,10 @@ struct LocalNameFilterSheet: View {
         ))
     }
 
-    /// Sheet đóng (vuốt xuống, hoặc màn duyệt tự đóng sau khi bấm Lưu): đang duyệt mà chưa Lưu ⇒ giữ gói tạm; rồi huỷ
-    /// lượt lọc nếu còn chạy.
+    /// Màn đóng (⌄): đang duyệt mà chưa Lưu ⇒ giữ gói tạm; rồi huỷ lượt lọc nếu còn chạy.
     ///
-    /// `onDisappear` còn chạy khi sheet chỉ bị **che** (màn Sửa từ mở tra cứu ngoài bằng `fullScreenCover`) — lúc đó vẫn
-    /// ghi gói (ghi đè cùng gói, vô hại) và `cancel()` vô hại ở màn duyệt, nhưng chỉ báo toast khi sheet thật sự đóng
+    /// `onDisappear` còn chạy khi màn chỉ bị **che** (màn Sửa từ mở tra cứu ngoài bằng `fullScreenCover`) — lúc đó vẫn
+    /// ghi gói (ghi đè cùng gói, vô hại) và `cancel()` vô hại ở màn duyệt, nhưng chỉ báo toast khi màn thật sự đóng
     /// (`isPresented == false`), để không báo sớm rồi báo lại lần hai.
     private func closeSheet() {
         if let kept = session.keepDraftOnClose(), !isPresented {
@@ -230,12 +239,19 @@ struct LocalNameFilterSheet: View {
         session.cancel()
     }
 
-    /// Lưu như màn AI (Name riêng / VP riêng, ba cách lưu `DataImportMode` — popup ở `ReaderAINameReviewSheet+Save`) —
-    /// `ReaderAINameReviewSheet` đóng sheet ngay sau khi gọi. Lưu xong (kể cả "Chỉ thêm key mới" mà mọi name đã có) ⇒ xoá
-    /// gói tạm của màn duyệt này (mở từ gói, hoặc đã ghi khi app vào nền); lưu lỗi ⇒ ghi gói để không mất danh sách.
+    /// Lưu như màn AI (Name riêng / VP riêng, ba cách lưu `DataImportMode` — popup ở `ReaderAINameReviewSheet+Save`; luồng
+    /// này màn duyệt **không** tự đóng). Bấm Lưu ⇒ về ngay bước chọn (anh Bửu 2026-11-29: "thêm vp/name xong thì trở về lọc
+    /// name local và chọn chương tiếp theo"): phạm vi về mặc định ⇒ "Tiếp nối lần lọc trước" khi còn chương sau điểm tiếp
+    /// nối, không mở lại trang Lịch sử lọc dù gói mở từ đó. Lưu xong (kể cả "Chỉ thêm key mới" mà mọi name đã có) ⇒ xoá gói
+    /// tạm của màn duyệt này (mở từ gói, hoặc đã ghi khi app vào nền); lưu lỗi ⇒ ghi gói để không mất danh sách.
     private func save(_ items: [AIExtractedName], isName: Bool, mode: DataImportMode) {
         let bid = bookId
         let pending = session.beginSave()
+        // `beginSave` đã bật `savePending` ⇒ `leaveReview` không giữ gói (gói do Task dưới xoá / ghi lại).
+        reopensHistoryAfterReview = false
+        pickedStart = nil
+        customChapterIndex = nil
+        session.leaveReview()
         Task {
             let result = await AIHarnessService.shared.saveExtractedEntries(
                 items, bookId: bid, isName: isName, mode: mode

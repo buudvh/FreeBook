@@ -55,6 +55,8 @@ public actor BookSourceMigrator {
         LocalNameFilterLatinPreferenceStore.shared.copy(from: oldBookId, to: newBookId)
         LocalNameFilterLatinPreferenceStore.loose.copy(from: oldBookId, to: newBookId)
         LocalNameFilterLatinPreferenceStore.japanese.copy(from: oldBookId, to: newBookId)
+        // Điểm tiếp nối của Lọc name local: giữ nguyên chỉ số (chương đã tải chép theo đúng vị trí); đích đã có thì giữ.
+        LocalNameFilterResumeStore.shared.copy(from: oldBookId, to: newBookId)
         // Tiền tố / hậu tố riêng truyện của Lọc name local: gộp theo khoá, mục truyện cũ thắng.
         LocalNameFilterBookAffixStore.suffixes.copy(from: oldBookId, to: newBookId)
         LocalNameFilterBookAffixStore.prefixes.copy(from: oldBookId, to: newBookId)
@@ -96,6 +98,7 @@ public actor BookSourceMigrator {
         LocalNameFilterLatinPreferenceStore.shared.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.loose.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.japanese.remove(bookId: bookId)
+        LocalNameFilterResumeStore.shared.remove(bookId: bookId)
         LocalNameFilterBookAffixStore.suffixes.remove(bookId: bookId)
         LocalNameFilterBookAffixStore.prefixes.remove(bookId: bookId)
         LocalNameFilterBookBlocklistStore.shared.remove(bookId: bookId)

@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1136] - 2026-11-28
+
+### fix: phiên âm tiếng Nhật đọc được từ có nguyên âm dài như Mangekyō ở vtts, NghiTTS, Siri, Google và tiện ích
+
+- Anh Bửu: "Sao bật phiên âm tiếng nhật rồi mà đọc chữ Mangekyō ko đc" → duyệt plan. Nguyên nhân: `ForeignScriptClassifier` chấm "mangekyo" 2 điểm (cụm `ng` bị trừ −2 như cụm tiếng Anh; `kyo` +2, đuôi nguyên âm +1, `n` riêng +1) < ngưỡng 4; luật tên viết hoa của VieNeu (đường dùng chung của vtts / Siri / Google / tiện ích, 1.3.1037) chỉ nhận chữ Latin không dấu mà `ō` chưa được gấp.
+- `ForeignScriptClassifier`: từ có nguyên âm dài ā ī ū ē ō (tiếng Anh, tiếng Việt không có) mà gấp xong cắt hết được thành ≥ 2 âm romaji ⇒ romaji, khỏi chấm điểm (`hasHepburnLongVowel`, tham số `hadLongVowel` cho chỗ đã gấp dấu trước khi hỏi). Từ không có nguyên âm dài giữ nguyên cách chấm cũ.
+- NghiTTS (`TextPreprocessor.transliterateToken` gấp dấu làm khoá đệm): truyền `hadLongVowel` của token gốc, khoá đệm thêm tiền tố `ō|` để "mangekyo" và "Mangekyō" không dùng chung kết quả. Chip gợi ý phiên âm (`TTSPhoneticSuggestionBuilder`) cũng xét nguyên âm dài trên từ gốc.
+- `TTSJapaneseTextTransliterator` (vtts / Siri / Google / tiện ích): gấp ā ī ū ē ō trước khi hỏi luật tên viết hoa, như đường VieNeu.
+- Ví dụ (mô phỏng bằng Python bảng âm tiết của `JapaneseTransliterator`): Mangekyō → "Man ghê kiô", Tōkyō → "Tô kiô", Ryūjin → "Riu gin", Kyūbi → "Kiu bi", Ōsaka → "Ô xa ka". VieNeu không đổi.
+- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy; check_architecture chỉ còn violation cũ JSDom.swift.
+
 ## [1.3.1135] - 2026-11-28
 
 ### feat: gỡ giọng vtts nam-1 và Google Dịch khỏi app, chỉ còn nu-10 và Ngọc Huyền

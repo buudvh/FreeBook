@@ -29,6 +29,8 @@ extension BookStorageManager {
         LocalNameFilterLatinPreferenceStore.shared.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.loose.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.japanese.remove(bookId: bookId)
+        // Điểm tiếp nối của Lọc name local (UserDefaults).
+        LocalNameFilterResumeStore.shared.remove(bookId: bookId)
         // Tiền tố / hậu tố riêng truyện của Lọc name local (UserDefaults).
         LocalNameFilterBookAffixStore.suffixes.remove(bookId: bookId)
         LocalNameFilterBookAffixStore.prefixes.remove(bookId: bookId)

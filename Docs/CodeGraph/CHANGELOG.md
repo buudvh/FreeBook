@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1166] - 2026-11-29
+
+### feat: lọc name local mở toàn màn hình như màn AI, thêm Tiếp nối lần lọc trước, Lưu xong về chọn chương tiếp theo và bỏ name mở đầu / kết thúc bằng 宗门
+
+- Anh Bửu 2026-11-29: "làm thêm option chương trước kia lọc như AI nhé", "sửa lại sheet lọc name local thành full màn hình luôn, kiểu như AI", "thêm vp/name xong thì trở về lọc name local và chọn chương tiếp theo", "mấy name bắt đầu bằng chữ tông môn thường đều là rác, hơn nữa địa điểm cũng không có cái gì tên tông môn, sửa cái này luôn".
+- Toàn màn hình: Reader › "…" › "Lọc name local" mở bằng `fullScreenCover` thay cho sheet kính (`ReaderView+LocalNameFilter`). Nút ⌄ đứng trước tiêu đề "Lọc name local" như màn Trợ lý AI (`pageTitle(_:leadingIcon:)` + `HeaderLeadingIconButton`), bỏ vạch kéo; đóng vẫn đi `onDisappear` → `closeSheet` nên huỷ lượt lọc / giữ gói tạm như cũ.
+- Tiếp nối lần lọc trước: kho mới `LocalNameFilterResumeStore` (khoá `localNameFilterResumeByBook`, riêng của Lọc name local, không dùng chung điểm tiếp nối của quét tên AI; Đổi nguồn chép, xoá truyện xoá) giữ chỉ số chương cuối đã đọc của lượt gần nhất ra màn duyệt hoặc không ra name — kể cả bấm Dừng; lượt lỗi / huỷ không ghi (`LocalNameFilterSession.endHistory`). Phạm vi lọc tách sang `LocalNameFilterSheet+Scope` (file `+Setup` từ 386 xuống 247 dòng), thêm hàng "Tiếp nối lần lọc trước" ngay dưới "Chương đang đọc" — chỉ hiện khi truyện đã có điểm tiếp nối, ghi tên chương (không "ch.N"), hết chương thì mờ "Đã lọc hết chương đã tải". Mặc định như AI: còn chương sau điểm tiếp nối ⇒ Tiếp nối, không thì chương đang đọc, không còn ⇒ chương đầu tiên.
+- Lưu xong về chọn chương tiếp: màn duyệt luồng local không tự `dismiss()` sau khi Lưu nữa (gọi là đóng cả màn toàn màn; luồng AI giữ nguyên). `LocalNameFilterSheet.save` đưa phiên về bước chọn ngay (`leaveReview`, gói tạm do lượt lưu xoá / ghi lại như cũ), phạm vi về mặc định ⇒ chọn sẵn "Tiếp nối lần lọc trước", không mở lại trang Lịch sử lọc dù gói mở từ đó.
+- Luật rác R6 `sect_generic` (đợt 11, `LocalNameFilterJunkRules`, ngay sau R1, chỉ name chưa có): ≥ 3 chữ mở đầu hoặc kết thúc bằng 宗门 ⇒ bỏ — tông môn thật kết thúc bằng 宗 / 门 / 派. Python 11 truyện (bản tham chiếu `lacpipe.py`, bản cũ `lacpipe_before_r6.py`, bản vá `round17_patch_sect.py`): bỏ đúng 5 hàng 州城大宗门, 强势宗门, 宗门藏器阁, 麾下宗门, 邪魂师宗门 (4 cụm đầu anh đã có trong "Không phải name"), không mất name nào; truyện thứ 12 không đổi.
+- `.claude/rules/translation.md`: ghi toàn màn hình, Tiếp nối, Lưu xong về bước chọn, đợt 11.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1165] - 2026-11-29
 
 ### feat: lọc name local thêm công tắc Ưu tiên tên Nhật, tên người chưa có trong từ điển ghép thành romaji như 山中莉野 ⇒ Yamanaka Rino
@@ -309,14 +321,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Đã thử và gạt vì nhầm tên thật: nối trái vô điều kiện (厉辉 → 魁首厉辉), bỏ điều kiện họ của L20 (通天蛤蟆), "X小 + đuôi" không xét từ thường (莫尔斯小镇), danh xưng vắt qua cuối cho địa danh (清微洞|主).
 - `.claude/rules/translation.md`: ghi đợt 4 và cách đo bằng file xuất của anh.
 - Chưa build (máy Windows); chưa thử trên máy. Số đo là của bản Python tham chiếu, không phải của app.
-
-## [1.3.1136] - 2026-11-28
-
-### fix: phiên âm tiếng Nhật đọc được từ có nguyên âm dài như Mangekyō ở vtts, NghiTTS, Siri, Google và tiện ích
-
-- Anh Bửu: "Sao bật phiên âm tiếng nhật rồi mà đọc chữ Mangekyō ko đc" → duyệt plan. Nguyên nhân: `ForeignScriptClassifier` chấm "mangekyo" 2 điểm (cụm `ng` bị trừ −2 như cụm tiếng Anh; `kyo` +2, đuôi nguyên âm +1, `n` riêng +1) < ngưỡng 4; luật tên viết hoa của VieNeu (đường dùng chung của vtts / Siri / Google / tiện ích, 1.3.1037) chỉ nhận chữ Latin không dấu mà `ō` chưa được gấp.
-- `ForeignScriptClassifier`: từ có nguyên âm dài ā ī ū ē ō (tiếng Anh, tiếng Việt không có) mà gấp xong cắt hết được thành ≥ 2 âm romaji ⇒ romaji, khỏi chấm điểm (`hasHepburnLongVowel`, tham số `hadLongVowel` cho chỗ đã gấp dấu trước khi hỏi). Từ không có nguyên âm dài giữ nguyên cách chấm cũ.
-- NghiTTS (`TextPreprocessor.transliterateToken` gấp dấu làm khoá đệm): truyền `hadLongVowel` của token gốc, khoá đệm thêm tiền tố `ō|` để "mangekyo" và "Mangekyō" không dùng chung kết quả. Chip gợi ý phiên âm (`TTSPhoneticSuggestionBuilder`) cũng xét nguyên âm dài trên từ gốc.
-- `TTSJapaneseTextTransliterator` (vtts / Siri / Google / tiện ích): gấp ā ī ū ē ō trước khi hỏi luật tên viết hoa, như đường VieNeu.
-- Ví dụ (mô phỏng bằng Python bảng âm tiết của `JapaneseTransliterator`): Mangekyō → "Man ghê kiô", Tōkyō → "Tô kiô", Ryūjin → "Riu gin", Kyūbi → "Kiu bi", Ōsaka → "Ô xa ka". VieNeu không đổi.
-- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy; check_architecture chỉ còn violation cũ JSDom.swift.

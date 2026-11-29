@@ -91,6 +91,16 @@ extension LocalNameFilterSession {
             }
         }
         AppLogger.shared.log("🔎 [LọcName] Lịch sử lọc: kết thúc lần lọc \(readLabel) — \(end)")
+        // Điểm tiếp nối (2026-11-29): lượt có kết thúc (ra màn duyệt / không ra name, kể cả "Dừng") ⇒ chương cuối đã đọc.
+        // Chương đọc theo đúng thứ tự `runChapterIndices` (bộ lọc đọc theo khối tuần tự) ⇒ tiền tố là phần đã đọc.
+        switch end {
+        case .reviewed, .noNames:
+            if let last = readIndices.last {
+                LocalNameFilterResumeStore.shared.setChapterIndex(last, bookId: run.bookId)
+            }
+        case .failed, .cancelled:
+            break
+        }
     }
 
     /// "chương 1–87" theo số chương hiển thị của lượt (`LocalNameFilterDraft.scopeLabel`), rỗng ⇒ "0 chương".

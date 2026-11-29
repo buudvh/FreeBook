@@ -37,6 +37,10 @@ import Foundation
 /// 朝山崖). Rồi theo chữ truyện (cụm toàn chữ Hán dải bộ luật, ≥ 3 lần): `fragment_multi` — ≥ 90 % số lần chữ đứng ngay trước
 /// + cụm là name đã có hoặc là đuôi của một hàng (元大陆 ⊂ 天元大陆 + 混元大陆; 山镇 ⊂ 珩琅山镇 + 罗山镇 + 鹤山镇); `demo_left` —
 /// địa danh / tổ chức ≥ 60 % số lần đứng ngay sau chữ chỉ định / chữ số (这方天界, 一方大陆).
+///
+/// Đợt 11 (2026-11-29, anh Bửu: "mấy name bắt đầu bằng chữ tông môn thường đều là rác, hơn nữa địa điểm cũng không có cái
+/// gì tên tông môn"): R6 `sect_generic` ngay sau R1 — ≥ 3 chữ mở đầu hoặc kết thúc bằng 宗门 (宗门藏器阁, 州城大宗门, 麾下宗门,
+/// 强势宗门); tông môn thật kết thúc bằng 宗 / 门 / 派. Python 11 truyện: bỏ 5 hàng, đều rác; truyện 12 không đổi.
 struct LocalNameFilterJunkRules {
     typealias Word = LocalNameFilterWord
     private typealias Rules = LocalNameFilterRules
@@ -112,6 +116,10 @@ struct LocalNameFilterJunkRules {
         if Self.hasRepeatOrDigit(word) { return Reason.repeatOrDigit }
         // Đợt 8 (R1): hai chữ cuối lặp lại hai chữ ngay trước (天魂帝国帝国).
         if word.count >= 4, word.suffix(2) == word.slice(word.count - 4, word.count - 2) { return Reason.repeatTail }
+        // Đợt 11 (R6): mở đầu / kết thúc bằng 宗门 ⇒ cụm chung (宗门藏器阁, 州城大宗门).
+        if word.count >= 3, word.slice(0, 2) == Rules.sectGenericWord || word.suffix(2) == Rules.sectGenericWord {
+            return Reason.sectGeneric
+        }
         if Self.hasQuantityHead(word) { return Reason.quantityHead }
         // Đợt 6 (2026-11-28): name mở đầu bằng họ thì chỉ bỏ khi từ thường đầu tiên của phép phủ là động từ / giới từ… theo
         // LAC (张开|巨口 — đo 11 truyện: không trúng name đã có nào).
