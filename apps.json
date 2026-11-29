@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1179",
+          "buildVersion": "1388",
+          "date": "2026-11-29T06:22:09Z",
+          "localizedDescription": "- fix: màn Thêm / Sửa tiền tố hậu tố chọn từ màn Quản lý không còn là sheet lớp ba (Quản lý đóng rồi mở lại), ô nghĩa tự focus lại khi mất bàn phím ngay sau lần chạm đầu, Lưu ở lọc name local vẫn giữ gói tạm\n- fix: màn Sửa từ không tự focus lại ô nghĩa lúc đang đóng sau Lưu hay vuốt xuống, Sửa từ không vẽ lại giữa lúc chuyển Quản lý ⇄ Thêm / Sửa, lưu lại gói đã lưu cộng dồn số đã lưu\n- fix: phiên âm tiếng Nhật bỏ hết dấu gạch nối, ティ đọc ti, Matcha đọc mat cha, VieNeu tách âm kép hàng a như các trình đọc khác\n- docs: chú thích phiên âm tiếng Nhật ghi đúng số bản 1.3.1178 thay vì 1.3.1176",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1388/TangCongCac-1.3.1179-1388.ipa",
+          "size": 49207846,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1175",
           "buildVersion": "1385",
           "date": "2026-11-29T06:09:04Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1382/TangCongCac-1.3.1170-1382.ipa",
           "size": 49175391,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1169",
-          "buildVersion": "1381",
-          "date": "2026-11-29T04:07:09Z",
-          "localizedDescription": "- fix: sheet Sửa từ, Thêm từ của lọc name local và các danh sách co lại vừa nội dung, không còn khoảng trống lớn phía dưới",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1381/TangCongCac-1.3.1169-1381.ipa",
-          "size": 49165873,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1175",
-      "versionDate": "2026-11-29T06:09:04Z",
-      "versionDescription": "- fix: phiên âm tiếng Nhật tách âm kép hàng -a thành hai âm tiết như hàng -o, kya nya bya đọc ki-a ni-a bi-a thay vì kia nia bia",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1385/TangCongCac-1.3.1175-1385.ipa",
-      "size": 49189689,
+      "version": "1.3.1179",
+      "versionDate": "2026-11-29T06:22:09Z",
+      "versionDescription": "- fix: màn Thêm / Sửa tiền tố hậu tố chọn từ màn Quản lý không còn là sheet lớp ba (Quản lý đóng rồi mở lại), ô nghĩa tự focus lại khi mất bàn phím ngay sau lần chạm đầu, Lưu ở lọc name local vẫn giữ gói tạm\n- fix: màn Sửa từ không tự focus lại ô nghĩa lúc đang đóng sau Lưu hay vuốt xuống, Sửa từ không vẽ lại giữa lúc chuyển Quản lý ⇄ Thêm / Sửa, lưu lại gói đã lưu cộng dồn số đã lưu\n- fix: phiên âm tiếng Nhật bỏ hết dấu gạch nối, ティ đọc ti, Matcha đọc mat cha, VieNeu tách âm kép hàng a như các trình đọc khác\n- docs: chú thích phiên âm tiếng Nhật ghi đúng số bản 1.3.1178 thay vì 1.3.1176",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1388/TangCongCac-1.3.1179-1388.ipa",
+      "size": 49207846,
       "appPermissions": {}
     }
   ],
