@@ -32,6 +32,8 @@ struct ReaderBookRulePriorityView: View {
             }
         }.glassSheetRows() }
         .pageTitle("Thứ tự ưu tiên rule") // gốc sheet mở từ Cài đặt đọc (không phải trang đẩy vào)
+        // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+        .fittedScrollSheet("Thứ tự ưu tiên rule", fallback: .large)
         .toolbar { if isUsingBookConfiguration { EditButton().headerTextButton() } }
         .onChange(of: isUsingBookConfiguration) { _, isOn in
             save(isOn ? configuration : nil)

@@ -52,6 +52,8 @@ struct LocalComicImportSheet: View {
             }.glassSheetRows() }
             .listStyle(.insetGrouped)
             .pageTitle("Nhập truyện tranh")
+            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+            .fittedScrollSheet("Nhập truyện tranh", fallback: .large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Nhập") {

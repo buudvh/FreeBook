@@ -42,6 +42,8 @@ struct VieNeuVoiceCloneSheet: View {
                 .glassSheetRows()
             }
             .pageTitle("Nhân bản giọng")
+            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+            .fittedScrollSheet("Nhân bản giọng", fallback: .large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lưu") { flow.save() }

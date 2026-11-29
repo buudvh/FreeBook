@@ -45,6 +45,8 @@ struct LegadoURLImportSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Nhập nguồn từ URL")
+            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+            .fittedScrollSheet("Nhập nguồn từ URL", fallback: .medium)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Nhập") {
@@ -56,7 +58,6 @@ struct LegadoURLImportSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 }

@@ -65,6 +65,8 @@ struct CollectionPickerSheet: View {
             }.glassSheetRows() }
             .listStyle(.insetGrouped)
             .pageTitle(title)
+            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+            .fittedScrollSheet("Chọn bộ sưu tập", fallback: .medium)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Xong") { commit() }
@@ -72,7 +74,6 @@ struct CollectionPickerSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .onAppear(perform: preloadSelection)
         .alert("Bộ sưu tập mới", isPresented: $showingCreateAlert) {

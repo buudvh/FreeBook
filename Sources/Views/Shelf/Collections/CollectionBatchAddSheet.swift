@@ -44,8 +44,9 @@ struct CollectionBatchAddSheet: View {
             }.glassSheetRows() }
             .listStyle(.insetGrouped)
             .pageTitle("Thêm vào bộ sưu tập")
+            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+            .fittedScrollSheet("Thêm vào bộ sưu tập", fallback: .medium)
         }
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .alert("Bộ sưu tập mới", isPresented: $showingCreateAlert) {
             TextField("Tên bộ sưu tập", text: $newName)

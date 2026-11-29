@@ -41,6 +41,8 @@ struct PlaylistCreateSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Playlist mới")
+            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+            .fittedScrollSheet("Playlist mới", fallback: .medium)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Tạo", action: create)
@@ -50,7 +52,6 @@ struct PlaylistCreateSheet: View {
             }
         }
         .confirmDiscardOnSwipe(isDirty: !trimmedName.isEmpty)
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .onAppear { isNameFocused = true }
     }

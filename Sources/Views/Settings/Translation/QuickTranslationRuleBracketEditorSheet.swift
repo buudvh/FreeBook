@@ -101,6 +101,8 @@ struct QuickTranslationRuleBracketEditorSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle(original == nil ? "Thêm cặp ngoặc" : "Sửa cặp ngoặc")
+            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+            .fittedScrollSheet("Cặp ngoặc", fallback: .large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lưu") { save() }

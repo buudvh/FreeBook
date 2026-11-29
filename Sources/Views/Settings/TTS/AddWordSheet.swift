@@ -102,6 +102,8 @@ struct AddWordSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Thêm từ mới")
+            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+            .fittedScrollSheet("Thêm từ TTS", fallback: .medium)
             .onAppear {
                 // Lượt đầu **không** chờ debounce: khoá đã có sẵn từ cụm bôi đen ở Reader.
                 scheduleSuggestionLoad(immediately: true)
@@ -143,7 +145,6 @@ struct AddWordSheet: View {
             }
         }
         // Mở nửa màn, vuốt lên được toàn màn (1.3.610) — `Form` tự cuộn khi bàn phím hiện.
-        .presentationDetents([.medium, .large])
         // Không còn nút Huỷ (cả khi mở từ Reader): vuốt xuống để đóng, thanh kéo là gợi ý.
         .presentationDragIndicator(.visible)
     }

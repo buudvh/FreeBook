@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1170] - 2026-11-29
+
+### fix: 19 sheet ngắn trong app mở cao vừa nội dung thay vì toàn màn hay nửa màn thừa khoảng trống — Ghi chú, Sửa thông tin truyện, Playlist mới, Thêm token, Bộ lọc tiện ích…
+
+- Anh Bửu 2026-11-29 sau khi xác nhận cách đo sheet Sửa từ (1.3.1169): "Đúng rồi, nhớ cách này để lần sau làm sheet cũng ko bị sai nữa", "Dò lại các sheet khác trong app xem cái nào cần sửa lại k".
+- Khảo sát ~45 chỗ mở sheet (agent đọc code, ước lượng chiều cao): không sheet nào bị cắt; 18 nhóm sheet ngắn mở toàn màn hoặc nửa màn, thừa 150–560pt. Phần lớn dựng bằng `Form` / `List` — `GeometryReader` không đo được (bảng UIKit).
+- Bộ đo dùng chung mới `.fittedScrollSheet("nhãn", fallback:)` (`Views/Common/FittedSheet/`): đầu dò UIKit tìm khung cuộn chính (bảng của `Form` / `List`, scroll view của `ScrollView`) trong bộ điều khiển chứa nó, theo dõi `contentSize` (KVO), cộng phần ngoài khung (gốc sheet − khung + `adjustedContentInset`). Luật như màn Sửa từ: bỏ số đo khung hẹp < 240pt, theo nội dung cả hai chiều (hạ khi thấp đi ≥ 8pt), không tính phần ngoài khung lúc bàn phím đang hiện (theo thông báo bàn phím); chưa đo được ⇒ giữ nấc cũ của sheet. Nấc = vừa khít + `.large`; log `📐 [FitSheet]`.
+- Áp cho: mục Phiên âm (form hai ô), Sửa từ + Thêm từ mới của từ điển TTS, token tùy chọn, cặp ngoặc, Ghi chú, Sửa thông tin truyện, Nhập phim / Nhập truyện tranh, Nhân bản giọng, Thứ tự ưu tiên rule, Nhập nguồn từ URL, Playlist mới, Bộ lọc tiện ích, Dịch QT của trình duyệt (trước chỉ nửa màn, nay kéo lên toàn màn được), Thông tin phim, chọn / thêm bộ sưu tập, thêm vào playlist. Sheet cố ý toàn màn (Tuỳ chọn tải), danh sách dài, trình sửa rule giữ nguyên.
+- `.claude/rules/ui-conventions.md`: luật "Sheet cao vừa nội dung" (ba bộ đo dùng chung, ba điều bắt buộc, cấm kiểu "chỉ nâng").
+- Chưa build (máy Windows); chưa thử trên máy — đầu dò UIKit mới, nếu sheet nào đo sai thì bật Ghi log và gửi dòng `📐 [FitSheet]`.
+
 ## [1.3.1169] - 2026-11-29
 
 ### fix: sheet Sửa từ, Thêm từ của lọc name local và các danh sách co lại vừa nội dung, không còn khoảng trống lớn phía dưới
@@ -296,14 +307,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Rác còn lại trong 95 name mới của file anh gửi: 麾下宗门, 幽碧, 锻岳锤 và vài cụm lưng chừng (祖地俊彦榜, 黄泉地火, 极乐宗府库) — chưa có luật tách được khỏi tên thật.
 - `.claude/rules/translation.md`: ghi kết quả kiểm trên máy và đợt 7.
 - Chưa build (máy Windows); bản sửa này chưa thử trên máy.
-
-## [1.3.1140] - 2026-11-28
-
-### feat: lọc name local thêm đuôi 堡 vào bộ dò và bỏ cụm kiểu 张开巨口 bị nhận là tên người
-
-- Hai việc nhỏ còn lại của đợt soát "đủ name / hết rác", đều đo trước trên bản Python tham chiếu (11 truyện): thêm 3 hàng (寒冰堡 39 lần, 霜狼古堡, 枫丘城堡), mất 1 hàng (张开巨口 — rác), không name đã có nào bị bỏ.
-- Đuôi 堡 = "bảo" (địa danh) vào file gốc `NameFilterSuffixes.txt` (bộ dò cố định của cách A) ⇒ bộ luật sinh được ứng viên "X堡" và luật "từ thường + hậu tố dò" của phía LAC giữ được 寒冰堡 (trước bị `dict_common_head` bỏ vì 寒冰 là từ thường). Danh sách hậu tố của người dùng tự có thêm mục này (mục gốc mới), sửa / xoá được như mọi mục gốc.
-- L20 `common_phrase` (`LocalNameFilterJunkRules`): trước chỉ áp cho Nhân danh không mở đầu bằng họ; nay áp cả cho name mở đầu bằng họ khi từ thường đầu tiên của phép phủ là động từ / giới từ… theo LAC (LAC gán đứng riêng ≥ 20 lần, ≥ 60 % nhãn `VERBISH`, chưa từng là thực thể — `isVerbishWord`, tách ra dùng chung với L22 `verb_head`). 张开巨口 (张 là họ, 张开 = "mở ra") bị bỏ; 通天蛤蟆, 金刚巨虎 giữ.
-- Đã đo và không làm vì bắt nhầm / kéo về name ghép: giữ "thực thể + cụm chung có hậu tố" ở `glued_fragment` (临济城城卫总司, 郑氏武馆真传弟子宅院 quay lại), bỏ "từ kiểu động từ + danh xưng" (nhầm 离乱天君, 无量天君), thêm đuôi 大道 (truyện tu tiên dùng 大道 cho "đại đạo").
-- `.claude/rules/translation.md`: ghi đợt 6, sửa số mục của file hậu tố gốc.
-- Chưa build (máy Windows); chưa thử trên máy. Số đo là của bản Python tham chiếu, không phải của app.

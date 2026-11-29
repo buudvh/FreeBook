@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1140] - 2026-11-28
+
+### feat: lọc name local thêm đuôi 堡 vào bộ dò và bỏ cụm kiểu 张开巨口 bị nhận là tên người
+
+- Hai việc nhỏ còn lại của đợt soát "đủ name / hết rác", đều đo trước trên bản Python tham chiếu (11 truyện): thêm 3 hàng (寒冰堡 39 lần, 霜狼古堡, 枫丘城堡), mất 1 hàng (张开巨口 — rác), không name đã có nào bị bỏ.
+- Đuôi 堡 = "bảo" (địa danh) vào file gốc `NameFilterSuffixes.txt` (bộ dò cố định của cách A) ⇒ bộ luật sinh được ứng viên "X堡" và luật "từ thường + hậu tố dò" của phía LAC giữ được 寒冰堡 (trước bị `dict_common_head` bỏ vì 寒冰 là từ thường). Danh sách hậu tố của người dùng tự có thêm mục này (mục gốc mới), sửa / xoá được như mọi mục gốc.
+- L20 `common_phrase` (`LocalNameFilterJunkRules`): trước chỉ áp cho Nhân danh không mở đầu bằng họ; nay áp cả cho name mở đầu bằng họ khi từ thường đầu tiên của phép phủ là động từ / giới từ… theo LAC (LAC gán đứng riêng ≥ 20 lần, ≥ 60 % nhãn `VERBISH`, chưa từng là thực thể — `isVerbishWord`, tách ra dùng chung với L22 `verb_head`). 张开巨口 (张 là họ, 张开 = "mở ra") bị bỏ; 通天蛤蟆, 金刚巨虎 giữ.
+- Đã đo và không làm vì bắt nhầm / kéo về name ghép: giữ "thực thể + cụm chung có hậu tố" ở `glued_fragment` (临济城城卫总司, 郑氏武馆真传弟子宅院 quay lại), bỏ "từ kiểu động từ + danh xưng" (nhầm 离乱天君, 无量天君), thêm đuôi 大道 (truyện tu tiên dùng 大道 cho "đại đạo").
+- `.claude/rules/translation.md`: ghi đợt 6, sửa số mục của file hậu tố gốc.
+- Chưa build (máy Windows); chưa thử trên máy. Số đo là của bản Python tham chiếu, không phải của app.
+
 ## [1.3.1139] - 2026-11-28
 
 ### feat: lọc name local trả lại tên thật bị các luật lọc cũ bỏ nhầm như 江明月, 柯大力, 云梦商会, 史莱克城

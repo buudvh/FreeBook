@@ -43,6 +43,8 @@ struct BaseDictionaryEntrySheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle(title)
+            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
+            .fittedScrollSheet("Mục từ điển gốc", fallback: .large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Lưu") {
