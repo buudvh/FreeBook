@@ -78,6 +78,7 @@ enum VietnameseTextNormalizer {
         e = e.replacingOccurrences(of: "^", with: "")
         e = VietnameseReadingRegex.url.stringByReplacingMatches(in: e, options: [], range: NSRange(location: 0, length: e.utf16.count), withTemplate: "")
         e = VietnameseReadingRegex.www.stringByReplacingMatches(in: e, options: [], range: NSRange(location: 0, length: e.utf16.count), withTemplate: "")
+        // Không bao giờ khớp: `@` đã thành " a còng " ở trên. Hành vi cũ — đổi thứ tự là đổi tiếng NghiTTS / VieNeu.
         e = VietnameseReadingRegex.email.stringByReplacingMatches(in: e, options: [], range: NSRange(location: 0, length: e.utf16.count), withTemplate: "")
         return e
     }

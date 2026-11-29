@@ -2,6 +2,21 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1129] - 2026-11-28
+
+### feat: danh sách Hậu tố, Tiền tố và Không phải name của lọc name local xuất được ra file để gửi
+
+Anh Bửu (2026-11-28): "thêm chức năng xuất danh sách tiền tố hậu tố và lọc rác tôi gửi cho điều tra", "tôi đã thêm vào danh
+sách không phải name nhiều lắm. Mà ko xuất được để gửi bạn".
+- Ngăn kéo `…` của ba màn (`LocalNameFilterSuffixListView` cho Hậu tố / Tiền tố, `LocalNameFilterBlocklistView`) có
+  "Xuất file" (mờ khi danh sách rỗng): xuất **đúng danh sách của chip phạm vi đang chọn** (Chung hoặc Riêng truyện), không
+  theo ô tìm / chip loại; mở bảng chia sẻ hệ thống (`ShareSheet`).
+- Định dạng như file gốc để đọc lại được: hậu tố / tiền tố `chữ Hán=nghĩa|loại|vị trí` (như `NameFilterSuffixes.txt`),
+  Không phải name mỗi dòng một cụm; dòng đầu `# <danh sách> · <phạm vi> · N mục · xuất <giờ>`. Tên file
+  `HauTo|TienTo|KhongPhaiName_<Chung|RiengTruyen>_<yyyyMMddHHmmss>.txt`. Helper mới `LocalNameFilterListExport`.
+- Ghi file lỗi ⇒ toast lỗi + log ❌. `translation.md` ghi thêm.
+Chưa biên dịch được tại chỗ (Windows); check_architecture chỉ còn violation cũ JSDom.swift.
+
 ## [1.3.1128] - 2026-11-28
 
 ### docs: ghi chú lọc name local cho lõi Latin tin Name, Nới đoán tên Latin, Không phải name riêng truyện, ghim R C và lịch sử lọc

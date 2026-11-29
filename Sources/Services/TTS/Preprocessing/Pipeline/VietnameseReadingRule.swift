@@ -13,7 +13,8 @@ import Foundation
 /// Luật mới **tự áp cho mọi trình đọc offline**. Trình đọc nào không muốn một luật (vì runtime của nó tự đọc) phải liệt
 /// kê luật đó trong `runtimeReads` của profile kèm lý do — không có danh sách "luật được bật".
 enum VietnameseReadingRule: String, CaseIterable, Sendable {
-    /// `&` → "và", `@` → "a còng", `#` → "thăng", bỏ `* _ ~ \` ^`, URL / www / email.
+    /// `&` → "và", `@` → "a còng", `#` → "thăng", bỏ `* _ ~ \` ^`, bỏ URL / www. Email **không** bị bỏ: `@` đã thành
+    /// "a còng" trước khi regex email chạy ("abc@gmail.com" đọc "abc a còng gmail.com") — hành vi cũ, giữ nguyên.
     case symbolsAndLinks
     /// Ngoặc kép / đơn về một kiểu, gạch dài → `-`, `…` → `...`, `!!!` → `!`.
     case quotesAndDashes

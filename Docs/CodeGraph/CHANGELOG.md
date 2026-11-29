@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1159] - 2026-11-29
+
+### docs: đính chính luật dọn ký hiệu không bỏ email vì @ đã thành a còng trước, chỉ sửa comment
+
+- Đính chính 1.3.1156 (tiêu đề commit đó ghi "bỏ … email" là sai, không amend được ở checkout chung): luật dọn ký hiệu đổi `@` thành "a còng" **trước** regex email nên email không bao giờ bị bỏ — "abc@gmail.com" đọc "abc a còng gmail.com" ở NghiTTS, VieNeu và nay cả vtts. Hành vi cũ, giữ nguyên để không đổi tiếng; có muốn bỏ email cho mọi trình đọc không là câu hỏi cho anh Bửu.
+- Chỉ sửa comment (`VietnameseReadingRule.symbolsAndLinks`, `VietnameseTextNormalizer.cleanText`, `OfflineTTSTextProfile.vttsRuntimeReads`) và thân entry 1.3.1156. Không đổi tiếng.
+
 ## [1.3.1158] - 2026-11-29
 
 ### docs: ghi đường chữ chung của TTS offline và checklist thêm trình đọc mới vào tts.md
@@ -25,7 +32,8 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 ### feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu
 
 - Bước 5f (cuối) của phần vtts nhận luật chung: luật dọn ký hiệu / đường dẫn (`.symbolsAndLinks` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
-- Runtime vtts đánh vần từng chữ URL / email ("https://…", "www.…", "a@b.com") và bỏ qua `#`. Nay trong câu tiếng Việt, như NghiTTS / VieNeu: bỏ URL / www / email, `#` → "thăng", `&` → "và", `@` → "a còng", bỏ `* ~ \` ^`, `_` → dấu cách.
+- Runtime vtts đánh vần từng chữ URL ("https://…", "www.…") và bỏ qua `#`. Nay trong câu tiếng Việt, như NghiTTS / VieNeu: bỏ URL / www, `#` → "thăng", `&` → "và", `@` → "a còng", bỏ `* ~ \` ^`, `_` → dấu cách.
+- **Đính chính** (sau commit): email **không** bị bỏ dù tiêu đề ghi vậy — luật dọn đổi `@` thành "a còng" trước khi tới regex email nên regex đó không bao giờ khớp ("abc@gmail.com" đọc "abc a còng gmail.com"). Đây là hành vi cũ của NghiTTS / VieNeu, giữ nguyên để không đổi tiếng hai trình đọc đó (comment code sửa ở entry kế).
 - Chỉ trong câu tiếng Việt: tách câu và chọn tiếng chạy trên chữ **chưa** dọn ⇒ `&` → "và" không kéo câu tiếng Anh sang tiếng Việt. Còn giữ cho runtime: ngoặc / gạch (`…` → `...` sẽ tạo ranh giới câu mới cho runtime) và gộp khoảng trắng.
 - Hết bước 5. vtts còn để runtime tự đọc: số đếm, hàng nghìn, thập phân, %, điện thoại, ngày / tháng, ngày đủ, giờ. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
 
@@ -321,18 +329,3 @@ Lịch sử lọc ghi **mọi** lần bấm "Bắt đầu lọc" (anh Bửu duy�
 - `LocalNameFilterSession+History`: bấm "Bắt đầu lọc" / "Thử lại" ⇒ ghi ngay mục "đang lọc" kèm mốc lần chạy app; lấy xong danh sách chương ⇒ ghi phạm vi định lọc; kết thúc cập nhật đúng một lần (`endHistory`): ra màn duyệt (id mục = id gói tạm như trước), không ra name nào (kể cả "Dừng" lúc đang lấy chương / chuẩn bị model ⇒ "0 chương (dừng)"), lỗi (lời lỗi đầy đủ, giữ phạm vi định lọc; phạm vi không có chương đã tải ⇒ "0 chương"), đã huỷ (đóng sheet lúc đang lọc, phạm vi = các chương đã đọc tới + "(huỷ)"). `LocalNameFilterHistoryStore.update(id:)` sửa một mục trong một lần giữ khoá.
 - `LocalNameFilterHistorySnapshot.Status` thêm `running`, `interrupted` (mục còn "đang lọc" mà mốc khác lần chạy app này ⇒ app thoát / chết lúc đang lọc), `noNames`, `failed`, `cancelled`; `isInactive` cho cả năm. "M chưa lưu" chỉ tính lần ra màn duyệt.
 - Trang Lịch sử lọc: hàng "— Không ra name nào", "✕ Lỗi: <lý do ngắn>" (chữ đỏ; phần trước dấu ":" / " — " của lời lỗi, chữ đầu viết thường — vd "không tải được model nhận diện tên"), "⊘ Đã huỷ", "⚠ Bị ngắt — app thoát lúc đang lọc" (cam); nền sẫm (`LocalNameFilterHistoryRow.inactiveFill`, hàng thường đặt lại đúng ô mờ của sheet kính), không chevron, chạm không mở gì, vẫn vuốt xoá / chọn nhiều / dọn dẹp tất cả được (hỏi "Chỉ xoá dòng lịch sử."), tính vào "N lần". Giải thích "?" thêm đoạn về lần không ra màn duyệt.
-
-## [1.3.1129] - 2026-11-28
-
-### feat: danh sách Hậu tố, Tiền tố và Không phải name của lọc name local xuất được ra file để gửi
-
-Anh Bửu (2026-11-28): "thêm chức năng xuất danh sách tiền tố hậu tố và lọc rác tôi gửi cho điều tra", "tôi đã thêm vào danh
-sách không phải name nhiều lắm. Mà ko xuất được để gửi bạn".
-- Ngăn kéo `…` của ba màn (`LocalNameFilterSuffixListView` cho Hậu tố / Tiền tố, `LocalNameFilterBlocklistView`) có
-  "Xuất file" (mờ khi danh sách rỗng): xuất **đúng danh sách của chip phạm vi đang chọn** (Chung hoặc Riêng truyện), không
-  theo ô tìm / chip loại; mở bảng chia sẻ hệ thống (`ShareSheet`).
-- Định dạng như file gốc để đọc lại được: hậu tố / tiền tố `chữ Hán=nghĩa|loại|vị trí` (như `NameFilterSuffixes.txt`),
-  Không phải name mỗi dòng một cụm; dòng đầu `# <danh sách> · <phạm vi> · N mục · xuất <giờ>`. Tên file
-  `HauTo|TienTo|KhongPhaiName_<Chung|RiengTruyen>_<yyyyMMddHHmmss>.txt`. Helper mới `LocalNameFilterListExport`.
-- Ghi file lỗi ⇒ toast lỗi + log ❌. `translation.md` ghi thêm.
-Chưa biên dịch được tại chỗ (Windows); check_architecture chỉ còn violation cũ JSDom.swift.

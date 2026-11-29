@@ -134,7 +134,7 @@ extension OfflineTTSTextProfile {
         // `.unitRangesAndRatios`, `.units` đã chuyển: runtime không biết đơn vị (đánh vần "km" của "5km"). Chữ số giữ nguyên
         // cho runtime đọc; bản đọc có gạch nối ("ki-lô-mét") — runtime coi `-` là chỗ ngắt, "độ C" đọc "độ xê".
         // `.currency` đã chuyển: runtime đánh vần "đ" / "VND" ("50.000đ"); regex tiền nhận cả số có dấu chấm hàng nghìn.
-        // `.symbolsAndLinks` đã chuyển: runtime đánh vần từng chữ URL / email, bỏ qua `#`. Chỉ trong câu tiếng Việt
+        // `.symbolsAndLinks` đã chuyển: runtime đánh vần từng chữ URL, bỏ qua `#`. Chỉ trong câu tiếng Việt
         // (tách câu chạy trên chữ chưa dọn) ⇒ `&` → "và" không đổi được tiếng của câu tiếng Anh.
     ]
 }
