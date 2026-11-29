@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1169] - 2026-11-29
+
+### fix: sheet Sửa từ, Thêm từ của lọc name local và các danh sách co lại vừa nội dung, không còn khoảng trống lớn phía dưới
+
+- Anh Bửu 2026-11-29 gửi ảnh màn Sửa từ (黑夜女神教会) và Thêm từ hậu tố chồng lên: "Sheet sửa từ, thêm từ còn quá cao, yêu cầu mấy lần cũng ko cải thiện được" — dưới hàng Google / Copilot / Hanzii còn trống ~150pt.
+- Nguyên nhân (`DictEntryEditSheet+FittedDetent`): nấc vừa khít khớp ở lần đo đầu rồi **chỉ nâng, không hạ**. Lần đo đầu rơi vào lúc sheet vừa mở, bố cục chưa ổn định (khung còn hẹp nên chữ xuống nhiều dòng, dòng thông báo / ô gõ chữ gốc còn hiện) ⇒ nấc chốt cao hơn nội dung thật rồi không bao giờ co lại.
+- Sửa: số đo nội dung lúc khung hẹp hơn 240pt bị bỏ (`dictEntryEditMeasuredHeight(minWidth:)`); nấc theo nội dung cả hai chiều — cao lên thì nâng ngay, thấp đi ≥ 8pt thì hạ (lệch nhỏ bỏ qua để gõ chữ không làm sheet rung; bàn phím không đổi chiều cao tự nhiên của nội dung). Trần "phần đầu" (thanh tiêu đề + lề dưới) đo được hạ 140 → 110 để số đo nhầm không cộng thêm tới ~80pt.
+- Log `📐 [DictEdit]` ghi mỗi lần đổi nấc (tối đa 6 dòng mỗi lần mở: nấc cũ ⇒ mới, vùng cuộn, phần đầu đo / mặc định, nội dung) — nếu còn cao, bật log rồi gửi dòng này để soi.
+- Áp cho mọi màn Sửa từ dùng nấc vừa khít: màn duyệt Lọc name local (có hàng Phân loại / Tiền tố / Hậu tố), Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn, bộ chữ của luật. Từ điển VP / Name giữ nửa màn.
+- `.claude/rules/translation.md`: ghi cách đo mới.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1168] - 2026-11-29
 
 ### fix: tên Nhật của lọc name local hiểu kính ngữ 君 thành -kun và học tên rời từ tên đầy đủ trong lượt, như 津一君 ⇒ Tsuichi-kun, 璃奈子 ⇒ Rinako
@@ -294,21 +306,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - L20 `common_phrase` (`LocalNameFilterJunkRules`): trước chỉ áp cho Nhân danh không mở đầu bằng họ; nay áp cả cho name mở đầu bằng họ khi từ thường đầu tiên của phép phủ là động từ / giới từ… theo LAC (LAC gán đứng riêng ≥ 20 lần, ≥ 60 % nhãn `VERBISH`, chưa từng là thực thể — `isVerbishWord`, tách ra dùng chung với L22 `verb_head`). 张开巨口 (张 là họ, 张开 = "mở ra") bị bỏ; 通天蛤蟆, 金刚巨虎 giữ.
 - Đã đo và không làm vì bắt nhầm / kéo về name ghép: giữ "thực thể + cụm chung có hậu tố" ở `glued_fragment` (临济城城卫总司, 郑氏武馆真传弟子宅院 quay lại), bỏ "từ kiểu động từ + danh xưng" (nhầm 离乱天君, 无量天君), thêm đuôi 大道 (truyện tu tiên dùng 大道 cho "đại đạo").
 - `.claude/rules/translation.md`: ghi đợt 6, sửa số mục của file hậu tố gốc.
-- Chưa build (máy Windows); chưa thử trên máy. Số đo là của bản Python tham chiếu, không phải của app.
-
-## [1.3.1139] - 2026-11-28
-
-### feat: lọc name local trả lại tên thật bị các luật lọc cũ bỏ nhầm như 江明月, 柯大力, 云梦商会, 史莱克城
-
-- Soát "đủ name" trên bản Python tham chiếu: ghi lý do bỏ của mọi thực thể LAC ở bước lọc rồi xem các thực thể có số lần cao trên 11 truyện. Các luật lọc cũ đang bỏ nhầm nhiều tên thật: 江明月 (642 lần), 柯大力 (631 lần), 于斯年 (124), 云梦商会 (124), 大力盟 (87), 史莱克城 (83), 裴问心 (66), 叶瞻 (109), 老尼尔 (182). Hai tên đầu cũng vắng trong file anh Bửu xuất từ màn duyệt. Sửa ở `LocalNameFilterLACPipeline` (chỉ đường có model LAC), chép đúng khối "Đợt 5" của `lacpipe.py`.
-- `dict_common_given` (họ + từ thường 2 chữ): không áp khi phần sau họ là hậu tố Nhân danh của danh sách (陈真传, 徐学长, 袁峰主 là họ + danh xưng), và chỉ bỏ khi LAC tách phần sau họ thành từ thường đứng riêng ≥ 3 × số lần của cụm. 江明月, 柯大力, 田悠悠, 钟万里, 蔺如风 giữ; 王余孽, 何强横, 王三家 vẫn bỏ.
-- `dict_common_head` (đầu 2 chữ là từ thường): không áp cho cụm có hậu tố dò xuất hiện ≥ 5 lần — từ thường + hậu tố là name (大力盟, 如意坊, 九宝阁, 神龙城, 浩然峰, 铁衣镇, 易筋丹). 倘若镇, 温柔乡 (3 lần) vẫn bỏ.
-- `function_char`: không tính 会 ở cuối cụm ≥ 3 chữ (云梦商会, 黑夜女神教会, 冒险家协会), 哈 khi không có 哈哈 (哈迪伯爵, 哈布拉), 地 không ở cuối (遁地兽, 大地母神教会); Nhân danh 2–3 chữ mở đầu bằng họ đơn được chứa 和 连 才 问 有 于 向 能 自 (于斯年, 裴问心, 石良才, 徐天和, 林有余).
-- `glued_fragment`: giữ thực thể + đúng một chữ thân tộc ở cuối (林戎兄); thực thể + đúng một chữ đuôi dò ở cuối khi cụm không dính chữ ngay sau ≥ 90 % số lần (史莱克城, 雁平县, 广平县 giữ; 临济城镇 = 临济城 + 镇魔司 vẫn bỏ); 小 / 老 / 阿 + thực thể (小炽翎).
-- Mảnh (`fragment`): tên mở đầu bằng họ đơn đứng ở cuối một cụm dài hơn, sau một phần ≥ 2 chữ không phải họ (剑圣|叶瞻, 七爷|范无救) không còn bị coi là mảnh của cụm đó — khi LAC gắn nó là thực thể nhiều hơn nhãn thường và nó không kết thúc bằng 儿 / 子 (成神, 孙儿 không được miễn).
-- Từ thường (`dict_common_word`): nghĩa VP đầu viết thường nhưng có từ viết hoa ở giữa ⇒ coi là đã có (老尼尔 = "lão Neil", 临州城 = "thành Lâm Châu", 东城区 — `LocalNameFilterDictionaries.hasInnerCapital`); Nhân danh = họ + hậu tố Nhân danh ≥ 2 chữ của danh sách không bị bỏ vì VP ghi cả cụm viết thường (武师兄).
-- Luật rác thêm `count_great`: tổ chức mở đầu bằng chữ số + 大 (七大教会, 八大宗门); tên nhóm người / địa danh (八大天君, 四大圣岛) không tính.
-- Số đo trên bản Python (11 truyện, so với 1.3.1137): mất 2 hàng (七大教会, 八大宗门 — rác), thêm 107 hàng; đọc từng hàng thêm: phần lớn là tên thật, còn vài cụm chưa rõ (金魔鸟, 祖地俊彦榜, 黄泉地火). Mô phỏng máy anh (coi 815 name anh đã lưu là đã có): thêm 50 name, trong đó 江明月, 柯大力, 田悠悠, 叶瞻, 大力盟, 裴问心.
-- Còn bỏ nhầm, chưa có cách: VP ghi hẳn nghĩa thường cho tên (林三, 苏勒), đuôi không có trong bộ dò (寒冰堡), "họ + 上人" ít lần.
-- `.claude/rules/translation.md`: ghi đợt 5 và cách soát.
 - Chưa build (máy Windows); chưa thử trên máy. Số đo là của bản Python tham chiếu, không phải của app.

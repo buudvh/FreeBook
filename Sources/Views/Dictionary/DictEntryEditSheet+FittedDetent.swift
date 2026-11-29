@@ -14,9 +14,14 @@ import SwiftUI
 ///   lúc bàn phím trượt lên sẽ thổi phồng phần đầu). Lúc mở, luồng có hàng phụ không tự focus ô nào nên chưa có bàn phím;
 ///   danh sách lúc Thêm focus ô chữ gốc ở lượt sau `onAppear` — số đo đầu dính bàn phím thì phần đầu ra ngoài khoảng ⇒ số
 ///   mặc định.
-/// - Nấc vừa khít = phần đầu + chiều cao tự nhiên của nội dung trong `ScrollView` (không đổi theo bàn phím). Lần khớp đầu
-///   lên hay xuống đều được; sau đó **chỉ nâng** (nội dung dài thêm khi chip / token / hàng phụ về muộn), không hạ — gõ
-///   chữ, bàn phím hiện hay ẩn không làm sheet giật.
+/// - Nấc vừa khít = phần đầu + chiều cao tự nhiên của nội dung trong `ScrollView` (không đổi theo bàn phím). **Theo nội dung
+///   cả hai chiều** (1.3.1169, anh Bửu: "Sheet sửa từ, thêm từ còn quá cao, yêu cầu mấy lần cũng ko cải thiện được"): bản
+///   1.3.1114–1168 khớp lần đầu rồi **chỉ nâng** — lần đo đầu rơi vào lúc sheet vừa mở, bố cục chưa ổn định (khung còn hẹp
+///   nên chữ xuống nhiều dòng, dòng thông báo / ô gõ chữ gốc còn hiện) ⇒ nấc chốt cao hơn nội dung thật ~150pt rồi không
+///   bao giờ hạ. Nay: số đo nội dung lúc khung còn hẹp hơn `minContentWidth` bị bỏ (`dictEntryEditMeasuredHeight(minWidth:)`);
+///   nội dung cao lên ⇒ nâng ngay, thấp đi ≥ `lowerThreshold` ⇒ hạ (lệch nhỏ bỏ qua để gõ chữ không làm sheet rung). Bàn
+///   phím không đổi chiều cao tự nhiên của nội dung nên hiện / ẩn bàn phím không đổi nấc. Mỗi lần đổi nấc ghi một dòng
+///   `📐 [DictEdit]` (tối đa `maxLogLines` dòng mỗi lần mở) để soi trên máy.
 /// - Nấc đang chọn luôn nằm trong bộ nấc: nấc vừa khít đổi thì chỉ dời lựa chọn khi nó đang ở nấc vừa khít cũ; người dùng
 ///   đã kéo lên `.large` thì để yên.
 extension DictEntryEditSheet {
@@ -40,9 +45,16 @@ extension DictEntryEditSheet {
         static let initialHeight: CGFloat = 420
         /// Phần đầu đo được ngoài khoảng này ⇒ dùng số mặc định. Sàn 44 = ít nhất một thanh điều hướng: nấc tạm bị hệ thống
         /// kẹp (máy nằm ngang…) hay khung vùng cuộn tính cả chỗ thanh tiêu đề sẽ cho số ~0 / ~34 (lề dưới), dùng là nội
-        /// dung bị thanh tiêu đề che.
-        static let headerRange: ClosedRange<CGFloat> = 44...140
+        /// dung bị thanh tiêu đề che. Trần 110 = thanh tiêu đề (~56) + lề dưới (34) + dư (1.3.1169 hạ từ 140: phần đầu đo
+        /// nhầm từng cộng thêm tới ~80pt vào nấc).
+        static let headerRange: ClosedRange<CGFloat> = 44...110
         static let fallbackHeader: CGFloat = 56
+        /// Nội dung đo lúc khung hẹp hơn chừng này (lượt bố cục tạm khi sheet vừa mở) không dùng — iPhone hẹp nhất 320pt
+        /// trừ lề 2 × 16 còn 288.
+        static let minContentWidth: CGFloat = 240
+        /// Hạ nấc chỉ khi nội dung thấp đi ít nhất chừng này.
+        static let lowerThreshold: CGFloat = 8
+        static let maxLogLines = 6
 
         /// Nấc vừa khít đang dùng (nấc tạm cho tới lần khớp đầu).
         private(set) var height: CGFloat = FittedDetent.initialHeight
@@ -53,6 +65,7 @@ extension DictEntryEditSheet {
         private var openViewport: CGFloat = 0
         private var contentHeight: CGFloat = 0
         private var hasFitted = false
+        private var logLines = 0
 
         var detents: Set<PresentationDetent> { [.height(height), .large] }
 
@@ -73,14 +86,15 @@ extension DictEntryEditSheet {
         private mutating func refit() {
             guard let header, contentHeight > 0 else { return }
             let target = (header + contentHeight).rounded(.up)
-            // Lần đầu khớp đúng (lên hoặc xuống từ nấc tạm); sau đó chỉ nâng, lệch dưới 1pt bỏ qua.
-            let shouldApply = hasFitted ? target > height + 1 : abs(target - height) > 0.5
-            if !hasFitted {
-                // Một dòng mỗi lần mở — để lượt thử đầu trên máy xác nhận cách đo (phần đầu đo được hay số mặc định).
+            // Nâng khi cao hơn > 0,5pt; hạ khi thấp hơn ≥ `lowerThreshold` (lần đầu: lệch nào cũng khớp).
+            let delta = target - height
+            let shouldApply = hasFitted ? (delta > 0.5 || delta <= -Self.lowerThreshold) : abs(delta) > 0.5
+            if !hasFitted || (shouldApply && logLines < Self.maxLogLines) {
+                logLines += 1
                 let headerSource = Self.initialHeight - openViewport == header ? "đo" : "mặc định"
-                let message: String = "📐 [DictEdit] Nấc vừa khít lần đầu: nấc tạm \(Int(Self.initialHeight))"
-                    + " · vùng cuộn \(Int(openViewport)) · phần đầu \(Int(header)) (\(headerSource))"
-                    + " · nội dung \(Int(contentHeight)) ⇒ \(Int(target))"
+                let message: String = "📐 [DictEdit] Nấc vừa khít \(hasFitted ? "đổi" : "lần đầu"): \(Int(height)) ⇒ \(Int(target))"
+                    + " · vùng cuộn đầu \(Int(openViewport)) · phần đầu \(Int(header)) (\(headerSource))"
+                    + " · nội dung \(Int(contentHeight))"
                 AppLogger.shared.log(message)
             }
             hasFitted = true
@@ -110,14 +124,16 @@ extension DictEntryEditSheet {
 }
 
 extension View {
-    /// Đo chiều cao của view này (`GeometryReader` nền + `PreferenceKey`) — dùng cho nấc vừa khít của màn Sửa từ.
+    /// Đo chiều cao của view này (`GeometryReader` nền + `PreferenceKey`) — dùng cho nấc vừa khít của màn Sửa từ. `minWidth`
+    /// > 0 ⇒ lúc khung hẹp hơn thì báo 0 (bên nhận bỏ qua) — lượt bố cục tạm khi sheet vừa mở cho chiều cao sai.
     func dictEntryEditMeasuredHeight<Key: PreferenceKey>(
         _ key: Key.Type,
+        minWidth: CGFloat = 0,
         perform action: @escaping (CGFloat) -> Void
     ) -> some View where Key.Value == CGFloat {
         background(
             GeometryReader { proxy in
-                Color.clear.preference(key: key, value: proxy.size.height)
+                Color.clear.preference(key: key, value: proxy.size.width >= minWidth ? proxy.size.height : 0)
             }
         )
         .onPreferenceChange(key) { value in action(value) }

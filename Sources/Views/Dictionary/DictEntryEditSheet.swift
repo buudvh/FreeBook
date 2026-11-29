@@ -143,7 +143,9 @@ struct DictEntryEditSheet: View {
                     .background(Color.clear.contentShape(Rectangle()).onTapGesture {
                         KeyboardDismissPreference.dismissOnTapOutsideIfEnabled()
                     })
-                    .dictEntryEditMeasuredHeight(FittedContentHeightKey.self) { fittedContentHeightDidChange($0) }
+                    .dictEntryEditMeasuredHeight(FittedContentHeightKey.self, minWidth: FittedDetent.minContentWidth) {
+                        fittedContentHeightDidChange($0)
+                    }
             }
             .scrollDismissesKeyboard(.interactively)
             .dictEntryEditMeasuredHeight(FittedViewportHeightKey.self) { fittedViewportHeightDidChange($0) }
