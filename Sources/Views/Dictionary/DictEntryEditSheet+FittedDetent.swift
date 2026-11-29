@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Màn Sửa từ có **hàng phụ** (`accessoryRows` ở chế độ từ điển — hai hàng "Tiền tố" / "Hậu tố" khi mở từ màn duyệt Lọc
 /// name local; mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2, mục C10) và màn Sửa từ **chế độ danh sách**
@@ -8,7 +9,7 @@ import SwiftUI
 /// giữ nấc cũ (`.medium`/`.large`).
 ///
 /// Cách đo (iOS 17: `GeometryReader` + `PreferenceKey`, `onGeometryChange` cần iOS 18):
-/// - Sheet mở ở nấc tạm **đã biết giá trị** (`FittedDetent.initialHeight`) ⇒ số đo đầu tiên của vùng cuộn cho ra phần đầu
+/// - Sheet mở ở nấc tạm **đã biết giá trị** (`FittedDetent.openHeight`) ⇒ số đo đầu tiên của vùng cuộn cho ra phần đầu
 ///   sheet ngoài vùng cuộn (thanh tiêu đề, và lề dưới nếu nấc có tính) = nấc tạm − vùng cuộn, **một lần rồi giữ**. Không
 ///   phải luật "nấc `.height` có tính lề dưới hay không", cũng không lấy hai số đo ở hai callback khác nhau (cặp lệch nhịp
 ///   lúc bàn phím trượt lên sẽ thổi phồng phần đầu). Lúc mở, luồng có hàng phụ không tự focus ô nào nên chưa có bàn phím;
@@ -22,6 +23,13 @@ import SwiftUI
 ///   nội dung cao lên ⇒ nâng ngay, thấp đi ≥ `lowerThreshold` ⇒ hạ (lệch nhỏ bỏ qua để gõ chữ không làm sheet rung). Bàn
 ///   phím không đổi chiều cao tự nhiên của nội dung nên hiện / ẩn bàn phím không đổi nấc. Mỗi lần đổi nấc ghi một dòng
 ///   `📐 [DictEdit]` (tối đa `maxLogLines` dòng mỗi lần mở) để soi trên máy.
+/// - **Không đổi nấc lúc sheet còn đang trượt lên** (1.3.1171, anh Bửu: "mở quản lý tiền tố hậu tố -> bấm thêm/sửa -> màn
+///   thêm/sửa hiển thị rồi tự tắt"): số đo trong lúc trình bày chỉ được ghi lại, nấc đổi **một lần** khi sheet trình bày xong
+///   (`OpeningProbe` — `viewDidAppear` của bộ điều khiển con; dự phòng `openingFallback` giây sau `onAppear`). Nguyên nhân suy
+///   từ code, chưa thử máy: màn Thêm / Sửa mở từ màn Quản lý là sheet **lớp ba** (Sửa từ ⇒ Quản lý ⇒ Thêm / Sửa), bộ nấc của
+///   nó bị đổi ngay giữa lúc trượt lên — từ 1.3.1169 có khi hai, ba lần (khớp rồi hạ) — và sheet bị đóng theo. Nấc lúc mở =
+///   nấc vừa khít lần trước của **cùng kiểu màn** trong phiên app (`openingHeights`, khoá theo danh sách / hàng phụ / badge /
+///   thêm mới) ⇒ từ lần mở thứ hai thường không phải đổi nấc, không thấy sheet giật sau khi hiện.
 /// - Nấc đang chọn luôn nằm trong bộ nấc: nấc vừa khít đổi thì chỉ dời lựa chọn khi nó đang ở nấc vừa khít cũ; người dùng
 ///   đã kéo lên `.large` thì để yên.
 extension DictEntryEditSheet {
@@ -41,7 +49,7 @@ extension DictEntryEditSheet {
 
     /// Trạng thái nấc vừa khít (một `@State` của sheet).
     struct FittedDetent {
-        /// Nấc tạm lúc mở, trước khi đo (≈ nửa màn, nhỏ hơn nấc toàn màn của mọi iPhone dọc).
+        /// Nấc tạm lúc mở khi chưa có nấc của lần trước (≈ nửa màn, nhỏ hơn nấc toàn màn của mọi iPhone dọc).
         static let initialHeight: CGFloat = 420
         /// Phần đầu đo được ngoài khoảng này ⇒ dùng số mặc định. Sàn 44 = ít nhất một thanh điều hướng: nấc tạm bị hệ thống
         /// kẹp (máy nằm ngang…) hay khung vùng cuộn tính cả chỗ thanh tiêu đề sẽ cho số ~0 / ~34 (lề dưới), dùng là nội
@@ -54,11 +62,21 @@ extension DictEntryEditSheet {
         static let minContentWidth: CGFloat = 240
         /// Hạ nấc chỉ khi nội dung thấp đi ít nhất chừng này.
         static let lowerThreshold: CGFloat = 8
-        static let maxLogLines = 6
+        static let maxLogLines = 8
+        /// `OpeningProbe` chưa báo trình bày xong sau chừng này giây kể từ `onAppear` ⇒ coi như đã xong (sheet trượt lên
+        /// mất ~0,4 s; phòng khi `viewDidAppear` của đầu dò không tới thì sheet không kẹt ở nấc lúc mở).
+        static let openingFallback: TimeInterval = 0.8
 
-        /// Nấc vừa khít đang dùng (nấc tạm cho tới lần khớp đầu).
-        private(set) var height: CGFloat = FittedDetent.initialHeight
-        var selection: PresentationDetent = .height(FittedDetent.initialHeight)
+        /// Nấc vừa khít gần nhất theo kiểu màn (`cacheKey`) trong phiên app — làm nấc lúc mở lần sau. Chỉ đọc / ghi trên
+        /// main (view của sheet).
+        private static var openingHeights: [String: CGFloat] = [:]
+
+        private let cacheKey: String
+        /// Nấc lúc mở (đã biết giá trị) — phần đầu = nấc này − số đo vùng cuộn đầu tiên.
+        private let openHeight: CGFloat
+        /// Nấc vừa khít đang dùng (nấc lúc mở cho tới lần khớp đầu).
+        private(set) var height: CGFloat
+        var selection: PresentationDetent
         /// Phần đầu sheet ngoài vùng cuộn — tính một lần từ số đo vùng cuộn đầu tiên.
         private var header: CGFloat?
         /// Số đo vùng cuộn đầu tiên (chỉ để ghi log lần khớp đầu).
@@ -66,13 +84,26 @@ extension DictEntryEditSheet {
         private var contentHeight: CGFloat = 0
         private var hasFitted = false
         private var logLines = 0
+        /// Sheet còn đang trượt lên ⇒ chỉ ghi số đo, chưa đổi nấc (`finishOpening`).
+        private(set) var isOpening = true
+
+        /// `list` / `accessory` / `badge` / `isNew` chỉ để chọn nấc lúc mở theo kiểu màn (cùng danh sách, cùng có hàng phụ,
+        /// cùng là thêm mới ⇒ chiều cao gần như nhau).
+        init(list: Bool, accessory: Bool, badge: String?, isNew: Bool) {
+            let key = "\(list ? "list" : "dict")|\(accessory ? "accessory" : "-")|\(badge ?? "")|\(isNew ? "new" : "edit")"
+            let start = Self.openingHeights[key] ?? Self.initialHeight
+            cacheKey = key
+            openHeight = start
+            height = start
+            selection = .height(start)
+        }
 
         var detents: Set<PresentationDetent> { [.height(height), .large] }
 
         mutating func recordViewport(_ viewport: CGFloat) {
             guard header == nil, viewport > 0 else { return }
             openViewport = viewport
-            let measured = height - viewport
+            let measured = openHeight - viewport
             header = Self.headerRange.contains(measured) ? measured : Self.fallbackHeader
             refit()
         }
@@ -83,25 +114,72 @@ extension DictEntryEditSheet {
             refit()
         }
 
-        private mutating func refit() {
-            guard let header, contentHeight > 0 else { return }
+        /// Sheet đã trình bày xong (`OpeningProbe` hoặc hẹn giờ dự phòng) ⇒ áp số đo mới nhất. Gọi lại nhiều lần vô hại.
+        mutating func finishOpening() {
+            guard isOpening else { return }
+            isOpening = false
+            refit(note: " (sau khi mở xong)")
+        }
+
+        private mutating func refit(note: String = "") {
+            guard !isOpening, let header, contentHeight > 0 else { return }
             let target = (header + contentHeight).rounded(.up)
             // Nâng khi cao hơn > 0,5pt; hạ khi thấp hơn ≥ `lowerThreshold` (lần đầu: lệch nào cũng khớp).
             let delta = target - height
             let shouldApply = hasFitted ? (delta > 0.5 || delta <= -Self.lowerThreshold) : abs(delta) > 0.5
-            if !hasFitted || (shouldApply && logLines < Self.maxLogLines) {
-                logLines += 1
-                let headerSource = Self.initialHeight - openViewport == header ? "đo" : "mặc định"
-                let message: String = "📐 [DictEdit] Nấc vừa khít \(hasFitted ? "đổi" : "lần đầu"): \(Int(height)) ⇒ \(Int(target))"
-                    + " · vùng cuộn đầu \(Int(openViewport)) · phần đầu \(Int(header)) (\(headerSource))"
-                    + " · nội dung \(Int(contentHeight))"
-                AppLogger.shared.log(message)
+            if !hasFitted || shouldApply {
+                let headerSource = openHeight - openViewport == header ? "đo" : "mặc định"
+                log("Nấc vừa khít \(hasFitted ? "đổi" : "lần đầu")\(note): \(Int(height)) ⇒ \(Int(target))"
+                    + " · nấc lúc mở \(Int(openHeight)) · vùng cuộn đầu \(Int(openViewport))"
+                    + " · phần đầu \(Int(header)) (\(headerSource)) · nội dung \(Int(contentHeight))")
             }
             hasFitted = true
-            guard shouldApply else { return }
-            let followsFitted = selection == .height(height)
-            height = target
-            if followsFitted { selection = .height(target) }
+            if shouldApply {
+                let followsFitted = selection == .height(height)
+                height = target
+                if followsFitted { selection = .height(target) }
+            }
+            Self.openingHeights[cacheKey] = height
+        }
+
+        private mutating func log(_ message: String) {
+            guard logLines < Self.maxLogLines else { return }
+            logLines += 1
+            AppLogger.shared.log("📐 [DictEdit] " + message)
+        }
+    }
+
+    /// Báo khi sheet **trình bày xong** — `viewDidAppear` của bộ điều khiển con chạy lúc sheet trượt lên xong (lúc sheet
+    /// phủ lên đóng lại, nó có thể chạy lại — `finishOpening` bỏ qua). Không nhận chạm, không chiếm chỗ.
+    struct OpeningProbe: UIViewControllerRepresentable {
+        let onAppeared: () -> Void
+
+        func makeUIViewController(context: Context) -> Controller {
+            let controller = Controller()
+            controller.onAppeared = onAppeared
+            return controller
+        }
+
+        func updateUIViewController(_ controller: Controller, context: Context) {
+            controller.onAppeared = onAppeared
+        }
+
+        final class Controller: UIViewController {
+            var onAppeared: (() -> Void)?
+
+            override func viewDidLoad() {
+                super.viewDidLoad()
+                view.isUserInteractionEnabled = false
+                view.backgroundColor = .clear
+            }
+
+            override func viewDidAppear(_ animated: Bool) {
+                super.viewDidAppear(animated)
+                // Ra khỏi lượt của UIKit rồi mới ghi trạng thái SwiftUI.
+                DispatchQueue.main.async { [weak self] in
+                    MainActor.assumeIsolated { self?.onAppeared?() }
+                }
+            }
         }
     }
 
@@ -139,8 +217,9 @@ extension View {
         .onPreferenceChange(key) { value in action(value) }
     }
 
-    /// Bộ nấc của màn Sửa từ: có hàng phụ hoặc chế độ danh sách ⇒ nấc vừa khít + `.large` (`DictEntryEditSheet.FittedDetent`);
-    /// từ điển `.medium` + `.large`. `isListMode` chỉ còn dùng khi `fits == false` (không xảy ra với danh sách).
+    /// Bộ nấc của màn Sửa từ: có hàng phụ hoặc chế độ danh sách ⇒ nấc vừa khít + `.large` (`DictEntryEditSheet.FittedDetent`,
+    /// chỉ đổi sau khi sheet trình bày xong — `OpeningProbe` + hẹn giờ dự phòng); từ điển `.medium` + `.large`. `isListMode`
+    /// chỉ còn dùng khi `fits == false` (không xảy ra với danh sách).
     @ViewBuilder
     func dictEntryEditDetents(
         fits: Bool,
@@ -148,7 +227,21 @@ extension View {
         fitting: Binding<DictEntryEditSheet.FittedDetent>
     ) -> some View {
         if fits {
+            // Đã mở xong thì thôi ghi (`viewDidAppear` chạy lại khi sheet / cover phủ lên đóng) — khỏi vẽ lại thừa.
+            let finishOpening: () -> Void = {
+                if fitting.wrappedValue.isOpening { fitting.wrappedValue.finishOpening() }
+            }
             presentationDetents(fitting.wrappedValue.detents, selection: fitting.selection)
+                .background(
+                    DictEntryEditSheet.OpeningProbe(onAppeared: finishOpening)
+                        .frame(width: 0, height: 0)
+                        .accessibilityHidden(true)
+                )
+                .onAppear {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + DictEntryEditSheet.FittedDetent.openingFallback) {
+                        finishOpening()
+                    }
+                }
         } else {
             presentationDetents(isListMode ? [.large] : Set<PresentationDetent>([.medium, .large]))
         }

@@ -82,7 +82,7 @@ struct DictEntryEditSheet: View {
     @State private var selectionGeneration = 0
     @State private var hasAppeared = false
     /// Nấc vừa khít khi có hàng phụ (`+FittedDetent`).
-    @State var fitting = FittedDetent()
+    @State var fitting: FittedDetent
 
     init(
         originalKey: String,
@@ -130,6 +130,8 @@ struct DictEntryEditSheet: View {
         _wholeKeyMeaning = State(initialValue: originalValue)
         // Danh sách, thêm mục mới (khoá rỗng): mở sẵn ô gõ chữ gốc.
         _isEditingKey = State(initialValue: listMode != nil && trimmedKey.isEmpty)
+        _fitting = State(initialValue: FittedDetent(list: listMode != nil, accessory: accessoryRows != nil,
+                                                    badge: badgeText, isNew: trimmedKey.isEmpty))
     }
 
     var body: some View {
