@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1168",
+          "buildVersion": "1380",
+          "date": "2026-11-29T03:37:28Z",
+          "localizedDescription": "- feat: lọc name local thêm màn Bộ chữ của luật — sửa, xoá, nhập, xuất, khôi phục gốc 35 bộ chữ mà luật lọc dùng như đuôi dò, giới từ trước hậu tố, hư từ\n- fix: tên Nhật của lọc name local hiểu kính ngữ 君 thành -kun và học tên rời từ tên đầy đủ trong lượt, như 津一君 ⇒ Tsuichi-kun, 璃奈子 ⇒ Rinako",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1380/TangCongCac-1.3.1168-1380.ipa",
+          "size": 49164526,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1166",
           "buildVersion": "1379",
           "date": "2026-11-29T03:01:23Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1376/TangCongCac-1.3.1163-1376.ipa",
           "size": 48803538,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1161",
-          "buildVersion": "1375",
-          "date": "2026-11-29T01:23:27Z",
-          "localizedDescription": "- refactor: tách bộ đọc số tiếng Việt khỏi TextPreprocessor thành VietnameseTextNormalizer với 19 luật đọc có tên, không đổi tiếng\n- refactor: ba trình đọc offline NghiTTS, VieNeu, vtts đi chung đường chữ OfflineTTSTextPipeline với profile riêng từng trình đọc\n- refactor: engine TTS offline chỉ nhận chữ Prepared của pipeline, LocalTTSEngine bắt buộc khai textProfile, mỗi trình đọc một bản tra từ điển phiên âm\n- fix: số La Mã một chữ I, V, X chỉ đọc thành số khi đứng sau Chương, Hồi, Quyển, Phần, Tập…, không còn đọc I am thành một am\n- feat: vtts đọc số La Mã trong câu tiếng Việt như Chương IV, Thế kỷ XXI thay vì đánh vần từng chữ\n- feat: vtts đọc tháng năm 8/1999 thành tháng tám năm một nghìn chín trăm chín mươi chín trong câu tiếng Việt\n- feat: vtts đọc khoảng ngày 5-7/8 và khoảng năm 1990-2000 có chữ đến trong câu tiếng Việt\n- feat: vtts đọc đơn vị đo như 5km, 20kg, 5-10km trong câu tiếng Việt thay vì đánh vần\n- feat: vtts đọc tiền tệ như 50.000đ, 1.000.000 VND, 5.000 USD trong câu tiếng Việt thay vì đánh vần ký hiệu\n- feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu\n- feat: công tắc Chuẩn hóa cách đọc số thành công tắc chung ở Cài đặt TTS cho NghiTTS, VieNeu, vtts\n- docs: ghi đường chữ chung của TTS offline và checklist thêm trình đọc mới vào tts.md\n- docs: đính chính luật dọn ký hiệu không bỏ email vì @ đã thành a còng trước, chỉ sửa comment\n- fix: vtts đọc tên Nhật đã phiên âm trong câu toàn chữ không dấu như Uzumaki. Kushina. bằng tiếng Việt thay vì tiếng Anh\n- fix: NghiTTS đọc tên Nhật viết hoa như Uzumaki, Kushina, Sasuke theo phiên âm Nhật như vtts và VieNeu thay vì luật tiếng Anh",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1375/TangCongCac-1.3.1161-1375.ipa",
-          "size": 48801940,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1166",
-      "versionDate": "2026-11-29T03:01:23Z",
-      "versionDescription": "- feat: lọc name local mở toàn màn hình như màn AI, thêm Tiếp nối lần lọc trước, Lưu xong về chọn chương tiếp theo và bỏ name mở đầu / kết thúc bằng 宗门",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1379/TangCongCac-1.3.1166-1379.ipa",
-      "size": 49072403,
+      "version": "1.3.1168",
+      "versionDate": "2026-11-29T03:37:28Z",
+      "versionDescription": "- feat: lọc name local thêm màn Bộ chữ của luật — sửa, xoá, nhập, xuất, khôi phục gốc 35 bộ chữ mà luật lọc dùng như đuôi dò, giới từ trước hậu tố, hư từ\n- fix: tên Nhật của lọc name local hiểu kính ngữ 君 thành -kun và học tên rời từ tên đầy đủ trong lượt, như 津一君 ⇒ Tsuichi-kun, 璃奈子 ⇒ Rinako",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1380/TangCongCac-1.3.1168-1380.ipa",
+      "size": 49164526,
       "appPermissions": {}
     }
   ],
