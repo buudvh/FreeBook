@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1133] - 2026-11-28
+
+### docs: ghi chú lọc name local cho sáu luật chặn rác L17 đến L22 và lịch sử lọc ghi cả lần không thành
+
+Cập nhật `.claude/rules/translation.md` cho 1.3.1130 và 1.3.1132.
+- Luật rác L17–L22 (`LocalNameFilterJunkRules`, sau L9, chỉ name chưa có, thứ tự `junk_reason`): điều kiện, ví dụ bỏ /
+  giữ, số đo Python 85 hàng, các luật đã thử và gạt vì bắt nhầm tên thật (để khỏi đề xuất lại); bộ đếm
+  `LocalNameFilterLACCounts.verbish`; đường lùi "chỉ bộ luật" không có L17–L22.
+- Lịch sử lọc: ghi mục ngay lúc bấm "Bắt đầu lọc" / "Thử lại", bốn kết quả không thành (không ra name, lỗi, đã huỷ, bị ngắt),
+  nền sẫm, không mở được, tính vào "N lần".
+
 ## [1.3.1132] - 2026-11-28
 
 ### feat: lọc name local chặn rác bằng sáu luật L17 đến L22 cho name chưa có ở đường có model LAC

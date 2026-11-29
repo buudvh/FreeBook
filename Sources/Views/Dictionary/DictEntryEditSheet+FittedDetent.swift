@@ -1,23 +1,28 @@
 import SwiftUI
 
 /// Màn Sửa từ có **hàng phụ** (`accessoryRows` ở chế độ từ điển — hai hàng "Tiền tố" / "Hậu tố" khi mở từ màn duyệt Lọc
-/// name local; mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2, mục C10) mở ở nấc **cao đúng nội dung**
-/// — từ tiêu đề tới nút Cập nhật + hàng tra cứu ngoài —, tối đa toàn màn, vẫn kéo lên `.large` được. Luồng AI, từ điển và
-/// chế độ danh sách giữ nấc cũ (`.medium`/`.large`, danh sách chỉ `.large`).
+/// name local; mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2, mục C10) và màn Sửa từ **chế độ danh sách**
+/// (Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn — cả lúc Sửa lẫn Thêm; 2026-11-29, anh Bửu: "Tôi yêu cầu
+/// sheet sửa từ hiển thị vừa đủ sao bạn làm full", trước đó danh sách luôn mở toàn màn) mở ở nấc **cao đúng nội dung** — từ
+/// tiêu đề tới nút Cập nhật / Thêm + hàng tra cứu ngoài —, tối đa toàn màn, vẫn kéo lên `.large` được. Luồng AI và từ điển
+/// giữ nấc cũ (`.medium`/`.large`).
 ///
 /// Cách đo (iOS 17: `GeometryReader` + `PreferenceKey`, `onGeometryChange` cần iOS 18):
 /// - Sheet mở ở nấc tạm **đã biết giá trị** (`FittedDetent.initialHeight`) ⇒ số đo đầu tiên của vùng cuộn cho ra phần đầu
 ///   sheet ngoài vùng cuộn (thanh tiêu đề, và lề dưới nếu nấc có tính) = nấc tạm − vùng cuộn, **một lần rồi giữ**. Không
 ///   phải luật "nấc `.height` có tính lề dưới hay không", cũng không lấy hai số đo ở hai callback khác nhau (cặp lệch nhịp
-///   lúc bàn phím trượt lên sẽ thổi phồng phần đầu). Lúc mở, luồng có hàng phụ không tự focus ô nào nên chưa có bàn phím.
+///   lúc bàn phím trượt lên sẽ thổi phồng phần đầu). Lúc mở, luồng có hàng phụ không tự focus ô nào nên chưa có bàn phím;
+///   danh sách lúc Thêm focus ô chữ gốc ở lượt sau `onAppear` — số đo đầu dính bàn phím thì phần đầu ra ngoài khoảng ⇒ số
+///   mặc định.
 /// - Nấc vừa khít = phần đầu + chiều cao tự nhiên của nội dung trong `ScrollView` (không đổi theo bàn phím). Lần khớp đầu
 ///   lên hay xuống đều được; sau đó **chỉ nâng** (nội dung dài thêm khi chip / token / hàng phụ về muộn), không hạ — gõ
 ///   chữ, bàn phím hiện hay ẩn không làm sheet giật.
 /// - Nấc đang chọn luôn nằm trong bộ nấc: nấc vừa khít đổi thì chỉ dời lựa chọn khi nó đang ở nấc vừa khít cũ; người dùng
 ///   đã kéo lên `.large` thì để yên.
 extension DictEntryEditSheet {
-    /// `true` ⇒ mở nấc vừa khít (chế độ từ điển có hàng phụ). `accessoryRows` là `let` ⇒ nhánh cố định suốt đời sheet.
-    var usesFittedDetent: Bool { listMode == nil && accessoryRows != nil }
+    /// `true` ⇒ mở nấc vừa khít (chế độ từ điển có hàng phụ, hoặc chế độ danh sách). `accessoryRows` / `listMode` là `let` ⇒
+    /// nhánh cố định suốt đời sheet.
+    var usesFittedDetent: Bool { accessoryRows != nil || listMode != nil }
 
     func fittedViewportHeightDidChange(_ height: CGFloat) {
         guard usesFittedDetent else { return }
@@ -118,9 +123,8 @@ extension View {
         .onPreferenceChange(key) { value in action(value) }
     }
 
-    /// Bộ nấc của màn Sửa từ: có hàng phụ ⇒ nấc vừa khít + `.large` (`DictEntryEditSheet.FittedDetent`); còn lại giữ như
-    /// cũ — danh sách chỉ `.large` (ô chữ gốc tự focus, nấc nửa màn để bàn phím che nút "Thêm" và các hàng phụ), từ điển
-    /// `.medium` + `.large`.
+    /// Bộ nấc của màn Sửa từ: có hàng phụ hoặc chế độ danh sách ⇒ nấc vừa khít + `.large` (`DictEntryEditSheet.FittedDetent`);
+    /// từ điển `.medium` + `.large`. `isListMode` chỉ còn dùng khi `fits == false` (không xảy ra với danh sách).
     @ViewBuilder
     func dictEntryEditDetents(
         fits: Bool,

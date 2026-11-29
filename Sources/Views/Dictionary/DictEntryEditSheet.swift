@@ -168,8 +168,8 @@ struct DictEntryEditSheet: View {
             }
         }
         .confirmDiscardOnSwipe(isDirty: isDirty)
-        // Có hàng phụ (lọc local) ⇒ nấc vừa khít nội dung; danh sách chỉ `.large` (ô chữ gốc tự focus, nấc nửa màn để bàn
-        // phím che nút "Thêm" và các hàng phụ); còn lại `.medium` + `.large` — `+FittedDetent`.
+        // Có hàng phụ (lọc local) hoặc chế độ danh sách ⇒ nấc vừa khít nội dung (cả lúc Thêm); còn lại `.medium` + `.large`
+        // — `+FittedDetent`.
         .dictEntryEditDetents(fits: usesFittedDetent, isListMode: listMode != nil, fitting: $fitting)
         .presentationDragIndicator(.visible)
     }

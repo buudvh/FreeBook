@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1163] - 2026-11-29
+
+### fix: màn Sửa từ ở các danh sách Hậu tố, Tiền tố, Không phải name, Họ và token mở cao vừa nội dung thay vì cả màn
+
+- Anh Bửu 2026-11-29: "Tôi yêu cầu sheet sửa từ hiển thị vừa đủ sao bạn làm full". Từ 1.3.1114 chỉ màn Sửa từ có hàng phụ (mở từ màn duyệt lọc name local) mở nấc vừa khít nội dung; màn Sửa từ chế độ danh sách vẫn luôn mở toàn màn (`.large`).
+- `DictEntryEditSheet+FittedDetent.usesFittedDetent` nay gồm cả chế độ danh sách — Hậu tố, Tiền tố, Không phải name (Chung và riêng truyện), Danh sách họ (`<ho>` và họ của bộ lọc), token tùy chọn; cả lúc Sửa lẫn lúc Thêm ⇒ bộ nấc `[.height(vừa khít), .large]`, cùng cách đo `GeometryReader` + `PreferenceKey`, vẫn kéo lên toàn màn được. Luồng AI, từ điển và panel Dịch giữ `.medium` + `.large`.
+- Lúc Thêm, ô chữ gốc tự focus nên bàn phím bật ngay; thường iOS đẩy sheet có nấc cố định lên trên bàn phím. Nếu số đo đầu dính bàn phím, phần đầu sheet ra ngoài khoảng hợp lệ ⇒ dùng số mặc định 56 pt.
+- `.claude/rules/translation.md`: ghi đợt 8 của lọc name local (1.3.1162) và nấc vừa khít của chế độ danh sách.
+- Chưa build (máy Windows); chưa thử trên máy — nếu bàn phím che nút "Thêm" thì cho riêng lúc Thêm mở toàn màn.
+
 ## [1.3.1162] - 2026-11-29
 
 ### feat: lọc name local bỏ thêm rác kiểu 第九魂技, 驻岛, 拿去县城 và trả lại tên thật bị luật dính bỏ nhầm như 史莱克监察团, 海鲨斗罗
@@ -309,14 +319,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Bản Python trên 11 truyện: bỏ thêm 30 hàng (đều rác / mảnh), không thêm, không đổi nghĩa; không name đã có nào bị mất. Đo bắt nhầm trên tên đã có: L24 trúng 1 (洪太 — trong truyện là mảnh của 洪太上), L25 trúng 0; L23 trúng 43 ứng viên đã có của bộ luật nhưng gần hết là mảnh đúng ngữ cảnh (柳宗 = 柳宗主, 炼器宗 = 炼器宗师, 林家族 = 林家族人) và hàng đã có của bộ luật vốn không hiện. Danh sách "Không phải name" của anh: 32 / 81 cụm (trước 31); 49 cụm còn lại cùng hình dạng với tên thật — các luật thử thêm đều nhầm tên đã có nên không làm.
 - `.claude/rules/translation.md`: ghi đợt 3 và các luật đã thử rồi gạt.
 - Chưa build (máy Windows); chưa thử trên máy.
-
-## [1.3.1133] - 2026-11-28
-
-### docs: ghi chú lọc name local cho sáu luật chặn rác L17 đến L22 và lịch sử lọc ghi cả lần không thành
-
-Cập nhật `.claude/rules/translation.md` cho 1.3.1130 và 1.3.1132.
-- Luật rác L17–L22 (`LocalNameFilterJunkRules`, sau L9, chỉ name chưa có, thứ tự `junk_reason`): điều kiện, ví dụ bỏ /
-  giữ, số đo Python 85 hàng, các luật đã thử và gạt vì bắt nhầm tên thật (để khỏi đề xuất lại); bộ đếm
-  `LocalNameFilterLACCounts.verbish`; đường lùi "chỉ bộ luật" không có L17–L22.
-- Lịch sử lọc: ghi mục ngay lúc bấm "Bắt đầu lọc" / "Thử lại", bốn kết quả không thành (không ra name, lỗi, đã huỷ, bị ngắt),
-  nền sẫm, không mở được, tính vào "N lần".
