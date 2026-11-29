@@ -58,8 +58,8 @@ struct LocalNameFilterJunkRules {
 
     private let setup: LocalNameFilterSetup
     private let dictionaries: LocalNameFilterDictionaries
-    private let counts: LocalNameFilterLACCounts
-    private let counter: LocalNameFilterTextCounter
+    let counts: LocalNameFilterLACCounts
+    let counter: LocalNameFilterTextCounter
     /// Đợt 4 `row_tails()`: mọi đuôi ≥ 2 chữ (kể cả cả cụm) của các hàng.
     private let tails: Set<Word>
     /// `all_cat`.
@@ -68,6 +68,8 @@ struct LocalNameFilterJunkRules {
     private let rowCounts: [Word: Int]
     /// L24: `w` ⇒ các hàng `w + c` của `count_of` (chữ thêm `c`, số lần) — thay vòng quét cả `count_of` của Python.
     private let extensions: [Word: [(last: UInt32, count: Int)]]
+    /// Đợt 9 (B1, `+Brackets`): các đoạn trong 【…】 của chữ truyện → số lần.
+    let bracketSegments: [Word: Int]
 
     /// `rows`: **mọi** hàng sau L9, kể cả name đã có.
     init(
@@ -94,6 +96,7 @@ struct LocalNameFilterJunkRules {
             extensions[word.dropLast(1), default: []].append((word.last, count))
         }
         self.extensions = extensions
+        bracketSegments = Self.bracketSegments(in: counts.fullText)
     }
 
     /// `junk_reason(r)` — tên lý do bỏ, `nil` = giữ.
@@ -155,6 +158,8 @@ struct LocalNameFilterJunkRules {
                 return Reason.prepCommon
             }
         }
+        // Đợt 9 (B1): mảnh của tên kỹ năng / pháp bảo trong 【】 (中天正本 ⊂ 【中天正本冲和炁】).
+        if isBracketFragment(word) { return Reason.bracketFragment }
         guard let units = word.ruleHanUnits else { return nil }
         let found = counter.neighbors(units: units)
         guard found.count >= Rules.boundMinCount else { return nil }

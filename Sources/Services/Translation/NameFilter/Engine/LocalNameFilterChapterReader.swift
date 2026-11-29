@@ -41,7 +41,7 @@ enum LocalNameFilterChapterReader {
                 let position = next
                 let raw = raws[position]
                 group.addTask {
-                    (position, raw.map { ChineseTextPipeline.normalizeChapter($0, converts: convertsTraditional).content })
+                    (position, raw.map { prepared($0, convertsTraditional: convertsTraditional) })
                 }
                 next += 1
             }
@@ -51,11 +51,39 @@ enum LocalNameFilterChapterReader {
                 let nextPosition = next
                 let raw = raws[nextPosition]
                 group.addTask {
-                    (nextPosition, raw.map { ChineseTextPipeline.normalizeChapter($0, converts: convertsTraditional).content })
+                    (nextPosition, raw.map { prepared($0, convertsTraditional: convertsTraditional) })
                 }
                 next += 1
             }
             return results
         }
     }
+
+    /// Chữ chương cho cả hai bộ (gắn nhãn LAC và bộ luật): chuẩn hoá như Reader rồi bỏ dòng lỗi mã hoá.
+    private static func prepared(_ raw: String, convertsTraditional: Bool) -> String {
+        removingGarbledLines(ChineseTextPipeline.normalizeChapter(raw, converts: convertsTraditional).content)
+    }
+
+    /// Đợt 9 (M1, `is_garbled` của `lacpipe.py` / `lac_tokens.py`): bỏ dòng có ≥ 2 chữ 锛 / 銆 — chữ UTF-8 bị đọc nhầm kiểu GBK
+    /// (锛 = "，", 銆 = "、" / "。"); truyện tải về có chương hỏng kiểu này sinh rác 銆銆, 鑳界, 璧峰, 纴旋村. Chữ thường hầu như
+    /// không có hai chữ này (11 truyện đo: 0 dòng). Không dòng nào bị bỏ ⇒ trả nguyên chuỗi.
+    static func removingGarbledLines(_ text: String) -> String {
+        guard text.unicodeScalars.contains(where: { garbledScalars.contains($0.value) }) else { return text }
+        var kept: [Substring] = []
+        var removed = false
+        for line in text.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }) {
+            var hits = 0
+            for scalar in line.unicodeScalars where garbledScalars.contains(scalar.value) { hits += 1 }
+            if hits >= garbledMinHits {
+                removed = true
+            } else {
+                kept.append(line)
+            }
+        }
+        return removed ? kept.joined(separator: "\n") : text
+    }
+
+    /// 锛 (U+951B), 銆 (U+9286).
+    private static let garbledScalars: Set<UInt32> = [0x951B, 0x9286]
+    private static let garbledMinHits = 2
 }
