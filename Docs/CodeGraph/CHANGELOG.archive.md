@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1123] - 2026-11-28
+
+### feat: màn Sửa từ của lọc name local ghim được R hoặc C làm mặc định khi thêm tiền tố hậu tố, chip có sẵn mang badge R hoặc C
+
+Đợt bổ sung 28/11 chiều (mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N2, N3; plan "Plan đợt bổ sung", anh Bửu duyệt).
+
+- Ghim R | C (N3): cụm R | C của màn Thêm / Sửa tiền tố, hậu tố (`DictEntryEditScopeToggle`) nhận nhấn giữ 0,4 s như panel Dịch (`dictSegmentButton`): nhấn giữ R hoặc C ⇒ ghim nút đó làm mặc định + chọn luôn + toast "Đã ghim mặc định Phạm vi: Riêng / Chung", ghim cam `CoverPinBadge` ở góc trên phải; nhấn giữ nút đang ghim ⇒ bỏ ghim (toast). Nhớ bằng `@AppStorage` khoá `localNameFilterAffixScopePin` ("" chưa ghim / "book" / "common", chữ thường không dấu chấm). Trợ năng: giá trị "Đang ghim mặc định" + thao tác "Ghim / Bỏ ghim mặc định".
+- Ghim chỉ quyết định phạm vi chọn sẵn khi thêm từ chip "+ X" và "+ Thêm tiền tố / hậu tố" ở màn Sửa từ của màn duyệt (`LocalNameFilterSuffixQuickRow`, `DictEntryEditScopeToggle.defaultIsBookScope`); chưa ghim ⇒ R như trước. "+ Thêm" trong nhóm của màn Quản lý tiền tố, hậu tố vẫn theo nhóm, màn danh sách theo chip phạm vi, sửa mục có sẵn theo phạm vi của mục.
+- Badge R / C trên chip ✓ (N2): chip mục có sẵn ở hàng Tiền tố / Hậu tố mang badge góc trên phải như chip nghĩa (`ChipCornerBadge(scope:)` — `SuggestionChip.Scope`: R nền đỏ chữ trắng = riêng truyện, C nền xám = chung), theo mục hiệu lực (Riêng thắng Chung cùng chữ); dấu ● giữ. Hàng chip chừa `ChipCornerBadge.inset` trên / phải để badge không bị `ScrollView` cắt — phần chừa nằm trong `accessoryRows` nên nấc vừa khít của màn Sửa từ tự tính.
+
 ## [1.3.1122] - 2026-11-28
 
 ### feat: lọc name local có danh sách Không phải name riêng truyện, thùng rác ba lựa chọn và chip phạm vi ở màn danh sách

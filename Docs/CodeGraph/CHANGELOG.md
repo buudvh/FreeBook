@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1153] - 2026-11-29
+
+### feat: vtts đọc khoảng ngày 5-7/8 và khoảng năm 1990-2000 có chữ đến trong câu tiếng Việt
+
+- Bước 5c của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật khoảng ngày / khoảng năm (`.dateRanges`, `.yearRanges` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.** Hai luật này không có trong danh sách runtime tự đọc (số đếm, ngày / tháng, giờ, %, thập phân, hàng nghìn, điện thoại) nên chuyển theo cùng nguyên tắc "vtts nhận luật chung nó chưa tự đọc"; commit riêng để revert được nếu anh Bửu không muốn.
+- Runtime vtts bỏ dấu `-` giữa hai số: "5-7/8" đọc "năm bảy tháng tám", "Từ 5-7/8/2020", "Quý 3-5/2020" lẫn lộn, "1990-2000" mất chữ "đến". Nay trong câu tiếng Việt: "ngày 5-7/8" → "ngày năm đến bảy tháng tám", "5-7/8/2020" → "… năm hai nghìn không trăm hai mươi", "3-5/2020" → "tháng ba đến tháng năm năm …", "1990-2000" → "một nghìn chín trăm chín mươi đến hai nghìn".
+- Câu tiếng Anh để nguyên. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1152] - 2026-11-29
 
 ### feat: vtts đọc tháng năm 8/1999 thành tháng tám năm một nghìn chín trăm chín mươi chín trong câu tiếng Việt
@@ -338,13 +346,3 @@ Nối tiếp "màn Sửa từ của lọc name local ghim được R hoặc C l�
 
 - `DictEntryEditScopeToggle` thêm `selectsOnPin` (mặc định `true`): thêm mới ⇒ nhấn giữ vừa ghim vừa chọn luôn nút đó như trước; `false` ⇒ chỉ ghim mặc định + toast, phạm vi đang chọn giữ nguyên.
 - `LocalNameFilterSuffixEditorSheet` truyền `selectsOnPin: original == nil` ⇒ sửa mục có sẵn (màn danh sách, chip ✓, màn Quản lý) nhấn giữ không còn chuyển mục R sang C (đường R → C ghi đè Chung) hay ngược lại; đổi phạm vi của mục chỉ bằng chạm R / C.
-
-## [1.3.1123] - 2026-11-28
-
-### feat: màn Sửa từ của lọc name local ghim được R hoặc C làm mặc định khi thêm tiền tố hậu tố, chip có sẵn mang badge R hoặc C
-
-Đợt bổ sung 28/11 chiều (mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N2, N3; plan "Plan đợt bổ sung", anh Bửu duyệt).
-
-- Ghim R | C (N3): cụm R | C của màn Thêm / Sửa tiền tố, hậu tố (`DictEntryEditScopeToggle`) nhận nhấn giữ 0,4 s như panel Dịch (`dictSegmentButton`): nhấn giữ R hoặc C ⇒ ghim nút đó làm mặc định + chọn luôn + toast "Đã ghim mặc định Phạm vi: Riêng / Chung", ghim cam `CoverPinBadge` ở góc trên phải; nhấn giữ nút đang ghim ⇒ bỏ ghim (toast). Nhớ bằng `@AppStorage` khoá `localNameFilterAffixScopePin` ("" chưa ghim / "book" / "common", chữ thường không dấu chấm). Trợ năng: giá trị "Đang ghim mặc định" + thao tác "Ghim / Bỏ ghim mặc định".
-- Ghim chỉ quyết định phạm vi chọn sẵn khi thêm từ chip "+ X" và "+ Thêm tiền tố / hậu tố" ở màn Sửa từ của màn duyệt (`LocalNameFilterSuffixQuickRow`, `DictEntryEditScopeToggle.defaultIsBookScope`); chưa ghim ⇒ R như trước. "+ Thêm" trong nhóm của màn Quản lý tiền tố, hậu tố vẫn theo nhóm, màn danh sách theo chip phạm vi, sửa mục có sẵn theo phạm vi của mục.
-- Badge R / C trên chip ✓ (N2): chip mục có sẵn ở hàng Tiền tố / Hậu tố mang badge góc trên phải như chip nghĩa (`ChipCornerBadge(scope:)` — `SuggestionChip.Scope`: R nền đỏ chữ trắng = riêng truyện, C nền xám = chung), theo mục hiệu lực (Riêng thắng Chung cùng chữ); dấu ● giữ. Hàng chip chừa `ChipCornerBadge.inset` trên / phải để badge không bị `ScrollView` cắt — phần chừa nằm trong `accessoryRows` nên nấc vừa khít của màn Sửa từ tự tính.

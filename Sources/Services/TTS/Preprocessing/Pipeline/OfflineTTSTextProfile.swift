@@ -129,11 +129,13 @@ extension OfflineTTSTextProfile {
         // Runtime đọc số tiếng Việt trong câu Việt, tiếng Anh trong câu Anh ("In 2020") ⇒ để nguyên chữ số.
         .thousandsSeparator, .cardinals, .decimals, .percentages, .phoneNumbers,
         // Ngày d/m(/yyyy) và giờ: runtime tự đọc (`vtts_text.c` ~719, ~738).
-        .dateRanges, .fullDates, .dayMonth, .times, .yearRanges,
+        .fullDates, .dayMonth, .times,
         // Chưa chuyển sang Swift (mỗi luật một commit riêng): đơn vị, tiền.
         .unitRangesAndRatios, .units, .currency,
         // `.romanNumerals` đã chuyển: runtime không biết số La Mã ("Chương IV" bị đánh vần); Swift đổi ra chữ số,
         // runtime đọc số đếm. Chỉ trong câu tiếng Việt ("Henry VIII said" để nguyên).
         // `.monthYear` đã chuyển: runtime chỉ nhận ngày / tháng 1–2 chữ số ⇒ "8/1999" đọc "tám một nghìn…".
+        // `.dateRanges`, `.yearRanges` đã chuyển: runtime bỏ `-` giữa hai số ⇒ "5-7/8" đọc "năm bảy tháng tám",
+        // "1990-2000" mất chữ "đến".
     ]
 }
