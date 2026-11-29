@@ -113,8 +113,10 @@ extension LocalNameFilterHistoryView {
         switch snapshot.status(of: entry) {
         case .unsaved(let draft):
             message = "Gói tạm \(draft.names.count) name chưa lưu của lần này cũng bị xoá."
-        case .saved:
-            message = "Chỉ xoá dòng lịch sử, name đã lưu vào Name / VP riêng giữ nguyên."
+        case .saved(_, let draft):
+            message = draft == nil
+                ? "Chỉ xoá dòng lịch sử, name đã lưu vào Name / VP riêng giữ nguyên."
+                : "Gói \(draft?.names.count ?? 0) name của lần này cũng bị xoá; name đã lưu vào Name / VP riêng giữ nguyên."
         case .draftGone, .noNames, .failed, .cancelled, .interrupted, .running:
             message = "Chỉ xoá dòng lịch sử."
         }

@@ -1,0 +1,89 @@
+import SwiftUI
+
+/// **Bộ giữ focus của ô nghĩa** ở màn Sửa từ (1.3.1176, anh Bửu: màn Thêm / Sửa mở từ màn Sửa từ "lần đầu bấm vào ô nhập
+/// nghĩa bàn phím hiển lên rồi bị tắt" — bản 1.3.1172 giữ nấc lúc bàn phím hiện ra máy vẫn lỗi).
+///
+/// Nguyên nhân thật **chưa bắt được** (app chạy qua LiveContainer, không đính debugger; chưa có log phiên lúc lỗi). Các nghi
+/// vấn đã xử lý cùng bản: nền nội dung của sheet tự tắt bàn phím mà không lọc chạm vào ô nghĩa (đã bỏ — chạm ngoài ô nhập do
+/// bộ chung `KeyboardDismissGesture` lo), sheet bên dưới ghi `@State` và vẽ lại giữa lúc bàn phím của sheet con trượt lên
+/// (đã chặn — `ProbeBox.isCovered`). Còn một nghi vấn chưa đụng: thanh công cụ bàn phím tạo lười rồi `reloadInputViews()` ở
+/// lần focus đầu (`KeyboardTextToolbarInstaller`). Thay vì đoán tiếp, chữa luôn triệu chứng:
+/// - ô nghĩa mất focus **≤ `refocusWindow` giây** sau khi nhận mà **không** do người dùng (chạm ngoài ô nhập, nút đóng bàn
+///   phím — `KeyboardDismissGesture.recentUserDismiss`), không chuyển sang ô chữ gốc, sheet không đang đóng, không bị sheet
+///   con phủ ⇒ focus lại sau `refocusDelay` giây, tối đa `maxRefocus` lần mỗi lần mở;
+/// - chỉ cho màn Sửa từ vừa khít (`usesFittedDetent`: có hàng phụ hoặc chế độ danh sách — luồng lọc name local, danh sách
+///   vế trái chữ Hán); từ điển VP / Name giữ nguyên;
+/// - log `⌨️ [DictEdit] #mã` lúc mở / đóng sheet và mỗi lần ô nghĩa nhận / mất focus (số ms + lý do) — đọc log phiên là
+///   biết lần sau còn lỗi thì do đâu.
+extension DictEntryEditSheet {
+    /// Trạng thái của bộ giữ focus (một `@State` của sheet).
+    struct MeaningFocusGuard {
+        /// Mất focus sau chừng này giây kể từ lúc nhận thì không còn là "vừa bấm vào đã tắt".
+        static let refocusWindow: TimeInterval = 1.0
+        static let refocusDelay: TimeInterval = 0.15
+        static let maxRefocus = 2
+        /// Lần tắt bàn phím do người dùng trong chừng này giây trước khi mất focus ⇒ coi là người dùng tắt.
+        static let userDismissWindow: TimeInterval = 0.5
+        static let maxLogLines = 12
+
+        /// Mã ngắn của lần mở — ghép các dòng log của cùng một sheet (hai sheet Sửa từ lồng nhau cùng lúc).
+        let tag = String(UUID().uuidString.prefix(4))
+        var focusedAt: Date?
+        var refocusCount = 0
+        var isClosing = false
+        var logLines = 0
+    }
+
+    /// `onAppear` (chạy lại khi trình duyệt tra cứu đóng) — `isFirst` chỉ lần đầu.
+    func focusGuardDidAppear(isFirst: Bool) {
+        focusGuard.isClosing = false
+        guard isFirst else { return }
+        let kind = listMode != nil ? "danh sách" : (accessoryRows != nil ? "có hàng phụ" : "từ điển")
+        focusLog("mở sheet (\(kind) · \(trimmedOriginalKey.isEmpty ? "thêm mới" : trimmedOriginalKey))")
+    }
+
+    /// `onDisappear`: sheet đóng hoặc bị màn toàn màn (tra cứu) che.
+    func focusGuardDidDisappear() {
+        focusGuard.isClosing = true
+        focusLog("đóng / bị che")
+    }
+
+    func meaningFocusDidChange(_ focused: Bool) {
+        if focused {
+            focusGuard.focusedAt = Date()
+            focusLog("ô nghĩa nhận focus")
+            return
+        }
+        guard let since = focusGuard.focusedAt else { return }
+        focusGuard.focusedAt = nil
+        let elapsed = Date().timeIntervalSince(since)
+        let byUser = KeyboardDismissGesture.shared.recentUserDismiss(within: MeaningFocusGuard.userDismissWindow)
+        let isCovered = fitting.probe.isCovered
+        let reason: String
+        if focusGuard.isClosing {
+            reason = "sheet đang đóng"
+        } else if isCovered {
+            reason = "có sheet con phủ lên"
+        } else if isKeyFieldFocused {
+            reason = "chuyển sang ô chữ gốc"
+        } else {
+            reason = byUser.map { "do \($0)" } ?? "không do người dùng"
+        }
+        focusLog("ô nghĩa mất focus sau \(Int(elapsed * 1000)) ms — \(reason)")
+        guard usesFittedDetent, byUser == nil, !focusGuard.isClosing, !isCovered, !isKeyFieldFocused,
+              elapsed <= MeaningFocusGuard.refocusWindow,
+              focusGuard.refocusCount < MeaningFocusGuard.maxRefocus else { return }
+        focusGuard.refocusCount += 1
+        focusLog("⇒ tự focus lại ô nghĩa (lần \(focusGuard.refocusCount))")
+        DispatchQueue.main.asyncAfter(deadline: .now() + MeaningFocusGuard.refocusDelay) {
+            guard !focusGuard.isClosing, !isKeyFieldFocused, !fitting.probe.isCovered else { return }
+            isMeaningFocused = true
+        }
+    }
+
+    private func focusLog(_ message: String) {
+        guard focusGuard.logLines < MeaningFocusGuard.maxLogLines else { return }
+        focusGuard.logLines += 1
+        AppLogger.shared.log("⌨️ [DictEdit] #\(focusGuard.tag) " + message)
+    }
+}

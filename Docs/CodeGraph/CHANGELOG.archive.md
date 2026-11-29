@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1146] - 2026-11-29
+
+### fix: bản dịch lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn ra hành/hàng ở chữ lạ, tên tác giả và token <hv> <hn>
+
+- Anh Bửu: "Sửa luôn hết" (lỗi riêng Javis báo khi sửa chip Hán Việt ở 1.3.1145). Từ điển Phiên âm có chữ nhiều cách đọc (`行=hành/hàng`) ⇒ đường **dịch** ghép nguyên giá trị nên bản dịch ra "…hành/hàng…" (Reader hiện nguyên, TTS đọc cả dấu "/") ở ba chỗ: chữ lạ không có trong VietPhrase / Name (`TranslateUtils.resolveTokenMeaning`, cả token một chữ lẫn token nhiều chữ), tên tác giả (`translateAuthorHanViet`), token rule `<hv>` / `<hn>` (`QuickTranslationDictionaryToken.hanVietReading` + ứng viên `.hanViet` một chữ).
+- Thêm `PhienAmReading.reading(of:in:)` (`Services/Translation/Utils/PhienAmReading.swift`): lấy cách đọc **đầu** (tách `/` `|` `;`, bỏ phần rỗng — "/hàng" ⇒ "hàng"); giá trị không có dấu ngăn trả **nguyên văn** như trước; không có trong bảng / toàn phần rỗng ⇒ chính chữ đó. Ba chỗ trên + chip Hán Việt (`ReaderSelectionCoordinator.hanViet`, thay `LocalNameFilterRules.firstReading` của 1.3.1145) cùng gọi hàm này.
+- Chỉ đổi kết quả với chữ có nhiều cách đọc trong file Phiên âm của người dùng; app không kèm sẵn file Phiên âm. Bản dịch đã đệm trước đó có thể còn chữ cũ tới khi cache dịch được làm mới (đổi từ điển / "Làm mới dữ liệu dịch").
+- `.claude/rules/translation.md` cập nhật. Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
+
 ## [1.3.1145] - 2026-11-29
 
 ### fix: chip Hán Việt lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn bị tách ở dấu /

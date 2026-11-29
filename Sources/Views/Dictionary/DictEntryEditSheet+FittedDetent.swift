@@ -22,20 +22,21 @@ import UIKit
 ///   bao giờ hạ. Nay: số đo nội dung lúc khung còn hẹp hơn `minContentWidth` bị bỏ (`dictEntryEditMeasuredHeight(minWidth:)`);
 ///   nội dung cao lên ⇒ nâng ngay, thấp đi ≥ `lowerThreshold` ⇒ hạ (lệch nhỏ bỏ qua để gõ chữ không làm sheet rung). Mỗi
 ///   lần đổi nấc ghi một dòng `📐 [DictEdit]` (tối đa `maxLogLines` dòng mỗi lần mở) để soi trên máy.
-/// - **Giữ nấc suốt lúc bàn phím hiện** (1.3.1172, anh Bửu: "mở thêm sửa từ màn sửa từ thì lần đầu bấm vào ô nhập nghĩa
-///   bàn phím hiển lên rồi bị tắt"): từ `keyboardWillShow` tới `keyboardWillHide` số đo chỉ được ghi lại, bàn phím ẩn mới
-///   áp. Nguyên nhân suy từ code, chưa thử máy: ô nghĩa (`TextField` dọc, khung 52–56pt) nhận focus có thể cao thêm vài pt
-///   ⇒ luật "cao lên thì nâng ngay" đổi bộ nấc đúng lúc bàn phím đang trượt lên — sheet Thêm / Sửa lồng trên màn Sửa từ thì
-///   ô nghĩa mất focus; lần chạm sau nấc đã nâng xong nên không đổi nữa (đúng triệu chứng "lần đầu"). Khung vùng cuộn co /
-///   giãn theo bàn phím cũng không còn ghi `@State` thừa (`needsViewport`). Nấc đang chọn bị đổi từ ngoài (kéo tay, hệ
-///   thống) ⇒ một dòng log.
-/// - **Không đổi nấc lúc sheet còn đang trượt lên** (1.3.1171, anh Bửu: "mở quản lý tiền tố hậu tố -> bấm thêm/sửa -> màn
-///   thêm/sửa hiển thị rồi tự tắt"): số đo trong lúc trình bày chỉ được ghi lại, nấc đổi **một lần** khi sheet trình bày xong
-///   (`OpeningProbe` — `viewDidAppear` của bộ điều khiển con; dự phòng `openingFallback` giây sau `onAppear`). Nguyên nhân suy
-///   từ code, chưa thử máy: màn Thêm / Sửa mở từ màn Quản lý là sheet **lớp ba** (Sửa từ ⇒ Quản lý ⇒ Thêm / Sửa), bộ nấc của
-///   nó bị đổi ngay giữa lúc trượt lên — từ 1.3.1169 có khi hai, ba lần (khớp rồi hạ) — và sheet bị đóng theo. Nấc lúc mở =
-///   nấc vừa khít lần trước của **cùng kiểu màn** trong phiên app (`openingHeights`, khoá theo danh sách / hàng phụ / badge /
-///   thêm mới) ⇒ từ lần mở thứ hai thường không phải đổi nấc, không thấy sheet giật sau khi hiện.
+/// - **Giữ nấc suốt lúc bàn phím hiện** (1.3.1172, sau báo lỗi của anh Bửu: "mở thêm sửa từ màn sửa từ thì lần đầu bấm vào ô
+///   nhập nghĩa bàn phím hiển lên rồi bị tắt"): từ `keyboardWillShow` tới `keyboardWillHide` số đo chỉ được ghi lại, bàn phím
+///   ẩn mới áp. **Không phải nguyên nhân đã xác nhận** — bản này ra máy mà anh báo lỗi vẫn còn (1.3.1176 thêm bộ giữ focus
+///   `+FocusGuard` và log); giữ vì đổi bộ nấc lúc bàn phím trượt lên vốn không nên. Khung vùng cuộn co / giãn theo bàn phím
+///   không ghi `@State` thừa (`needsViewport`). Nấc đang chọn bị đổi từ ngoài (kéo tay, hệ thống) ⇒ một dòng log.
+/// - **Không đổi nấc lúc sheet còn đang trượt lên** (1.3.1171): số đo trong lúc trình bày chỉ được ghi lại, nấc đổi **một lần**
+///   khi sheet trình bày xong (`OpeningProbe` — `viewDidAppear` của bộ điều khiển con; dự phòng `openingFallback` giây sau
+///   `onAppear`). Bản này nhắm lỗi màn Thêm / Sửa mở từ màn Quản lý tiền tố, hậu tố "hiện rồi tự đóng" — **không ăn** trên
+///   máy; 1.3.1176 bỏ hẳn sheet lớp ba đó (`LocalNameFilterAffixManagerEditor`). Nấc lúc mở = nấc vừa khít lần trước của
+///   **cùng kiểu màn** trong phiên app (`openingHeights`, khoá theo danh sách / hàng phụ / badge / thêm mới) ⇒ từ lần mở thứ
+///   hai thường không phải đổi nấc.
+/// - **Có sheet / hộp thoại khác phủ lên thì không đổi gì** (1.3.1176): màn Sửa từ đang trình bày sheet con (Thêm / Sửa tiền
+///   tố, hậu tố, Quản lý, tra cứu, alert — `ProbeBox.isCovered`) ⇒ bỏ qua `keyboardWillShow` (bàn phím của sheet con) và giữ
+///   nấc, số đo áp khi sheet con đóng (`waitUntilUncovered` hỏi lại mỗi `coverPollInterval` giây). Trước đó bàn phím của sheet
+///   con làm màn bên dưới ghi `@State` và vẽ lại ngay giữa lúc bàn phím trượt lên.
 /// - Nấc đang chọn luôn nằm trong bộ nấc: nấc vừa khít đổi thì chỉ dời lựa chọn khi nó đang ở nấc vừa khít cũ; người dùng
 ///   đã kéo lên `.large` thì để yên.
 extension DictEntryEditSheet {
@@ -73,6 +74,8 @@ extension DictEntryEditSheet {
         /// `OpeningProbe` chưa báo trình bày xong sau chừng này giây kể từ `onAppear` ⇒ coi như đã xong (sheet trượt lên
         /// mất ~0,4 s; phòng khi `viewDidAppear` của đầu dò không tới thì sheet không kẹt ở nấc lúc mở).
         static let openingFallback: TimeInterval = 0.8
+        /// Đang chờ sheet con đóng (`isDeferredByCover`) ⇒ hỏi lại sau chừng này giây.
+        static let coverPollInterval: TimeInterval = 0.4
 
         /// Nấc vừa khít gần nhất theo kiểu màn (`cacheKey`) trong phiên app — làm nấc lúc mở lần sau. Chỉ đọc / ghi trên
         /// main (view của sheet).
@@ -97,6 +100,11 @@ extension DictEntryEditSheet {
         private(set) var isKeyboardVisible = false
         /// Đã ghi dòng "giữ nấc vì bàn phím" của lượt bàn phím này.
         private var hasLoggedKeyboardHold = false
+        /// Bộ điều khiển của đầu dò `OpeningProbe` — hỏi sheet có đang bị phủ không. Lớp (tham chiếu) ⇒ mọi bản sao của
+        /// struct dùng chung.
+        let probe = ProbeBox()
+        /// Cần đổi nấc mà sheet đang bị phủ ⇒ chờ (`resumeAfterCover`).
+        private(set) var isDeferredByCover = false
 
         /// `list` / `accessory` / `badge` / `isNew` chỉ để chọn nấc lúc mở theo kiểu màn (cùng danh sách, cùng có hàng phụ,
         /// cùng là thêm mới ⇒ chiều cao gần như nhau).
@@ -147,6 +155,13 @@ extension DictEntryEditSheet {
             }
         }
 
+        /// Sheet con đã đóng (`waitUntilUncovered`) ⇒ áp số đo đã giữ.
+        mutating func resumeAfterCover() {
+            guard isDeferredByCover else { return }
+            isDeferredByCover = false
+            refit(note: " (sau khi sheet con đóng)")
+        }
+
         /// Nấc đang chọn đổi (onChange): khác nấc vừa khít ⇒ do người dùng kéo hoặc hệ thống đổi — ghi log để soi trên máy.
         mutating func noteSelection(_ detent: PresentationDetent) {
             guard detent != .height(height) else { return }
@@ -169,6 +184,15 @@ extension DictEntryEditSheet {
                 }
                 return
             }
+            if (shouldApply || !hasFitted) && probe.isCovered {
+                // Sheet con / alert đang phủ lên: không đổi bộ nấc của sheet bên dưới lúc đó ⇒ chờ nó đóng.
+                if !isDeferredByCover {
+                    isDeferredByCover = true
+                    log("Có sheet con phủ lên — giữ nấc \(Int(height)), chờ sheet con đóng (nội dung cần \(Int(target)))")
+                }
+                return
+            }
+            isDeferredByCover = false
             if !hasFitted || shouldApply {
                 let headerSource = openHeight - openViewport == header ? "đo" : "mặc định"
                 log("Nấc vừa khít \(hasFitted ? "đổi" : "lần đầu")\(note): \(Int(height)) ⇒ \(Int(target))"
@@ -191,19 +215,39 @@ extension DictEntryEditSheet {
         }
     }
 
+    /// Giữ bộ điều khiển của `OpeningProbe` (yếu) để hỏi sheet chứa nó có đang trình bày sheet / hộp thoại khác không.
+    /// Không gắn actor (struct `FittedDetent` không chạy trên actor nào); mọi lời gọi đều ở main (view, `onReceive`, hẹn
+    /// giờ trên `DispatchQueue.main`).
+    final class ProbeBox: @unchecked Sendable {
+        weak var controller: UIViewController?
+
+        /// `true` ⇒ sheet chứa đầu dò đang trình bày sheet / alert khác (gốc cây bộ điều khiển có `presentedViewController`).
+        var isCovered: Bool {
+            MainActor.assumeIsolated {
+                guard var root = controller else { return false }
+                while let parent = root.parent { root = parent }
+                return root.presentedViewController != nil
+            }
+        }
+    }
+
     /// Báo khi sheet **trình bày xong** — `viewDidAppear` của bộ điều khiển con chạy lúc sheet trượt lên xong (lúc sheet
-    /// phủ lên đóng lại, nó có thể chạy lại — `finishOpening` bỏ qua). Không nhận chạm, không chiếm chỗ.
+    /// phủ lên đóng lại, nó có thể chạy lại — `finishOpening` bỏ qua). Không nhận chạm, không chiếm chỗ. Ghi bộ điều khiển
+    /// vào `box` để hỏi "có bị phủ không".
     struct OpeningProbe: UIViewControllerRepresentable {
+        let box: ProbeBox
         let onAppeared: () -> Void
 
         func makeUIViewController(context: Context) -> Controller {
             let controller = Controller()
             controller.onAppeared = onAppeared
+            box.controller = controller
             return controller
         }
 
         func updateUIViewController(_ controller: Controller, context: Context) {
             controller.onAppeared = onAppeared
+            box.controller = controller
         }
 
         final class Controller: UIViewController {
@@ -221,6 +265,20 @@ extension DictEntryEditSheet {
                 DispatchQueue.main.async { [weak self] in
                     MainActor.assumeIsolated { self?.onAppeared?() }
                 }
+            }
+        }
+    }
+
+    /// Nấc đang chờ vì sheet con phủ lên ⇒ hỏi lại mỗi `coverPollInterval` giây; hết phủ thì áp số đo đã giữ. Sheet đã
+    /// đóng (đầu dò đã giải phóng) hoặc không còn chờ ⇒ thôi.
+    static func waitUntilUncovered(_ fitting: Binding<FittedDetent>) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + FittedDetent.coverPollInterval) {
+            let probe = fitting.wrappedValue.probe
+            guard probe.controller != nil, fitting.wrappedValue.isDeferredByCover else { return }
+            if probe.isCovered {
+                waitUntilUncovered(fitting)
+            } else {
+                fitting.wrappedValue.resumeAfterCover()
             }
         }
     }
@@ -275,7 +333,7 @@ extension View {
             }
             presentationDetents(fitting.wrappedValue.detents, selection: fitting.selection)
                 .background(
-                    DictEntryEditSheet.OpeningProbe(onAppeared: finishOpening)
+                    DictEntryEditSheet.OpeningProbe(box: fitting.wrappedValue.probe, onAppeared: finishOpening)
                         .frame(width: 0, height: 0)
                         .accessibilityHidden(true)
                 )
@@ -284,8 +342,11 @@ extension View {
                         finishOpening()
                     }
                 }
-                // Giữ nấc suốt lúc bàn phím hiện; chỉ ghi `@State` khi trạng thái thật sự đổi.
+                // Giữ nấc suốt lúc bàn phím hiện; chỉ ghi `@State` khi trạng thái thật sự đổi. Đang bị sheet con phủ ⇒ bàn phím
+                // là của sheet con: bỏ qua, khỏi vẽ lại màn bên dưới giữa lúc bàn phím trượt lên (ẩn thì vẫn nhận — trạng thái
+                // không kẹt "đang hiện").
                 .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                    guard !fitting.wrappedValue.probe.isCovered else { return }
                     if !fitting.wrappedValue.isKeyboardVisible { fitting.wrappedValue.setKeyboardVisible(true) }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
@@ -294,6 +355,9 @@ extension View {
                 .onChange(of: fitting.wrappedValue.selection) { _, detent in
                     // Nấc do chính bộ đo dời tới thì bỏ qua — khỏi ghi `@State`.
                     if detent != .height(fitting.wrappedValue.height) { fitting.wrappedValue.noteSelection(detent) }
+                }
+                .onChange(of: fitting.wrappedValue.isDeferredByCover) { _, deferred in
+                    if deferred { DictEntryEditSheet.waitUntilUncovered(fitting) }
                 }
         } else {
             presentationDetents(isListMode ? [.large] : Set<PresentationDetent>([.medium, .large]))

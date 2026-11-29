@@ -22,8 +22,7 @@ struct LocalNameFilterHistoryRow: View {
     let isSelected: Bool
 
     private var isOpenable: Bool {
-        if case .unsaved = status { return true }
-        return false
+        status.openableDraft != nil
     }
 
     private var isDraftGone: Bool {
@@ -60,7 +59,7 @@ struct LocalNameFilterHistoryRow: View {
 
     private var statusLine: Text {
         switch status {
-        case .saved(let count):
+        case .saved(let count, _):
             return Text(verbatim: "✓").foregroundColor(.green).bold()
                 + Text(verbatim: " Đã lưu \(count) / \(entry.filteredCount)").foregroundColor(.secondary)
         case .unsaved:

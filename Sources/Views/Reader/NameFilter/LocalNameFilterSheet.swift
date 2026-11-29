@@ -244,8 +244,10 @@ struct LocalNameFilterSheet: View {
     /// Lưu như màn AI (Name riêng / VP riêng, ba cách lưu `DataImportMode` — popup ở `ReaderAINameReviewSheet+Save`; luồng
     /// này màn duyệt **không** tự đóng). Bấm Lưu ⇒ về ngay bước chọn (anh Bửu 2026-11-29: "thêm vp/name xong thì trở về lọc
     /// name local và chọn chương tiếp theo"): phạm vi về mặc định ⇒ "Tiếp nối lần lọc trước" khi còn chương sau điểm tiếp
-    /// nối, không mở lại trang Lịch sử lọc dù gói mở từ đó. Lưu xong (kể cả "Chỉ thêm key mới" mà mọi name đã có) ⇒ xoá gói
-    /// tạm của màn duyệt này (mở từ gói, hoặc đã ghi khi app vào nền); lưu lỗi ⇒ ghi gói để không mất danh sách.
+    /// nối, không mở lại trang Lịch sử lọc dù gói mở từ đó. Lưu xong (kể cả "Chỉ thêm key mới" mà mọi name đã có) ⇒ **vẫn giữ
+    /// gói** của màn duyệt này (1.3.1176, anh Bửu: "dù lưu hay không vẫn giữ lại danh sách name, tối đa vẫn 5 bộ" — trước đó
+    /// xoá gói): ghi đè đúng gói, Lịch sử lọc ghi "Đã lưu X / Y" và chạm dòng đó mở lại được; kho vẫn tối đa
+    /// `LocalNameFilterDraftStore.maxDraftsPerBook` gói mỗi truyện (gói đã lưu cũng tính). Lưu lỗi ⇒ ghi gói như cũ.
     private func save(_ items: [AIExtractedName], isName: Bool, mode: DataImportMode) {
         let bid = bookId
         let pending = session.beginSave()
@@ -262,7 +264,11 @@ struct LocalNameFilterSheet: View {
                 let targetName = isName ? "Name riêng" : "VietPhrase riêng"
                 if let result {
                     if let pending {
-                        LocalNameFilterDraftStore.delete(id: pending.draft.id, bookId: pending.bookId)
+                        if pending.draft.names.isEmpty {
+                            LocalNameFilterDraftStore.delete(id: pending.draft.id, bookId: pending.bookId)
+                        } else {
+                            LocalNameFilterDraftStore.upsert(pending.draft, bookId: pending.bookId)
+                        }
                         // Lịch sử lọc: lần lọc của màn duyệt này thành "Đã lưu X / Y" (X = số name thực lưu).
                         LocalNameFilterHistoryStore.markSaved(
                             id: pending.draft.id,

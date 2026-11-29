@@ -157,6 +157,7 @@ final class KeyboardTextToolbarModel: ObservableObject {
     }
 
     func dismissKeyboard() {
+        KeyboardDismissGesture.shared.noteUserDismiss("nút đóng bàn phím")
         if let input {
             commitMarkedText(input)
             input.resignFirstResponder()

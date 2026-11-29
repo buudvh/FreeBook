@@ -65,7 +65,7 @@ extension LocalNameFilterSheet {
             + Text(verbatim: "\(unsaved) chưa lưu").foregroundColor(.orange)
     }
 
-    /// Chạm một lần chưa lưu ở trang lịch sử: nhớ để quay về trang đó, rồi mở lại màn duyệt của gói. Hạ `showsHistory`
+    /// Chạm một lần còn gói (chưa lưu / đã lưu) ở trang lịch sử: nhớ để quay về trang đó, rồi mở lại màn duyệt của gói. Hạ `showsHistory`
     /// luôn (stack sắp bị gỡ) để lúc quay về là một lần đổi `false → true` thật — stack mới dựng mà cờ đã `true` sẵn thì
     /// không chắc SwiftUI đẩy trang.
     func openDraftFromHistory(_ draft: LocalNameFilterDraft) {

@@ -252,6 +252,10 @@ struct LocalNameFilterSuffixQuickRow: View {
         let total = (trimmedName as NSString).length
         let length = piece.map { ($0 as NSString).length } ?? total
         let location = flavor == .suffix ? total - length : 0
+        // Ô nghĩa của màn Sửa từ còn giữ bàn phím thì thả ra trước khi phủ sheet lên (như Kệ 1.3.1173).
+        hideKeyboard()
+        AppLogger.shared.log("🧩 [LọcName] hàng \(flavor.noun) ⇒ "
+            + (item.map { "Sửa \($0.key)" } ?? "Thêm \(piece ?? trimmedName)"))
         target = EditorTarget(item: item, selection: NSRange(location: location, length: length))
     }
 

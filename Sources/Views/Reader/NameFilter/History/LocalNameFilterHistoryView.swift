@@ -29,14 +29,14 @@ struct LocalNameFilterHistoryView: View {
         [
             "Mỗi lần bấm \"Bắt đầu lọc\" ghi một dòng: giờ bắt đầu · phạm vi chương đã đọc (bấm \"Dừng\" thì là các chương đã lọc tới, kèm \"(dừng)\"). Lịch sử không giới hạn, mới nhất trên cùng.",
             "Lần **không ra màn duyệt** có nền sẫm, chạm không mở gì: không ra name nào, lỗi (kèm lý do), đã huỷ (đóng sheet lúc đang lọc — phạm vi là các chương đã đọc tới, kèm \"(huỷ)\"), bị ngắt (app thoát lúc đang lọc).",
-            "**Chưa lưu**: đóng màn duyệt mà chưa bấm Lưu (kể cả sau \"Dừng\") thì danh sách đang duyệt được giữ thành gói tạm, gồm cả ô đã chọn / bỏ chọn và nghĩa đã sửa — chạm dòng để mở lại đúng màn duyệt đó. Mỗi truyện giữ \(LocalNameFilterDraftStore.maxDraftsPerBook) gói ghi gần nhất; gói cũ hơn bị xoá, dòng của nó mờ đi.",
+            "**Chưa lưu**: đóng màn duyệt mà chưa bấm Lưu (kể cả sau \"Dừng\") thì danh sách đang duyệt được giữ thành gói tạm, gồm cả nghĩa đã sửa — chạm dòng để mở lại đúng màn duyệt đó. Mỗi truyện giữ \(LocalNameFilterDraftStore.maxDraftsPerBook) gói ghi gần nhất (tính cả gói đã lưu); gói cũ hơn bị xoá, dòng của nó mờ đi.",
             "Gói tự cập nhật mỗi lần mở trang: name nằm trong \"Không phải name\" bị bỏ; name còn nghĩa máy ghép (trừ họ tộc) thì ghép lại theo danh sách hậu tố / tiền tố hiện tại. Nghĩa đã tự sửa giữ nguyên.",
-            "**Đã lưu X / Y**: đã lưu X trong Y name lọc được — dòng này chỉ để xem. Xoá một lần lọc (vuốt trái, hoặc ⋯ › Chọn nhiều để xoá) xoá luôn gói tạm chưa lưu của lần đó; name đã lưu vào Name / VP riêng giữ nguyên."
+            "**Đã lưu X / Y**: đã lưu X trong Y name lọc được. Lưu xong danh sách vẫn giữ thành gói như lần chưa lưu — chạm dòng để mở lại (ô tích đặt lại theo Name / VP hiện tại: name đã lưu tự bỏ tích). Xoá một lần lọc (vuốt trái, hoặc ⋯ › Chọn nhiều để xoá) xoá luôn gói của lần đó; name đã lưu vào Name / VP riêng giữ nguyên."
         ]
     }
 
     let bookId: String
-    /// Chạm lần lọc chưa lưu còn gói tạm ⇒ sheet mở lại màn duyệt của gói đó.
+    /// Chạm lần lọc còn gói (chưa lưu, hoặc đã lưu từ 1.3.1176) ⇒ sheet mở lại màn duyệt của gói đó.
     let onOpenDraft: (LocalNameFilterDraft) -> Void
 
     @Environment(\.isGlassSheet) private var isGlassSheet
@@ -117,10 +117,7 @@ struct LocalNameFilterHistoryView: View {
 
     private func row(_ entry: LocalNameFilterHistoryEntry) -> some View {
         let status = snapshot.status(of: entry)
-        let isOpenable: Bool = {
-            if case .unsaved = status { return true }
-            return false
-        }()
+        let isOpenable = status.openableDraft != nil
         return LocalNameFilterHistoryRow(
             entry: entry,
             status: status,
@@ -152,8 +149,8 @@ struct LocalNameFilterHistoryView: View {
         return isGlassSheet ? AppGlassSheetModifier.rowFill : nil
     }
 
-    /// Chọn nhiều ⇒ tích / bỏ tích (không mở gói); thường ⇒ chỉ lần chưa lưu còn gói mới mở (đã lưu, gói đã bị xoá, lần
-    /// không ra màn duyệt: chạm không làm gì).
+    /// Chọn nhiều ⇒ tích / bỏ tích (không mở gói); thường ⇒ lần còn gói (chưa lưu, hoặc đã lưu mà gói còn) mới mở (gói đã
+    /// bị xoá, lần không ra màn duyệt: chạm không làm gì).
     private func tap(_ entry: LocalNameFilterHistoryEntry, status: LocalNameFilterHistorySnapshot.Status) {
         if var current = selection {
             if current.contains(entry.id) {
@@ -164,7 +161,7 @@ struct LocalNameFilterHistoryView: View {
             selection = current
             return
         }
-        if case .unsaved(let draft) = status {
+        if let draft = status.openableDraft {
             onOpenDraft(draft)
         }
     }

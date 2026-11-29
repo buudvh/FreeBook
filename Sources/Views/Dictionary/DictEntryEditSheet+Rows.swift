@@ -196,6 +196,7 @@ extension DictEntryEditSheet {
         HStack(alignment: .top) {
             if isLoadingMeaning { ProgressView().controlSize(.small) }
             TextField(listMode?.meaningPlaceholder ?? "Nhập nghĩa dịch...", text: meaningBinding, axis: .vertical)
+                .focused($isMeaningFocused)
                 .lineLimit(2, reservesSpace: true)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(false)

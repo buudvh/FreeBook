@@ -16,12 +16,16 @@ import SwiftUI
 /// - ⓧ ⇒ hộp hỏi lại (M4: "Xoá hậu tố 语?", dòng phụ nói phạm vi) rồi xoá;
 /// - "+ Thêm" ⇒ màn **Thêm từ** với cả cụm name để thu hẹp bằng ‹ ›, R | C chọn sẵn theo nhóm, loại mặc định = nhóm của name
 ///   (M5).
-/// Lưu xong màn Sửa từ tự đóng ⇒ về đây, danh sách đọc lại.
+///
+/// **Màn Sửa từ / Thêm từ không mở từ đây** (1.3.1176, anh Bửu: màn Thêm / Sửa mở từ màn Quản lý "hiện rồi tự đóng" — hai bản
+/// 1.3.1171 / 1.3.1172 sửa theo suy đoán không ăn): đó từng là sheet **lớp ba** (Sửa từ ⇒ Quản lý ⇒ Thêm / Sửa), còn cùng
+/// màn đó mở từ chip ✓ ở hàng Tiền tố / Hậu tố (lớp hai) thì không tự đóng. Chạm chip / "+ Thêm" ⇒ `onEdit` báo lên
+/// `LocalNameFilterReviewAffixRows`: màn này đóng, màn Thêm / Sửa (`LocalNameFilterAffixManagerEditor`) mở ở lớp hai sau khi
+/// màn này đóng xong, đóng nó (lưu hay vuốt) ⇒ màn này mở lại với danh sách mới.
 struct LocalNameFilterAffixManagerView: View {
     typealias Flavor = LocalNameFilterAffixListFlavor
     typealias Scope = LocalNameFilterAffixListStore.Scope
     typealias Scoped = LocalNameFilterAffixScopedEntry
-    typealias Editor = LocalNameFilterSuffixEditorSheet
 
     /// Một nhóm của thẻ: danh sách + phạm vi.
     private struct GroupKey: Hashable {
@@ -29,7 +33,8 @@ struct LocalNameFilterAffixManagerView: View {
         let scope: Scope
     }
 
-    private struct EditorTarget: Identifiable {
+    /// Một yêu cầu thêm / sửa gửi lên nơi mở (`onEdit`).
+    struct EditRequest: Identifiable {
         let id = UUID()
         let flavor: Flavor
         /// Mục để sửa; `nil` = thêm vào nhóm `scope`.
@@ -47,11 +52,12 @@ struct LocalNameFilterAffixManagerView: View {
     let bookId: String
     /// Loại gợi ý cho mục mới = nhóm của name.
     let kind: LocalNameFilter.SuffixKind
-    /// Một thao tác đã ghi: danh sách, khoá, khoá cũ khi đổi chữ, động từ của toast ("Đã thêm" / "Đã lưu" / "Đã xoá").
+    /// Một thao tác đã ghi (ở đây chỉ còn xoá): danh sách, khoá, khoá cũ khi đổi chữ, động từ của toast.
     let onChanged: (_ flavor: Flavor, _ key: String, _ replaced: String?, _ verb: String) -> Void
+    /// Chạm chip / "+ Thêm": nơi mở đóng màn này rồi mới mở màn Thêm / Sửa (xem doc của type).
+    let onEdit: (EditRequest) -> Void
 
     @State private var groups: [GroupKey: [Scoped]]
-    @State private var editorTarget: EditorTarget? = nil
     @State private var deleteTarget: Scoped? = nil
     /// Danh sách của mục đang chờ hỏi xoá.
     @State private var deleteFlavor: Flavor = .suffix
@@ -63,13 +69,15 @@ struct LocalNameFilterAffixManagerView: View {
         name: String,
         bookId: String,
         kind: LocalNameFilter.SuffixKind,
-        onChanged: @escaping (_ flavor: Flavor, _ key: String, _ replaced: String?, _ verb: String) -> Void
+        onChanged: @escaping (_ flavor: Flavor, _ key: String, _ replaced: String?, _ verb: String) -> Void,
+        onEdit: @escaping (EditRequest) -> Void
     ) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         self.name = trimmed
         self.bookId = bookId
         self.kind = kind
         self.onChanged = onChanged
+        self.onEdit = onEdit
         self.hanViet = LocalNameFilterAffixListStore.suggestedMeaning(for: trimmed)
         _groups = State(initialValue: Self.loadGroups(name: trimmed, bookId: bookId))
     }
@@ -90,12 +98,6 @@ struct LocalNameFilterAffixManagerView: View {
             .presentationDragIndicator(.visible)
         }
         .onAppear { reload() }
-        .sheet(item: $editorTarget) { target in
-            Group {
-                editor(for: target)
-            }
-            .appGlassSheet()
-        }
         .alert(
             deleteTitle,
             isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),
@@ -140,14 +142,14 @@ struct LocalNameFilterAffixManagerView: View {
                     items: groups[key] ?? [],
                     shadowedKeys: shadowedKeys(for: key.flavor),
                     onTap: { item in
-                        editorTarget = EditorTarget(flavor: key.flavor, item: item, scope: item.scope)
+                        onEdit(EditRequest(flavor: key.flavor, item: item, scope: item.scope))
                     },
                     onDelete: { item in
                         deleteFlavor = key.flavor
                         deleteTarget = item
                     },
                     onAdd: {
-                        editorTarget = EditorTarget(flavor: key.flavor, item: nil, scope: key.scope)
+                        onEdit(EditRequest(flavor: key.flavor, item: nil, scope: key.scope))
                     }
                 )
             }
@@ -204,54 +206,6 @@ struct LocalNameFilterAffixManagerView: View {
     /// Chữ có bản Riêng trong name ⇒ bản Chung cùng chữ đang bị che.
     private func shadowedKeys(for flavor: Flavor) -> Set<String> {
         Set((groups[GroupKey(flavor: flavor, scope: .book)] ?? []).map(\.key))
-    }
-
-    // MARK: - Sửa / thêm
-
-    @ViewBuilder
-    private func editor(for target: EditorTarget) -> some View {
-        let flavor = target.flavor
-        if let item = target.item {
-            // Cả name, chữ của mục chọn sẵn (M5b): chọn chữ khác = đổi chữ của mục (`original` vẫn là mục này).
-            Editor(
-                flavor: flavor,
-                original: item.entry,
-                originalScope: item.scope,
-                source: flavor.selection(of: item.key, in: name).map { Editor.Source(name: name, selection: $0) },
-                bookId: bookId,
-                onSave: { request in save(request, flavor: flavor, isNew: request.original == nil) },
-                onRestoreBundled: { restoreBundled(item.entry, flavor: flavor) }
-            )
-        } else {
-            // Cả cụm name để thu hẹp bằng ‹ › (mockup M5) — "Thêm" mờ cho tới khi phần chọn nằm cuối / đầu name.
-            Editor(
-                flavor: flavor,
-                original: nil,
-                initialKind: kind,
-                source: Editor.Source(name: name, selection: NSRange(location: 0, length: (name as NSString).length)),
-                bookId: bookId,
-                initialScope: target.scope,
-                onSave: { request in save(request, flavor: flavor, isNew: true) }
-            )
-        }
-    }
-
-    /// Ghi theo luật phạm vi của lõi; `nil` = đã lưu (màn Sửa từ tự đóng), chuỗi = lỗi để màn Sửa từ hiện.
-    private func save(_ request: Editor.SaveRequest, flavor: Flavor, isNew: Bool) -> String? {
-        let error = request.save(in: flavor.store, bookId: bookId)
-        reload()
-        if error == nil { onChanged(flavor, request.key, request.replacedKey, isNew ? "Đã thêm" : "Đã lưu") }
-        return error
-    }
-
-    private func restoreBundled(_ entry: LocalNameFilterSuffixEntry, flavor: Flavor) {
-        let error = flavor.store.restoreBundledValue(key: entry.key)
-        reload()
-        if let error {
-            ToastManager.shared.show(message: error, type: .error)
-        } else {
-            onChanged(flavor, entry.key, nil, "Đã lưu")
-        }
     }
 
     // MARK: - Xoá (M4)

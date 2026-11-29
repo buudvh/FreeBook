@@ -10,6 +10,11 @@ import SwiftUI
 /// lý ghi danh sách ⇒ tăng `revision` để cả hai hàng đọc lại (hàng không tự biết hàng kia hay màn quản lý vừa ghi; `onAppear`
 /// không chạy lại khi sheet phủ lên đóng) rồi báo màn duyệt (`onAffixChanged` ⇒ ghép lại nghĩa + toast).
 ///
+/// **Thêm / Sửa từ màn Quản lý** (1.3.1176): màn Quản lý không tự mở sheet lớp ba nữa (sheet đó "hiện rồi tự đóng") —
+/// chạm chip / "+ Thêm" ⇒ `pendingEdit` + đóng màn Quản lý; `onDismiss` của nó (sau khi đóng xong — không bao giờ trình bày
+/// trong cùng lượt với lệnh đóng) mở màn Thêm / Sửa (`LocalNameFilterAffixManagerEditor`) ở lớp hai, gắn trên một view khác
+/// với sheet Quản lý; đóng màn Thêm / Sửa (lưu hay vuốt) ⇒ mở lại màn Quản lý. Mỗi bước ghi một dòng `🧩 [LọcName]`.
+///
 /// Nằm trọn trong `accessoryRows` nên nấc vừa khít của màn Sửa từ tự tính cả hàng Phân loại và hàng Nới (ghi chú
 /// `loc-review-ui-a`): hàng Nới hiện / ẩn quyết định một lần lúc dựng sheet (đồng bộ, không chờ gì), có ngay từ lần đo đầu.
 struct LocalNameFilterReviewAffixRows: View {
@@ -35,6 +40,10 @@ struct LocalNameFilterReviewAffixRows: View {
 
     @State private var revision = 0
     @State private var showingManager = false
+    /// Yêu cầu thêm / sửa từ màn Quản lý, chờ màn đó đóng xong.
+    @State private var pendingEdit: LocalNameFilterAffixManagerView.EditRequest? = nil
+    /// Màn Thêm / Sửa đang mở (lớp hai).
+    @State private var managerEdit: LocalNameFilterAffixManagerView.EditRequest? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -44,7 +53,7 @@ struct LocalNameFilterReviewAffixRows: View {
             }
             LocalNameFilterSuffixQuickRow(
                 flavor: .prefix, name: name, bookId: bookId, kind: kind, revision: revision,
-                onManage: { showingManager = true },
+                onManage: { openManager() },
                 onSaved: { key, replaced, isNew in
                     changed(.prefix, key: key, replaced: replaced, verb: isNew ? "Đã thêm" : "Đã lưu")
                 }
@@ -56,14 +65,73 @@ struct LocalNameFilterReviewAffixRows: View {
                 }
             )
         }
-        .sheet(isPresented: $showingManager, onDismiss: { revision += 1 }) {
+        .sheet(isPresented: $showingManager, onDismiss: managerDidDismiss) {
             Group {
-                LocalNameFilterAffixManagerView(name: name, bookId: bookId, kind: kind) { flavor, key, replaced, verb in
-                    changed(flavor, key: key, replaced: replaced, verb: verb)
-                }
+                LocalNameFilterAffixManagerView(
+                    name: name, bookId: bookId, kind: kind,
+                    onChanged: { flavor, key, replaced, verb in changed(flavor, key: key, replaced: replaced, verb: verb) },
+                    onEdit: { request in requestEdit(request) }
+                )
             }
             .appGlassSheet()
         }
+        // Gắn trên view khác với sheet Quản lý — hai `.sheet` cùng một view dễ giành nhau lúc chuyển.
+        .background(
+            Color.clear
+                .sheet(item: $managerEdit, onDismiss: editorDidDismiss) { request in
+                    Group {
+                        LocalNameFilterAffixManagerEditor(
+                            name: name, bookId: bookId, kind: kind, request: request,
+                            onChanged: { flavor, key, replaced, verb in
+                                changed(flavor, key: key, replaced: replaced, verb: verb)
+                            }
+                        )
+                    }
+                    .appGlassSheet()
+                }
+        )
+    }
+
+    // MARK: - Quản lý ⇄ Thêm / Sửa
+
+    private func openManager() {
+        // Ô nghĩa của màn Sửa từ còn giữ bàn phím thì thả ra trước khi phủ sheet lên.
+        hideKeyboard()
+        Self.log("mở màn Quản lý (\(name))")
+        showingManager = true
+    }
+
+    private func requestEdit(_ request: LocalNameFilterAffixManagerView.EditRequest) {
+        pendingEdit = request
+        Self.log("Quản lý ⇒ \(Self.describe(request)): đóng màn Quản lý, chờ đóng xong")
+        showingManager = false
+    }
+
+    private func managerDidDismiss() {
+        revision += 1
+        guard let request = pendingEdit else {
+            Self.log("màn Quản lý đã đóng")
+            return
+        }
+        pendingEdit = nil
+        Self.log("màn Quản lý đã đóng ⇒ mở \(Self.describe(request))")
+        managerEdit = request
+    }
+
+    private func editorDidDismiss() {
+        revision += 1
+        Self.log("màn Thêm / Sửa đã đóng ⇒ mở lại màn Quản lý")
+        showingManager = true
+    }
+
+    private static func describe(_ request: LocalNameFilterAffixManagerView.EditRequest) -> String {
+        let scope = request.scope == .book ? "R" : "C"
+        if let item = request.item { return "Sửa \(request.flavor.lowercasedNoun) \(item.key) (\(scope))" }
+        return "Thêm \(request.flavor.lowercasedNoun) (\(scope))"
+    }
+
+    private static func log(_ message: String) {
+        AppLogger.shared.log("🧩 [LọcName] " + message)
     }
 
     private func changed(_ flavor: Flavor, key: String, replaced: String?, verb: String) {

@@ -41,6 +41,11 @@ final class KeyboardDismissGesture: NSObject, UIGestureRecognizerDelegate {
     private var isObserving = false
     /// Theo `keyboardWillShow/WillHide` — để `applyPreference()` biết có nên cài recognizer ngay hay chờ lần sau.
     private var isKeyboardVisible = false
+    /// Lần tắt bàn phím gần nhất **do người dùng** (chạm ngoài ô nhập ở đây, nút đóng bàn phím của thanh công cụ) — bộ giữ
+    /// focus của màn Sửa từ (`DictEntryEditSheet+FocusGuard`, 1.3.1176) dùng để không focus lại khi chính người dùng tắt.
+    private var lastUserDismiss: (date: Date, source: String)?
+    /// Lớp view của cú chạm gần nhất recognizer nhận (ghi kèm lần tắt bàn phím).
+    private var lastTouchedClass = ""
 
     private override init() {
         super.init()
@@ -108,7 +113,19 @@ final class KeyboardDismissGesture: NSObject, UIGestureRecognizerDelegate {
     }
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        noteUserDismiss("chạm ngoài ô nhập (\(lastTouchedClass))")
         gesture.view?.endEditing(true)
+    }
+
+    /// Ghi một lần tắt bàn phím do người dùng (`source` để log).
+    func noteUserDismiss(_ source: String) {
+        lastUserDismiss = (Date(), source)
+    }
+
+    /// Nguồn của lần tắt bàn phím do người dùng trong `interval` giây vừa qua; `nil` = không có.
+    func recentUserDismiss(within interval: TimeInterval) -> String? {
+        guard let last = lastUserDismiss, Date().timeIntervalSince(last.date) <= interval else { return nil }
+        return last.source
     }
 
     /// Gỡ recognizer khỏi **mọi** window, không lọc theo level hay `isHidden` như lúc cài: window có
@@ -143,6 +160,7 @@ final class KeyboardDismissGesture: NSObject, UIGestureRecognizerDelegate {
         shouldReceive touch: UITouch
     ) -> Bool {
         guard let touched = touch.view else { return true }
+        lastTouchedClass = NSStringFromClass(type(of: touched))
         return !isEditableTextInput(touched)
     }
 

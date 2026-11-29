@@ -8,7 +8,9 @@ import Foundation
 struct LocalNameFilterHistorySnapshot: Sendable, Equatable {
     enum Status: Equatable {
         /// Đã lưu X name (`savedCount`).
-        case saved(count: Int)
+        /// `draft` = gói của lần đó còn trong kho (từ 1.3.1176 Lưu xong vẫn giữ gói — anh Bửu: "dù lưu hay không vẫn giữ lại
+        /// danh sách name, tối đa vẫn 5 bộ") ⇒ chạm mở lại được; `nil` = gói đã bị đẩy ra / lần lưu trước bản đó.
+        case saved(count: Int, draft: LocalNameFilterDraft?)
         /// Chưa lưu, gói tạm còn ⇒ chạm mở lại màn duyệt.
         case unsaved(LocalNameFilterDraft)
         /// Chưa lưu, gói tạm không còn ⇒ chỉ còn dòng lịch sử (mờ, không mở được).
@@ -25,6 +27,15 @@ struct LocalNameFilterHistorySnapshot: Sendable, Equatable {
         case cancelled
 
         /// Lần không ra màn duyệt (không ra name, lỗi, huỷ, bị ngắt, đang lọc): nền sẫm, chạm không mở gì (mockup H2 bản 8).
+        /// Gói mở lại được: chưa lưu còn gói, hoặc đã lưu mà gói còn.
+        var openableDraft: LocalNameFilterDraft? {
+            switch self {
+            case .unsaved(let draft): return draft
+            case .saved(_, let draft): return draft
+            case .draftGone, .running, .interrupted, .noNames, .failed, .cancelled: return nil
+            }
+        }
+
         var isInactive: Bool {
             switch self {
             case .saved, .unsaved, .draftGone: return false
@@ -63,7 +74,7 @@ struct LocalNameFilterHistorySnapshot: Sendable, Equatable {
         case .reviewed:
             break
         }
-        if let count = entry.savedCount { return .saved(count: count) }
+        if let count = entry.savedCount { return .saved(count: count, draft: drafts[entry.id]) }
         if let draft = drafts[entry.id] { return .unsaved(draft) }
         return .draftGone
     }

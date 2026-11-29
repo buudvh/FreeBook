@@ -53,6 +53,8 @@ struct DictEntryEditSheet: View {
     @State var workingKey: String
     @State var isEditingKey = false
     @FocusState var isKeyFieldFocused: Bool
+    @FocusState var isMeaningFocused: Bool
+    @State var focusGuard = MeaningFocusGuard()
     @State var selectionOffset = 0
     @State var selectionLength: Int
     @State var meaning: String
@@ -141,10 +143,6 @@ struct DictEntryEditSheet: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 4)
                     .padding(.bottom, 16)
-                    // Nền trong suốt vẫn nhận chạm để tắt bàn phím — như panel Dịch.
-                    .background(Color.clear.contentShape(Rectangle()).onTapGesture {
-                        KeyboardDismissPreference.dismissOnTapOutsideIfEnabled()
-                    })
                     .dictEntryEditMeasuredHeight(FittedContentHeightKey.self, minWidth: FittedDetent.minContentWidth) {
                         fittedContentHeightDidChange($0)
                     }
@@ -156,6 +154,8 @@ struct DictEntryEditSheet: View {
                 ToolbarItem(placement: .topBarTrailing) { headerTrailingView }
             }
             .onAppear(perform: handleAppear)
+            .onDisappear(perform: focusGuardDidDisappear)
+            .onChange(of: isMeaningFocused) { _, focused in meaningFocusDidChange(focused) }
             .onChange(of: workingKey) { _, _ in keyDidChange() }
             .onChange(of: meaning) { _, newValue in meaningDidChange(newValue) }
             .onChange(of: originalValue) { oldValue, newValue in originalValueDidChange(from: oldValue, to: newValue) }
@@ -327,6 +327,7 @@ struct DictEntryEditSheet: View {
     // MARK: - Tra (ngoài main)
 
     private func handleAppear() {
+        focusGuardDidAppear(isFirst: !hasAppeared)
         // `onAppear` chạy lại sau khi đóng trình duyệt tra cứu (cover) — chỉ nạp lần đầu.
         guard !hasAppeared else { return }
         hasAppeared = true
