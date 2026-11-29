@@ -141,7 +141,7 @@ final actor TextPreprocessor {
         AppLogger.shared.log(message())
     }
 
-    private func storeTransliteration(_ value: String, for key: String) {
+    func storeTransliteration(_ value: String, for key: String) {  // internal: +Transliteration
         if transliterationCache[key] == nil {
             if transliterationCache.count >= PreprocessorConfig.transliterationCacheLimit {
                 let evictCount = min(PreprocessorConfig.transliterationCacheEvictionBatch, transliterationCacheOrder.count)
@@ -316,58 +316,6 @@ final actor TextPreprocessor {
         return result
     }
 
-    private func transliterateToken(_ token: String, config: PreprocessorRuntimeConfig) -> String {
-        guard config.transliteratesTokens else { return token }
-        let english = config.transliterationEnabled, japanese = config.japaneseTransliterationEnabled
-
-        let folded = token.folding(options: .diacriticInsensitive, locale: nil)
-        let cacheKey = folded.lowercased(), longVowel = ForeignScriptClassifier.hasHepburnLongVowel(token)  // ō bị gấp ở trên
-        // Kết quả phụ thuộc hai công tắc Anh / Nhật (1.3.973) và nguyên âm dài của token gốc (1.3.1136) ⇒ khoá đệm mang cả ba.
-        let storeKey = (longVowel ? "ō|" : "") + (english && japanese ? cacheKey : (english ? "e|" : "j|") + cacheKey)
-
-        if let cached = transliterationCache[storeKey] {
-            return cached
-        }
-
-        // Tiếng Nhật trước (khi bật), còn lại theo luật tiếng Anh (khi bật); tắt cả hai nhánh của từ đó ⇒ giữ nguyên.
-        func reading(of word: String) -> String {
-            if japanese, JapaneseTransliterator.isJapaneseRomaji(word) { return JapaneseTransliterator.transliterateRomaji(word) }
-            return english ? EnglishPhonemeTransliterator.transliterate(word) : word
-        }
-
-        let transliterated: String
-        if config.dictionaryReplacementEnabled, let dictMatch = lookupWord(cacheKey) {
-            transliterated = dictMatch
-        } else if japanese, JapaneseTransliterator.isJapaneseRomaji(cacheKey, hadLongVowel: longVowel) {
-            transliterated = JapaneseTransliterator.transliterateRomaji(cacheKey)
-        } else if cacheKey.contains("-") || cacheKey.contains(".") {
-            var partsResult = ""
-            var currentPart = ""
-            func flushPart() {
-                guard !currentPart.isEmpty else { return }
-                partsResult += VietnameseWordChecker.isVietnameseWord(currentPart) ? currentPart : reading(of: currentPart)
-                currentPart = ""
-            }
-            for char in cacheKey {
-                if char == "-" || char == "." {
-                    flushPart()
-                    partsResult.append(char)
-                } else {
-                    currentPart.append(char)
-                }
-            }
-            flushPart()
-            transliterated = partsResult
-        } else if english {
-            transliterated = EnglishPhonemeTransliterator.transliterate(cacheKey)
-        } else {
-            return token
-        }
-
-        storeTransliteration(transliterated, for: storeKey)
-        return transliterated
-    }
-
     // MARK: - Bước mã hoá của NghiTTS
     /// Bước **cuối** của `OfflineTTSTextPipeline` cho NghiTTS (`OfflineTTSTextProfile.Encoding.piperPhonemes`): nhận chữ đã
     /// qua từ điển từ nối, kana → romaji và các luật đọc tiếng Việt; bỏ emoji / ký tự ngoài bảng, hạ chữ thường, viết tắt +
@@ -375,7 +323,8 @@ final actor TextPreprocessor {
     /// âm là trạng thái của actor.
     func encodeForPiper(_ processedVi: String, config runtimeConfig: PreprocessorRuntimeConfig) -> String {
         let cleaned = Self.cleanEmojisAndSymbols(processedVi)
-
+        // Tên kiểu Nhật viết hoa phải nhận **trước** khi hạ chữ thường (`+Transliteration`).
+        let japaneseNames = runtimeConfig.japaneseTransliterationEnabled ? Self.capitalizedJapaneseNames(in: cleaned) : []
         let lowercased = cleaned.lowercased()
 
         // 1. Thay thế từ viết tắt (Acronyms) khi config bật
@@ -419,7 +368,7 @@ final actor TextPreprocessor {
                     processedToken = token
                 } else if runtimeConfig.transliteratesTokens && token.count > 1 && token != "mc" && VietnameseTokenGate.shouldTransliterate(token, at: tokenIndex, in: matches, source: nsString) {
                     // Tự động chuẩn hóa dấu phụ (ví dụ: ryū -> ryu, arigatō -> arigato)
-                    processedToken = transliterateToken(token, config: runtimeConfig)
+                    processedToken = transliterateToken(token, config: runtimeConfig, japaneseNames: japaneseNames)
                 } else {
                     processedToken = token
                 }

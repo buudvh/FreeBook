@@ -1,0 +1,88 @@
+import Foundation
+
+/// Phiên âm từng token Anh / Nhật của bước mã hoá NghiTTS (`encodeForPiper`) — tách khỏi `TextPreprocessor.swift` (baseline
+/// dòng chỉ được giảm) khi thêm luật tên viết hoa kiểu Nhật.
+///
+/// ## Luật tên viết hoa (như `TTSJapaneseTextTransliterator` của vtts / Siri / Google và VieNeu)
+/// Bộ chấm điểm `ForeignScriptClassifier` cố ý nghiêng về tiếng Anh cho từ viết thường nên tên "Uzumaki", "Kushina",
+/// "Sasuke" (1 / 4 điểm) bị đọc theo luật tiếng Anh. NghiTTS nay nhận thêm `VieNeuJapaneseNameReader.reads` (hoa đầu, ≥ 4
+/// chữ, cắt hết thành âm tiết romaji, không phải âm tiết Việt, không thuộc 507 từ tiếng Anh giống romaji). Bước mã hoá hạ
+/// chữ thường cả đoạn **trước** khi duyệt token ⇒ tên được nhận trên chữ còn hoa (`capitalizedJapaneseNames`) rồi tra lại
+/// theo khoá thường; tên xuất hiện viết hoa ở đâu đó trong đoạn thì mọi chỗ của nó trong đoạn đều đọc kiểu Nhật.
+extension TextPreprocessor {
+    /// Khoá (gấp dấu, chữ thường — đúng kiểu khoá của `transliterateToken`) của mọi mẩu tên kiểu Nhật viết hoa trong `text`;
+    /// mẩu = phần của token tách ở `-` / `.` ("Sasuke-kun" xét "Sasuke" và "kun").
+    static func capitalizedJapaneseNames(in text: String) -> Set<String> {
+        let source = text as NSString
+        var names: Set<String> = []
+        for match in PreprocessorRegex.token.matches(in: text, options: [], range: NSRange(location: 0, length: source.length)) {
+            let token = source.substring(with: match.range)
+            for piece in token.split(whereSeparator: { $0 == "-" || $0 == "." }) {
+                let word = String(piece)
+                // Luật tên chỉ nhận chữ không dấu ⇒ gấp ā ī ū ē ō trước (như `TTSJapaneseTextTransliterator`).
+                guard word.count >= 4, VieNeuJapaneseNameReader.reads(VieNeuJapanesePreprocessor.foldMacrons(word)) else { continue }
+                names.insert(word.folding(options: .diacriticInsensitive, locale: nil).lowercased())
+            }
+        }
+        return names
+    }
+
+    func transliterateToken(_ token: String, config: PreprocessorRuntimeConfig, japaneseNames: Set<String>) -> String {
+        guard config.transliteratesTokens else { return token }
+        let english = config.transliterationEnabled, japanese = config.japaneseTransliterationEnabled
+
+        let folded = token.folding(options: .diacriticInsensitive, locale: nil)
+        let cacheKey = folded.lowercased(), longVowel = ForeignScriptClassifier.hasHepburnLongVowel(token)  // ō bị gấp ở trên
+        // Tên kiểu Nhật viết hoa (cả token hoặc một phần của từ nối) ⇒ đọc kiểu Nhật dù bộ chấm điểm chưa đủ điểm.
+        let isName: (String) -> Bool = { japanese && japaneseNames.contains($0) }
+        let nameHit = isName(cacheKey) || cacheKey.split(whereSeparator: { $0 == "-" || $0 == "." }).contains { isName(String($0)) }
+        // Kết quả phụ thuộc hai công tắc Anh / Nhật (1.3.973), nguyên âm dài của token gốc (1.3.1136) và việc token là tên
+        // viết hoa trong đoạn (1.3.1161) ⇒ khoá đệm mang cả bốn.
+        let storeKey = (nameHit ? "n|" : "") + (longVowel ? "ō|" : "")
+            + (english && japanese ? cacheKey : (english ? "e|" : "j|") + cacheKey)
+
+        if let cached = transliterationCache[storeKey] {
+            return cached
+        }
+
+        // Tiếng Nhật trước (khi bật), còn lại theo luật tiếng Anh (khi bật); tắt cả hai nhánh của từ đó ⇒ giữ nguyên.
+        func reading(of word: String) -> String {
+            if japanese, JapaneseTransliterator.isJapaneseRomaji(word) || isName(word) {
+                return JapaneseTransliterator.transliterateRomaji(word)
+            }
+            return english ? EnglishPhonemeTransliterator.transliterate(word) : word
+        }
+
+        let transliterated: String
+        if config.dictionaryReplacementEnabled, let dictMatch = lookupWord(cacheKey) {
+            transliterated = dictMatch
+        } else if japanese, JapaneseTransliterator.isJapaneseRomaji(cacheKey, hadLongVowel: longVowel) || isName(cacheKey) {
+            transliterated = JapaneseTransliterator.transliterateRomaji(cacheKey)
+        } else if cacheKey.contains("-") || cacheKey.contains(".") {
+            var partsResult = ""
+            var currentPart = ""
+            func flushPart() {
+                guard !currentPart.isEmpty else { return }
+                partsResult += VietnameseWordChecker.isVietnameseWord(currentPart) ? currentPart : reading(of: currentPart)
+                currentPart = ""
+            }
+            for char in cacheKey {
+                if char == "-" || char == "." {
+                    flushPart()
+                    partsResult.append(char)
+                } else {
+                    currentPart.append(char)
+                }
+            }
+            flushPart()
+            transliterated = partsResult
+        } else if english {
+            transliterated = EnglishPhonemeTransliterator.transliterate(cacheKey)
+        } else {
+            return token
+        }
+
+        storeTransliteration(transliterated, for: storeKey)
+        return transliterated
+    }
+}
