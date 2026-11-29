@@ -326,8 +326,12 @@ struct LocalNameFilterLACPipeline {
                 let inner = word.slice(start, start + innerLength)
                 guard !isSurname(inner), let tally = merged[inner],
                       Int(tally.total) >= Rules.lacGlueStrength * count else { continue }
+                // Đợt 8 (A1): thực thể bên trong là khoá của danh sách hậu tố, đứng cuối sau ≥ 2 chữ (海鲨|斗罗).
+                if start >= 2, start + innerLength == length,
+                   setup.isGlueKeep(inner) || setup.isPersonSuffix(inner) { continue }
                 let rest = word.removing(from: start, length: innerLength)
                 if setup.isGlueKeep(rest) { continue }
+                if start == 0, isNameWithPlaceNoun(word, rest: rest, merged: merged) { continue }
                 // Đợt 5 (GL): thực thể + đúng một chữ thân tộc / chữ đuôi dò ở cuối (林戎|兄, 史莱克|城 — đuôi thì cụm không được
                 // dính chữ ngay sau: 临济城镇|魔司), hoặc 小 / 老 / 阿 + thực thể (小|炽翎).
                 if rest.count == 1 {

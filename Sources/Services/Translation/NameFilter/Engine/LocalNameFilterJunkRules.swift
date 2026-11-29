@@ -107,6 +107,8 @@ struct LocalNameFilterJunkRules {
             return Reason.prepHead
         }
         if Self.hasRepeatOrDigit(word) { return Reason.repeatOrDigit }
+        // Đợt 8 (R1): hai chữ cuối lặp lại hai chữ ngay trước (天魂帝国帝国).
+        if word.count >= 4, word.suffix(2) == word.slice(word.count - 4, word.count - 2) { return Reason.repeatTail }
         if Self.hasQuantityHead(word) { return Reason.quantityHead }
         // Đợt 6 (2026-11-28): name mở đầu bằng họ thì chỉ bỏ khi từ thường đầu tiên của phép phủ là động từ / giới từ… theo
         // LAC (张开|巨口 — đo 11 truyện: không trúng name đã có nào).
@@ -127,6 +129,11 @@ struct LocalNameFilterJunkRules {
         let length = word.count
         if length >= 3, Rules.countNumeralScalars.contains(word[0]), Rules.countClassifierScalars.contains(word[1]) {
             return Reason.countClassifier
+        }
+        // Đợt 8 (R2): không phải tên người, mở đầu bằng 第 + chữ số (第九魂技, 第三代差分机).
+        if row.category != .person, length >= 3, word[0] == Rules.ordinalScalar,
+           Rules.countNumeralScalars.contains(word[1]) {
+            return Reason.ordinalHead
         }
         // Đợt 5 `count_great`: tổ chức mở đầu bằng chữ số + 大 (七大教会, 八大宗门) — tên nhóm người / địa danh (八大天君,
         // 四大圣岛) không tính.
@@ -223,17 +230,17 @@ struct LocalNameFilterJunkRules {
     private func isVerbHead(_ row: Row) -> Bool {
         guard row.isRuleRow, row.category == .place || row.category == .organization,
               let suffixLength = row.ruleSuffixLength, row.count < Rules.verbHeadMaxCount else { return false }
-        return isVerbishWord(row.word.dropLast(suffixLength))
+        return isVerbishWord(row.word.dropLast(suffixLength), minTagged: Rules.verbHeadShortMinTagged)
     }
 
-    /// `verbish_word(head)`: từ thường VP ≥ 2 chữ mà LAC gán đứng riêng ≥ 20 lần, ≥ 60 % nhãn `VERBISH`, chưa từng gắn nhãn
-    /// thực thể (không có trong `counts.entities` ⇒ tổng số nhãn của nó = `counts.others`).
-    private func isVerbishWord(_ head: Word?) -> Bool {
+    /// `verbish_word(head)`: từ thường VP ≥ 2 chữ mà LAC gán đứng riêng ≥ `minTagged` lần (20; L22 từ đợt 8: 5), ≥ 60 % nhãn
+    /// `VERBISH`, chưa từng gắn nhãn thực thể (không có trong `counts.entities` ⇒ tổng số nhãn của nó = `counts.others`).
+    private func isVerbishWord(_ head: Word?, minTagged: Int = Rules.verbHeadMinTagged) -> Bool {
         guard let head, head.count >= 2, dictionaries.status(word: head) == .common, counts.entities[head] == nil else {
             return false
         }
         let total = Int(counts.others[head] ?? 0)
-        guard total >= Rules.verbHeadMinTagged else { return false }
+        guard total >= minTagged else { return false }
         return Double(counts.verbish[head] ?? 0) >= Rules.verbHeadVerbishRatio * Double(total)
     }
 

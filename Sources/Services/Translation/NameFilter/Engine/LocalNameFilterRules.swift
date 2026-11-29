@@ -71,9 +71,10 @@ enum LocalNameFilterRules {
 
     // MARK: - Luật rác L17–L25 (`lacpipe.py` › `junk_reason` + `title_fragment`, anh Bửu duyệt 2026-11-28) — `LocalNameFilterJunkRules`
 
-    /// `PREP_HEAD` (L18, 66 chữ — đợt 4 thêm 必): giới từ / phó từ / chữ chỉ số đông đứng ngay trước hậu tố (朝城, 处山脉, 众村).
+    /// `PREP_HEAD` (L18, 69 chữ — đợt 4 thêm 必, đợt 8 thêm 驻 著 多): giới từ / phó từ / chữ chỉ số đông đứng ngay trước hậu
+    /// tố (朝城, 处山脉, 众村, 驻岛, 多城市).
     static let prepHeadScalars: Set<UInt32> = scalarSet(
-        "与也于从众会先再几凭到又及只叫可各同向和因在处太奉将就已并当往很才把拉掠数更曾替最朝某此每沿由给而能自至被要让该诸趁跟还这那都随顺必"
+        "与也于从众会先再几凭到又及只叫可各同向和因在处太奉将就已并当往很才把拉掠数更曾替最朝某此每沿由给而能自至被要让该诸趁跟还这那都随顺必驻著多"
     )
     /// `KIN_TAIL` (L20, 15 chữ): name kết thúc bằng chữ thân tộc này thì L20 không bỏ — khác `kinshipTails` (danh xưng 1
     /// chữ của bộ luật: có 奶 妈 爸, không có 公 婶 少 母 父 老).
@@ -91,6 +92,8 @@ enum LocalNameFilterRules {
     /// L22: hàng bộ luật < 20 lần; phần trước hậu tố LAC gán đứng riêng ≥ 20 lần, ≥ 60 % nhãn thuộc `verbishTags`.
     static let verbHeadMaxCount = 20
     static let verbHeadMinTagged = 20
+    /// Đợt 8 (R5): riêng L22 hạ ngưỡng "LAC gán đứng riêng" xuống 5 lần — truyện ngắn hụt (拿去|县城); L20 giữ 20.
+    static let verbHeadShortMinTagged = 5
     static let verbHeadVerbishRatio = 0.6
     /// L23 (bộ luật, v3): địa danh / tổ chức mà chữ cuối dính chữ sau thành từ VP / danh xưng ≥ 80 % số lần.
     static let glueStrong = 0.8
@@ -120,9 +123,9 @@ enum LocalNameFilterRules {
     static let demoLeftRatio = 0.6
     /// `DEMO_LEFT` (19 chữ).
     static let demoLeftUnits: Set<UInt16> = Set("这那此某每各一二三四五六七八九十两几数".utf16)
-    /// `COUNT_NUM` (16 chữ) + `COUNT_CLASSIFIER` (5 chữ): chữ số + lượng từ ở đầu (三尊诡物天尊).
+    /// `COUNT_NUM` (16 chữ) + `COUNT_CLASSIFIER` (6 chữ, đợt 8 thêm 所): chữ số + lượng từ ở đầu (三尊诡物天尊, 四所学院).
     static let countNumeralScalars: Set<UInt32> = scalarSet("一二三四五六七八九十两几数百千万")
-    static let countClassifierScalars: Set<UInt32> = scalarSet("尊位名个座")
+    static let countClassifierScalars: Set<UInt32> = scalarSet("尊位名个座所")
     /// `jianghu_tail`: name kết thúc bằng 江湖.
     static let jianghuWord = LocalNameFilterWord(scalars: [0x6C5F, 0x6E56])
     /// 小 của `small_generic` (từ thường + 小 + đuôi 1 chữ: 黑色小湖).

@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1162] - 2026-11-29
+
+### feat: lọc name local bỏ thêm rác kiểu 第九魂技, 驻岛, 拿去县城 và trả lại tên thật bị luật dính bỏ nhầm như 史莱克监察团, 海鲨斗罗
+
+- Anh Bửu 2026-11-29: "Tôi nghi rác nhiều do mấy rule râu ria của bạn, test tất cả truyện bạn có chỉ dùng model Bert", rồi "Tự quyết định đi, thử python hết lấy kq tốt nhất rồi tích hợp vào app". Repo không có model BERT; model của app là LAC nên đo chế độ "chỉ LAC" (từ LAC gắn tên người / địa danh / tổ chức ≥ 3 lần, không luật phụ) trên 11 truyện: 2.402 name mới so với 1.293 của bản hiện tại. Luật bỏ 706 hàng (đọc tay 280 hàng của 10 truyện: ~70 % rác như 鸣人头, 克莱恩道, 尘心中君亭), thêm 229 hàng (đọc tay 115: ~85 % tên thật như 海神家族, 极星岛, 广平县城). Phần lớn rác còn lại đến từ bước hợp bộ luật; còn luật `glued_fragment` làm mất tên thật kiểu "tên + danh từ chung".
+- Năm luật rác (`LocalNameFilterJunkRules`, `LocalNameFilterRules`): R1 `repeat_tail` — hai chữ cuối lặp hai chữ trước (天魂帝国帝国); R2 `ordinal_head` — không phải tên người, mở đầu bằng 第 + chữ số (第九魂技, 第三代差分机); R3 thêm 驻 著 多 vào `PREP_HEAD` (驻岛, 多城市 — anh đã tự chặn 驻城, 著城); R4 thêm 所 vào lượng từ của `count_classifier` (四所学院); R5 L22 `verb_head` hạ ngưỡng "LAC gán đứng riêng" 20 → 5 lần để truyện ngắn không hụt (拿去县城, 拿到县城, 附属家族), L20 giữ 20.
+- Hướng A ở `glued_fragment` (`LocalNameFilterLACPipeline.isGlued` + file mới `LocalNameFilterLACPipeline+GlueKeep`, hằng số ở `LocalNameFilterRules+GlueKeep`): A1 thực thể bên trong chính là khoá ≥ 2 chữ của danh sách hậu tố người dùng / hậu tố Nhân danh, đứng cuối cụm sau ≥ 2 chữ ⇒ tên + danh xưng (海鲨|斗罗, 火凤|斗罗); A2 thực thể đứng đầu, cụm LAC xếp Địa danh / Tổ chức, phần sau 2–4 chữ kết thúc bằng chữ đuôi dò 1 chữ hoặc 团 队 营 店 行, không hư từ / chữ số / 第 / lượng từ / chữ chỉ định, không phải từ kiểu động từ ⇒ giữ (史莱克监察团, 星罗皇家学院, 史莱克内院, 罗刹神殿, 德维尔图书馆, 廷根市警察局). Bản nới hơn kéo về rác 原斗罗, 北大陆诸国, 郑氏武馆真传弟子宅院 — đã bỏ.
+- Python 11 truyện (danh sách hậu tố / tiền tố của anh): bỏ 11 hàng (đều rác), thêm 22 hàng (~18 tên thật, 4 lưng chừng như 中宫阵旗), 0 name đã có bị mất. Mô phỏng máy truyện Thiết Y Công (từ điển + danh sách chặn + độ dài 2–6 của anh): thêm 青莲剑宗坊市, 北原联军, 极乐宗联军, 天城酒楼, 郑氏武馆护院, không mất hàng nào. 火影大楼 (Naruto) nay là hàng LAC (4 lần) thay cho hàng bộ luật (11 lần), chữ và nghĩa giữ.
+- Bản tham chiếu `Docs/Plans/local-name-filter-lac/lacpipe.py` đã vá trước (bản cũ `lacpipe_before_dot8.py`, bản vá `round12_patch_dot8.py`, `round14_patch_glue.py`). `.claude/rules/translation.md`: ghi đợt 8.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1161] - 2026-11-29
 
 ### fix: NghiTTS đọc tên Nhật viết hoa như Uzumaki, Kushina, Sasuke theo phiên âm Nhật như vtts và VieNeu thay vì luật tiếng Anh
@@ -309,18 +320,3 @@ Cập nhật `.claude/rules/translation.md` cho 1.3.1130 và 1.3.1132.
   `LocalNameFilterLACCounts.verbish`; đường lùi "chỉ bộ luật" không có L17–L22.
 - Lịch sử lọc: ghi mục ngay lúc bấm "Bắt đầu lọc" / "Thử lại", bốn kết quả không thành (không ra name, lỗi, đã huỷ, bị ngắt),
   nền sẫm, không mở được, tính vào "N lần".
-
-## [1.3.1132] - 2026-11-28
-
-### feat: lọc name local chặn rác bằng sáu luật L17 đến L22 cho name chưa có ở đường có model LAC
-
-- Sáu luật rác anh Bửu duyệt 2026-11-28 (đo trên danh sách "Không phải name" 137 cụm của anh), chép đúng `junk_reason` của bản tham chiếu `lacpipe.py`: chỉ name chưa có, chỉ đường có model LAC, chạy ngay sau L9 ở `LocalNameFilterOutputBuilder.withLAC` (đường lùi "chỉ bộ luật" không có, như L5 / L9). Bảng tra dựng một lần từ mọi hàng sau L9 (kể cả name đã có); luật đầu tiên khớp quyết lý do, thứ tự L17 → L18 → L19 → L20 → L22 → L21. Lõi ở `LocalNameFilterJunkRules` (file mới).
-- L17 `glued_entities` (name ≥ 4 chữ): ghép từ hai name của chính danh sách (mỗi phần ≥ 2 chữ; phần sau có thể là name + hậu tố dò 2 rồi 1 chữ), chỗ tách đầu tiên có phần trước là name quyết — phần sau không phải Nhân danh ⇒ bỏ (中州嵩云宗, 镇魔司紫衣卫), là Nhân danh ⇒ giữ (翎王姬桓).
-- L18 `prep_head`: địa danh / tổ chức / thuật ngữ có hậu tố (hàng bộ luật: đuôi đã dò; hàng LAC: hậu tố dò dài nhất) mà phần trước hậu tố đúng 1 chữ giới từ / chữ chỉ số đông `PREP_HEAD` (朝城, 处山脉, 替宗门, 由镇, 众村, 当庄).
-- L19 `repeat_or_digit`: một chữ lặp ≥ 3 lần liền, hoặc có chữ số theo `str.isdigit` của Python (Numeric_Type Decimal / Digit: 0–9, ０–９…; chữ số Hán không tính) — 铿铿铿, 小成955/1000.
-- L20 `common_phrase`: Nhân danh phía LAC (không phải hàng bộ luật), không mở đầu bằng họ, phủ trọn bằng ≥ 2 từ thường VP mỗi từ ≥ 2 chữ (khớp dài nhất từ trái, tối đa 6 chữ, không lùi), không kết thúc bằng chữ thân tộc `KIN_TAIL` hay hậu tố Nhân danh nào của danh sách hiệu lực — 幽蓝光影, 恐怖若斯, 炽白遁光 bỏ; 黑夜女神, 五鬼老三 giữ.
-- L21 `name_fragment`: Nhân danh ≥ 3 chữ = Nhân danh khác của danh sách (≥ 100 lần) + 1 chữ, số lần < 1 % của tên đó, chữ cuối và hai chữ cuối đều không phải hậu tố Nhân danh — 陈诚头, 邓恩先, 宁天俏 bỏ; 王家主 giữ (家主).
-- L22 `verb_head`: hàng bộ luật (bước hợp) địa danh / tổ chức có đuôi, < 20 lần, phần trước đuôi ≥ 2 chữ là từ thường VP mà LAC gán đứng riêng ≥ 20 lần, ≥ 60 % nhãn thuộc `VERBISH` (v vd vn p c d ad u xc r), chưa từng có nhãn thực thể (PER LOC ORG nz nw) — 拜入宗门, 赶往宗门, 虽然海, 直奔海 bỏ; 毁灭森林, 极北城, 冶炼司 giữ. `LocalNameFilterLACCounts` thêm bộ đếm `verbish` (số lần từ mang nhãn `VERBISH`, cộng dồn theo chương như `others`, chỉ từ có ít nhất một lần); hàng bộ luật mang thêm độ dài đuôi đã dò (`RuleRow.suffixLength`, chỉ địa danh / tổ chức).
-- Tên lý do y Python (`LocalNameFilterRules.Reason`), vào `Snapshot.droppedByReason` và log `bỏ [...]` như các luật khác. `LocalNameFilterSetup` thêm `isPersonSuffix` / `endsWithPersonSuffix` (hậu tố Nhân danh của danh sách người dùng, mọi độ dài kể cả cả từ).
-- Bản Python trên 11 truyện: bỏ 85 hàng, đều rác / name ghép; không thêm hàng, không đổi nghĩa hàng nào. Đo trên name đã có: L20 chỉ trùng 六道轮回, 太阳真火, 黑白无常 (3 / ~1.700 — name đã có vẫn giữ), L22 trùng 0.
-- Chưa build (máy Windows); chưa thử trên máy.

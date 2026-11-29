@@ -2,6 +2,21 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1132] - 2026-11-28
+
+### feat: lọc name local chặn rác bằng sáu luật L17 đến L22 cho name chưa có ở đường có model LAC
+
+- Sáu luật rác anh Bửu duyệt 2026-11-28 (đo trên danh sách "Không phải name" 137 cụm của anh), chép đúng `junk_reason` của bản tham chiếu `lacpipe.py`: chỉ name chưa có, chỉ đường có model LAC, chạy ngay sau L9 ở `LocalNameFilterOutputBuilder.withLAC` (đường lùi "chỉ bộ luật" không có, như L5 / L9). Bảng tra dựng một lần từ mọi hàng sau L9 (kể cả name đã có); luật đầu tiên khớp quyết lý do, thứ tự L17 → L18 → L19 → L20 → L22 → L21. Lõi ở `LocalNameFilterJunkRules` (file mới).
+- L17 `glued_entities` (name ≥ 4 chữ): ghép từ hai name của chính danh sách (mỗi phần ≥ 2 chữ; phần sau có thể là name + hậu tố dò 2 rồi 1 chữ), chỗ tách đầu tiên có phần trước là name quyết — phần sau không phải Nhân danh ⇒ bỏ (中州嵩云宗, 镇魔司紫衣卫), là Nhân danh ⇒ giữ (翎王姬桓).
+- L18 `prep_head`: địa danh / tổ chức / thuật ngữ có hậu tố (hàng bộ luật: đuôi đã dò; hàng LAC: hậu tố dò dài nhất) mà phần trước hậu tố đúng 1 chữ giới từ / chữ chỉ số đông `PREP_HEAD` (朝城, 处山脉, 替宗门, 由镇, 众村, 当庄).
+- L19 `repeat_or_digit`: một chữ lặp ≥ 3 lần liền, hoặc có chữ số theo `str.isdigit` của Python (Numeric_Type Decimal / Digit: 0–9, ０–９…; chữ số Hán không tính) — 铿铿铿, 小成955/1000.
+- L20 `common_phrase`: Nhân danh phía LAC (không phải hàng bộ luật), không mở đầu bằng họ, phủ trọn bằng ≥ 2 từ thường VP mỗi từ ≥ 2 chữ (khớp dài nhất từ trái, tối đa 6 chữ, không lùi), không kết thúc bằng chữ thân tộc `KIN_TAIL` hay hậu tố Nhân danh nào của danh sách hiệu lực — 幽蓝光影, 恐怖若斯, 炽白遁光 bỏ; 黑夜女神, 五鬼老三 giữ.
+- L21 `name_fragment`: Nhân danh ≥ 3 chữ = Nhân danh khác của danh sách (≥ 100 lần) + 1 chữ, số lần < 1 % của tên đó, chữ cuối và hai chữ cuối đều không phải hậu tố Nhân danh — 陈诚头, 邓恩先, 宁天俏 bỏ; 王家主 giữ (家主).
+- L22 `verb_head`: hàng bộ luật (bước hợp) địa danh / tổ chức có đuôi, < 20 lần, phần trước đuôi ≥ 2 chữ là từ thường VP mà LAC gán đứng riêng ≥ 20 lần, ≥ 60 % nhãn thuộc `VERBISH` (v vd vn p c d ad u xc r), chưa từng có nhãn thực thể (PER LOC ORG nz nw) — 拜入宗门, 赶往宗门, 虽然海, 直奔海 bỏ; 毁灭森林, 极北城, 冶炼司 giữ. `LocalNameFilterLACCounts` thêm bộ đếm `verbish` (số lần từ mang nhãn `VERBISH`, cộng dồn theo chương như `others`, chỉ từ có ít nhất một lần); hàng bộ luật mang thêm độ dài đuôi đã dò (`RuleRow.suffixLength`, chỉ địa danh / tổ chức).
+- Tên lý do y Python (`LocalNameFilterRules.Reason`), vào `Snapshot.droppedByReason` và log `bỏ [...]` như các luật khác. `LocalNameFilterSetup` thêm `isPersonSuffix` / `endsWithPersonSuffix` (hậu tố Nhân danh của danh sách người dùng, mọi độ dài kể cả cả từ).
+- Bản Python trên 11 truyện: bỏ 85 hàng, đều rác / name ghép; không thêm hàng, không đổi nghĩa hàng nào. Đo trên name đã có: L20 chỉ trùng 六道轮回, 太阳真火, 黑白无常 (3 / ~1.700 — name đã có vẫn giữ), L22 trùng 0.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1131] - 2026-11-28
 
 ### feat: giọng vtts Ngọc Huyền đổi sang bản joint 80k và Google Dịch sang mốc joint 60k của lượt train vtts-k6
