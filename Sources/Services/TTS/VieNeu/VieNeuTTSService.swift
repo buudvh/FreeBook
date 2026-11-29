@@ -46,6 +46,8 @@ final class VieNeuTTSService: LocalTTSEngine, @unchecked Sendable {
         "VieNeu-TTS v3 Nano (ONNX, 24 kHz, CPU) — \(engine.currentMode.rawValue)"
     }
 
+    let textProfile: OfflineTTSTextProfile = .vieNeu
+
     /// Kho model của engine ("đã tải / còn thiếu file nào / tốn bao nhiêu").
     var modelStore: VieNeuModelStore { store }
 
@@ -277,10 +279,10 @@ final class VieNeuTTSService: LocalTTSEngine, @unchecked Sendable {
         // Đường chữ chung của trình đọc offline (profile `.vieNeu`): từ nối có trong từ điển tra trên chữ gốc → đọc số /
         // ngày / tháng (`sea_g2p.bin` không có chữ số, không có bước này `8/1999` bị nuốt 10 ký tự) → bước mã hoá riêng
         // của VieNeu (`VieNeuJapanesePreprocessor.encode`: gấp macron, từ điển, tên Nhật). **Không** có nhánh tiếng Anh/IPA.
-        let normalizedText = await OfflineTTSTextPipeline.prepare(text, profile: .vieNeu).text
+        let prepared = await OfflineTTSTextPipeline.prepare(text, profile: textProfile)
         let coreMLBefore = VieNeuCoreMLReaderRoute.shared.counters()
         let output = try engine.synthesize(
-            text: normalizedText,
+            text: prepared,
             voiceName: voice,
             speed: speed,
             boundaryKind: boundaryKind,

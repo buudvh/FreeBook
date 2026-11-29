@@ -1,7 +1,8 @@
 import Foundation
 
 protocol PiperEngine {
-    func synthesize(text: String, modelONNX: URL, modelConfig: URL, speed: Double, boundaryKind: TTSBoundaryKind) async throws -> Data
+    /// Chỉ nhận chữ đã qua `OfflineTTSTextPipeline` (profile `.nghiTTS`) — engine không tự tiền xử lý.
+    func synthesize(text: OfflineTTSTextPipeline.Prepared, modelONNX: URL, modelConfig: URL, speed: Double, boundaryKind: TTSBoundaryKind) async throws -> Data
 }
 
 final class PiperTTSService: LocalTTSEngine, @unchecked Sendable {
@@ -17,6 +18,8 @@ final class PiperTTSService: LocalTTSEngine, @unchecked Sendable {
     var engineStatus: String {
         "Piper ONNX C++ & eSpeak-NG local engine is active."
     }
+
+    let textProfile: OfflineTTSTextProfile = .nghiTTS
 
     init(modelStore: ModelStore, engine: PiperEngine = ONNXPiperEngine()) {
         self.modelStore = modelStore
@@ -164,8 +167,8 @@ final class PiperTTSService: LocalTTSEngine, @unchecked Sendable {
         }
 
         // Đường chữ chung của trình đọc offline (profile `.nghiTTS`); bước cuối là mã hoá Piper của `TextPreprocessor`.
-        let preprocessedText = await OfflineTTSTextPipeline.prepare(text, profile: .nghiTTS).text
-        if Self.isUnspeakable(preprocessedText) {
+        let prepared = await OfflineTTSTextPipeline.prepare(text, profile: textProfile)
+        if Self.isUnspeakable(prepared.text) {
             let spec = Self.makeSilenceSpec(text: text, speed: speed)
             let silenceData = WAVEncoder.encodePCM16(
                 samples: spec.samples,
@@ -177,7 +180,7 @@ final class PiperTTSService: LocalTTSEngine, @unchecked Sendable {
         
         if let onnxEngine = engine as? ONNXPiperEngine {
             let res = try await onnxEngine.synthesizeWithDuration(
-                text: preprocessedText,
+                text: prepared,
                 modelONNX: modelONNX,
                 modelConfig: modelConfig,
                 speed: speed,
@@ -186,7 +189,7 @@ final class PiperTTSService: LocalTTSEngine, @unchecked Sendable {
             return PiperSynthesisPayload(data: res.data, pcmDuration: res.pcmDuration, speechDuration: res.speechDuration)
         } else {
             let wavData = try await engine.synthesize(
-                text: preprocessedText,
+                text: prepared,
                 modelONNX: modelONNX,
                 modelConfig: modelConfig,
                 speed: speed,

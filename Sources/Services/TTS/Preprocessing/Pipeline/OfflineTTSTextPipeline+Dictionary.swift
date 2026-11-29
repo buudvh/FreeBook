@@ -1,6 +1,6 @@
 import Foundation
 
-/// Bước 2 của `OfflineTTSTextPipeline`: từ điển phiên âm của trình đọc tra trên **chữ gốc** của đoạn.
+/// Bước 2 của `OfflineTTSTextPipeline`: từ điển phiên âm của trình đọc (`OfflineTTSPhoneticLexicon`) tra trên **chữ gốc**.
 ///
 /// - `.joinedWords` (NghiTTS, VieNeu — 1.3.975): chỉ từ có nối (`Kamar-Taj`, `S.H.I.E.L.D`) qua `TTSPhoneticJoinedWords` —
 ///   bước đọc số làm vỡ từ nối trước khi tới bước tra của engine (`S.H.1.E.L.D`, `10-Men`). Ghép lại bằng
@@ -14,48 +14,19 @@ extension OfflineTTSTextPipeline {
         let hits: Int
     }
 
-    /// Cả bảng của từ điển — một lượt nhảy actor.
-    static func dictionaryTable(_ kind: OfflineTTSTextProfile.DictionaryKind) async -> [String: String] {
-        switch kind {
-        case .nghiTTS: return await TextPreprocessor.shared.getWordMap()
-        case .vieNeu: return await VieNeuJapaneseDictionary.shared.all()
-        case .vtts: return await VttsPhoneticDictionary.shared.all()
-        }
-    }
-
-    /// Cách đọc của một từ theo khoá chuẩn hoá của từng kho.
-    static func dictionaryReading(
-        of word: String,
-        kind: OfflineTTSTextProfile.DictionaryKind,
-        table: [String: String]
-    ) -> String? {
-        switch kind {
-        case .nghiTTS:
-            // `updateWord` lưu khoá hạ chữ thường; bước tra từng token thì tra bằng khoá đã gấp dấu phụ ⇒ thử cả hai.
-            let lowered = word.lowercased()
-            return table[lowered] ?? table[lowered.folding(options: .diacriticInsensitive, locale: nil)]
-        case .vieNeu:
-            return table[VieNeuJapaneseDictionary.normalizedKey(word)]
-        case .vtts:
-            // Khoá giữ dấu: vtts tra **mọi** token kể cả chữ Việt, gấp dấu thì mục "ban" thay luôn "bàn".
-            return table[VttsPhoneticDictionary.normalizedKey(word)]
-        }
-    }
-
     /// Cắt `text` quanh các từ có trong từ điển. Không từ nào khớp (hoặc bảng rỗng) ⇒ một mẩu chữ duy nhất.
     static func dictionaryPieces(
         of text: String,
         profile: OfflineTTSTextProfile,
-        table: [String: String]
+        lexicon: (any OfflineTTSPhoneticLexicon)?
     ) -> DictionarySplit {
         let whole = DictionarySplit(pieces: [TTSPhoneticJoinedWords.Piece(raw: text, reading: nil)], hits: 0)
-        guard !table.isEmpty else { return whole }
-        let kind = profile.dictionary.kind
+        guard let lexicon, !lexicon.entries.isEmpty else { return whole }
         switch profile.dictionary.scope {
         case .joinedWords:
-            guard let pieces = TTSPhoneticJoinedWords.pieces(of: text, reading: {
-                dictionaryReading(of: $0, kind: kind, table: table)
-            }) else { return whole }
+            guard let pieces = TTSPhoneticJoinedWords.pieces(of: text, reading: { lexicon.reading(of: $0) }) else {
+                return whole
+            }
             return DictionarySplit(pieces: pieces, hits: pieces.filter { $0.reading != nil }.count)
         case .allWords:
             var pieces: [TTSPhoneticJoinedWords.Piece] = []
@@ -63,7 +34,7 @@ extension OfflineTTSTextPipeline {
             var hits = 0
             for token in TTSReplacementTokenizer.tokens(in: text) {
                 guard token.kind == .word,
-                      let reading = dictionaryReading(of: token.text, kind: kind, table: table),
+                      let reading = lexicon.reading(of: token.text),
                       !reading.isEmpty else {
                     pending += token.text
                     continue

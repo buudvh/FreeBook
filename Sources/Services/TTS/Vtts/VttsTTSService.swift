@@ -49,6 +49,8 @@ final class VttsTTSService: LocalTTSEngine, @unchecked Sendable {
         "vtts v0.4 (C99, Việt + Anh, 22 kHz, CPU 1 luồng)"
     }
 
+    let textProfile: OfflineTTSTextProfile = .vtts
+
     /// Nạp handle của giọng (mmap model + từ điển) — đoạn đầu không phải chờ. Idempotent.
     func prepare(voice: String) async throws {
         guard isAvailable else { throw VttsRuntime.Failure.missingAssets }
@@ -127,12 +129,11 @@ final class VttsTTSService: LocalTTSEngine, @unchecked Sendable {
         }
         // Đường chữ chung của trình đọc offline (profile `.vtts`): từ điển phiên âm vtts trên chữ gốc (1.3.1041) → NFC →
         // phiên âm tiếng Nhật → luật đọc tiếng Việt runtime chưa tự đọc, chỉ trong câu tiếng Việt (số thứ tự, 1.3.1144).
-        let prepared = await OfflineTTSTextPipeline.prepare(text, profile: .vtts)
-        let spoken = prepared.text
+        let prepared = await OfflineTTSTextPipeline.prepare(text, profile: textProfile)
         try Task.checkCancellation()
 
         let started = ProcessInfo.processInfo.systemUptime
-        let output = try await runtime.synthesize(text: spoken, voice: voice, lengthScale: Float(1 / speed))
+        let output = try await runtime.synthesize(text: prepared, voice: voice, lengthScale: Float(1 / speed))
         // Front-end không ra chunk nào (chỉ ký hiệu vtts không đọc) ⇒ im lặng theo khuôn chung, không phải lỗi.
         guard !output.samples.isEmpty else { return Self.silencePayload(text: text) }
 

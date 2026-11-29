@@ -94,8 +94,10 @@ final class VttsRuntime: @unchecked Sendable {
         try await onQueue { try self.loadHandle(voice).loadMs }
     }
 
-    /// Tổng hợp một đoạn. Task bị huỷ ⇒ C dừng trước chunk front-end kế tiếp và hàm ném `CancellationError`.
-    func synthesize(text: String, voice: VttsVoice, lengthScale: Float) async throws -> Output {
+    /// Tổng hợp một đoạn. Task bị huỷ ⇒ C dừng trước chunk front-end kế tiếp và hàm ném `CancellationError`. Chỉ nhận chữ
+    /// đã qua `OfflineTTSTextPipeline` (profile `.vtts`) — kiểu `Prepared` chỉ pipeline tạo được.
+    func synthesize(text prepared: OfflineTTSTextPipeline.Prepared, voice: VttsVoice, lengthScale: Float) async throws -> Output {
+        let text = prepared.text
         let cancel = CancelToken()
         return try await withTaskCancellationHandler {
             try await onQueue {

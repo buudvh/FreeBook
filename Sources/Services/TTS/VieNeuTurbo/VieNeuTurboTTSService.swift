@@ -66,6 +66,9 @@ final class VieNeuTurboTTSService: LocalTTSEngine, @unchecked Sendable {
         "VieNeu-TTS v3 Turbo (GGUF q8_0, audio.cpp, 48 kHz, CPU \(Self.threadCount) luồng)"
     }
 
+    /// Cùng đường chữ với Nano — áp ở `VieNeuTurboTextFrontend.prepare`.
+    let textProfile: OfflineTTSTextProfile = .vieNeu
+
     // MARK: - Giọng
 
     /// Giọng mặc định của manifest (`minh_quan_pro` ở revision đang ghim).

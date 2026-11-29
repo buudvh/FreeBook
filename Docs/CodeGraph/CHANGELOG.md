@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1149] - 2026-11-29
+
+### refactor: engine TTS offline chỉ nhận chữ Prepared của pipeline, LocalTTSEngine bắt buộc khai textProfile, mỗi trình đọc một bản tra từ điển phiên âm
+
+- Bước 3 của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11). **Không đổi tiếng.** Mục tiêu: trình đọc offline mới mà bỏ qua đường chữ chung thì **không biên dịch được**, thay vì lặp lại lỗi tiền xử lý như vtts bỏ sót số thứ tự.
+- `OfflineTTSTextPipeline.Prepared` (thay `Output`): `init` là `fileprivate` ⇒ chỉ `OfflineTTSTextPipeline.prepare` tạo được. Engine / runtime offline nay chỉ nhận kiểu này: `PiperEngine` + `ONNXPiperEngine.synthesize` / `synthesizeWithDuration`, `VieNeuTTSEngine.synthesize` (Nano), bộ phiên âm Turbo (`VieNeuTurboTextFrontend.phonemize`), `VttsRuntime.synthesize`. `VttsRuntime.validateModel` (nạp thử giọng nhập) đi thẳng bridge C với câu cố định, không đổi.
+- `LocalTTSEngine` thêm yêu cầu **bắt buộc** `textProfile: OfflineTTSTextProfile` — Piper `.nghiTTS`, VieNeu Nano / Turbo / đọc lai `.vieNeu`, vtts `.vtts`; ba service gọi pipeline bằng `textProfile` của chính nó.
+- Protocol tra từ điển `OfflineTTSPhoneticLexicon` (công tắc, chụp bảng một lần mỗi lượt gọi, tra theo khoá chuẩn hoá của kho), mỗi trình đọc một bản: `NghiTTSPhoneticLexicon` (hạ chữ thường, thử thêm bản gấp dấu), `VieNeuPhoneticLexicon` (gấp dấu), `VttsPhoneticLexicon` (giữ dấu). Bước 2 của pipeline và bước mã hoá VieNeu dùng chung một bản chụp. Trình đọc mới: viết một bản + thêm case `OfflineTTSTextProfile.DictionaryKind`.
+- Chưa biên dịch được tại chỗ (Windows).
+
 ## [1.3.1148] - 2026-11-29
 
 ### refactor: ba trình đọc offline NghiTTS, VieNeu, vtts đi chung đường chữ OfflineTTSTextPipeline với profile riêng từng trình đọc
@@ -347,21 +357,3 @@ mục playlist, hoặc vừa bấm ▶ đang chuẩn bị) — bấm thể loạ
 - `VideoPlayerScreen+Exit.openCategory`: chỉ đóng màn bìa khi không `isAboutToPlay`; còn lại giữ trang đè lên màn xem
   như trước 1.3.1119 (phim tải xong vẫn tự phát bên dưới, chọn phim đổi tại chỗ).
 - Ghi chú `.claude/rules/comic-video.md`. Chưa build (Windows), chưa thử máy.
-
-## [1.3.1119] - 2026-11-28
-
-### feat: chọn phim trong danh sách thể loại mở từ màn xem phim giữ lại danh sách, thu nhỏ phim là về lại danh sách
-
-Anh Bửu: vào danh sách video từ màn xem phim, bấm một video khác rồi thu nhỏ hay bấm cửa sổ nhỏ thì phải về lại danh sách
-vừa mở, không về màn đầu.
-- `VideoWatchPagePresenter.openCategory(_:packageId:sourceName:modelContainer:)` (trang mở sau khi màn xem đóng): chọn
-  phim ⇒ **không đóng trang** nữa, gọi thẳng `VideoWatchPresenter.present` ⇒ màn xem mới nằm trên trang (dùng lại lối
-  "màn xem mở lại từ cửa sổ nhỏ nằm trên trang" đã có từ 1.3.781: hướng xoay, `closeAllPages` trước khi đổi tab).
-  Vuốt xuống / ⌄ / nút Cửa sổ nhỏ chỉ đóng màn xem (`dismissCoveringPage` bỏ qua trang không đè lên màn) ⇒ về danh sách.
-- `VideoPlayerScreen+Exit.openCategory`: màn đang hiện bìa (phim khác chạy nền) bấm thể loại / Xem thêm ⇒ đóng màn
-  (`leave(stopPlayback: false)`, phim nền không bị đụng) rồi mở trang như lúc phim đang phát; `‹` ở trang về màn bên
-  dưới, không về lại bìa (anh chọn). Phim nhúng trang (thu nhỏ là trang nhúng chết) giữ trang đè lên màn xem, chọn phim
-  đổi tại chỗ.
-- Giữ nguyên: `‹` của trang về màn gốc; bấm thể loại khác trong phim mới ⇒ trang mới thay trang cũ; nút Home về Khám phá
-  và đóng luôn trang. Màn nghe nhạc không có trang danh sách mở từ trong nó nên không đổi.
-- Ghi chú: `.claude/rules/comic-video.md`. Chưa build (Windows), chưa thử máy.

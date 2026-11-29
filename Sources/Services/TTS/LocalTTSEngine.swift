@@ -17,6 +17,11 @@ protocol LocalTTSEngine: AnyObject {
     /// Chuỗi mô tả engine để hiện lên UI.
     var engineStatus: String { get }
 
+    /// Đường chữ của engine trong `OfflineTTSTextPipeline` — **bắt buộc**: engine mới phải khai profile (đọc song ngữ?
+    /// từ điển nào? runtime tự đọc luật số nào?) và gọi pipeline ở tầng service; engine / runtime chỉ nhận
+    /// `OfflineTTSTextPipeline.Prepared`. Checklist ở `.claude/rules/tts.md` › "Thêm trình đọc offline mới".
+    var textProfile: OfflineTTSTextProfile { get }
+
     /// Nạp model cho một giọng. Idempotent.
     func prepare(voice: String) async throws
 

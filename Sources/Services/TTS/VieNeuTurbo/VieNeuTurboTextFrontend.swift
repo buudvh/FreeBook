@@ -49,8 +49,8 @@ final class VieNeuTurboTextFrontend: @unchecked Sendable {
 
     func prepare(_ text: String) async throws -> Prepared {
         let started = ProcessInfo.processInfo.systemUptime
-        let normalized = await OfflineTTSTextPipeline.prepare(text, profile: .vieNeu).text
-        let phonemes = try phonemize(normalized)
+        let pipelineText = await OfflineTTSTextPipeline.prepare(text, profile: .vieNeu)
+        let phonemes = try phonemize(pipelineText)
         return Prepared(
             phonemes: phonemes,
             frontendMs: (ProcessInfo.processInfo.systemUptime - started) * 1_000
@@ -58,8 +58,9 @@ final class VieNeuTurboTextFrontend: @unchecked Sendable {
     }
 
     /// Phiên âm **từng dòng** rồi nối bằng `\n`: `phonemize` bỏ mọi khoảng trắng kể cả xuống dòng, mà bộ cắt chunk của
-    /// audio.cpp dựa vào ranh giới đoạn để chèn khoảng nghỉ dài hơn.
-    private func phonemize(_ text: String) throws -> String {
+    /// audio.cpp dựa vào ranh giới đoạn để chèn khoảng nghỉ dài hơn. Chỉ nhận chữ đã qua `OfflineTTSTextPipeline`.
+    private func phonemize(_ prepared: OfflineTTSTextPipeline.Prepared) throws -> String {
+        let text = prepared.text
         lock.lock()
         defer { lock.unlock() }
         if g2p == nil {

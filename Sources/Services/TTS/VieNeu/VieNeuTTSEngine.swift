@@ -191,16 +191,17 @@ final class VieNeuTTSEngine: @unchecked Sendable {
 
     /// Tổng hợp **một đoạn văn** thành WAV 24 kHz. `text` tới đây đã qua `applyReplacements` (thay thế
     /// ký tự chung, mọi engine) và `OfflineTTSTextPipeline` (mở rộng số/ngày, không espeak) — đều ở
-    /// tầng trên — nên engine chỉ tách chunk và tổng hợp, **không** tự tiền xử lý.
+    /// tầng trên — nên engine chỉ tách chunk và tổng hợp, **không** tự tiền xử lý. Kiểu `Prepared` chỉ pipeline tạo được.
     /// `flowBackend` ("Tăng tốc Core ML" của trình đọc): chạy vòng Euler + codec bằng backend đó thay ORT (`+Flow`).
     /// `nil` = ORT.
     func synthesize(
-        text: String,
+        text prepared: OfflineTTSTextPipeline.Prepared,
         voiceName: String,
         speed: Double,
         boundaryKind: TTSBoundaryKind = .paragraphEnd,
         flowBackend: VieNeuFlowBackend? = nil
     ) throws -> Output {
+        let text = prepared.text
         lockForReader()
         defer { unlockForReader() }
         try prepareLocked()

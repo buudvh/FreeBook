@@ -218,9 +218,9 @@ final class ONNXPiperEngine: PiperEngine, @unchecked Sendable {
         return Array(samples[start...end])
     }
 
-    func synthesize(text: String, modelONNX: URL, modelConfig: URL, speed: Double, boundaryKind: TTSBoundaryKind = .paragraphEnd) async throws -> Data {
+    func synthesize(text: OfflineTTSTextPipeline.Prepared, modelONNX: URL, modelConfig: URL, speed: Double, boundaryKind: TTSBoundaryKind = .paragraphEnd) async throws -> Data {
         let result = try await synthesizeInternal(
-            text: text,
+            text: text.text,
             modelONNX: modelONNX,
             modelConfig: modelConfig,
             speed: speed,
@@ -229,9 +229,9 @@ final class ONNXPiperEngine: PiperEngine, @unchecked Sendable {
         return result.data
     }
 
-    func synthesizeWithDuration(text: String, modelONNX: URL, modelConfig: URL, speed: Double, boundaryKind: TTSBoundaryKind = .paragraphEnd) async throws -> (data: Data, pcmDuration: Double, speechDuration: Double) {
+    func synthesizeWithDuration(text: OfflineTTSTextPipeline.Prepared, modelONNX: URL, modelConfig: URL, speed: Double, boundaryKind: TTSBoundaryKind = .paragraphEnd) async throws -> (data: Data, pcmDuration: Double, speechDuration: Double) {
         try await synthesizeInternal(
-            text: text,
+            text: text.text,
             modelONNX: modelONNX,
             modelConfig: modelConfig,
             speed: speed,

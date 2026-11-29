@@ -16,7 +16,10 @@ import Foundation
 /// Gọi ở **tầng service** của từng engine (giọng dự phòng nhận chữ gốc và áp cài đặt của chính nó). Khoá tổng hợp / khoá
 /// đệm tiếng tính trên chữ **trước** pipeline ⇒ đổi đầu ra ở đây không làm cũ đệm.
 enum OfflineTTSTextPipeline {
-    struct Output: Sendable {
+    /// Chữ đã sẵn sàng cho engine. **Chỉ pipeline tạo được** (`init` là `fileprivate`), và engine / runtime offline chỉ
+    /// nhận kiểu này (`ONNXPiperEngine`, `VieNeuTTSEngine`, bộ phiên âm Turbo, `VttsRuntime`) ⇒ trình đọc mới mà quên đi
+    /// qua pipeline là **lỗi biên dịch**, không phải lỗi tiếng phát hiện muộn như vtts từng bỏ sót số thứ tự.
+    struct Prepared: Sendable {
         let text: String
         /// Số từ khớp từ điển phiên âm ở bước 2; `nil` khi công tắc từ điển của trình đọc tắt.
         let dictionaryHits: Int?
@@ -24,6 +27,13 @@ enum OfflineTTSTextPipeline {
         let japaneseEnabled: Bool
         /// Cặp "từ→cách đọc" của móc tiếng Nhật trước khi đọc số (vtts, cho log).
         let japaneseChanges: [String]
+
+        fileprivate init(text: String, dictionaryHits: Int?, japaneseEnabled: Bool, japaneseChanges: [String]) {
+            self.text = text
+            self.dictionaryHits = dictionaryHits
+            self.japaneseEnabled = japaneseEnabled
+            self.japaneseChanges = japaneseChanges
+        }
     }
 
     /// Cài đặt ảnh hưởng tới chữ — đọc **một lần** mỗi lượt gọi.
@@ -36,36 +46,30 @@ enum OfflineTTSTextPipeline {
 
         static func load(for profile: OfflineTTSTextProfile) -> Settings {
             let defaults = UserDefaults.standard
-            let piper = profile.encoding == .piperPhonemes ? PreprocessorRuntimeConfig.load() : nil
-            let dictionaryEnabled: Bool
-            switch profile.dictionary.kind {
-            case .nghiTTS: dictionaryEnabled = piper?.dictionaryReplacementEnabled ?? PreprocessorRuntimeConfig.load().dictionaryReplacementEnabled
-            case .vieNeu: dictionaryEnabled = defaults.bool(forKey: VieNeuJapanesePreprocessor.dictionaryEnabledKey)
-            case .vtts: dictionaryEnabled = VttsPhoneticDictionary.isEnabled
-            }
             let numericKey = PreprocessorSettingKey.numericNormalizationEnabled
             return Settings(
                 numericNormalization: defaults.object(forKey: numericKey) == nil ? true : defaults.bool(forKey: numericKey),
-                dictionaryEnabled: dictionaryEnabled,
+                dictionaryEnabled: profile.dictionary.kind.isEnabled,
                 japaneseEnabled: TTSJapaneseTransliterationSettings.isEnabled(forTool: profile.tool, defaults: defaults),
-                piper: piper
+                piper: profile.encoding == .piperPhonemes ? PreprocessorRuntimeConfig.load() : nil
             )
         }
     }
 
     // MARK: - Lối vào
 
-    static func prepare(_ text: String, profile: OfflineTTSTextProfile) async -> Output {
+    static func prepare(_ text: String, profile: OfflineTTSTextProfile) async -> Prepared {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return Output(text: "", dictionaryHits: nil, japaneseEnabled: false, japaneseChanges: [])
+            return Prepared(text: "", dictionaryHits: nil, japaneseEnabled: false, japaneseChanges: [])
         }
         let settings = Settings.load(for: profile)
-        // Từ điển chụp một lần mỗi lượt gọi — tra từng token qua actor sẽ tốn một lượt nhảy actor cho mỗi token.
-        var table: [String: String]?
+        // Từ điển chụp một lần mỗi lượt gọi (`OfflineTTSPhoneticLexicon.snapshot`), bước 2 và bước mã hoá dùng chung.
+        var lexicon: (any OfflineTTSPhoneticLexicon)?
         if settings.dictionaryEnabled {
-            table = await dictionaryTable(profile.dictionary.kind)
+            lexicon = await profile.dictionary.kind.snapshot()
         }
-        let split = dictionaryPieces(of: text, profile: profile, table: table ?? [:])
+        let table = lexicon?.entries ?? [:]
+        let split = dictionaryPieces(of: text, profile: profile, lexicon: lexicon)
 
         var outputs: [String] = []
         outputs.reserveCapacity(split.pieces.count)
@@ -77,16 +81,16 @@ enum OfflineTTSTextPipeline {
             }
             let normalized = normalizeStage(piece.raw, profile: profile, settings: settings)
             japaneseChanges += normalized.japaneseChanges
-            outputs.append(await encode(normalized.text, profile: profile, settings: settings, table: table ?? [:]))
+            outputs.append(await encode(normalized.text, profile: profile, settings: settings, table: table))
         }
 
         let assembled = assemble(split, outputs: outputs, scope: profile.dictionary.scope)
         if split.hits > 0, profile.dictionary.scope == .joinedWords {
             AppLogger.shared.log("🚀 [TextPipeline] \(profile.tool): \(split.hits) từ nối có trong từ điển phiên âm, tra trên chữ gốc.")
         }
-        return Output(
+        return Prepared(
             text: assembled.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : assembled,
-            dictionaryHits: table == nil ? nil : split.hits,
+            dictionaryHits: lexicon == nil ? nil : split.hits,
             japaneseEnabled: settings.japaneseEnabled,
             japaneseChanges: japaneseChanges
         )

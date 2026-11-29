@@ -42,6 +42,9 @@ final class VieNeuHybridTTSService: LocalTTSEngine, @unchecked Sendable {
         "VieNeu-TTS v3 đọc lai Nano (24 kHz) + Turbo (48 kHz)"
     }
 
+    /// Hai model con dùng chung đường chữ VieNeu — mỗi service con tự chạy pipeline.
+    let textProfile: OfflineTTSTextProfile = .vieNeu
+
     // MARK: - Chuẩn bị
 
     func prepare(voice: String) async throws {
