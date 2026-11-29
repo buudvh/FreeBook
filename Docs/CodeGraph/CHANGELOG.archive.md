@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1145] - 2026-11-29
+
+### fix: chip Hán Việt lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn bị tách ở dấu /
+
+- Anh Bửu: "Xử lý phiên âm khi có / cho phiên âm nhiều nghĩa sai dẫn đến chip hán việt bị tách ra do dấu /" → duyệt plan. Từ điển Phiên âm có chữ nhiều cách đọc (`行=hành/hàng`); `ReaderSelectionCoordinator.hanViet(for:)` ghép nguyên giá trị nên 行走 ra "hành/hàng tẩu", rồi bộ dựng chip (`ReaderView.meaningParts`, cắt mọi chuỗi ở "/") tách thành hai chip sai "hành" và "hàng tẩu"; chế độ HV của panel Dịch còn điền nguyên chuỗi vào ô nghĩa (lưu ra từ hai nghĩa sai).
+- `hanViet(for:)` nay lấy **cách đọc đầu** của mỗi chữ (`LocalNameFilterRules.firstReading`: tách `/` `|` `;`, bỏ phần rỗng — "/hàng" ⇒ "hàng"; không có gì ⇒ giữ chữ Hán) ⇒ 行走 = một chip "hành tẩu". `ManageDefinitionsView.makeHanViet` (bản chép) gọi hàm này.
+- Áp cho panel Dịch Reader + truyện tranh, màn Sửa / Thêm từ, sheet tra từ trình duyệt (chip "Hán Việt"), màn Quản lý nghĩa.
+- Chưa sửa (lỗi riêng, ghi ở `.claude/rules/translation.md`): đường dịch ghép nguyên giá trị Phiên âm cho chữ lạ / tên tác giả / token rule `<hv>` `<hn>` ⇒ bản dịch có thể ra "hành/hàng".
+- Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
+
 ## [1.3.1144] - 2026-11-29
 
 ### fix: vtts đọc số thứ tự thứ 1, thứ 4 thành thứ nhất, thứ tư, và mọi trình đọc offline đọc đúng Thứ 4 đứng trước dấu phẩy

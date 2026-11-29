@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1175] - 2026-11-29
+
+### fix: phiên âm tiếng Nhật tách âm kép hàng -a thành hai âm tiết như hàng -o, kya nya bya đọc ki-a ni-a bi-a thay vì kia nia bia
+
+- Anh Bửu 2026-11-29: "Sao nya lại thành nia" → xem bảng âm kép → "Trừ vần u để vần khác tách ra hết đi", hàng ny chọn tách ("Cách 2", không dùng "nh").
+- Bảng `JapaneseTransliterator.romajiToViSyllable` (dùng chung vtts / NghiTTS / Siri / Google / tiện ích / chip gợi ý phiên âm; VieNeu có bộ đọc tên riêng, không đổi): yō-on hàng `-a` viết hai âm tiết như hàng `-o` (1.3.1143) — kya "kia" → "ki-a", nya "nia" → "ni-a", hya → "hi-a", mya → "mi-a", rya → "ri-a", gya → "ghi-a", bya → "bi-a", pya → "pi-a". Lý do: "ia" tiếng Việt là nguyên âm đôi /iə/ nên "kia", "nia" nghe như "ki-ơ", "ni-ơ" (cùng lý do hàng ya đã bỏ "ia"). Hàng `-u` ("kiu", "niu") giữ một âm tiết.
+- `appendingFinal` không đổi code: "ni-a" + "n" vẫn ra "ni-an" như trước; nhánh tách "iu" vẫn dùng cho hàng `-u` ("kyun" → "ki un").
+- Mô phỏng Python trên bảng thật (cũ → mới): Byakugan "bia ku gan" → "bi a ku gan", Konnyaku "kôn nia ku" → "kôn ni a ku", Hyaku "hia ku" → "hi a ku", Sanbyaku "xan bia ku" → "xan bi a ku", Kyabetsu "kia bê su" → "ki a bê su", Gyaku "ghia ku" → "ghi a ku". Không đổi: nyan "ni an", Hyakki "hi ac ki", Kyōto "ki ô tô", Tōkyō "tô ki ô", Ryūjin "riu gin", Gyūdon "ghiu đôn", Kyun "ki un", Sakura, Naruto, Hokkaido.
+- Chưa build (máy Windows), chưa nghe thử trên máy.
+
 ## [1.3.1174] - 2026-11-29
 
 ### fix: lọc name local áp hậu tố Nhân danh 1 chữ anh tự thêm như 蜂 = ong (水灵蜂 ⇒ Thủy Linh ong), name thêm từ màn Sửa từ có hàng Phân loại
@@ -301,13 +311,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Thêm `PhienAmReading.reading(of:in:)` (`Services/Translation/Utils/PhienAmReading.swift`): lấy cách đọc **đầu** (tách `/` `|` `;`, bỏ phần rỗng — "/hàng" ⇒ "hàng"); giá trị không có dấu ngăn trả **nguyên văn** như trước; không có trong bảng / toàn phần rỗng ⇒ chính chữ đó. Ba chỗ trên + chip Hán Việt (`ReaderSelectionCoordinator.hanViet`, thay `LocalNameFilterRules.firstReading` của 1.3.1145) cùng gọi hàm này.
 - Chỉ đổi kết quả với chữ có nhiều cách đọc trong file Phiên âm của người dùng; app không kèm sẵn file Phiên âm. Bản dịch đã đệm trước đó có thể còn chữ cũ tới khi cache dịch được làm mới (đổi từ điển / "Làm mới dữ liệu dịch").
 - `.claude/rules/translation.md` cập nhật. Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
-
-## [1.3.1145] - 2026-11-29
-
-### fix: chip Hán Việt lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn bị tách ở dấu /
-
-- Anh Bửu: "Xử lý phiên âm khi có / cho phiên âm nhiều nghĩa sai dẫn đến chip hán việt bị tách ra do dấu /" → duyệt plan. Từ điển Phiên âm có chữ nhiều cách đọc (`行=hành/hàng`); `ReaderSelectionCoordinator.hanViet(for:)` ghép nguyên giá trị nên 行走 ra "hành/hàng tẩu", rồi bộ dựng chip (`ReaderView.meaningParts`, cắt mọi chuỗi ở "/") tách thành hai chip sai "hành" và "hàng tẩu"; chế độ HV của panel Dịch còn điền nguyên chuỗi vào ô nghĩa (lưu ra từ hai nghĩa sai).
-- `hanViet(for:)` nay lấy **cách đọc đầu** của mỗi chữ (`LocalNameFilterRules.firstReading`: tách `/` `|` `;`, bỏ phần rỗng — "/hàng" ⇒ "hàng"; không có gì ⇒ giữ chữ Hán) ⇒ 行走 = một chip "hành tẩu". `ManageDefinitionsView.makeHanViet` (bản chép) gọi hàm này.
-- Áp cho panel Dịch Reader + truyện tranh, màn Sửa / Thêm từ, sheet tra từ trình duyệt (chip "Hán Việt"), màn Quản lý nghĩa.
-- Chưa sửa (lỗi riêng, ghi ở `.claude/rules/translation.md`): đường dịch ghép nguyên giá trị Phiên âm cho chữ lạ / tên tác giả / token rule `<hv>` `<hn>` ⇒ bản dịch có thể ra "hành/hàng".
-- Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
