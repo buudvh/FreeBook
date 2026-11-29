@@ -93,7 +93,7 @@ public final class TranslateUtils {
             // 1. Ký tự chữ Hán: dịch phiên âm
             if VietPhraseTokenizer.isChineseCharacter(char) {
                 let charStr = String(char)
-                words.append(phienAm[charStr] ?? charStr)
+                words.append(PhienAmReading.reading(of: charStr, in: phienAm))
                 i += 1
                 continue
             }
@@ -377,11 +377,11 @@ public final class TranslateUtils {
         
         let translatedToken: String
         if token.count == 1, VietPhraseTokenizer.isChineseCharacter(token.first!) {
-            translatedToken = phienAm[token] ?? token
+            translatedToken = PhienAmReading.reading(of: token, in: phienAm)
         } else if containsChinese(token) {
             var phienAmList: [String] = []
             for c in token {
-                phienAmList.append(phienAm[String(c)] ?? String(c))
+                phienAmList.append(PhienAmReading.reading(of: String(c), in: phienAm))
             }
             translatedToken = phienAmList.joined(separator: " ")
         } else {

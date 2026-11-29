@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1146] - 2026-11-29
+
+### fix: bản dịch lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn ra hành/hàng ở chữ lạ, tên tác giả và token <hv> <hn>
+
+- Anh Bửu: "Sửa luôn hết" (lỗi riêng Javis báo khi sửa chip Hán Việt ở 1.3.1145). Từ điển Phiên âm có chữ nhiều cách đọc (`行=hành/hàng`) ⇒ đường **dịch** ghép nguyên giá trị nên bản dịch ra "…hành/hàng…" (Reader hiện nguyên, TTS đọc cả dấu "/") ở ba chỗ: chữ lạ không có trong VietPhrase / Name (`TranslateUtils.resolveTokenMeaning`, cả token một chữ lẫn token nhiều chữ), tên tác giả (`translateAuthorHanViet`), token rule `<hv>` / `<hn>` (`QuickTranslationDictionaryToken.hanVietReading` + ứng viên `.hanViet` một chữ).
+- Thêm `PhienAmReading.reading(of:in:)` (`Services/Translation/Utils/PhienAmReading.swift`): lấy cách đọc **đầu** (tách `/` `|` `;`, bỏ phần rỗng — "/hàng" ⇒ "hàng"); giá trị không có dấu ngăn trả **nguyên văn** như trước; không có trong bảng / toàn phần rỗng ⇒ chính chữ đó. Ba chỗ trên + chip Hán Việt (`ReaderSelectionCoordinator.hanViet`, thay `LocalNameFilterRules.firstReading` của 1.3.1145) cùng gọi hàm này.
+- Chỉ đổi kết quả với chữ có nhiều cách đọc trong file Phiên âm của người dùng; app không kèm sẵn file Phiên âm. Bản dịch đã đệm trước đó có thể còn chữ cũ tới khi cache dịch được làm mới (đổi từ điển / "Làm mới dữ liệu dịch").
+- `.claude/rules/translation.md` cập nhật. Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
+
 ## [1.3.1145] - 2026-11-29
 
 ### fix: chip Hán Việt lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn bị tách ở dấu /
@@ -359,13 +368,3 @@ Khớp mockup bản 3 khung M5b (https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7
 - Lưu: phần chọn là chữ cũ ⇒ cập nhật mục (nghĩa / loại / vị trí / R | C như trước); chữ khác (phải nằm cuối với hậu tố / đầu với tiền tố) ⇒ đổi chữ của mục — thay khoá cũ cùng phạm vi, kiểm trùng như đổi chữ gốc, dòng "Đổi 语 thành 斯语"; "Cập nhật" mờ + dòng nhắc khi không nằm cuối / đầu, chọn cả cụm, quá 6 chữ như M5. Ô nghĩa: chữ cũ ⇒ nghĩa đang lưu, chữ khác ⇒ phiên âm (đã gõ thì giữ). "Về bản gốc" giữ. Đổi chữ chưa lưu ⇒ vuốt đóng hỏi "Bỏ thay đổi?". Lưu xong ghép lại nghĩa cả name mang chữ cũ lẫn chữ mới + toast như trước.
 - Màn Sửa từ chế độ danh sách có thêm chỗ cắm `DictEntryEditListMode.sourceEditingKey` (sửa một mục trong cụm nguồn: tiêu đề "Sửa từ", nút "Cập nhật", `replacing` luôn là khoá đó). Các chế độ khác không đổi.
 - Chọn một phần của chip ✓ không còn là "thêm mục mới" — thêm mới qua chip "+ X" / "+ Thêm …".
-
-## [1.3.1116] - 2026-11-28
-
-### feat: màn Sửa từ của màn duyệt lọc name local có hàng Phân loại đổi nhóm name, ghép lại nghĩa theo nhóm mới
-
-Plan "Tiền tố hậu tố riêng truyện" mục C11, mockup bản 3 https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2 (anh Bửu duyệt).
-
-- Hàng **Phân loại** (`LocalNameFilterReviewCategoryRow`) đứng trên hàng Tiền tố trong khối hàng phụ của màn Sửa từ (luồng lọc name local, mọi name trừ họ tộc): nhãn + nút "?", bốn ô Nhân danh / Địa danh / Tổ chức / Thuật ngữ có chấm màu của badge nhóm (`LocalNameFilterCategoryBadge.color(for:)`), bên phải ghi "Lúc lọc: X" khi đã đổi khác nhóm lúc lọc (chỉ nhớ trong lượt duyệt).
-- Đổi nhóm ⇒ badge và số trên chip lọc của màn duyệt đổi ngay, hàng Tiền tố / Hậu tố gợi ý loại theo nhóm mới (`affixKind(for:)` nay đọc nhãn badge, chỉ hỏi loại lúc lọc để loại họ tộc). `LocalNameFilterReviewSuffixContext.changeKind` xếp vào cùng hàng đợi với ghép lại sau khi thêm hậu tố: ghi nghĩa máy + loại mới vào gói tạm (`autoMeanings`), ghép lại nghĩa theo nhóm mới chỉ khi nghĩa đang hiện chưa sửa tay (đổi cả cờ "đoán"). Gói cũ không có nghĩa máy ghép ⇒ chỉ đổi nhãn. Không nhớ cho lần lọc sau.
-- Phần "lấy mô hình Latin + dựng bộ ghép bằng danh sách hiệu lực của truyện + chạy ngoài main" tách thành `composeMeanings` dùng chung cho ghép lại sau khi thêm hậu tố và đổi phân loại.

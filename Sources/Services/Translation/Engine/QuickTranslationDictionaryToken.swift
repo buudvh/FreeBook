@@ -104,7 +104,7 @@ public struct QuickTranslationDictionaryToken {
         readings.reserveCapacity(value.count)
         for char in value {
             let key = String(char)
-            readings.append(phienAm[key] ?? key)
+            readings.append(PhienAmReading.reading(of: key, in: phienAm))
         }
         return readings.joined(separator: " ")
     }
@@ -133,7 +133,7 @@ public struct QuickTranslationDictionaryToken {
                 if minLength <= 1, maxLength >= 1, byLength[1] == nil,
                    let first = window.first, first.utf16.count == 1, VietPhraseTokenizer.isChineseCharacter(first) {
                     let key = String(first)
-                    byLength[1] = phienAm[key] ?? key
+                    byLength[1] = PhienAmReading.reading(of: key, in: phienAm)
                 }
                 continue
             }
