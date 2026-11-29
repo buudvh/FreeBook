@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1165",
+          "buildVersion": "1378",
+          "date": "2026-11-29T02:50:28Z",
+          "localizedDescription": "- feat: lọc name local thêm công tắc Ưu tiên tên Nhật, tên người chưa có trong từ điển ghép thành romaji như 山中莉野 ⇒ Yamanaka Rino",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1378/TangCongCac-1.3.1165-1378.ipa",
+          "size": 49088973,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1164",
           "buildVersion": "1377",
           "date": "2026-11-29T02:05:07Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1374/TangCongCac-1.3.1146-1374.ipa",
           "size": 48786520,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1145",
-          "buildVersion": "1373",
-          "date": "2026-11-29T00:10:50Z",
-          "localizedDescription": "- fix: phiên âm tiếng Nhật viết âm kép hàng -o như kyo, ryo thành hai âm tiết để vtts không đánh vần từng chữ\n- fix: vtts đọc số thứ tự thứ 1, thứ 4 thành thứ nhất, thứ tư, và mọi trình đọc offline đọc đúng Thứ 4 đứng trước dấu phẩy\n- fix: chip Hán Việt lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn bị tách ở dấu /",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1373/TangCongCac-1.3.1145-1373.ipa",
-          "size": 48784767,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1164",
-      "versionDate": "2026-11-29T02:05:07Z",
-      "versionDescription": "- feat: lọc name local bỏ dòng chữ lỗi mã hoá và mảnh cắt ra từ tên kỹ năng, pháp bảo trong ngoặc 【】",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1377/TangCongCac-1.3.1164-1377.ipa",
-      "size": 48805458,
+      "version": "1.3.1165",
+      "versionDate": "2026-11-29T02:50:28Z",
+      "versionDescription": "- feat: lọc name local thêm công tắc Ưu tiên tên Nhật, tên người chưa có trong từ điển ghép thành romaji như 山中莉野 ⇒ Yamanaka Rino",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1378/TangCongCac-1.3.1165-1378.ipa",
+      "size": 49088973,
       "appPermissions": {}
     }
   ],
