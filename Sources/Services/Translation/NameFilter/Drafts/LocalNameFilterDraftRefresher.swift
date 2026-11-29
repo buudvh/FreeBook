@@ -28,6 +28,8 @@ enum LocalNameFilterDraftRefresher {
         /// "Nới đoán tên Latin" hiệu lực của truyện (`LocalNameFilterLatinPreferenceStore.loosensLatin(bookId:)`); name có
         /// ghi đè riêng (`AutoMeaning.loosensLatin`) ghép theo ghi đè.
         let loosensLatinGuess: Bool
+        /// "Ưu tiên tên Nhật" của truyện (`LocalNameFilterLatinPreferenceStore.japanese`).
+        let prefersJapaneseNames: Bool
     }
 
     /// Các danh sách / công tắc **hiện tại** của truyện — chụp trên main rồi đưa `refresh` chạy ngoài main (sheet Lọc name
@@ -40,7 +42,8 @@ enum LocalNameFilterDraftRefresher {
             suffixes: LocalNameFilterSuffixStore.shared.allSuffixes(bookId: bookId),
             prefersLatinNames: LocalNameFilterLatinPreferenceStore.shared.prefersLatin(bookId: bookId),
             prefixes: LocalNameFilterPrefixStore.shared.allPrefixes(bookId: bookId),
-            loosensLatinGuess: LocalNameFilterLatinPreferenceStore.loosensLatin(bookId: bookId)
+            loosensLatinGuess: LocalNameFilterLatinPreferenceStore.loosensLatin(bookId: bookId),
+            prefersJapaneseNames: LocalNameFilterLatinPreferenceStore.japanese.isOn(bookId: bookId)
         )
     }
 
@@ -52,7 +55,7 @@ enum LocalNameFilterDraftRefresher {
         // ai đổi gì).
         let signature = LocalNameFilterMeaningComposer.signature(
             suffixes: inputs.suffixes, prefersLatinNames: inputs.prefersLatinNames, prefixes: inputs.prefixes,
-            loosensLatin: inputs.loosensLatinGuess
+            loosensLatin: inputs.loosensLatinGuess, prefersJapaneseNames: inputs.prefersJapaneseNames
         )
         let composer = await makeComposer(for: drafts, inputs: inputs, signature: signature)
         if Task.isCancelled { return drafts }
@@ -111,7 +114,7 @@ enum LocalNameFilterDraftRefresher {
         }
         return LocalNameFilterMeaningComposer(
             bookId: inputs.bookId, suffixes: inputs.suffixes, latinModel: latinModel, prefixes: inputs.prefixes,
-            loosensLatin: inputs.loosensLatinGuess
+            loosensLatin: inputs.loosensLatinGuess, prefersJapanese: inputs.prefersJapaneseNames
         )
     }
 

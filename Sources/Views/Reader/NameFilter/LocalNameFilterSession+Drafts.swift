@@ -41,7 +41,8 @@ extension LocalNameFilterSession {
                 suffixes: LocalNameFilterSuffixStore.shared.allSuffixes(bookId: bookId),
                 prefersLatinNames: LocalNameFilterLatinPreferenceStore.shared.prefersLatin(bookId: bookId),
                 prefixes: LocalNameFilterPrefixStore.shared.allPrefixes(bookId: bookId),
-                loosensLatin: LocalNameFilterLatinPreferenceStore.loosensLatin(bookId: bookId)
+                loosensLatin: LocalNameFilterLatinPreferenceStore.loosensLatin(bookId: bookId),
+                prefersJapaneseNames: LocalNameFilterLatinPreferenceStore.japanese.isOn(bookId: bookId)
             )
         }
     }

@@ -62,7 +62,8 @@ final class LocalNameFilterEngine {
             latinModel: configuration.prefersLatinNames ? latinModel : nil,
             prefixes: configuration.prefixes,
             affixes: configuration.suffixes,
-            loosensLatinCore: configuration.loosensLatinGuess
+            loosensLatinCore: configuration.loosensLatinGuess,
+            japaneseNames: configuration.prefersJapaneseNames ? LocalNameFilterJapaneseNames.shared : nil
         )
     }
 
@@ -71,6 +72,8 @@ final class LocalNameFilterEngine {
     var lacTaggedLines: Int { lacCounts?.taggedLines ?? 0 }
     /// Đang chọn nghĩa Latin + đoán (bật "Ưu tiên tên Latin" và có mô hình).
     var prefersLatin: Bool { properNames.prefersLatin }
+    /// Đang ghép tên Nhật (bật "Ưu tiên tên Nhật" và có bảng).
+    var prefersJapanese: Bool { properNames.japaneseNames != nil }
 
     func feed(_ chapterText: String) {
         accumulator.feed(chapterText)

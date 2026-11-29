@@ -9,6 +9,9 @@ import Foundation
 /// 1b. Mọi loại trừ họ tộc (2026-11-28, plan "Tiền tố hậu tố riêng truyện" mục A1): bỏ tiền tố / hậu tố của danh sách (mọi
 ///    loại), phần lõi là tên Latin thật ⇒ "tiền tố + Latin + hậu tố" theo vị trí (古赫密斯语 ⇒ "cổ Hermes ngữ" —
 ///    `LocalNameFilterProperNames.latinAffixed`). Tên người vẫn báo danh xưng như đường khác.
+/// 1c. Tên người khi bật "Ưu tiên tên Nhật" (2026-11-29, đợt 10): phần tên (đã bóc danh xưng) ghép được romaji theo bảng tên
+///    Nhật (`LocalNameFilterJapaneseNames.compose`) ⇒ romaji + nghĩa danh xưng (山中莉野 ⇒ "Yamanaka Rino"); có nửa lấy từ
+///    mecab-ipadic hoặc đoán theo chữ ⇒ cờ đoán.
 /// 2. Không có ⇒ bóc như cũ, phần tên riêng dựng bằng `properAll` (từ điển ⇒ tiền tố ⇒ mô hình đoán ⇒ Hán-Việt):
 ///    - người + danh xưng ⇒ phần tên + nghĩa đầu của danh xưng giữ nguyên chữ (罗塞尔大帝 ⇒ "Russel đại đế"). Danh xưng =
 ///      hậu tố **Nhân danh dài nhất** của danh sách người dùng trong phần sau họ (`LocalNameFilterSetup.personTitle`: 陈长老
@@ -125,7 +128,8 @@ struct LocalNameFilterMeaningBuilder {
     // MARK: - Chung
 
     /// Tên người: cả từ trong từ điển ⇒ nghĩa đó (vẫn báo danh xưng); tên kiểu Latin có tiền tố / hậu tố ⇒ ghép theo vị trí
-    /// (vẫn báo danh xưng); không thì phần tên + nghĩa danh xưng.
+    /// (vẫn báo danh xưng); bật "Ưu tiên tên Nhật" mà phần tên ghép được romaji ⇒ romaji + nghĩa danh xưng; không thì phần
+    /// tên + nghĩa danh xưng.
     private func person(
         _ word: Word,
         surnameLength: Int,
@@ -140,6 +144,10 @@ struct LocalNameFilterMeaningBuilder {
         if let whole = properNames.nameLike(word) { return Built(meaning: whole, title: title?.key, isGuessed: false) }
         if let affixed = properNames.latinAffixed(word) {
             return Built(meaning: affixed.text, title: title?.key, isGuessed: affixed.isGuessed)
+        }
+        if let japanese = properNames.japaneseNames?.compose(word.dropLast(title?.key.count ?? 0)) {
+            let text = title.map { japanese.text + " " + $0.meaning } ?? japanese.text
+            return Built(meaning: text, title: title?.key, isGuessed: japanese.isGuessed)
         }
         if let title {
             let proper = properNames.properAll(word.dropLast(title.key.count), surnameLength: surnameLength, isPerson: true)

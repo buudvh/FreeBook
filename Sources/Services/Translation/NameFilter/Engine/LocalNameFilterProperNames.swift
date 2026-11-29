@@ -77,6 +77,9 @@ final class LocalNameFilterProperNames {
     /// tên kiểu Latin (`latinCore(of:)`) nhận lõi có ≥ một nửa số chữ là chữ phiên âm (`looksTransliterated`) thay vì mọi
     /// chữ. Chỉ có tác dụng khi có mô hình (bật "Ưu tiên tên Latin").
     let loosensLatinCore: Bool
+    /// Bảng tên Nhật khi bật **"Ưu tiên tên Nhật"** (2026-11-29, `Configuration.prefersJapaneseNames`); `nil` = tắt hoặc
+    /// thiếu bảng. `LocalNameFilterMeaningBuilder` thử ghép romaji cho tên người trước bước Hán-Việt.
+    let japaneseNames: LocalNameFilterJapaneseNames?
     /// Chuỗi rỗng = không có nghĩa kiểu tên.
     private var nameLikeMemo: [Word: String] = [:]
     /// Như `nameLikeMemo` cho `coverEntry`.
@@ -85,18 +88,21 @@ final class LocalNameFilterProperNames {
 
     /// `translitChars` mặc định là tập đóng trong app; truyền vào chỉ để thử. `prefixes` rỗng ⇒ không ghép tiền tố.
     /// `affixes` = danh sách "Hậu tố" hiệu lực của lượt (`Configuration.suffixes` — Chung + Riêng truyện), không có mặc
-    /// định để chỗ gọi nào cũng phải chọn; `loosensLatinCore` cũng vậy (`Configuration.loosensLatinGuess`).
+    /// định để chỗ gọi nào cũng phải chọn; `loosensLatinCore` và `japaneseNames` cũng vậy (`Configuration.loosensLatinGuess`
+    /// / `prefersJapaneseNames`).
     init(
         dictionaries: LocalNameFilterDictionaries,
         latinModel: LocalNameFilterLatinModel?,
         prefixes: [LocalNameFilter.Suffix] = [],
         affixes: [LocalNameFilter.Suffix],
         loosensLatinCore: Bool,
+        japaneseNames: LocalNameFilterJapaneseNames?,
         translitChars: Set<UInt32> = LocalNameFilterTranslitChars.set
     ) {
         self.dictionaries = dictionaries
         self.latinModel = latinModel
         self.loosensLatinCore = loosensLatinCore
+        self.japaneseNames = japaneseNames
         self.translitChars = translitChars
         let prefixTable = LocalNameFilterProperNames.table(prefixes)
         self.prefixes = prefixTable

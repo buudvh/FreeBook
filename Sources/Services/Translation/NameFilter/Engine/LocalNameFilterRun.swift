@@ -217,7 +217,8 @@ public final class LocalNameFilterRun: @unchecked Sendable {
             taggedLines: engine.lacTaggedLines,
             latin: configuration.prefersLatinNames
                 ? (engine.prefersLatin ? .on(loose: configuration.loosensLatinGuess) : .missingModel)
-                : .off
+                : .off,
+            japanese: configuration.prefersJapaneseNames ? (engine.prefersJapanese ? .on : .missingTable) : .off
         )
     }
 

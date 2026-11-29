@@ -9,7 +9,8 @@ import SwiftUI
 ///    ghi mặc định của sheet AI. Hàng "Lịch sử lọc ›" ở đầu (`+History`, trang `LocalNameFilterHistoryView` — mỗi lần lọc,
 ///    đã lưu / chưa lưu, mở lại gói tạm), "Loại cần tìm" (`+Categories`,
 ///    nhớ bằng `@AppStorage`), "Ít nhất N lần" (mặc định 3), "Độ dài name" (thanh kéo hai đầu, nhớ bằng `@AppStorage`) +
-///    "Ưu tiên tên Latin" + "Nới đoán tên Latin" (theo truyện, `LocalNameFilterLatinPreferenceStore`), mục "Danh sách" mở
+///    "Ưu tiên tên Latin" + "Nới đoán tên Latin" + "Ưu tiên tên Nhật" (theo truyện, `LocalNameFilterLatinPreferenceStore`), mục
+///    "Danh sách" mở
 ///    bốn màn quản lý (Hậu tố, Tiền tố, Họ, Không phải name) — chung mọi truyện, Hậu tố / Tiền tố / Không phải name có thêm
 ///    bản riêng của truyện.
 ///    Không có hàng tải model: chưa có model thì bước 2 tự tải trước.
@@ -58,6 +59,8 @@ struct LocalNameFilterSheet: View {
     /// "Nới đoán tên Latin" của truyện này (giá trị đã lưu, kể cả khi "Ưu tiên tên Latin" đang tắt) — như `prefersLatinNames`
     /// (`LocalNameFilterLatinPreferenceStore.loose`).
     @State var loosensLatinGuess: Bool = false
+    /// "Ưu tiên tên Nhật" của truyện này — như `prefersLatinNames` (`LocalNameFilterLatinPreferenceStore.japanese`).
+    @State var prefersJapaneseNames: Bool = false
     /// Số mục của bốn danh sách (hậu tố, tiền tố, họ, "Không phải name") — đọc lại mỗi khi quay về từ màn quản lý. Hậu tố /
     /// tiền tố: số Chung + số riêng của truyện này (hàng ghi "1.299 · 3 riêng").
     @State var suffixCount: Int = 0
@@ -200,7 +203,8 @@ struct LocalNameFilterSheet: View {
             minLength: length.lowerBound,
             maxLength: length.upperBound >= LocalNameFilterLengthRangeSlider.bounds.upperBound ? nil : length.upperBound,
             // Giá trị hiệu lực: "Nới" chỉ có tác dụng cùng "Ưu tiên tên Latin" (dấu gói tạm tính cùng một cách).
-            loosensLatinGuess: prefersLatinNames && loosensLatinGuess
+            loosensLatinGuess: prefersLatinNames && loosensLatinGuess,
+            prefersJapaneseNames: prefersJapaneseNames
         )
         let numbers = Dictionary((chapters ?? []).map { ($0.index, $0.number) }, uniquingKeysWith: { first, _ in first })
         session.start(LocalNameFilterSession.StartRequest(

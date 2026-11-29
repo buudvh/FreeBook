@@ -1,12 +1,15 @@
 import Foundation
 
-/// Công tắc **theo truyện** của Lọc name local, mặc định tắt — hai thể hiện cùng một khuôn:
+/// Công tắc **theo truyện** của Lọc name local, mặc định tắt — ba thể hiện cùng một khuôn:
 /// - `shared` = **"Ưu tiên tên Latin"** (plan `Docs/Plans/2026-11-27-nghia-ten-tay-huyen.md` mục 3): bật cho truyện tây
 ///   huyễn (班森 ⇒ Benson, tên lạ máy đoán), để tắt cho truyện Trung (bật nhầm thì 史莱克 ⇒ Shrek). Khoá
 ///   `localNameFilterLatinByBook`.
 /// - `loose` = **"Nới đoán tên Latin"** (2026-11-28, mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N5): mô
 ///   hình đoán lõi của tên kiểu Latin khi ≥ một nửa số chữ là chữ phiên âm. Chỉ có tác dụng khi "Ưu tiên tên Latin" bật —
 ///   giá trị hiệu lực là `loosensLatin(bookId:)`. Khoá `localNameFilterLooseLatinByBook`.
+/// - `japanese` = **"Ưu tiên tên Nhật"** (2026-11-29): tên người chưa có trong từ điển ghép romaji theo bảng tên Nhật đóng
+///   trong app (`LocalNameFilterJapaneseNames`: 山中莉野 ⇒ Yamanaka Rino). Độc lập với hai công tắc Latin. Khoá
+///   `localNameFilterJapaneseByBook`.
 ///
 /// `UserDefaults` = từ điển `bookId → Bool`, chỉ ghi truyện đã chạm công tắc (vắng = tắt). Khoá chữ thường không dấu chấm ⇒
 /// `BackupSettingsArchiver` tự gói. Đổi nguồn chép theo (`BookSourceMigrator.copyBookScopedSettings`: truyện đích đã có giá
@@ -14,6 +17,7 @@ import Foundation
 final class LocalNameFilterLatinPreferenceStore: @unchecked Sendable {
     static let shared = LocalNameFilterLatinPreferenceStore(userDefaultsKey: "localNameFilterLatinByBook")
     static let loose = LocalNameFilterLatinPreferenceStore(userDefaultsKey: "localNameFilterLooseLatinByBook")
+    static let japanese = LocalNameFilterLatinPreferenceStore(userDefaultsKey: "localNameFilterJapaneseByBook")
 
     let userDefaultsKey: String
 

@@ -148,6 +148,10 @@ public enum LocalNameFilter {
         /// đoán **lõi** của tên kiểu Latin (sau khi bỏ tiền tố / hậu tố) khi ≥ một nửa số chữ là chữ phiên âm, thay vì mọi
         /// chữ. Nơi gọi truyền giá trị **hiệu lực** (`LocalNameFilterLatinPreferenceStore.loosensLatin(bookId:)`).
         public var loosensLatinGuess: Bool
+        /// "Ưu tiên tên Nhật" (2026-11-29, theo truyện, mặc định tắt — `LocalNameFilterLatinPreferenceStore.japanese`): tên
+        /// người chưa có trong từ điển ghép romaji theo bảng tên Nhật đóng trong app (山中莉野 ⇒ Yamanaka Rino); nửa lấy từ
+        /// mecab-ipadic hoặc đoán theo chữ ⇒ `Name.isGuessedMeaning`.
+        public var prefersJapaneseNames: Bool
 
         public init(
             minCount: Int,
@@ -158,7 +162,8 @@ public enum LocalNameFilter {
             prefixes: [Suffix] = [],
             minLength: Int = 2,
             maxLength: Int? = nil,
-            loosensLatinGuess: Bool = false
+            loosensLatinGuess: Bool = false,
+            prefersJapaneseNames: Bool = false
         ) {
             self.minCount = minCount
             self.suffixes = suffixes
@@ -169,6 +174,7 @@ public enum LocalNameFilter {
             self.minLength = minLength
             self.maxLength = maxLength
             self.loosensLatinGuess = loosensLatinGuess
+            self.prefersJapaneseNames = prefersJapaneseNames
         }
     }
 
@@ -193,7 +199,8 @@ public enum LocalNameFilter {
         public let chapterCount: Int
         /// Danh xưng ở cuối (khoá hậu tố Nhân danh) nếu có: 江镖头 → "镖头".
         public let title: String?
-        /// Nghĩa có phần do mô hình đoán tên Latin sinh ra (chỉ khi `Configuration.prefersLatinNames`).
+        /// Nghĩa có phần do máy đoán: mô hình đoán tên Latin (`Configuration.prefersLatinNames`) hoặc tên Nhật lấy nửa từ
+        /// mecab-ipadic / đoán theo chữ (`Configuration.prefersJapaneseNames`).
         public let isGuessedMeaning: Bool
 
         public init(term: String, meaning: String, kind: Kind, count: Int, chapterCount: Int, title: String?,

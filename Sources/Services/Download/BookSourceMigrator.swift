@@ -50,9 +50,11 @@ public actor BookSourceMigrator {
         LocalNameFilterDraftStore.copy(from: oldBookId, to: newBookId)
         // Lịch sử lọc: gộp theo id (= id gói tạm), mục của truyện đích giữ nguyên, không giới hạn số mục.
         LocalNameFilterHistoryStore.copy(from: oldBookId, to: newBookId)
-        // Công tắc "Ưu tiên tên Latin" + "Nới đoán tên Latin" của Lọc name local (truyện đích đã có giá trị riêng thì giữ).
+        // Công tắc "Ưu tiên tên Latin" + "Nới đoán tên Latin" + "Ưu tiên tên Nhật" của Lọc name local (truyện đích đã có giá
+        // trị riêng thì giữ).
         LocalNameFilterLatinPreferenceStore.shared.copy(from: oldBookId, to: newBookId)
         LocalNameFilterLatinPreferenceStore.loose.copy(from: oldBookId, to: newBookId)
+        LocalNameFilterLatinPreferenceStore.japanese.copy(from: oldBookId, to: newBookId)
         // Tiền tố / hậu tố riêng truyện của Lọc name local: gộp theo khoá, mục truyện cũ thắng.
         LocalNameFilterBookAffixStore.suffixes.copy(from: oldBookId, to: newBookId)
         LocalNameFilterBookAffixStore.prefixes.copy(from: oldBookId, to: newBookId)
@@ -93,6 +95,7 @@ public actor BookSourceMigrator {
         LocalNameFilterHistoryStore.deleteAll(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.shared.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.loose.remove(bookId: bookId)
+        LocalNameFilterLatinPreferenceStore.japanese.remove(bookId: bookId)
         LocalNameFilterBookAffixStore.suffixes.remove(bookId: bookId)
         LocalNameFilterBookAffixStore.prefixes.remove(bookId: bookId)
         LocalNameFilterBookBlocklistStore.shared.remove(bookId: bookId)

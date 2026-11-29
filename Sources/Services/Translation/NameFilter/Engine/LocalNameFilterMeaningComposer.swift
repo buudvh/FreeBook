@@ -25,6 +25,8 @@ final class LocalNameFilterMeaningComposer {
     private let prefixes: [LocalNameFilter.Suffix]
     /// "Nới đoán tên Latin" hiệu lực của truyện — mặc định cho mọi name không có ghi đè riêng.
     private let loosensLatin: Bool
+    /// Bảng tên Nhật khi truyện bật "Ưu tiên tên Nhật" (`nil` = tắt hoặc thiếu bảng).
+    private let japaneseNames: LocalNameFilterJapaneseNames?
     /// Bộ ghép theo từng giá trị công tắc nới (dựng khi cần): name ghi đè công tắc ở màn Sửa từ (2026-11-28, mockup N6)
     /// dùng bộ còn lại. Hai bộ chung bản chụp từ điển + danh sách, chỉ khác `LocalNameFilterProperNames.loosensLatinCore`.
     private var builders: [Bool: LocalNameFilterMeaningBuilder] = [:]
@@ -32,14 +34,16 @@ final class LocalNameFilterMeaningComposer {
     /// `nil` ⇒ VietPhrase chưa nạp (không ghép được). `latinModel` khác `nil` ⇒ như bật "Ưu tiên tên Latin" có mô hình.
     /// `suffixes` / `prefixes` = danh sách hiệu lực **của truyện** (`LocalNameFilterSuffixStore.allSuffixes(bookId:)` /
     /// `LocalNameFilterPrefixStore.allPrefixes(bookId:)` — Chung + Riêng truyện); `loosensLatin` = công tắc "Nới đoán tên
-    /// Latin" hiệu lực của truyện (`LocalNameFilterLatinPreferenceStore.loosensLatin(bookId:)`). Không có mặc định để chỗ
-    /// gọi nào cũng phải truyền đúng bản của truyện.
+    /// Latin" hiệu lực của truyện (`LocalNameFilterLatinPreferenceStore.loosensLatin(bookId:)`); `prefersJapanese` = công
+    /// tắc "Ưu tiên tên Nhật" của truyện (`LocalNameFilterLatinPreferenceStore.japanese`). Không có mặc định để chỗ gọi nào
+    /// cũng phải truyền đúng bản của truyện. Gọi ngoài main (lần đầu bật tên Nhật sẽ đọc bảng ~0,9 MB).
     init?(
         bookId: String,
         suffixes: [LocalNameFilter.Suffix],
         latinModel: LocalNameFilterLatinModel?,
         prefixes: [LocalNameFilter.Suffix],
-        loosensLatin: Bool
+        loosensLatin: Bool,
+        prefersJapanese: Bool
     ) {
         guard let dictionaries = LocalNameFilterDictionaries.capture(bookId: bookId) else { return nil }
         let configuration = LocalNameFilter.Configuration(
@@ -48,7 +52,8 @@ final class LocalNameFilterMeaningComposer {
             blockedTerms: [],
             prefersLatinNames: latinModel != nil,
             prefixes: prefixes,
-            loosensLatinGuess: loosensLatin
+            loosensLatinGuess: loosensLatin,
+            prefersJapaneseNames: prefersJapanese
         )
         setup = LocalNameFilterSetup(configuration: configuration, dictionaries: dictionaries, rulesV3: true)
         self.dictionaries = dictionaries
@@ -56,6 +61,7 @@ final class LocalNameFilterMeaningComposer {
         self.suffixes = suffixes
         self.prefixes = prefixes
         self.loosensLatin = loosensLatin
+        japaneseNames = prefersJapanese ? LocalNameFilterJapaneseNames.shared : nil
     }
 
     /// Bộ ghép cho một giá trị công tắc nới (nhớ lại để dùng cho các name sau).
@@ -66,7 +72,8 @@ final class LocalNameFilterMeaningComposer {
             dictionaries: dictionaries,
             properNames: LocalNameFilterProperNames(
                 dictionaries: dictionaries, latinModel: latinModel, prefixes: prefixes, affixes: suffixes,
-                loosensLatinCore: loose
+                loosensLatinCore: loose,
+                japaneseNames: japaneseNames
             )
         )
         builders[loose] = built
@@ -74,8 +81,9 @@ final class LocalNameFilterMeaningComposer {
     }
 
     /// **Dấu** của những gì quyết định nghĩa máy ghép ngoài từ điển: danh sách hậu tố + danh sách tiền tố (chữ, nghĩa, loại,
-    /// vị trí) + công tắc "Ưu tiên tên Latin" + công tắc "Nới đoán tên Latin" **của truyện** (giá trị hiệu lực; ghi đè theo
-    /// name ở màn Sửa từ không vào dấu — nó đi theo từng name trong `autoMeanings` và được áp lúc ghép lại). Gói tạm nhớ
+    /// vị trí) + công tắc "Ưu tiên tên Latin" + công tắc "Nới đoán tên Latin" + công tắc "Ưu tiên tên Nhật" (dòng `jp=1`
+    /// chỉ có khi bật ⇒ gói tạm cũ / truyện không bật giữ nguyên dấu, không ghép lại) **của truyện** (giá trị hiệu lực; ghi
+    /// đè theo name ở màn Sửa từ không vào dấu — nó đi theo từng name trong `autoMeanings` và được áp lúc ghép lại). Gói tạm nhớ
     /// dấu lần ghép gần nhất (`LocalNameFilterDraft.meaningSignature`); trùng dấu hiện tại ⇒ không ghép lại — nếu không, mỗi lần trang đầu hiện ra hàng bộ luật địa danh / tổ chức mà danh
     /// sách đã xoá đuôi đã dò có thể đổi nghĩa theo đường ghép ở đây dù người dùng không đổi gì. Hai danh sách là bản hiệu
     /// lực **của truyện** (Chung + Riêng, `allSuffixes(bookId:)` / `allPrefixes(bookId:)`) ⇒ sửa danh sách Riêng cũng đổi
@@ -86,14 +94,16 @@ final class LocalNameFilterMeaningComposer {
         suffixes: [LocalNameFilter.Suffix],
         prefersLatinNames: Bool,
         prefixes: [LocalNameFilter.Suffix],
-        loosensLatin: Bool
+        loosensLatin: Bool,
+        prefersJapaneseNames: Bool
     ) -> String {
         func line(_ item: LocalNameFilter.Suffix) -> String {
             "\(item.key)=\(item.meaning)|\(item.kind.rawValue)|\(item.position.rawValue)"
         }
         let suffixLines = suffixes.map(line).sorted()
         let prefixLines = prefixes.map { "prefix:" + line($0) }.sorted()
-        let tail = ["latin=\(prefersLatinNames ? 1 : 0)", "loose=\(loosensLatin ? 1 : 0)", "rules=\(rulesVersion)"]
+        var tail = ["latin=\(prefersLatinNames ? 1 : 0)", "loose=\(loosensLatin ? 1 : 0)", "rules=\(rulesVersion)"]
+        if prefersJapaneseNames { tail.append("jp=1") }
         return (suffixLines + prefixLines + tail).joined(separator: "\n").sha256()
     }
 

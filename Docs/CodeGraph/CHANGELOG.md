@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1165] - 2026-11-29
+
+### feat: lọc name local thêm công tắc Ưu tiên tên Nhật, tên người chưa có trong từ điển ghép thành romaji như 山中莉野 ⇒ Yamanaka Rino
+
+- Anh Bửu 2026-11-28 duyệt plan tên Nhật phương án A + B, 2026-11-29: "Làm tiếp phiên âm tên Nhật đi". Hàng "Ưu tiên tên Nhật" ở mục Tuỳ chọn của sheet Lọc name local, dưới hai hàng Latin; theo truyện, mặc định tắt (`LocalNameFilterLatinPreferenceStore.japanese`, khoá `localNameFilterJapaneseByBook`; Đổi nguồn chép, xoá truyện xoá).
+- Bảng đóng trong app `Sources/Resources/Translation/NameFilterJapaneseNames.json` (định dạng 1, 0,9 MB: 16.278 họ · 21.416 tên · 2.068 chữ, sha256 91005bfe…), sinh bằng `Tools/lac-export/export_jp_names.py`: lớp A học từ VietPhrase của anh (mục "Họ Tên" romaji), lớp B mecab-ipadic (NAIST, giấy phép ở `Docs/ThirdParty/mecab-ipadic-COPYING.txt`; khoá chữ Nhật đổi sang giản thể bằng bảng OpenCC), lớp C cách đọc theo từng chữ để đoán nửa còn thiếu. Công cụ đã siết: âm tiết Hepburn chặt, mọi từ phải viết hoa, bỏ kính ngữ (san, chan, kun…), khoá một chữ học từ VP phải trùng cách đọc của chữ đó hoặc mecab-ipadic — bỏ được 绯 = "Phi", 石 = "Stone", 桑 = "san".
+- Lõi `LocalNameFilterJapaneseNames` (`NameFilter/Japanese/`) chép đúng `jp_compose` của bản tham chiếu: cả từ ⇒ họ + tên đều có trong bảng (ưu tiên họ 2 chữ, ít nửa từ mecab-ipadic) ⇒ họ + tên đoán theo chữ ⇒ tên + họ đoán theo chữ. `LocalNameFilterMeaningBuilder.person` gọi ngay sau bước tên kiểu Latin có tiền / hậu tố, trước bước Hán-Việt; danh xưng giữ như cũ. Nửa lấy từ mecab-ipadic hoặc đoán theo chữ ⇒ nhãn "đoán". Bảng đọc lười một lần, thiếu / hỏng ⇒ log ❌ và như tắt.
+- Dấu gói tạm chỉ thêm dòng `jp=1` khi bật ⇒ gói cũ và truyện không bật giữ nguyên dấu, không ghép lại. Bật công tắc ⇒ gói tạm của truyện ghép lại tên người một lần (nghĩa đã sửa tay giữ). Log cuối lượt lọc thêm "Nhật bật" / "Nhật bật nhưng thiếu bảng", số "đoán" gộp cả Latin.
+- Đo bản tham chiếu Python (`name_meaning.py` + `lacpipe.py`, env `JP=1`): đánh giá trên 10 % mục "Họ Tên" của VP giữ lại không cho học — ghép được 75 %, đúng 64 % (phần không đoán đúng 88 %). Naruto: 漩涡鸣人 Uzumaki Naruto, 宇智波佐助 Uchiha Sasuke, 日向雏田 Hyuga Hinata, 奈良鹿丸 Nara Shikamaru; 2 name mới đổi: 山中莉野 ⇒ Yamanaka Rino, 山中三丰 ⇒ Yamanaka Mitoyo (đều "đoán"). Truyện Trung (sumuoi) bật nhầm: 6 / 279 hàng thành romaji (司正 ⇒ Tsukasa Tadashi, 宝华仙子 ⇒ Takara Hana tiên tử) ⇒ lời "?" dặn chỉ bật cho truyện bối cảnh Nhật.
+- `.claude/rules/translation.md`: ghi công tắc + bảng + cách đo.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1164] - 2026-11-29
 
 ### feat: lọc name local bỏ dòng chữ lỗi mã hoá và mảnh cắt ra từ tên kỹ năng, pháp bảo trong ngoặc 【】
@@ -308,13 +320,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `TTSJapaneseTextTransliterator` (vtts / Siri / Google / tiện ích): gấp ā ī ū ē ō trước khi hỏi luật tên viết hoa, như đường VieNeu.
 - Ví dụ (mô phỏng bằng Python bảng âm tiết của `JapaneseTransliterator`): Mangekyō → "Man ghê kiô", Tōkyō → "Tô kiô", Ryūjin → "Riu gin", Kyūbi → "Kiu bi", Ōsaka → "Ô xa ka". VieNeu không đổi.
 - Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy; check_architecture chỉ còn violation cũ JSDom.swift.
-
-## [1.3.1135] - 2026-11-28
-
-### feat: gỡ giọng vtts nam-1 và Google Dịch khỏi app, chỉ còn nu-10 và Ngọc Huyền
-
-- Anh Bửu: "Cải thiện ngọc huyền, bỏ giọng nam và google đi" → duyệt "Cả 2". Danh sách giọng vtts có sẵn chỉ còn `Nữ · nu-10` và `Nữ · Ngọc Huyền` (+ giọng tự nhập). `VttsVoice.bundled = [.nu10, .ngocHuyen]`; bỏ `nam1` / `googleDich`. Ai đang chọn `nam-1` / `google-dich` (cả khi vtts là giọng dự phòng) ⇒ `VttsVoice.resolve` trả `nu-10` như mọi id lạ, không cần chuyển dữ liệu.
-- Xoá khỏi repo + IPA: `assets/vtts/vtts-vien-nam1-m-v0.11.q8.vtts`, `assets/extra/vtts-vien-nam1-s-v0.11.q8.vtts`, `assets/vtts/vtts-googledich-m-k6.q8.vtts` (IPA nhẹ đi ~5 MB). Bản sao ở `D:\Documents\vtts-voices\` (`Nam nam-1 (v0.11 M/S).vtts`, `Google Dịch (k6 60k).vtts`) — cần thì nhập lại bằng "Nhập .vtts".
-- `assets/SHA256SUMS` còn 2 dòng `nu-10` (nguyên văn release `v0.11.0`), `LOCAL_SHA256SUMS` bỏ dòng Google Dịch; `Scripts/ci/check_vtts_assets.sh`: `VOICES` còn 2 giọng, mong 2 dòng SHA256SUMS và đúng 3 file trong `assets/vtts/`; bước Package IPA của `build-ipa.yml` kiểm `lex_en.bin` + `nu-10` + Ngọc Huyền.
-- `Vendor/vtts/README.md`, `THIRD_PARTY_NOTICES.md` (mục Google Dịch giữ để ghi nguồn cho bản 1.3.1046 – 1.3.1134), `.claude/rules/tts.md`, `.claude/rules/ci-release.md` cập nhật theo.
-- Chưa biên dịch được tại chỗ (Windows); check_architecture chỉ còn violation cũ JSDom.swift.

@@ -24,9 +24,11 @@ extension BookStorageManager {
                 BookStorageManager.shared.enqueueFailedDeletion(path: LocalNameFilterHistoryStore.fileURL(bookId: bookId).path)
             }
         }
-        // Công tắc "Ưu tiên tên Latin" + "Nới đoán tên Latin" của Lọc name local (UserDefaults, không có file).
+        // Công tắc "Ưu tiên tên Latin" + "Nới đoán tên Latin" + "Ưu tiên tên Nhật" của Lọc name local (UserDefaults, không
+        // có file).
         LocalNameFilterLatinPreferenceStore.shared.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.loose.remove(bookId: bookId)
+        LocalNameFilterLatinPreferenceStore.japanese.remove(bookId: bookId)
         // Tiền tố / hậu tố riêng truyện của Lọc name local (UserDefaults).
         LocalNameFilterBookAffixStore.suffixes.remove(bookId: bookId)
         LocalNameFilterBookAffixStore.prefixes.remove(bookId: bookId)

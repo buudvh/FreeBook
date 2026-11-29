@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Bước chọn của sheet "Lọc name local" (mockup khung 2; bản LAC khung 1 / 5; nghĩa tên tây huyễn khung 1; phân loại name
 /// khung 5): hàng Lịch sử lọc (`+History`), Phạm vi lọc, Loại cần tìm (`+Categories`), Tuỳ chọn ("Ít nhất N
-/// lần", "Độ dài name", "Ưu tiên tên Latin" theo truyện), Danh sách (Hậu tố, Tiền tố, Họ, Không phải name).
+/// lần", "Độ dài name", "Ưu tiên tên Latin" / "Ưu tiên tên Nhật" theo truyện), Danh sách (Hậu tố, Tiền tố, Họ, Không phải name).
 ///
 /// Phạm vi chép cách của `ReaderAIBatchPromptSheet` (chương đang đọc / chương đầu tiên / "Chọn chương…" qua
 /// `ReaderAINameScanChapterPickerView`, "Số lượng chương" `ChapterLimitPicker` mặc định Tất cả), bỏ "Tiếp nối", và
@@ -147,6 +147,21 @@ extension LocalNameFilterSheet {
                 )
 
                 looseLatinRow
+
+                HelpLabeledToggle(
+                    title: "Ưu tiên tên Nhật",
+                    help: [
+                        "Bật cho truyện bối cảnh **Nhật**: tên người chưa có trong từ điển ghép thành romaji theo bảng họ / tên Nhật đóng sẵn trong app (漩涡鸣人 ⇒ Uzumaki Naruto, 山中莉野 ⇒ Yamanaka Rino). Nửa nào lấy từ từ điển tên Nhật ngoài hoặc đoán theo từng chữ thì gắn nhãn **đoán** ở màn duyệt để kiểm lại.",
+                        "Chỉ áp cho tên người. Nhớ riêng cho từng truyện. Đừng bật cho truyện Trung: tên Trung có thể bị đọc thành romaji."
+                    ],
+                    isOn: Binding(
+                        get: { prefersJapaneseNames },
+                        set: { value in
+                            prefersJapaneseNames = value
+                            LocalNameFilterLatinPreferenceStore.japanese.setOn(value, bookId: bookId)
+                        }
+                    )
+                )
             } header: {
                 SectionHelpHeader("Tuỳ chọn", paragraphs: [
                     "**Ít nhất N lần**: chỉ giữ name xuất hiện từ chừng ấy lần trở lên trong các chương đã chọn. Lọc ít chương thì nên hạ xuống 2.",
@@ -176,7 +191,7 @@ extension LocalNameFilterSheet {
                 ])
             }
         }.glassSheetRows() }
-        // `onAppear` của gốc chạy lại mỗi lần quay về từ màn quản lý ⇒ số + công tắc Latin luôn mới.
+        // `onAppear` của gốc chạy lại mỗi lần quay về từ màn quản lý ⇒ số + công tắc Latin / tên Nhật luôn mới.
         .onAppear { refreshListCounts() }
         .task { await loadChapters() }
         .task { await loadHistory() }
@@ -350,6 +365,7 @@ extension LocalNameFilterSheet {
         blockedBookCount = LocalNameFilterBookBlocklistStore.shared.count(bookId: bookId)
         prefersLatinNames = LocalNameFilterLatinPreferenceStore.shared.prefersLatin(bookId: bookId)
         loosensLatinGuess = LocalNameFilterLatinPreferenceStore.loose.isOn(bookId: bookId)
+        prefersJapaneseNames = LocalNameFilterLatinPreferenceStore.japanese.isOn(bookId: bookId)
     }
 
     /// Nạp danh sách chương đã tải **một lần**; `.task` của gốc chạy lại khi quay về từ trang con ⇒ đã nạp thì thôi.

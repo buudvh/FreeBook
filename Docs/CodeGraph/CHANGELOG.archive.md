@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1135] - 2026-11-28
+
+### feat: gỡ giọng vtts nam-1 và Google Dịch khỏi app, chỉ còn nu-10 và Ngọc Huyền
+
+- Anh Bửu: "Cải thiện ngọc huyền, bỏ giọng nam và google đi" → duyệt "Cả 2". Danh sách giọng vtts có sẵn chỉ còn `Nữ · nu-10` và `Nữ · Ngọc Huyền` (+ giọng tự nhập). `VttsVoice.bundled = [.nu10, .ngocHuyen]`; bỏ `nam1` / `googleDich`. Ai đang chọn `nam-1` / `google-dich` (cả khi vtts là giọng dự phòng) ⇒ `VttsVoice.resolve` trả `nu-10` như mọi id lạ, không cần chuyển dữ liệu.
+- Xoá khỏi repo + IPA: `assets/vtts/vtts-vien-nam1-m-v0.11.q8.vtts`, `assets/extra/vtts-vien-nam1-s-v0.11.q8.vtts`, `assets/vtts/vtts-googledich-m-k6.q8.vtts` (IPA nhẹ đi ~5 MB). Bản sao ở `D:\Documents\vtts-voices\` (`Nam nam-1 (v0.11 M/S).vtts`, `Google Dịch (k6 60k).vtts`) — cần thì nhập lại bằng "Nhập .vtts".
+- `assets/SHA256SUMS` còn 2 dòng `nu-10` (nguyên văn release `v0.11.0`), `LOCAL_SHA256SUMS` bỏ dòng Google Dịch; `Scripts/ci/check_vtts_assets.sh`: `VOICES` còn 2 giọng, mong 2 dòng SHA256SUMS và đúng 3 file trong `assets/vtts/`; bước Package IPA của `build-ipa.yml` kiểm `lex_en.bin` + `nu-10` + Ngọc Huyền.
+- `Vendor/vtts/README.md`, `THIRD_PARTY_NOTICES.md` (mục Google Dịch giữ để ghi nguồn cho bản 1.3.1046 – 1.3.1134), `.claude/rules/tts.md`, `.claude/rules/ci-release.md` cập nhật theo.
+- Chưa biên dịch được tại chỗ (Windows); check_architecture chỉ còn violation cũ JSDom.swift.
+
 ## [1.3.1134] - 2026-11-28
 
 ### feat: lọc name local thêm luật L23 đến L25 bỏ mảnh cắt ngang từ, tên cắt mất danh xưng và cụm mở đầu bằng lượng từ

@@ -3,7 +3,8 @@ import Foundation
 /// Dòng log `🔎 [LọcName] Xong…` cuối một lượt lọc name local. Giữ dạng cũ (các phần nối bằng " · ", lý do bỏ đúng tên
 /// bản thử Python) và thêm phần của bản LAC: chế độ, thời gian chuẩn bị model / gắn nhãn / lọc phía LAC, số theo loại, số
 /// name đã có, số hàng bước hợp + luật (e), lý do bỏ của bộ luật tách riêng ("luật bỏ"); từ 2026-11-27 thêm trạng thái
-/// "Ưu tiên tên Latin" + số name có nghĩa do máy đoán ("Latin bật · đoán N").
+/// "Ưu tiên tên Latin" + số name có nghĩa do máy đoán ("Latin bật · đoán N"); từ 2026-11-29 thêm "Ưu tiên tên Nhật"
+/// ("Nhật bật · đoán N" — số đoán gộp cả hai công tắc).
 enum LocalNameFilterRunLog {
     /// Công tắc "Ưu tiên tên Latin" của lượt lọc.
     enum LatinState {
@@ -14,6 +15,14 @@ enum LocalNameFilterRunLog {
         case missingModel
     }
 
+    /// Công tắc "Ưu tiên tên Nhật" của lượt lọc.
+    enum JapaneseState {
+        case off
+        case on
+        /// Bật mà không đọc được bảng tên Nhật (đã log ❌) ⇒ lọc như tắt.
+        case missingTable
+    }
+
     static func write(
         _ report: LocalNameFilterEngine.Report,
         metrics: LocalNameFilterRun.Metrics,
@@ -22,7 +31,8 @@ enum LocalNameFilterRunLog {
         stoppedEarly: Bool,
         usesLAC: Bool,
         taggedLines: Int,
-        latin: LatinState
+        latin: LatinState,
+        japanese: JapaneseState
     ) {
         let snapshot = report.snapshot
         let stopNote = stoppedEarly ? " (bấm Dừng)" : ""
@@ -50,14 +60,28 @@ enum LocalNameFilterRunLog {
         parts.append("bỏ [\(joined(snapshot.droppedByReason))]")
         if let ruleDropped = report.ruleDroppedByReason { parts.append("luật bỏ [\(joined(ruleDropped))]") }
         parts.append("danh xưng \(report.titleCount)")
+        var guesses = false
         switch latin {
         case .off:
             break
         case .on(let loose):
-            let guessed = snapshot.names.reduce(0) { $0 + ($1.isGuessedMeaning ? 1 : 0) }
-            parts.append("Latin bật\(loose ? " (nới)" : "") · đoán \(guessed)")
+            parts.append("Latin bật\(loose ? " (nới)" : "")")
+            guesses = true
         case .missingModel:
             parts.append("Latin bật nhưng thiếu mô hình")
+        }
+        switch japanese {
+        case .off:
+            break
+        case .on:
+            parts.append("Nhật bật")
+            guesses = true
+        case .missingTable:
+            parts.append("Nhật bật nhưng thiếu bảng")
+        }
+        if guesses {
+            let guessed = snapshot.names.reduce(0) { $0 + ($1.isGuessedMeaning ? 1 : 0) }
+            parts.append("đoán \(guessed)")
         }
         AppLogger.shared.log(parts.joined(separator: " · "))
     }

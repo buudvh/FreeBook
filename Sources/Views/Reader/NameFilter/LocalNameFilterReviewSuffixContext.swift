@@ -285,9 +285,11 @@ public final class LocalNameFilterReviewSuffixContext {
         }
         let model = latinModel
         let prefixes = LocalNameFilterPrefixStore.shared.allPrefixes(bookId: bookId)
+        let prefersJapanese = LocalNameFilterLatinPreferenceStore.japanese.isOn(bookId: bookId)
         return await Task.detached(priority: .userInitiated) { () -> [String: (meaning: String, isGuessed: Bool)] in
             guard let composer = LocalNameFilterMeaningComposer(
-                bookId: bookId, suffixes: suffixes, latinModel: model, prefixes: prefixes, loosensLatin: loosensLatin
+                bookId: bookId, suffixes: suffixes, latinModel: model, prefixes: prefixes, loosensLatin: loosensLatin,
+                prefersJapanese: prefersJapanese
             ) else {
                 return [:]
             }
