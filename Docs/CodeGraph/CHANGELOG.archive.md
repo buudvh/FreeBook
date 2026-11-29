@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1149] - 2026-11-29
+
+### refactor: engine TTS offline chỉ nhận chữ Prepared của pipeline, LocalTTSEngine bắt buộc khai textProfile, mỗi trình đọc một bản tra từ điển phiên âm
+
+- Bước 3 của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11). **Không đổi tiếng.** Mục tiêu: trình đọc offline mới mà bỏ qua đường chữ chung thì **không biên dịch được**, thay vì lặp lại lỗi tiền xử lý như vtts bỏ sót số thứ tự.
+- `OfflineTTSTextPipeline.Prepared` (thay `Output`): `init` là `fileprivate` ⇒ chỉ `OfflineTTSTextPipeline.prepare` tạo được. Engine / runtime offline nay chỉ nhận kiểu này: `PiperEngine` + `ONNXPiperEngine.synthesize` / `synthesizeWithDuration`, `VieNeuTTSEngine.synthesize` (Nano), bộ phiên âm Turbo (`VieNeuTurboTextFrontend.phonemize`), `VttsRuntime.synthesize`. `VttsRuntime.validateModel` (nạp thử giọng nhập) đi thẳng bridge C với câu cố định, không đổi.
+- `LocalTTSEngine` thêm yêu cầu **bắt buộc** `textProfile: OfflineTTSTextProfile` — Piper `.nghiTTS`, VieNeu Nano / Turbo / đọc lai `.vieNeu`, vtts `.vtts`; ba service gọi pipeline bằng `textProfile` của chính nó.
+- Protocol tra từ điển `OfflineTTSPhoneticLexicon` (công tắc, chụp bảng một lần mỗi lượt gọi, tra theo khoá chuẩn hoá của kho), mỗi trình đọc một bản: `NghiTTSPhoneticLexicon` (hạ chữ thường, thử thêm bản gấp dấu), `VieNeuPhoneticLexicon` (gấp dấu), `VttsPhoneticLexicon` (giữ dấu). Bước 2 của pipeline và bước mã hoá VieNeu dùng chung một bản chụp. Trình đọc mới: viết một bản + thêm case `OfflineTTSTextProfile.DictionaryKind`.
+- Chưa biên dịch được tại chỗ (Windows).
+
 ## [1.3.1148] - 2026-11-29
 
 ### refactor: ba trình đọc offline NghiTTS, VieNeu, vtts đi chung đường chữ OfflineTTSTextPipeline với profile riêng từng trình đọc

@@ -11,7 +11,7 @@ import Foundation
 /// - Âm tiết thường = phụ âm đầu + `ˈ` + nguyên âm, đúng dạng âm tiết Việt thanh ngang (`sˈaː sˈu kˈe`).
 /// - `shi` → `sˈi`, `ji` → `zˈi`, `tsu` → `sˈu` (không dùng cụm `ts`); hàng y dùng `j` (`jˈu kˈi`).
 /// - Âm ghép: `kya` → `kˈi ˈaː`, `kyu` → `kˈiw`, `kyo` → `kˈi ˈo` (hàng a / o hai âm tiết) — không dùng cụm `kj` / `ɹj` (Nano
-///   đọc không ra). Hàng a từng là `kˈiə` (nguyên âm đôi, nghe "ki-ơ"); 1.3.1176 tách như bảng chung (anh Bửu: "Trừ vần u
+///   đọc không ra). Hàng a từng là `kˈiə` (nguyên âm đôi, nghe "ki-ơ"); 1.3.1178 tách như bảng chung (anh Bửu: "Trừ vần u
 ///   để vần khác tách ra hết đi" + "Áp dụng chung tất cả tts").
 /// - `n` cuối âm tiết → đuôi `n`; `m` trước b / p → đuôi `m`; `ai / oi / ui` → bán nguyên âm cuối `j`.
 /// - Âm ngắt (phụ âm kép) → âm tiết trước mang `ɜ` + phụ âm cuối (`hˈaːɜt̪ t̪ˈo ɹˈi`).

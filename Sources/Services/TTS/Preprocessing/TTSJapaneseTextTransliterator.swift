@@ -107,7 +107,7 @@ enum TTSJapaneseTextTransliterator {
             changed = true
             return matchingCase(reading, like: piece)
         }
-        // Có phần đã phiên âm ⇒ ghép bằng dấu cách, không giữ gạch nối của từ gốc (1.3.1176, anh Bửu: "đảm bảo đừng có
+        // Có phần đã phiên âm ⇒ ghép bằng dấu cách, không giữ gạch nối của từ gốc (1.3.1178, anh Bửu: "đảm bảo đừng có
         // dấu gạch nối"): "Sasuke-kun" → "Xa xu kê kun".
         return changed ? spoken.joined(separator: " ") : nil
     }

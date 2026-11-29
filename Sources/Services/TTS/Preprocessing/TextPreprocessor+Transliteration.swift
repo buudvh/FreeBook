@@ -59,7 +59,7 @@ extension TextPreprocessor {
         } else if japanese, JapaneseTransliterator.isJapaneseRomaji(cacheKey, hadLongVowel: longVowel) || isName(cacheKey) {
             transliterated = JapaneseTransliterator.transliterateRomaji(cacheKey)
         } else if cacheKey.contains("-") || cacheKey.contains(".") {
-            // Gạch nối cạnh một phần đọc kiểu Nhật thành dấu cách — phiên âm Nhật không mang "-" (1.3.1176, anh Bửu: "đảm
+            // Gạch nối cạnh một phần đọc kiểu Nhật thành dấu cách — phiên âm Nhật không mang "-" (1.3.1178, anh Bửu: "đảm
             // bảo đừng có dấu gạch nối"): "sasuke-kun" → "xa xu kê kun". Dấu chấm, và gạch nối giữa hai phần không phải
             // tiếng Nhật, giữ như cũ.
             enum Piece { case part(String, isJapanese: Bool), separator(Character) }

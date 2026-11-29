@@ -103,7 +103,7 @@ final class JapaneseTransliterator {
                     let nextCharStr = String(chars[i+1])
                     if let nextRomaji = kanaToRomaji[nextCharStr], let firstLetter = nextRomaji.first {
                         // Nhân đôi phụ âm đứng trước (trừ nguyên âm); trước "ch" viết "t" theo Hepburn (マッチャ → "matcha",
-                        // không phải "maccha" — 1.3.1176, `transliterateRomaji` đọc "tch" là âm ngắt "t").
+                        // không phải "maccha" — 1.3.1178, `transliterateRomaji` đọc "tch" là âm ngắt "t").
                         if nextRomaji.hasPrefix("ch") {
                             result += "t"
                         } else if !"aeiou".contains(firstLetter) {
@@ -133,7 +133,7 @@ final class JapaneseTransliterator {
     // "sushi" thành "xư-si". Hệ quả biết trước: `zu` ra "du" trùng `yu` — chỉ **khoá** của dictionary
     // literal cần khác nhau, trùng giá trị thì vô hại.
     //
-    // **Không có dấu gạch nối** (1.3.1176, anh Bửu: "đảm bảo đừng có dấu gạch nối làm gì nhé"): giá trị nhiều âm
+    // **Không có dấu gạch nối** (1.3.1178, anh Bửu: "đảm bảo đừng có dấu gạch nối làm gì nhé"): giá trị nhiều âm
     // tiết viết cách bằng dấu cách ("ki a", "ki ô"), `appendingFinal` tách bằng dấu cách và `transliterateRomaji` ghép
     // âm tiết bằng dấu cách ⇒ mọi đường dùng bảng này (vtts, NghiTTS, Siri, Google, tiện ích, chip gợi ý, Phiên âm lại)
     // nhận chữ không có "-".
@@ -161,7 +161,7 @@ final class JapaneseTransliterator {
         "ka": "ka", "ki": "ki", "ku": "ku", "ke": "kê", "ko": "kô",
         "sa": "xa", "si": "xi", "su": "xu", "se": "xê", "so": "xô",
         // `ti` / `tu` chỉ đến từ katakana ティ / トゥ (Hepburn viết ち = `chi`, つ = `tsu`) ⇒ đọc đúng "ti" / "tu" như
-        // "tea", "two" (1.3.1176, anh Bửu duyệt — trước ra "chi" / "chu", trùng ち / ちゅ: パーティ đọc "pa chi").
+        // "tea", "two" (1.3.1178, anh Bửu duyệt — trước ra "chi" / "chu", trùng ち / ちゅ: パーティ đọc "pa chi").
         "ta": "ta", "ti": "ti", "tu": "tu", "te": "tê", "to": "tô",
         "na": "na", "ni": "ni", "nu": "nu", "ne": "nê", "no": "nô",
         "ha": "ha", "hi": "hi", "hu": "hu", "he": "hê", "ho": "hô",
@@ -284,7 +284,7 @@ final class JapaneseTransliterator {
                 simplifiedChars.append(chars[i])
                 i += 2
             } else if i + 2 < chars.count && chars[i] == "t" && chars[i+1] == "c" && chars[i+2] == "h" {
-                // Hepburn viết っち là "tchi" ("matcha", "kotchi"), không phải "cchi" (1.3.1176) ⇒ "t" là âm ngắt: bỏ
+                // Hepburn viết っち là "tchi" ("matcha", "kotchi"), không phải "cchi" (1.3.1178) ⇒ "t" là âm ngắt: bỏ
                 // "t", gắn âm cuối "t" vào âm trước ("mat cha"). Trước đây "t" đứng một mình không cắt được ⇒ giữ nguyên chữ.
                 sokuonChars.append((simplifiedChars.count, "t"))
                 i += 1

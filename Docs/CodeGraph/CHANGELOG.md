@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1179] - 2026-11-29
+
+### docs: chú thích phiên âm tiếng Nhật ghi đúng số bản 1.3.1178 thay vì 1.3.1176
+
+- Bản 1.3.1178 (phiên âm tiếng Nhật bỏ gạch nối, ティ, tch, VieNeu hàng a) được viết khi đầu CHANGELOG còn là 1.3.1175; hai commit của phiên khác chen vào nên số bản thật là 1.3.1178. Chú thích trong code, `.claude/rules/tts.md` và `Scripts/gen_vieneu_romaji_english_lookalikes.py` sửa "1.3.1176" thành "1.3.1178". Không đổi hành vi.
+- `--selftest` của script VieNeu vẫn ĐẠT 51 ca.
+
 ## [1.3.1178] - 2026-11-29
 
 ### fix: phiên âm tiếng Nhật bỏ hết dấu gạch nối, ティ đọc ti, Matcha đọc mat cha, VieNeu tách âm kép hàng a như các trình đọc khác
@@ -308,13 +315,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Thử bằng bản Python dùng **cùng chuỗi regex** (script so khớp chuỗi Swift / Python): 30 câu mẫu ra đúng — "Chương I: Khởi đầu" → 1, "CHƯƠNG I" → 1, "Thế chiến I, Thế Chiến II" → 1, 2, "Vol. I" → 1, "Mục I.2" → "Mục 1.2", "Chương i" / "Chương L" / "Phầnn I" giữ nguyên.
 - Đổi kèm theo (cần anh Bửu xác nhận): "Elizabeth I", "Lần thứ I" nay giữ chữ "I" (trước "Elizabeth một", "thứ nhất") vì "thứ" và tên người không nằm trong danh sách chữ báo thứ tự.
 - Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
-
-## [1.3.1149] - 2026-11-29
-
-### refactor: engine TTS offline chỉ nhận chữ Prepared của pipeline, LocalTTSEngine bắt buộc khai textProfile, mỗi trình đọc một bản tra từ điển phiên âm
-
-- Bước 3 của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11). **Không đổi tiếng.** Mục tiêu: trình đọc offline mới mà bỏ qua đường chữ chung thì **không biên dịch được**, thay vì lặp lại lỗi tiền xử lý như vtts bỏ sót số thứ tự.
-- `OfflineTTSTextPipeline.Prepared` (thay `Output`): `init` là `fileprivate` ⇒ chỉ `OfflineTTSTextPipeline.prepare` tạo được. Engine / runtime offline nay chỉ nhận kiểu này: `PiperEngine` + `ONNXPiperEngine.synthesize` / `synthesizeWithDuration`, `VieNeuTTSEngine.synthesize` (Nano), bộ phiên âm Turbo (`VieNeuTurboTextFrontend.phonemize`), `VttsRuntime.synthesize`. `VttsRuntime.validateModel` (nạp thử giọng nhập) đi thẳng bridge C với câu cố định, không đổi.
-- `LocalTTSEngine` thêm yêu cầu **bắt buộc** `textProfile: OfflineTTSTextProfile` — Piper `.nghiTTS`, VieNeu Nano / Turbo / đọc lai `.vieNeu`, vtts `.vtts`; ba service gọi pipeline bằng `textProfile` của chính nó.
-- Protocol tra từ điển `OfflineTTSPhoneticLexicon` (công tắc, chụp bảng một lần mỗi lượt gọi, tra theo khoá chuẩn hoá của kho), mỗi trình đọc một bản: `NghiTTSPhoneticLexicon` (hạ chữ thường, thử thêm bản gấp dấu), `VieNeuPhoneticLexicon` (gấp dấu), `VttsPhoneticLexicon` (giữ dấu). Bước 2 của pipeline và bước mã hoá VieNeu dùng chung một bản chụp. Trình đọc mới: viết một bản + thêm case `OfflineTTSTextProfile.DictionaryKind`.
-- Chưa biên dịch được tại chỗ (Windows).
