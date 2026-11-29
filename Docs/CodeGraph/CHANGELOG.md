@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1172] - 2026-11-29
+
+### fix: màn Thêm / Sửa mở từ màn Sửa từ không còn tắt bàn phím ở lần chạm đầu vào ô nghĩa, sheet giữ độ cao suốt lúc bàn phím hiện
+
+- Anh Bửu 2026-11-29: "mở thêm sửa từ màn sửa từ thì lần đầu bấm vào ô nhập nghĩa bàn phím hiển lên rồi bị tắt".
+- Nguyên nhân (suy từ code, chưa thử máy): nấc vừa khít của màn Sửa từ (`DictEntryEditSheet+FittedDetent`) theo nội dung cả hai chiều, cao lên > 0,5pt là nâng ngay. Ô nghĩa (`TextField` dọc, khung 52–56pt) nhận focus có thể cao thêm vài pt ⇒ bộ nấc + nấc đang chọn đổi đúng lúc bàn phím đang trượt lên; sheet Thêm / Sửa lồng trên màn Sửa từ thì ô nghĩa mất focus, bàn phím tắt. Lần chạm sau nấc đã nâng xong (hạ cần thấp đi ≥ 8pt) nên không đổi nữa — đúng triệu chứng "lần đầu". Thêm nữa: mỗi lần khung vùng cuộn co / giãn theo bàn phím, sheet vẫn ghi lại `@State` của bộ đo (dù số đo đó đã bỏ qua) ⇒ cả sheet vẽ lại thừa giữa lúc bàn phím trượt.
+- Sửa: từ `keyboardWillShow` tới `keyboardWillHide` (mọi bàn phím — kể cả của sheet lồng phía trên) bộ đo chỉ ghi số đo, **giữ nguyên nấc**; bàn phím ẩn mới áp. Số đo vùng cuộn sau lần đầu không còn ghi `@State` (`FittedDetent.needsViewport`); trạng thái bàn phím chỉ ghi khi thật sự đổi.
+- Log `📐 [DictEdit]`: "Bàn phím đang hiện — giữ nấc …" (một dòng mỗi lượt bàn phím), "(sau khi bàn phím ẩn)" khi áp, và "Nấc đang chọn đổi từ ngoài (kéo tay / hệ thống)" khi nấc đang chọn bị đổi không do bộ đo — nếu bàn phím còn tắt thì bật Ghi log và gửi các dòng này.
+- Màn Thêm của danh sách (ô chữ gốc tự focus ngay khi mở) nay mở ở nấc lần trước của cùng kiểu màn (1.3.1171), chưa có thì 420, và chỉ co / giãn vừa nội dung khi bàn phím ẩn.
+- `.claude/rules/ui-conventions.md` (Sheet cao vừa nội dung, điều 3) và `.claude/rules/translation.md`: ghi luật giữ nấc lúc bàn phím hiện.
+- Chưa build (máy Windows); chưa thử trên máy. Thử: màn duyệt Lọc name local ⇒ chạm một name ⇒ chạm chip "+ X" hoặc "+ Thêm hậu tố" ⇒ chạm ô nghĩa lần đầu, bàn phím phải ở lại.
+
 ## [1.3.1171] - 2026-11-29
 
 ### fix: màn Thêm / Sửa tiền tố hậu tố mở từ màn Quản lý không còn hiện rồi tự đóng, sheet Sửa từ chỉ đổi độ cao sau khi đã trượt lên xong
@@ -298,13 +310,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `appendingFinal`: gắn âm cuối ("n", bán nguyên âm "i", phụ âm sokuon) vào vần "ia" / "iu" của yō-on thì tách nguyên âm cuối ra trước ("nyan" → "ni an", "kyun" → "ki un"), vì "nian", "kiun" cũng bị vtts đánh vần. "gia" / "giu" (`ja` / `ju`) không tách.
 - Mô phỏng bằng Python bảng thật: Mangekyō → "man ghê ki ô", Tōkyō → "tô ki ô", Kyōto → "ki ô tô", Ryōma → "ri ô ma", Myōjin → "mi ô gin"; không đổi: Ryūjin "riu gin", Hokkaido "hôc kai đô", gyūdon "ghiu đôn", Byakugan "bia ku gan", Sakura, Naruto, senpai.
 - Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
-
-## [1.3.1142] - 2026-11-28
-
-### feat: mở lại gói tạm của lọc name local thì bỏ tích hết và chỉ tích name chưa có trong Name hoặc VP
-
-- Anh Bửu 2026-11-28: "mỗi lần vào danh sách duyệt hãy bỏ tick và chỉ tick lại các name chưa có trong vp/name riêng chung". Lúc vừa lọc xong app vốn đã làm vậy; nhưng mở lại một gói tạm từ Lịch sử lọc (hoặc bấm ‹ rồi vào lại) thì ô tích giữ y như lúc đóng — name anh đã lưu vào Name sau lần lọc đó vẫn còn tích, nên bấm Lưu / Xuất file là lấy cả name đã có.
-- Nay `LocalNameFilterSession.openDraft` đặt lại ô tích trước khi hiện màn duyệt (`resettingSelection`, `LocalNameFilterSession+Drafts`): tích mọi name rồi cho `AIBookDataInspector.decorateExtractedNames` bỏ tích và gắn lại badge NE / VP cho name đã có trong Name hoặc VP (riêng truyện, Chung, gốc) — cùng một luật với lúc vừa lọc xong. Name chưa có trong từ điển được tích lại dù lần trước anh đã bỏ tích. Danh sách, nghĩa đã sửa và loại của gói vẫn giữ nguyên.
-- Tra từ điển chạy ngoài main nên `openDraft` thành `async`; `openDraftFromHistory` gọi trong `Task`. Tra xong mà phiên đã rời bước chọn thì thôi.
-- `.claude/rules/translation.md`: ghi luật mới ở đoạn gói tạm.
-- Chưa build (máy Windows); chưa thử trên máy.

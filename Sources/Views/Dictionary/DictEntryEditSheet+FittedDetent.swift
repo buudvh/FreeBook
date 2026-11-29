@@ -20,9 +20,15 @@ import UIKit
 ///   1.3.1114–1168 khớp lần đầu rồi **chỉ nâng** — lần đo đầu rơi vào lúc sheet vừa mở, bố cục chưa ổn định (khung còn hẹp
 ///   nên chữ xuống nhiều dòng, dòng thông báo / ô gõ chữ gốc còn hiện) ⇒ nấc chốt cao hơn nội dung thật ~150pt rồi không
 ///   bao giờ hạ. Nay: số đo nội dung lúc khung còn hẹp hơn `minContentWidth` bị bỏ (`dictEntryEditMeasuredHeight(minWidth:)`);
-///   nội dung cao lên ⇒ nâng ngay, thấp đi ≥ `lowerThreshold` ⇒ hạ (lệch nhỏ bỏ qua để gõ chữ không làm sheet rung). Bàn
-///   phím không đổi chiều cao tự nhiên của nội dung nên hiện / ẩn bàn phím không đổi nấc. Mỗi lần đổi nấc ghi một dòng
-///   `📐 [DictEdit]` (tối đa `maxLogLines` dòng mỗi lần mở) để soi trên máy.
+///   nội dung cao lên ⇒ nâng ngay, thấp đi ≥ `lowerThreshold` ⇒ hạ (lệch nhỏ bỏ qua để gõ chữ không làm sheet rung). Mỗi
+///   lần đổi nấc ghi một dòng `📐 [DictEdit]` (tối đa `maxLogLines` dòng mỗi lần mở) để soi trên máy.
+/// - **Giữ nấc suốt lúc bàn phím hiện** (1.3.1172, anh Bửu: "mở thêm sửa từ màn sửa từ thì lần đầu bấm vào ô nhập nghĩa
+///   bàn phím hiển lên rồi bị tắt"): từ `keyboardWillShow` tới `keyboardWillHide` số đo chỉ được ghi lại, bàn phím ẩn mới
+///   áp. Nguyên nhân suy từ code, chưa thử máy: ô nghĩa (`TextField` dọc, khung 52–56pt) nhận focus có thể cao thêm vài pt
+///   ⇒ luật "cao lên thì nâng ngay" đổi bộ nấc đúng lúc bàn phím đang trượt lên — sheet Thêm / Sửa lồng trên màn Sửa từ thì
+///   ô nghĩa mất focus; lần chạm sau nấc đã nâng xong nên không đổi nữa (đúng triệu chứng "lần đầu"). Khung vùng cuộn co /
+///   giãn theo bàn phím cũng không còn ghi `@State` thừa (`needsViewport`). Nấc đang chọn bị đổi từ ngoài (kéo tay, hệ
+///   thống) ⇒ một dòng log.
 /// - **Không đổi nấc lúc sheet còn đang trượt lên** (1.3.1171, anh Bửu: "mở quản lý tiền tố hậu tố -> bấm thêm/sửa -> màn
 ///   thêm/sửa hiển thị rồi tự tắt"): số đo trong lúc trình bày chỉ được ghi lại, nấc đổi **một lần** khi sheet trình bày xong
 ///   (`OpeningProbe` — `viewDidAppear` của bộ điều khiển con; dự phòng `openingFallback` giây sau `onAppear`). Nguyên nhân suy
@@ -37,8 +43,9 @@ extension DictEntryEditSheet {
     /// nhánh cố định suốt đời sheet.
     var usesFittedDetent: Bool { accessoryRows != nil || listMode != nil }
 
+    /// Chỉ số đo đầu tiên được dùng ⇒ sau đó thôi ghi `@State` (khung co / giãn theo bàn phím không làm sheet vẽ lại thừa).
     func fittedViewportHeightDidChange(_ height: CGFloat) {
-        guard usesFittedDetent else { return }
+        guard usesFittedDetent, fitting.needsViewport else { return }
         fitting.recordViewport(height)
     }
 
@@ -86,6 +93,10 @@ extension DictEntryEditSheet {
         private var logLines = 0
         /// Sheet còn đang trượt lên ⇒ chỉ ghi số đo, chưa đổi nấc (`finishOpening`).
         private(set) var isOpening = true
+        /// Bàn phím đang hiện ⇒ chỉ ghi số đo, chưa đổi nấc (`setKeyboardVisible`).
+        private(set) var isKeyboardVisible = false
+        /// Đã ghi dòng "giữ nấc vì bàn phím" của lượt bàn phím này.
+        private var hasLoggedKeyboardHold = false
 
         /// `list` / `accessory` / `badge` / `isNew` chỉ để chọn nấc lúc mở theo kiểu màn (cùng danh sách, cùng có hàng phụ,
         /// cùng là thêm mới ⇒ chiều cao gần như nhau).
@@ -99,6 +110,9 @@ extension DictEntryEditSheet {
         }
 
         var detents: Set<PresentationDetent> { [.height(height), .large] }
+
+        /// Chưa có số đo vùng cuộn đầu tiên (phần đầu chưa tính).
+        var needsViewport: Bool { header == nil }
 
         mutating func recordViewport(_ viewport: CGFloat) {
             guard header == nil, viewport > 0 else { return }
@@ -121,12 +135,40 @@ extension DictEntryEditSheet {
             refit(note: " (sau khi mở xong)")
         }
 
+        /// `keyboardWillShow` / `keyboardWillHide` (mọi bàn phím của app — kể cả của sheet lồng phía trên). Ẩn ⇒ áp số đo
+        /// đã giữ.
+        mutating func setKeyboardVisible(_ visible: Bool) {
+            guard visible != isKeyboardVisible else { return }
+            isKeyboardVisible = visible
+            if visible {
+                hasLoggedKeyboardHold = false
+            } else {
+                refit(note: " (sau khi bàn phím ẩn)")
+            }
+        }
+
+        /// Nấc đang chọn đổi (onChange): khác nấc vừa khít ⇒ do người dùng kéo hoặc hệ thống đổi — ghi log để soi trên máy.
+        mutating func noteSelection(_ detent: PresentationDetent) {
+            guard detent != .height(height) else { return }
+            let name = detent == .large ? "toàn màn" : "nấc khác"
+            log("Nấc đang chọn đổi từ ngoài (kéo tay / hệ thống) ⇒ \(name) · nấc vừa khít \(Int(height))"
+                + (isKeyboardVisible ? " · bàn phím đang hiện" : ""))
+        }
+
         private mutating func refit(note: String = "") {
             guard !isOpening, let header, contentHeight > 0 else { return }
             let target = (header + contentHeight).rounded(.up)
             // Nâng khi cao hơn > 0,5pt; hạ khi thấp hơn ≥ `lowerThreshold` (lần đầu: lệch nào cũng khớp).
             let delta = target - height
             let shouldApply = hasFitted ? (delta > 0.5 || delta <= -Self.lowerThreshold) : abs(delta) > 0.5
+            if isKeyboardVisible {
+                // Đổi bộ nấc lúc bàn phím đang trượt lên làm ô đang gõ mất focus ⇒ chờ bàn phím ẩn.
+                if (shouldApply || !hasFitted) && !hasLoggedKeyboardHold {
+                    hasLoggedKeyboardHold = true
+                    log("Bàn phím đang hiện — giữ nấc \(Int(height)), chờ bàn phím ẩn (nội dung cần \(Int(target)))")
+                }
+                return
+            }
             if !hasFitted || shouldApply {
                 let headerSource = openHeight - openViewport == header ? "đo" : "mặc định"
                 log("Nấc vừa khít \(hasFitted ? "đổi" : "lần đầu")\(note): \(Int(height)) ⇒ \(Int(target))"
@@ -241,6 +283,17 @@ extension View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + DictEntryEditSheet.FittedDetent.openingFallback) {
                         finishOpening()
                     }
+                }
+                // Giữ nấc suốt lúc bàn phím hiện; chỉ ghi `@State` khi trạng thái thật sự đổi.
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                    if !fitting.wrappedValue.isKeyboardVisible { fitting.wrappedValue.setKeyboardVisible(true) }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                    if fitting.wrappedValue.isKeyboardVisible { fitting.wrappedValue.setKeyboardVisible(false) }
+                }
+                .onChange(of: fitting.wrappedValue.selection) { _, detent in
+                    // Nấc do chính bộ đo dời tới thì bỏ qua — khỏi ghi `@State`.
+                    if detent != .height(fitting.wrappedValue.height) { fitting.wrappedValue.noteSelection(detent) }
                 }
         } else {
             presentationDetents(isListMode ? [.large] : Set<PresentationDetent>([.medium, .large]))

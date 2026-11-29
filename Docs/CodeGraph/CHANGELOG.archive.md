@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1142] - 2026-11-28
+
+### feat: mở lại gói tạm của lọc name local thì bỏ tích hết và chỉ tích name chưa có trong Name hoặc VP
+
+- Anh Bửu 2026-11-28: "mỗi lần vào danh sách duyệt hãy bỏ tick và chỉ tick lại các name chưa có trong vp/name riêng chung". Lúc vừa lọc xong app vốn đã làm vậy; nhưng mở lại một gói tạm từ Lịch sử lọc (hoặc bấm ‹ rồi vào lại) thì ô tích giữ y như lúc đóng — name anh đã lưu vào Name sau lần lọc đó vẫn còn tích, nên bấm Lưu / Xuất file là lấy cả name đã có.
+- Nay `LocalNameFilterSession.openDraft` đặt lại ô tích trước khi hiện màn duyệt (`resettingSelection`, `LocalNameFilterSession+Drafts`): tích mọi name rồi cho `AIBookDataInspector.decorateExtractedNames` bỏ tích và gắn lại badge NE / VP cho name đã có trong Name hoặc VP (riêng truyện, Chung, gốc) — cùng một luật với lúc vừa lọc xong. Name chưa có trong từ điển được tích lại dù lần trước anh đã bỏ tích. Danh sách, nghĩa đã sửa và loại của gói vẫn giữ nguyên.
+- Tra từ điển chạy ngoài main nên `openDraft` thành `async`; `openDraftFromHistory` gọi trong `Task`. Tra xong mà phiên đã rời bước chọn thì thôi.
+- `.claude/rules/translation.md`: ghi luật mới ở đoạn gói tạm.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1141] - 2026-11-28
 
 ### fix: lọc name local không còn nhận tên người kèm hư từ đứng sau như 穆宣和 là một tên
