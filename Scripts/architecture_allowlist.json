@@ -50,7 +50,7 @@
     {
       "path": "Sources/Services/TTS/Preprocessing/TextPreprocessor.swift",
       "rule": "FILE_SIZE_LIMIT",
-      "baseline_value": 1121,
+      "baseline_value": 462,
       "owner": "legacy_refactor",
       "reason": "Oversized legacy TextPreprocessor file",
       "createdAt": "2026-08-13",

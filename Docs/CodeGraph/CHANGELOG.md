@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1147] - 2026-11-29
+
+### refactor: tách bộ đọc số tiếng Việt khỏi TextPreprocessor thành VietnameseTextNormalizer với 19 luật đọc có tên, không đổi tiếng
+
+- Bước 1 của đợt chuẩn hoá tiền xử lý chữ chung cho TTS offline (anh Bửu duyệt 29/11: "chuẩn hoá chung các tts offline đi … để lỡ sau này thêm tts mới không bị lặp lại lỗi tiền xử lý text như vtts"). **Không đổi tiếng.**
+- Bộ đọc chữ / số tiếng Việt dời nguyên văn khỏi `TextPreprocessor.swift` (1119 → 462 dòng, baseline `FILE_SIZE_LIMIT` hạ theo) sang thư mục mới `Services/TTS/Preprocessing/Pipeline/`: `VietnameseTextNormalizer` (+`Dates`, `+Units`, `+Currency`, `+Roman`), regex ở `VietnameseReadingRegex` (mẫu dùng chung với bộ phiên âm — `token`, `romaji*`, `emoji`, `allowedChars`, `whitespaceCollapse` — vẫn ở `PreprocessorRegex`).
+- `VietnameseReadingRule`: 19 luật có tên, `allCases` là thứ tự áp = thứ tự `processVietnameseText` cũ — dọn ký hiệu / URL, ngoặc / gạch, hàng nghìn, khoảng đơn vị, khoảng năm, khoảng ngày, ngày đủ, tháng / năm, ngày / tháng, giờ, La Mã, tiền, %, điện thoại, thập phân, đơn vị, số thứ tự, số đếm, gộp khoảng trắng. `processDates` cũ tách thành bốn luật liền nhau (cùng thứ tự bên trong) để bước sau cho từng trình đọc bỏ riêng từng luật. Ba luật dọn chữ luôn chạy, 16 luật số theo công tắc "Chuẩn hóa cách đọc số"; cổng "có chữ số" giữ như cũ (La Mã, đơn vị ngoài cổng).
+- `TextPreprocessor.processVietnameseText` / `normalizeVietnameseText` còn là lối vào một dòng gọi `VietnameseTextNormalizer.normalize` ⇒ NghiTTS, VieNeu (Nano, Turbo, bộ chọn model lai) không đổi chỗ gọi. Bỏ tham số `unlimitedRoman` và overload `replaceMatches(pattern:)` (không ai gọi).
+- Kiểm bằng script so từng hàm với bản cũ ở `HEAD`: 34 hàm / hằng và thân `processDates` khớp từng dòng (chỉ khác `private` và tên enum regex). Chưa biên dịch được tại chỗ (Windows).
+
 ## [1.3.1146] - 2026-11-29
 
 ### fix: bản dịch lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn ra hành/hàng ở chữ lạ, tên tác giả và token <hv> <hn>
@@ -357,14 +367,3 @@ Cập nhật `.claude/rules/` cho đợt 1.3.1112–1117 (plan / mockup https://
 - `ui-conventions.md`: cụm R | C (`DictEntryEditScopeToggle`, chỗ cắm `caseRowTrailing` / `interceptSave`); tên file xuất
   `DictionaryExportFileName`; nút ▼ của màn duyệt name.
 - `storage.md`: khoá `localNameFilterBookSuffixes` / `localNameFilterBookPrefixes`.
-
-## [1.3.1117] - 2026-11-28
-
-### fix: sửa hậu tố tiền tố có sẵn mở màn Sửa từ với cả name, chữ của mục chọn sẵn, chọn chữ khác là đổi chữ của mục
-
-Khớp mockup bản 3 khung M5b (https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2, anh Bửu duyệt) — trước đó màn Sửa từ chỉ hiện chữ của mục.
-
-- Chạm chip có sẵn ở màn Quản lý tiền tố, hậu tố và chip ✓ ở hàng Tiền tố / Hậu tố của màn duyệt lọc name local ⇒ màn Sửa từ với **cả name** (古赫密斯语), chữ của mục chọn sẵn (语, phần còn lại mờ), nới / thu bằng ‹ › như khi thêm. Hậu tố ưu tiên lần nằm cuối, tiền tố lần nằm đầu (`LocalNameFilterAffixListFlavor.selection(of:in:)`).
-- Lưu: phần chọn là chữ cũ ⇒ cập nhật mục (nghĩa / loại / vị trí / R | C như trước); chữ khác (phải nằm cuối với hậu tố / đầu với tiền tố) ⇒ đổi chữ của mục — thay khoá cũ cùng phạm vi, kiểm trùng như đổi chữ gốc, dòng "Đổi 语 thành 斯语"; "Cập nhật" mờ + dòng nhắc khi không nằm cuối / đầu, chọn cả cụm, quá 6 chữ như M5. Ô nghĩa: chữ cũ ⇒ nghĩa đang lưu, chữ khác ⇒ phiên âm (đã gõ thì giữ). "Về bản gốc" giữ. Đổi chữ chưa lưu ⇒ vuốt đóng hỏi "Bỏ thay đổi?". Lưu xong ghép lại nghĩa cả name mang chữ cũ lẫn chữ mới + toast như trước.
-- Màn Sửa từ chế độ danh sách có thêm chỗ cắm `DictEntryEditListMode.sourceEditingKey` (sửa một mục trong cụm nguồn: tiêu đề "Sửa từ", nút "Cập nhật", `replacing` luôn là khoá đó). Các chế độ khác không đổi.
-- Chọn một phần của chip ✓ không còn là "thêm mục mới" — thêm mới qua chip "+ X" / "+ Thêm …".

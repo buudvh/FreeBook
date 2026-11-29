@@ -2,8 +2,8 @@ import Foundation
 
 /// Thao tác **hàng loạt** trên từ điển phiên âm.
 ///
-/// Tách khỏi `TextPreprocessor.swift` vì file đó đang **đúng bằng** baseline dòng của
-/// `check_architecture.py` (1121) nên không được thêm dòng nào. Vì `private` trong Swift là phạm vi
+/// Tách khỏi `TextPreprocessor.swift` vì lúc đó file đang **đúng bằng** baseline dòng của
+/// `check_architecture.py` (1121; bộ đọc số đã dời sang `Pipeline/VietnameseTextNormalizer`). Vì `private` trong Swift là phạm vi
 /// **file**, `wordMap`, `saveWordMapToDisk()` và hai biến cache phải là `internal` để extension này
 /// thấy được — đó là thay đổi duy nhất phía file gốc, không thêm dòng.
 extension TextPreprocessor {
