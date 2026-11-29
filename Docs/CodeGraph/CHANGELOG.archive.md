@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1127] - 2026-11-28
+
+### feat: sheet lọc name local thay gói tạm chưa lưu bằng hàng Lịch sử lọc và trang lịch sử riêng có xoá, dọn dẹp, chọn nhiều
+
+Giao diện Lịch sử lọc theo mockup H1–H5 anh Bửu đã duyệt (https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2):
+
+- H1 (`LocalNameFilterSheet+History`, thay `+Drafts`): bỏ section "Gói tạm chưa lưu (N)"; đầu sheet là hàng "Lịch sử lọc ›" — dòng phụ "Lần gần nhất dd/MM HH:mm", bên phải "N lần · M chưa lưu" (M = lần chưa lưu còn gói tạm, màu cam), chưa có ⇒ "Chưa có". Chạm ⇒ đẩy trang lịch sử vào `NavigationStack` của sheet (`navigationDestination(isPresented:)`). Mở lại gói từ trang lịch sử rồi bấm ‹ ở màn duyệt ⇒ về lại trang lịch sử.
+- H2 (`History/LocalNameFilterHistoryView`, `LocalNameFilterHistoryRow`): trang `.backPageTitle("Lịch sử lọc")`, nhóm theo ngày ("Hôm nay · 28/11", "27/11"…, giờ 24 giờ cố định), mới nhất trên cùng. Hàng "HH:mm · phạm vi" (lần Dừng có "(dừng)"); dòng 2 "✓ Đã lưu X / Y" (✓ xanh, chỉ xem) / "● Chưa lưu · lọc được Y" (● cam + chevron, chạm ⇒ mở lại màn duyệt như chạm gói tạm trước đây) / "Chưa lưu · lọc được Y · Gói tạm đã bị xoá" (mờ, không mở được). Mỗi lần trang hiện ra gói tạm vẫn tự cập nhật như cũ (`LocalNameFilterDraftRefresher.currentInputs` dùng chung với sheet). Đoạn giải thích cũ của section gói tạm dời vào nút "?" ở nhóm ngày đầu.
+- H3: vuốt trái ⇒ Xoá ⇒ hỏi "Xoá lần lọc 10:20?" (ngày khác: "27/11 22:14"); còn gói tạm ⇒ "Gói tạm N name chưa lưu của lần này cũng bị xoá."; đã lưu ⇒ chỉ xoá dòng, name đã lưu giữ nguyên.
+- H4 (`+Delete`): ⋯ ⇒ ngăn kéo "Lịch sử lọc · N lần": "Chọn nhiều để xoá", "Dọn dẹp tất cả" (đỏ, dòng phụ "N lần · M gói tạm chưa lưu" — hàng `LocalNameFilterHistoryDrawerRow` vì `SideDrawerActionRow` chỉ có chữ phụ bên phải), hỏi "Xoá N lần lọc?" + số gói tạm bị xoá theo.
+- H5: chế độ chọn nhiều kiểu Kệ — header ✕ + "Đã chọn N" + "Chọn tất cả" / "Bỏ chọn tất cả" (một `.pageTitle` đổi tham số, ẩn nút back), chạm hàng để tích (không mở gói, không vuốt), thanh đáy "N lần · M gói tạm chưa lưu" + nút đỏ "Xoá (N)" ⇒ hỏi lại; ✕ hoặc xoá xong ⇒ về như thường. Xoá xong toast "Đã xoá N lần lọc · M gói tạm".
+
 ## [1.3.1126] - 2026-11-28
 
 ### feat: lọc name local ghi lịch sử lọc theo truyện, mỗi lượt ra màn duyệt một mục, lưu xong đánh dấu đã lưu

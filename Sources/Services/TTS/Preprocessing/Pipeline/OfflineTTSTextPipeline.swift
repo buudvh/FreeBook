@@ -125,7 +125,7 @@ enum OfflineTTSTextPipeline {
             break  // ở bước mã hoá
         }
 
-        let numeric = profile.followsNumericToggle ? settings.numericNormalization : true
+        let numeric = settings.numericNormalization
         let skipped = profile.runtimeReads
         switch profile.language {
         case .vietnameseOnly:

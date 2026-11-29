@@ -49,6 +49,12 @@ struct TTSFallbackVoiceSettingsView: View {
             if let engine {
                 Section("Giọng đọc") { voiceRow(engine) }
                 managementSection(engine)
+                // Công tắc chung của mọi trình đọc offline (cùng hàng ở mục số của Cài đặt TTS).
+                Section {
+                    TTSNumericNormalizationRow()
+                } header: {
+                    SectionHelpHeader("Đọc số", paragraphs: TTSNumericNormalizationRow.helpParagraphs)
+                }
                 voiceConfigSection(engine)
             }
         }.glassSheetRows() }

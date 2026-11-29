@@ -79,8 +79,8 @@ struct OfflineTTSTextProfile: Sendable {
     /// Luật **runtime của engine tự đọc** ⇒ pipeline bỏ qua. Mỗi luật phải có lý do ở chỗ khai. Luật mới thêm vào
     /// `VietnameseReadingRule` tự áp cho trình đọc này cho tới khi được liệt kê ở đây.
     let runtimeReads: Set<VietnameseReadingRule>
-    /// Luật đọc số theo công tắc "Chuẩn hóa cách đọc số" (`preprocessorNumericNormalizationEnabled`). `false` ⇒ luôn chạy.
-    let followsNumericToggle: Bool
+    // Không có trường riêng cho công tắc "Chuẩn hóa cách đọc số": một công tắc chung cho mọi trình đọc offline
+    // (`TTSNumericNormalizationRow`, khoá `preprocessorNumericNormalizationEnabled`), tắt ⇒ bỏ mọi luật `isNumeric`.
 }
 
 extension OfflineTTSTextProfile {
@@ -92,8 +92,7 @@ extension OfflineTTSTextProfile {
         english: .transliterate,
         japanese: .nghi,
         encoding: .piperPhonemes,
-        runtimeReads: [],
-        followsNumericToggle: true
+        runtimeReads: []
     )
 
     /// VieNeu Nano + Turbo (cùng đường chữ, khác model): chỉ tiếng Việt, `sea_g2p.bin` không có chữ số nào.
@@ -104,8 +103,7 @@ extension OfflineTTSTextProfile {
         english: .none,
         japanese: .vieNeuNames,
         encoding: .vieNeuRawPhonemes,
-        runtimeReads: [],
-        followsNumericToggle: true
+        runtimeReads: []
     )
 
     /// vtts Việt–Anh: runtime C (`vtts_text.c`) tự chọn tiếng theo câu, tự đọc số đếm / ngày / giờ / % / thập phân.
@@ -116,9 +114,7 @@ extension OfflineTTSTextProfile {
         english: .native,
         japanese: .spelling,
         encoding: .plainText,
-        runtimeReads: vttsRuntimeReads,
-        // Bộ đọc số thứ tự (1.3.1144) chạy cả khi công tắc tắt; nối công tắc chung ở bước công tắc dùng chung.
-        followsNumericToggle: false
+        runtimeReads: vttsRuntimeReads
     )
 
     /// Luật runtime vtts tự đọc (hoặc chưa chuyển sang Swift — từng luật một, để revert được):

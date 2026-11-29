@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1157] - 2026-11-29
+
+### feat: công tắc Chuẩn hóa cách đọc số thành công tắc chung ở Cài đặt TTS cho NghiTTS, VieNeu, vtts
+
+- Bước 6 (cuối phần code) của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11): công tắc **"Chuẩn hóa cách đọc số"** thành **một công tắc chung** cho mọi trình đọc offline, giữ khoá cũ `preprocessorNumericNormalizationEnabled` (thiếu = bật).
+- Trước đây công tắc nằm ở Cấu hình NghiTTS (`NghiTTSSettingsView`) mà âm thầm điều khiển cả VieNeu, còn vtts thì không theo. Nay hàng dùng chung `TTSNumericNormalizationRow` (`Views/Settings/TTS/`) ở Cài đặt TTS › mục "Tiền Xử Lý Số Rời Rạc" (khi trình đọc chính là NghiTTS / VieNeu / vtts, kèm nút "?" giải thích) và màn Giọng dự phòng (mục "Đọc số"); gỡ khỏi Cấu hình NghiTTS (nút "?" ở đó ghi chỗ mới).
+- vtts nay theo công tắc (`OfflineTTSTextProfile.followsNumericToggle` tạm thời đã bỏ): tắt ⇒ bỏ các luật đọc số của app (số thứ tự, La Mã, tháng / năm, khoảng ngày, đơn vị, tiền), runtime C vẫn tự đọc số đếm / ngày / giờ / %. **Đổi tiếng vtts khi công tắc tắt** (trước đó số thứ tự của vtts chạy cả khi tắt).
+- `TTSSettingsSnapshot` thêm `vieneuDictionaryEnabled` (công tắc "Áp dụng từ điển phiên âm VieNeu" đổi chữ đưa vào VieNeu mà trước đây thiếu ⇒ bật / tắt rồi đóng Cài đặt vẫn phát tiếng cũ). `numericNormalization` đã có sẵn trong snapshot, một khoá cho cả trình đọc chính lẫn giọng dự phòng nên fingerprint dự phòng không lặp lại (ghi chú ở `TTSOnlineFallbackSettings.fingerprint`).
+- Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
+
 ## [1.3.1156] - 2026-11-29
 
 ### feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu
@@ -330,15 +340,3 @@ Cập nhật `.claude/rules/` cho đợt 1.3.1121–1127 (mockup N1–N6, H1–H
 - `ui-conventions.md`: ghim R | C và badge góc của chip ✓.
 - `storage.md`: khoá `localNameFilterLooseLatinByBook`, `localNameFilterBookBlockedTerms`, thư mục `name_filter_history/`.
 - `books-sources.md`: các kho theo truyện mới trong Đổi nguồn / xoá truyện.
-
-## [1.3.1127] - 2026-11-28
-
-### feat: sheet lọc name local thay gói tạm chưa lưu bằng hàng Lịch sử lọc và trang lịch sử riêng có xoá, dọn dẹp, chọn nhiều
-
-Giao diện Lịch sử lọc theo mockup H1–H5 anh Bửu đã duyệt (https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2):
-
-- H1 (`LocalNameFilterSheet+History`, thay `+Drafts`): bỏ section "Gói tạm chưa lưu (N)"; đầu sheet là hàng "Lịch sử lọc ›" — dòng phụ "Lần gần nhất dd/MM HH:mm", bên phải "N lần · M chưa lưu" (M = lần chưa lưu còn gói tạm, màu cam), chưa có ⇒ "Chưa có". Chạm ⇒ đẩy trang lịch sử vào `NavigationStack` của sheet (`navigationDestination(isPresented:)`). Mở lại gói từ trang lịch sử rồi bấm ‹ ở màn duyệt ⇒ về lại trang lịch sử.
-- H2 (`History/LocalNameFilterHistoryView`, `LocalNameFilterHistoryRow`): trang `.backPageTitle("Lịch sử lọc")`, nhóm theo ngày ("Hôm nay · 28/11", "27/11"…, giờ 24 giờ cố định), mới nhất trên cùng. Hàng "HH:mm · phạm vi" (lần Dừng có "(dừng)"); dòng 2 "✓ Đã lưu X / Y" (✓ xanh, chỉ xem) / "● Chưa lưu · lọc được Y" (● cam + chevron, chạm ⇒ mở lại màn duyệt như chạm gói tạm trước đây) / "Chưa lưu · lọc được Y · Gói tạm đã bị xoá" (mờ, không mở được). Mỗi lần trang hiện ra gói tạm vẫn tự cập nhật như cũ (`LocalNameFilterDraftRefresher.currentInputs` dùng chung với sheet). Đoạn giải thích cũ của section gói tạm dời vào nút "?" ở nhóm ngày đầu.
-- H3: vuốt trái ⇒ Xoá ⇒ hỏi "Xoá lần lọc 10:20?" (ngày khác: "27/11 22:14"); còn gói tạm ⇒ "Gói tạm N name chưa lưu của lần này cũng bị xoá."; đã lưu ⇒ chỉ xoá dòng, name đã lưu giữ nguyên.
-- H4 (`+Delete`): ⋯ ⇒ ngăn kéo "Lịch sử lọc · N lần": "Chọn nhiều để xoá", "Dọn dẹp tất cả" (đỏ, dòng phụ "N lần · M gói tạm chưa lưu" — hàng `LocalNameFilterHistoryDrawerRow` vì `SideDrawerActionRow` chỉ có chữ phụ bên phải), hỏi "Xoá N lần lọc?" + số gói tạm bị xoá theo.
-- H5: chế độ chọn nhiều kiểu Kệ — header ✕ + "Đã chọn N" + "Chọn tất cả" / "Bỏ chọn tất cả" (một `.pageTitle` đổi tham số, ẩn nút back), chạm hàng để tích (không mở gói, không vuốt), thanh đáy "N lần · M gói tạm chưa lưu" + nút đỏ "Xoá (N)" ⇒ hỏi lại; ✕ hoặc xoá xong ⇒ về như thường. Xoá xong toast "Đã xoá N lần lọc · M gói tạm".

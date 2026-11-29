@@ -71,7 +71,8 @@ enum TTSOnlineFallbackSettings {
     }
 
     /// Phần cài đặt dự phòng đưa vào `TTSSettingsSnapshot`: đổi ⇒ đóng Cài đặt TTS là dựng lại đoạn, bỏ tiếng dự phòng đã
-    /// nạp trước theo cài đặt cũ. Trình đọc chính không online hoặc không dùng dự phòng ⇒ rỗng.
+    /// nạp trước theo cài đặt cũ. Trình đọc chính không online hoặc không dùng dự phòng ⇒ rỗng. Công tắc "Chuẩn hóa cách đọc
+    /// số" chung mọi trình đọc offline nằm thẳng trong snapshot (`numericNormalization`) nên không lặp ở đây.
     static func fingerprint(mainTool: String) -> String {
         guard isOnlineTool(mainTool), let engine else { return "" }
         let defaults = UserDefaults.standard

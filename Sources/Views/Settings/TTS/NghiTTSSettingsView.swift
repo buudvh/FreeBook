@@ -4,8 +4,8 @@ struct NghiTTSSettingsView: View {
     @Environment(\.dismiss) var dismiss
     @ObservedObject private var ttsManager = TTSManager.shared
     
-    // Preprocessor Settings
-    @AppStorage(PreprocessorSettingKey.numericNormalizationEnabled) private var preprocessorNumericNormalizationEnabled = true
+    // Preprocessor Settings — "Chuẩn hóa cách đọc số" đã chuyển ra Cài đặt TTS, chung mọi trình đọc offline
+    // (`TTSNumericNormalizationRow`).
     @AppStorage(PreprocessorSettingKey.dictionaryReplacementEnabled) private var preprocessorDictionaryReplacementEnabled = true
     @AppStorage(PreprocessorSettingKey.transliterationEnabled) private var preprocessorTransliterationEnabled = true
     /// Công tắc này trước đây nằm ở màn "Thử phiên âm" (đã xoá ở 1.3.328). Giữ lại ở đây vì nó là
@@ -24,7 +24,6 @@ struct NghiTTSSettingsView: View {
             // Phải là `Section { } header: { }` — `Section("…") { } header:/footer:` KHÔNG tồn tại
             // (`Section(_:content:)` không có tham số `footer`), và đó đúng là lỗi CI đã mắc ở lượt 1.3.459.
             Section {
-                Toggle("Chuẩn hóa cách đọc số", isOn: $preprocessorNumericNormalizationEnabled)
                 Toggle("Áp dụng thay thế từ điển", isOn: $preprocessorDictionaryReplacementEnabled)
                 // 1.3.973: công tắc gộp "Phiên âm tiếng Anh/Nhật" tách đôi — khoá cũ chỉ còn là tiếng Anh, tiếng Nhật là hàng
                 // chung mọi trình đọc (lưu riêng từng trình đọc), cũng có ở Cài đặt TTS › Quản lý riêng của trình đọc.
@@ -32,7 +31,10 @@ struct NghiTTSSettingsView: View {
                 TTSJapaneseTransliterationRow(tool: TTSJapaneseTransliterationSettings.nghiTool)
                 Toggle("Dùng IPA của espeak cho tiếng Anh", isOn: $useEspeakIPAForEnglish)
             } header: {
-                SectionHelpHeader("Tiền xử lý text", paragraphs: ["Thử giọng đọc đã chuyển vào màn **Cài đặt NghiTTS** (tab Cài đặt → Nghe truyện (TTS) → Cài đặt NghiTTS) — cùng chỗ với các lối vào quản lý."])
+                SectionHelpHeader("Tiền xử lý text", paragraphs: [
+                    "Thử giọng đọc đã chuyển vào màn **Cài đặt NghiTTS** (tab Cài đặt → Nghe truyện (TTS) → Cài đặt NghiTTS) — cùng chỗ với các lối vào quản lý.",
+                    "**Chuẩn hóa cách đọc số** đã chuyển ra **Cài đặt TTS** (mục Tiền xử lý số) — một công tắc chung cho mọi trình đọc offline."
+                ])
             }
             
             Section("Cấu hình khoảng ngắt (giây)") {
