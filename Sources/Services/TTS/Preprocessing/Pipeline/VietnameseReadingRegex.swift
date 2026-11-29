@@ -22,7 +22,10 @@ enum VietnameseReadingRegex {
     static let monthRangeYear = try! NSRegularExpression(pattern: #"(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[/-]\s*(\d{4})"#, options: [])
     static let sinhDate = try! NSRegularExpression(pattern: #"(Sinh|sinh)\s+ngày\s+(\d{1,2})[/-](\d{1,2})[/-](\d{4})"#, options: [])
     static let fullDate = try! NSRegularExpression(pattern: #"(\d{1,2})[/-](\d{1,2})[/-](\d{4})"#, options: [])
-    static let monthYear = try! NSRegularExpression(pattern: #"(?:tháng\s+)?(\d{1,2})\s*[/-]\s*(\d{4})(?![\/-]\d)"#, options: [])
+    /// `(?<![\d/])`: không cắt đuôi "11/2002" của ngày đủ "3/11/2002" — vtts để runtime tự đọc ngày đủ (`fullDates` trong
+    /// `runtimeReads`) nên luật này có thể chạy khi ngày đủ còn nguyên. NghiTTS / VieNeu chạy `fullDates` trước nên chỉ
+    /// khác ở ngày sai ("32/8/1999" trước đọc "32/tháng tám năm …").
+    static let monthYear = try! NSRegularExpression(pattern: #"(?<![\d/])(?:tháng\s+)?(\d{1,2})\s*[/-]\s*(\d{4})(?![\/-]\d)"#, options: [])
     static let dayMonth = try! NSRegularExpression(pattern: #"(\d{1,2})\s*[/-]\s*(\d{1,2})(?![\/-]\d)(?!\d+\s*%)"#, options: [])
     static let dayMonthWord = try! NSRegularExpression(pattern: #"(\d+)\s*tháng\s*(\d+)"#, options: [])
     static let monthOnly = try! NSRegularExpression(pattern: #"tháng\s*(\d+)"#, options: [])

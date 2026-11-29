@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1152] - 2026-11-29
+
+### feat: vtts đọc tháng năm 8/1999 thành tháng tám năm một nghìn chín trăm chín mươi chín trong câu tiếng Việt
+
+- Bước 5b của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật tháng / năm (`.monthYear` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
+- Runtime vtts chỉ nhận ngày / tháng 1–2 chữ số ⇒ "8/1999" đọc "tám một nghìn chín trăm chín mươi chín". Nay trong câu tiếng Việt: "8/1999", "tháng 8/1999" → "tháng tám năm một nghìn chín trăm chín mươi chín". Ngày đủ "3/11/2002", ngày / tháng "5/8", giờ vẫn để runtime tự đọc.
+- Regex `monthYear` thêm chặn `(?<![\d/])` để không cắt đuôi "11/2002" của "3/11/2002" (với vtts ngày đủ còn nguyên khi tới luật này). NghiTTS / VieNeu chạy luật ngày đủ trước nên không đổi, trừ ngày sai: "32/8/1999" trước đọc "32/tháng tám năm …", nay để luật số đếm đọc từng số.
+- Thử bằng bản Python (cùng chuỗi regex, script so khớp với Swift): 20 câu mẫu, NghiTTS chỉ khác đúng ca "32/8/1999". Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1151] - 2026-11-29
 
 ### feat: vtts đọc số La Mã trong câu tiếng Việt như Chương IV, Thế kỷ XXI thay vì đánh vần từng chữ
@@ -339,14 +348,3 @@ Nối tiếp "màn Sửa từ của lọc name local ghim được R hoặc C l�
 - Ghim R | C (N3): cụm R | C của màn Thêm / Sửa tiền tố, hậu tố (`DictEntryEditScopeToggle`) nhận nhấn giữ 0,4 s như panel Dịch (`dictSegmentButton`): nhấn giữ R hoặc C ⇒ ghim nút đó làm mặc định + chọn luôn + toast "Đã ghim mặc định Phạm vi: Riêng / Chung", ghim cam `CoverPinBadge` ở góc trên phải; nhấn giữ nút đang ghim ⇒ bỏ ghim (toast). Nhớ bằng `@AppStorage` khoá `localNameFilterAffixScopePin` ("" chưa ghim / "book" / "common", chữ thường không dấu chấm). Trợ năng: giá trị "Đang ghim mặc định" + thao tác "Ghim / Bỏ ghim mặc định".
 - Ghim chỉ quyết định phạm vi chọn sẵn khi thêm từ chip "+ X" và "+ Thêm tiền tố / hậu tố" ở màn Sửa từ của màn duyệt (`LocalNameFilterSuffixQuickRow`, `DictEntryEditScopeToggle.defaultIsBookScope`); chưa ghim ⇒ R như trước. "+ Thêm" trong nhóm của màn Quản lý tiền tố, hậu tố vẫn theo nhóm, màn danh sách theo chip phạm vi, sửa mục có sẵn theo phạm vi của mục.
 - Badge R / C trên chip ✓ (N2): chip mục có sẵn ở hàng Tiền tố / Hậu tố mang badge góc trên phải như chip nghĩa (`ChipCornerBadge(scope:)` — `SuggestionChip.Scope`: R nền đỏ chữ trắng = riêng truyện, C nền xám = chung), theo mục hiệu lực (Riêng thắng Chung cùng chữ); dấu ● giữ. Hàng chip chừa `ChipCornerBadge.inset` trên / phải để badge không bị `ScrollView` cắt — phần chừa nằm trong `accessoryRows` nên nấc vừa khít của màn Sửa từ tự tính.
-
-## [1.3.1122] - 2026-11-28
-
-### feat: lọc name local có danh sách Không phải name riêng truyện, thùng rác ba lựa chọn và chip phạm vi ở màn danh sách
-
-Đợt bổ sung 28/11 chiều (mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N1, N4; plan "Plan đợt bổ sung", anh Bửu duyệt).
-
-- Kho mới `LocalNameFilterBookBlocklistStore` (Services/…/NameFilter/Lists): `UserDefaults` khoá `localNameFilterBookBlockedTerms` = JSON `{bookId: [{term, addedAt}]}` (chữ thường không dấu chấm ⇒ Backup tự gói), cùng luật cụm với danh sách Chung (`LocalNameFilterBlocklistStore.formatError`, nay `internal static`), trần 5.000 cụm mỗi truyện, trùng trong cùng truyện ⇒ không thêm lần nữa. Cùng cụm với danh sách Chung thì được — hai danh sách độc lập (xoá khỏi Chung thì truyện vẫn chặn). Đổi nguồn gộp theo cụm, ngày thêm của truyện cũ thắng (`BookSourceMigrator.copyBookScopedSettings`); xoá truyện / bản cũ xoá (`removeBookScopedSettings`, `BookStorageManager.deleteBookSideData`).
-- Bộ lọc của truyện chặn theo Chung + Riêng: `LocalNameFilterBookBlocklistStore.effectiveTerms(bookId:)` cho `Configuration.blockedTerms` lúc bấm "Bắt đầu lọc" và cho gói tạm tự cập nhật (`LocalNameFilterDraftRefresher` bỏ name bị chặn ở cả hai).
-- Thùng rác mỗi hàng của màn duyệt luồng lọc local (N1): "Bỏ khỏi lần này" · "Không phải name · riêng truyện" · "Không phải name · mọi truyện" (chữ đỏ). Phạm vi đi qua kiểu công khai mới `LocalNameFilter.BlockScope` (`ReaderAINameReviewCardView.onBlock`, `ReaderAINameReviewSheet.onBlockName` đổi chữ ký — chỉ `LocalNameFilterSheet` dùng); toast "Đã thêm X vào “Không phải name” (riêng truyện / mọi truyện)".
-- Màn "Không phải name" (N4): `LocalNameFilterBlocklistView(bookId:)` mở từ sheet Lọc name local có hàng chip phạm vi "Chung N · Riêng truyện N" như màn Hậu tố (M6, `LocalNameFilterAffixKindFilterBar.chip`), mặc định Chung; thêm / sửa / xoá / Xoá hết theo chip đang chọn; màn Sửa từ của danh sách (`LocalNameFilterBlocklistEditorSheet`) có badge "Không phải name · Chung" / "· Riêng truyện" và kiểm trùng ở đúng danh sách (không có cụm R | C). Sheet Lọc name local: hàng "Không phải name" ghi "214 · 3 riêng"; lời "?" của mục Danh sách nói thêm bản riêng.

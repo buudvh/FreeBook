@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1122] - 2026-11-28
+
+### feat: lọc name local có danh sách Không phải name riêng truyện, thùng rác ba lựa chọn và chip phạm vi ở màn danh sách
+
+Đợt bổ sung 28/11 chiều (mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N1, N4; plan "Plan đợt bổ sung", anh Bửu duyệt).
+
+- Kho mới `LocalNameFilterBookBlocklistStore` (Services/…/NameFilter/Lists): `UserDefaults` khoá `localNameFilterBookBlockedTerms` = JSON `{bookId: [{term, addedAt}]}` (chữ thường không dấu chấm ⇒ Backup tự gói), cùng luật cụm với danh sách Chung (`LocalNameFilterBlocklistStore.formatError`, nay `internal static`), trần 5.000 cụm mỗi truyện, trùng trong cùng truyện ⇒ không thêm lần nữa. Cùng cụm với danh sách Chung thì được — hai danh sách độc lập (xoá khỏi Chung thì truyện vẫn chặn). Đổi nguồn gộp theo cụm, ngày thêm của truyện cũ thắng (`BookSourceMigrator.copyBookScopedSettings`); xoá truyện / bản cũ xoá (`removeBookScopedSettings`, `BookStorageManager.deleteBookSideData`).
+- Bộ lọc của truyện chặn theo Chung + Riêng: `LocalNameFilterBookBlocklistStore.effectiveTerms(bookId:)` cho `Configuration.blockedTerms` lúc bấm "Bắt đầu lọc" và cho gói tạm tự cập nhật (`LocalNameFilterDraftRefresher` bỏ name bị chặn ở cả hai).
+- Thùng rác mỗi hàng của màn duyệt luồng lọc local (N1): "Bỏ khỏi lần này" · "Không phải name · riêng truyện" · "Không phải name · mọi truyện" (chữ đỏ). Phạm vi đi qua kiểu công khai mới `LocalNameFilter.BlockScope` (`ReaderAINameReviewCardView.onBlock`, `ReaderAINameReviewSheet.onBlockName` đổi chữ ký — chỉ `LocalNameFilterSheet` dùng); toast "Đã thêm X vào “Không phải name” (riêng truyện / mọi truyện)".
+- Màn "Không phải name" (N4): `LocalNameFilterBlocklistView(bookId:)` mở từ sheet Lọc name local có hàng chip phạm vi "Chung N · Riêng truyện N" như màn Hậu tố (M6, `LocalNameFilterAffixKindFilterBar.chip`), mặc định Chung; thêm / sửa / xoá / Xoá hết theo chip đang chọn; màn Sửa từ của danh sách (`LocalNameFilterBlocklistEditorSheet`) có badge "Không phải name · Chung" / "· Riêng truyện" và kiểm trùng ở đúng danh sách (không có cụm R | C). Sheet Lọc name local: hàng "Không phải name" ghi "214 · 3 riêng"; lời "?" của mục Danh sách nói thêm bản riêng.
+
 ## [1.3.1121] - 2026-11-28
 
 ### feat: lọc name local tin Name và VP riêng cho lõi tên Latin, thêm công tắc Nới đoán tên Latin theo truyện và theo name
