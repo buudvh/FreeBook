@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1170",
+          "buildVersion": "1382",
+          "date": "2026-11-29T04:55:32Z",
+          "localizedDescription": "- fix: 19 sheet ngắn trong app mở cao vừa nội dung thay vì toàn màn hay nửa màn thừa khoảng trống — Ghi chú, Sửa thông tin truyện, Playlist mới, Thêm token, Bộ lọc tiện ích…",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1382/TangCongCac-1.3.1170-1382.ipa",
+          "size": 49175391,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1169",
           "buildVersion": "1381",
           "date": "2026-11-29T04:07:09Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1378/TangCongCac-1.3.1165-1378.ipa",
           "size": 49088973,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1164",
-          "buildVersion": "1377",
-          "date": "2026-11-29T02:05:07Z",
-          "localizedDescription": "- feat: lọc name local bỏ dòng chữ lỗi mã hoá và mảnh cắt ra từ tên kỹ năng, pháp bảo trong ngoặc 【】",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1377/TangCongCac-1.3.1164-1377.ipa",
-          "size": 48805458,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1169",
-      "versionDate": "2026-11-29T04:07:09Z",
-      "versionDescription": "- fix: sheet Sửa từ, Thêm từ của lọc name local và các danh sách co lại vừa nội dung, không còn khoảng trống lớn phía dưới",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1381/TangCongCac-1.3.1169-1381.ipa",
-      "size": 49165873,
+      "version": "1.3.1170",
+      "versionDate": "2026-11-29T04:55:32Z",
+      "versionDescription": "- fix: 19 sheet ngắn trong app mở cao vừa nội dung thay vì toàn màn hay nửa màn thừa khoảng trống — Ghi chú, Sửa thông tin truyện, Playlist mới, Thêm token, Bộ lọc tiện ích…",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1382/TangCongCac-1.3.1170-1382.ipa",
+      "size": 49175391,
       "appPermissions": {}
     }
   ],
