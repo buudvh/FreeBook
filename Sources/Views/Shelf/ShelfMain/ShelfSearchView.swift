@@ -346,7 +346,11 @@ struct ShelfSearchView: View {
     }
 
     /// Chạm truyện, hoặc "Đọc tiếp" của sheet (`queued`: sheet còn đang đóng ⇒ mở trong `onDismiss`).
+    /// Ẩn bàn phím của ô tìm **trước** khi mở (mọi loại: reader, truyện tranh, phim, âm thanh) — chạm hàng trước đây chỉ
+    /// đặt `readerRoute`, bàn phím ở lại phủ lên màn vừa mở; bộ tắt khi chạm ngoài (`KeyboardDismissGesture`) không đủ: nó
+    /// không có khi chọn "Không tắt bàn phím", và rời màn thì phải luôn tắt.
     func openReader(_ book: Book, queued: Bool = false) {
+        hideKeyboard()
         newChapters.markSeen(bookId: book.bookId)
         let route = ShelfReaderRoute(resuming: book)
         if queued {
@@ -356,7 +360,10 @@ struct ShelfSearchView: View {
         }
     }
 
+    /// Nhấn giữ ⇒ sheet hành động; ẩn bàn phím trước để mọi lối đi tiếp (Đọc tiếp, Chi tiết, Đổi nguồn, trình duyệt…) không
+    /// mang bàn phím theo.
     private func showActions(for book: Book) {
+        hideKeyboard()
         BookSheetAction.playLongPressFeedback()
         actionTarget = BookSheetAction.Target(
             book: book,

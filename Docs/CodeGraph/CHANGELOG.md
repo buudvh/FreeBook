@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1173] - 2026-11-29
+
+### fix: tìm truyện trong Kệ rồi chạm một truyện thì bàn phím ẩn trước khi mở reader, không còn nằm đè lên màn đọc
+
+- Anh Bửu 2026-11-29: "tìm truyện ở kệ, bấm vào truyện hiển thị ra reader rồi mà vẫn còn bàn phím".
+- Nguyên nhân: màn Tìm trong Kệ sách & Lịch sử (`ShelfSearchView`) mở reader bằng `fullScreenCover` (`readerRoute`) ngay khi chạm hàng / thẻ lưới mà không ẩn bàn phím của ô tìm. Việc tắt bàn phím chỉ trông vào bộ "chạm ra ngoài là tắt" toàn cửa sổ (`KeyboardDismissGesture`) — bộ này không có khi chọn "Không tắt bàn phím" ở Cài đặt › Bàn phím & ô nhập, và rời màn thì đúng ra phải luôn tắt.
+- Sửa: `openReader` gọi `hideKeyboard()` trước khi đặt `readerRoute` ⇒ chạm hàng (kiểu Danh sách), chạm thẻ (kiểu Lưới) và "Đọc tiếp" của sheet nhấn giữ đều mở màn đọc không kèm bàn phím; `BookContentDestination` chọn reader / truyện tranh / màn xem phim / màn nghe nên cả bốn loại cùng được sửa. Nhấn giữ một kết quả (`showActions`) cũng ẩn bàn phím trước khi hiện sheet hành động ⇒ Chi tiết, Đổi nguồn, trình duyệt… mở từ sheet không mang bàn phím theo.
+- Chưa build (máy Windows); chưa thử trên máy. Thử: Kệ ⇒ 🔍 ⇒ gõ tên ⇒ chạm một truyện (bàn phím phải ẩn khi reader hiện); thêm: nhấn giữ một kết quả ⇒ Đọc tiếp.
+
 ## [1.3.1172] - 2026-11-29
 
 ### fix: màn Thêm / Sửa mở từ màn Sửa từ không còn tắt bàn phím ở lần chạm đầu vào ô nghĩa, sheet giữ độ cao suốt lúc bàn phím hiện
@@ -300,13 +309,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `VietnameseOrdinalSpeller`: lookahead `(?![\d,.])` → `(?![\d/:]|[.,]\d)` — dấu `,` / `.` sau số chỉ chặn khi kèm chữ số (số thập phân "1,5", "1.000"). Trước đây "Thứ 4, ngày 5", "đứng thứ 1." đọc sai ở **cả NghiTTS và VieNeu** (Nano, Turbo, bộ chọn model lai đọc chữ đã chuẩn hoá). `/`, `:` chặn hẳn ("thứ 1/4", "1:30" để runtime vtts đọc ngày / giờ).
 - Không đổi: "thứ 14", "thứ 21" (đọc "mười bốn", "hai mươi mốt"), "Thứ 2" … "Thứ 7". Thử regex bằng Python: 13 câu mẫu ra đúng.
 - `.claude/rules/tts.md` ghi chú. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
-
-## [1.3.1143] - 2026-11-29
-
-### fix: phiên âm tiếng Nhật viết âm kép hàng -o như kyo, ryo thành hai âm tiết để vtts không đánh vần từng chữ
-
-- Anh Bửu: "Xem thử các âm kép tiếng nhật đang phiên âm thế nào" → duyệt plan. Soát bảng `JapaneseTransliterator.romajiToViSyllable` (dùng chung vtts / NghiTTS / Siri / Google / tiện ích; VieNeu có bảng riêng, không đổi): yō-on hàng `-o` ra "kiô", "riô", "niô", "hiô", "miô", "ghiô", "biô", "piô" — "iô" không phải vần tiếng Việt nên vtts (`parse_syl` của runtime C) không nhận làm âm tiết và **đánh vần từng chữ** ("ca i ô"), dính cả "Mangekyō" của 1.3.1136, "Tōkyō", "Kyōto", "Ryōma", "Hyōga".
-- Hàng `-o` nay viết hai âm tiết như cách phiên âm tiếng Việt quen dùng (Tô-ki-ô, Ki-ô-tô): kyo → "ki ô", ryo → "ri ô"…; hàng `-a` / `-u` ("kia", "kiu") giữ một âm tiết.
-- `appendingFinal`: gắn âm cuối ("n", bán nguyên âm "i", phụ âm sokuon) vào vần "ia" / "iu" của yō-on thì tách nguyên âm cuối ra trước ("nyan" → "ni an", "kyun" → "ki un"), vì "nian", "kiun" cũng bị vtts đánh vần. "gia" / "giu" (`ja` / `ju`) không tách.
-- Mô phỏng bằng Python bảng thật: Mangekyō → "man ghê ki ô", Tōkyō → "tô ki ô", Kyōto → "ki ô tô", Ryōma → "ri ô ma", Myōjin → "mi ô gin"; không đổi: Ryūjin "riu gin", Hokkaido "hôc kai đô", gyūdon "ghiu đôn", Byakugan "bia ku gan", Sakura, Naruto, senpai.
-- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.

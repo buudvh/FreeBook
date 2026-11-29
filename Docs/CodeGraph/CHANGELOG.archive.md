@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1143] - 2026-11-29
+
+### fix: phiên âm tiếng Nhật viết âm kép hàng -o như kyo, ryo thành hai âm tiết để vtts không đánh vần từng chữ
+
+- Anh Bửu: "Xem thử các âm kép tiếng nhật đang phiên âm thế nào" → duyệt plan. Soát bảng `JapaneseTransliterator.romajiToViSyllable` (dùng chung vtts / NghiTTS / Siri / Google / tiện ích; VieNeu có bảng riêng, không đổi): yō-on hàng `-o` ra "kiô", "riô", "niô", "hiô", "miô", "ghiô", "biô", "piô" — "iô" không phải vần tiếng Việt nên vtts (`parse_syl` của runtime C) không nhận làm âm tiết và **đánh vần từng chữ** ("ca i ô"), dính cả "Mangekyō" của 1.3.1136, "Tōkyō", "Kyōto", "Ryōma", "Hyōga".
+- Hàng `-o` nay viết hai âm tiết như cách phiên âm tiếng Việt quen dùng (Tô-ki-ô, Ki-ô-tô): kyo → "ki ô", ryo → "ri ô"…; hàng `-a` / `-u` ("kia", "kiu") giữ một âm tiết.
+- `appendingFinal`: gắn âm cuối ("n", bán nguyên âm "i", phụ âm sokuon) vào vần "ia" / "iu" của yō-on thì tách nguyên âm cuối ra trước ("nyan" → "ni an", "kyun" → "ki un"), vì "nian", "kiun" cũng bị vtts đánh vần. "gia" / "giu" (`ja` / `ju`) không tách.
+- Mô phỏng bằng Python bảng thật: Mangekyō → "man ghê ki ô", Tōkyō → "tô ki ô", Kyōto → "ki ô tô", Ryōma → "ri ô ma", Myōjin → "mi ô gin"; không đổi: Ryūjin "riu gin", Hokkaido "hôc kai đô", gyūdon "ghiu đôn", Byakugan "bia ku gan", Sakura, Naruto, senpai.
+- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1142] - 2026-11-28
 
 ### feat: mở lại gói tạm của lọc name local thì bỏ tích hết và chỉ tích name chưa có trong Name hoặc VP
