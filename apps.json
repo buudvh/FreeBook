@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1173",
+          "buildVersion": "1383",
+          "date": "2026-11-29T05:23:33Z",
+          "localizedDescription": "- fix: màn Thêm / Sửa tiền tố hậu tố mở từ màn Quản lý không còn hiện rồi tự đóng, sheet Sửa từ chỉ đổi độ cao sau khi đã trượt lên xong\n- fix: màn Thêm / Sửa mở từ màn Sửa từ không còn tắt bàn phím ở lần chạm đầu vào ô nghĩa, sheet giữ độ cao suốt lúc bàn phím hiện\n- fix: tìm truyện trong Kệ rồi chạm một truyện thì bàn phím ẩn trước khi mở reader, không còn nằm đè lên màn đọc",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1383/TangCongCac-1.3.1173-1383.ipa",
+          "size": 49183518,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1170",
           "buildVersion": "1382",
           "date": "2026-11-29T04:55:32Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1379/TangCongCac-1.3.1166-1379.ipa",
           "size": 49072403,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1165",
-          "buildVersion": "1378",
-          "date": "2026-11-29T02:50:28Z",
-          "localizedDescription": "- feat: lọc name local thêm công tắc Ưu tiên tên Nhật, tên người chưa có trong từ điển ghép thành romaji như 山中莉野 ⇒ Yamanaka Rino",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1378/TangCongCac-1.3.1165-1378.ipa",
-          "size": 49088973,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1170",
-      "versionDate": "2026-11-29T04:55:32Z",
-      "versionDescription": "- fix: 19 sheet ngắn trong app mở cao vừa nội dung thay vì toàn màn hay nửa màn thừa khoảng trống — Ghi chú, Sửa thông tin truyện, Playlist mới, Thêm token, Bộ lọc tiện ích…",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1382/TangCongCac-1.3.1170-1382.ipa",
-      "size": 49175391,
+      "version": "1.3.1173",
+      "versionDate": "2026-11-29T05:23:33Z",
+      "versionDescription": "- fix: màn Thêm / Sửa tiền tố hậu tố mở từ màn Quản lý không còn hiện rồi tự đóng, sheet Sửa từ chỉ đổi độ cao sau khi đã trượt lên xong\n- fix: màn Thêm / Sửa mở từ màn Sửa từ không còn tắt bàn phím ở lần chạm đầu vào ô nghĩa, sheet giữ độ cao suốt lúc bàn phím hiện\n- fix: tìm truyện trong Kệ rồi chạm một truyện thì bàn phím ẩn trước khi mở reader, không còn nằm đè lên màn đọc",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1383/TangCongCac-1.3.1173-1383.ipa",
+      "size": 49183518,
       "appPermissions": {}
     }
   ],
