@@ -80,6 +80,9 @@ final class LocalNameFilterProperNames {
     /// Bảng tên Nhật khi bật **"Ưu tiên tên Nhật"** (2026-11-29, `Configuration.prefersJapaneseNames`); `nil` = tắt hoặc
     /// thiếu bảng. `LocalNameFilterMeaningBuilder` thử ghép romaji cho tên người trước bước Hán-Việt.
     let japaneseNames: LocalNameFilterJapaneseNames?
+    /// Đợt 12: tên Nhật học được trong lượt lọc (`LocalNameFilterJapaneseNames.learn`) — `LocalNameFilterOutputBuilder`
+    /// đặt sau khi có đủ tên người của lượt; bộ ghép nghĩa gói tạm đặt theo các tên của gói (`primeJapanese`).
+    var japaneseLearned: [Word: LocalNameFilterJapaneseNames.Learned] = [:]
     /// Chuỗi rỗng = không có nghĩa kiểu tên.
     private var nameLikeMemo: [Word: String] = [:]
     /// Như `nameLikeMemo` cho `coverEntry`.

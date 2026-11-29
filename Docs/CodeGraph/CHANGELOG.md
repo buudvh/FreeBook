@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1168] - 2026-11-29
+
+### fix: tên Nhật của lọc name local hiểu kính ngữ 君 thành -kun và học tên rời từ tên đầy đủ trong lượt, như 津一君 ⇒ Tsuichi-kun, 璃奈子 ⇒ Rinako
+
+- Anh Bửu 2026-11-29 gửi file xuất + chữ truyện Hokage (đồng nhân Naruto, bật "Ưu tiên tên Nhật"): "Nhiều âm nhật ko đúng lắm". Python mô phỏng ra đúng như máy; ba chỗ hỏng: tên đứng riêng không có trong bảng thì không ghép (津一 "Tân Nhất", 璃奈子 "Li Nại Tử" dù 夏目津一 ⇒ Natsume Tsuichi, 竹内璃奈子 ⇒ Takeuchi Rinako), kính ngữ 君 không hiểu (津一君 "Tân Nhất Quân", 兜君 "Đâu Quân"), tên 1 chữ bị bỏ qua dù bảng có 兜 = Kabuto.
+- Kính ngữ Nhật ở cuối tên người (君 kun, 酱 chan, 桑 san, 样 / 様 sama, 殿 dono, 前辈 senpai, 老师 sensei) ⇒ "Romaji-kun"; phần trước kính ngữ được phép 1 chữ nếu có trong bảng (`LocalNameFilterJapaneseNames+Learning`, `LocalNameFilterMeaningBuilder.japanesePerson`).
+- Học tên rời trong lượt lọc (`LocalNameFilterJapaneseNames.learn`, chạy ở `LocalNameFilterOutputBuilder` khi đã có đủ tên của lượt): tên đầy đủ có nghĩa từ điển "Họ Tên" romaji mà họ khớp bảng (药师兜 = Yakushi Kabuto ⇒ 兜 = Kabuto) và tên ghép được thành họ + tên (夏目津一 ⇒ 津一 = Tsuichi) ⇒ tên đứng riêng ra cùng cách đọc (cờ đoán theo nửa đó). Bảng gốc vẫn thắng; dựng lại nghĩa chỉ cho name chưa có. Gói tạm ghép lại nghĩa và màn duyệt ghép lại sau khi sửa hậu tố cũng học từ các tên của gói (`LocalNameFilterMeaningComposer.primeJapanese`).
+- Python (`name_meaning.py` + `lacpipe.py`, bản vá `round19_patch_jp_learn.py`, bản cũ `name_meaning_before_jp12.py` / `lacpipe_before_jp12.py`) trên truyện Hokage: đổi đúng 4 hàng — 璃奈子 ⇒ Rinako (đoán), 津一君 ⇒ Tsuichi-kun (đoán), 兜君 ⇒ Kabuto-kun, 津一 ⇒ Tsuichi (đoán); Naruto và truyện Trung bật tên Nhật không đổi hàng nào.
+- Còn Hán-Việt: 巳月 (Mitsuki của Boruto — bảng không có, đoán theo chữ ra "Mizuki" sai nên không đoán), 月柚子, 三途阿玛多; 夏津 là tên Trung của nhân vật chính nên Hán-Việt là đúng.
+- `.claude/rules/translation.md`: ghi đợt 12.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1167] - 2026-11-29
 
 ### feat: lọc name local thêm màn Bộ chữ của luật — sửa, xoá, nhập, xuất, khôi phục gốc 35 bộ chữ mà luật lọc dùng như đuôi dò, giới từ trước hậu tố, hư từ
@@ -300,19 +312,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Còn bỏ nhầm, chưa có cách: VP ghi hẳn nghĩa thường cho tên (林三, 苏勒), đuôi không có trong bộ dò (寒冰堡), "họ + 上人" ít lần.
 - `.claude/rules/translation.md`: ghi đợt 5 và cách soát.
 - Chưa build (máy Windows); chưa thử trên máy. Số đo là của bản Python tham chiếu, không phải của app.
-
-## [1.3.1138] - 2026-11-28
-
-### feat: màn Hậu tố, Tiền tố và Không phải name của lọc name local nhập được danh sách từ file
-
-- Anh Bửu hỏi "sao làm xuất rồi mà không làm nhập" và duyệt plan 2026-11-28: ngăn kéo `…` của ba màn danh sách (Hậu tố, Tiền tố — `LocalNameFilterSuffixListView`; Không phải name — `LocalNameFilterBlocklistView`) có thêm hàng "Nhập file" ngay trên "Xuất file". Chọn file trước, rồi popup ba cách nhập kèm tên file (`.dataImportFilePicker` có sẵn), nhập vào danh sách của chip phạm vi đang chọn (Chung / Riêng truyện); tiêu đề popup ghi rõ đích khi màn có hai phạm vi.
-- Định dạng = đúng thứ "Xuất file" ghi nên file app tự xuất nhập lại được: hậu tố / tiền tố mỗi dòng `chữ Hán=nghĩa|loại|vị trí[|off]` (đọc + kiểm bằng `LocalNameFilterSuffixListParser`, cờ `|off` đọc được nhưng bỏ qua), Không phải name mỗi dòng một cụm (`LocalNameFilterBlocklistStore.formatError`); dòng trống, dòng `#`, BOM đầu file bỏ qua; dòng sai bị bỏ và đếm. File không có dòng hợp lệ nào ⇒ báo lỗi, không ghi gì.
-- Ba chế độ:
-  - Gộp: khoá đã có thì đè nghĩa / loại / vị trí (chỉ tính "cập nhật" khi thực sự khác), khoá mới thì thêm; ở Hậu tố / Tiền tố Chung mục gốc đã xoá mà file có thì hiện lại. Không phải name: cụm đã có giữ nguyên.
-  - Chỉ thêm key mới: khoá / cụm đã có giữ nguyên; ở Hậu tố / Tiền tố Chung mục gốc đã xoá trên máy cũng coi là đã có (như Danh sách họ).
-  - Thay thế toàn bộ: danh sách thành đúng nội dung file. Hậu tố / Tiền tố Chung (file gốc + lớp sửa đổi): mục gốc vắng trong file vào `removed`, mục trùng y bản gốc không ghi vào `entries` (`LocalNameFilterSuffixOverrides.importLines`). Riêng truyện: thay cả danh sách của truyện. Không phải name: thay cả danh sách, cụm vốn có giữ ngày thêm cũ.
-  - Không phải name vượt trần 5.000 cụm sau khi nhập ⇒ báo lỗi, không nhập một phần.
-- Tầng Service: `LocalNameFilterListImport` (file mới — kiểu kết quả `Outcome` / `Failure`, đọc file, phép trộn thuần) + `LocalNameFilterAffixListStore+Import`, `LocalNameFilterBookAffixStore+Import`, `LocalNameFilterBlocklistStore+Import`, `LocalNameFilterBookBlocklistStore+Import` (file mới). Mỗi lần nhập ghi `UserDefaults` đúng một lần; store riêng truyện đọc – trộn – ghi dưới `lock` của nó; kết quả trùng y dữ liệu cũ thì không ghi. Vài hàm đọc / ghi nội bộ của bốn store bỏ `private` để file `+Import` dùng.
-- Nhập xong màn đọc lại danh sách, toast "Đã nhập: thêm X, cập nhật Y" (thêm ", bỏ N … cũ" khi thay thế, ", bỏ qua Z dòng lỗi" khi có dòng sai; Không phải name không có "cập nhật"); lỗi ⇒ toast lỗi + log `❌ [LọcName]`. Không dọn cache dịch (các danh sách này không vào bộ dịch).
-- `.claude/rules/translation.md`: ghi Nhập file; sửa số bản của đợt 4 thành 1.3.1137.
-- Chưa build (máy Windows); chưa thử trên máy.

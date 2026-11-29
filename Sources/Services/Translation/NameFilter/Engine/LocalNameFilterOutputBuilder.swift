@@ -105,7 +105,44 @@ struct LocalNameFilterOutputBuilder {
         }
         items = droppingGluedNames(items, reasons: &reasons)
         items = droppingJunk(items, counts: counts, counter: counter, reasons: &reasons)
+        items = applyingJapaneseLearning(items, titles: titles)
         return Result(snapshot: finish(items, reasons: reasons, chaptersRead: chaptersRead), unionAdded: added)
+    }
+
+    /// Đợt 12 của tên Nhật (`jp_learn` ở mục 6 của `lacpipe.py`, chạy khi đã có đủ tên của lượt): học tên rời từ mọi tên
+    /// người (cả name đã có) ⇒ dựng lại nghĩa tên người **chưa có** mà bảng học được làm khác đi (津一 ⇒ Tsuichi khi có
+    /// 夏目津一). Lượt đầu dựng nghĩa không có bảng học (`LocalNameFilterEngine.snapshot` xoá trước mỗi lần chụp) ⇒ kết quả
+    /// trùng Python (Python học trước rồi mới dựng nghĩa).
+    private func applyingJapaneseLearning(_ items: [Item], titles: Set<LocalNameFilterTermKey>) -> [Item] {
+        let properNames = meanings.properNames
+        guard let japanese = properNames.japaneseNames else { return items }
+        let cores = items.filter { $0.name.kind == .person }.map { item -> (core: LocalNameFilterWord, dictionaryMeaning: String?) in
+            var core = item.word
+            if let title = item.name.title { core = core.dropLast(LocalNameFilterWord(title).count) }
+            if let honorific = japanese.honorific(of: core) { core = honorific.core }
+            return (core, properNames.nameLike(core))
+        }
+        let learned = japanese.learn(cores)
+        properNames.japaneseLearned = learned
+        guard !learned.isEmpty else { return items }
+        return items.map { item in
+            guard item.name.kind == .person, !item.isKnown, properNames.nameLike(item.word) == nil,
+                  properNames.latinAffixed(item.word) == nil else { return item }
+            let title = meanings.personTitle(
+                of: item.word, surnameLength: meanings.dictionaries.surnameLength(of: item.word), titles: titles,
+                dictionaryTitle: nil
+            )
+            guard let built = meanings.japanesePerson(item.word, title: title, learned: learned),
+                  built.meaning != meanings.japanesePerson(item.word, title: title, learned: [:])?.meaning else {
+                return item
+            }
+            let name = LocalNameFilter.Name(
+                term: item.name.term, meaning: built.meaning, kind: item.name.kind, count: item.name.count,
+                chapterCount: item.name.chapterCount, title: built.title?.string, isGuessedMeaning: built.isGuessed
+            )
+            return Item(word: item.word, name: name, isKnown: item.isKnown, isRuleRow: item.isRuleRow,
+                        ruleSuffixLength: item.ruleSuffixLength)
+        }
     }
 
     /// L9 (`glued_names`): name chưa có = đúng hai hàng Nhân danh khác của danh sách (cả hàng đã có), mỗi phần ≥ 2 chữ.

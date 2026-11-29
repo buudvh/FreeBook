@@ -61,31 +61,66 @@ final class LocalNameFilterJapaneseNames: Sendable {
     /// 2. họ + tên đều có trong bảng — ưu tiên họ 2 chữ, rồi ít nửa lấy từ mecab-ipadic, rồi họ dài hơn;
     /// 3. họ (≥ 2 chữ) có trong bảng + tên đoán theo từng chữ (họ dài trước) ⇒ đoán;
     /// 4. tên (≥ 2 chữ) có trong bảng + họ (≥ 2 chữ) đoán theo từng chữ (tên dài trước) ⇒ đoán.
-    func compose(_ word: Word) -> (text: String, isGuessed: Bool)? {
+    ///
+    /// Đợt 12 (`+Learning`): `learned` = tên học được trong lượt lọc, xét ngay sau bước 1; `allowsSingle` = nhận phần tên
+    /// 1 chữ (phần trước kính ngữ: 兜君) — 1 chữ chỉ tra cả từ.
+    func compose(
+        _ word: Word,
+        learned: [Word: Learned]? = nil,
+        allowsSingle: Bool = false
+    ) -> (text: String, isGuessed: Bool)? {
+        composeDetail(word, learned: learned, allowsSingle: allowsSingle).map { ($0.text, $0.isGuessed) }
+    }
+
+    /// Như `compose`, kèm hai nửa (họ, tên) khi ghép theo họ + tên — `jp_compose_detail`.
+    func composeDetail(_ word: Word, learned: [Word: Learned]? = nil, allowsSingle: Bool = false) -> Composed? {
         let length = word.count
-        guard Self.nameLengths.contains(length) else { return nil }
-        if length <= maxPartLength, let whole = given[word] ?? surnames[word] {
-            return (whole.romaji, whole.isFromDictionary)
+        guard (allowsSingle ? 1 : Self.nameLengths.lowerBound) <= length, length <= Self.nameLengths.upperBound else {
+            return nil
         }
-        var best: (score: (Int, Int, Int), text: String, isGuessed: Bool)?
-        for split in 1..<length where split <= maxPartLength && length - split <= maxPartLength {
-            guard let head = surnames[word.slice(0, split)], let tail = given[word.slice(split, length)] else { continue }
+        if length <= maxPartLength, let whole = given[word] ?? surnames[word] {
+            return Composed(text: whole.romaji, isGuessed: whole.isFromDictionary, parts: nil)
+        }
+        if let known = learned?[word] {
+            return Composed(text: known.romaji, isGuessed: known.isGuessed, parts: nil)
+        }
+        var best: (score: (Int, Int, Int), composed: Composed)?
+        for split in 1..<max(length, 1) where split <= maxPartLength && length - split <= maxPartLength {
+            let headWord = word.slice(0, split)
+            let tailWord = word.slice(split, length)
+            guard let head = surnames[headWord], let tail = given[tailWord] else { continue }
             let dictionaryCount = (head.isFromDictionary ? 1 : 0) + (tail.isFromDictionary ? 1 : 0)
             let score = (split == 2 ? 1 : 0, -dictionaryCount, split)
             if let current = best, !(score > current.score) { continue }
-            best = (score, head.romaji + " " + tail.romaji, dictionaryCount > 0)
+            best = (score, Composed(
+                text: head.romaji + " " + tail.romaji,
+                isGuessed: dictionaryCount > 0,
+                parts: [
+                    Part(word: headWord, romaji: head.romaji, isGuessed: head.isFromDictionary),
+                    Part(word: tailWord, romaji: tail.romaji, isGuessed: tail.isFromDictionary),
+                ]
+            ))
         }
-        if let best { return (best.text, best.isGuessed) }
+        if let best { return best.composed }
         for split in stride(from: min(maxPartLength, length - 1), through: 2, by: -1) {
-            guard let head = surnames[word.slice(0, split)], length - split <= maxPartLength,
-                  let tail = guess(word.slice(split, length)) else { continue }
-            return (head.romaji + " " + tail, true)
+            let headWord = word.slice(0, split)
+            let tailWord = word.slice(split, length)
+            guard let head = surnames[headWord], length - split <= maxPartLength, let tail = guess(tailWord) else { continue }
+            return Composed(text: head.romaji + " " + tail, isGuessed: true, parts: [
+                Part(word: headWord, romaji: head.romaji, isGuessed: head.isFromDictionary),
+                Part(word: tailWord, romaji: tail, isGuessed: true),
+            ])
         }
         for tailLength in stride(from: min(maxPartLength, length - 2), through: 2, by: -1) {
             let headLength = length - tailLength
-            guard let tail = given[word.suffix(tailLength)], headLength >= 2, headLength <= maxPartLength,
-                  let head = guess(word.slice(0, headLength)) else { continue }
-            return (head + " " + tail.romaji, true)
+            let tailWord = word.suffix(tailLength)
+            guard let tail = given[tailWord], headLength >= 2, headLength <= maxPartLength else { continue }
+            let headWord = word.slice(0, headLength)
+            guard let head = guess(headWord) else { continue }
+            return Composed(text: head + " " + tail.romaji, isGuessed: true, parts: [
+                Part(word: headWord, romaji: head, isGuessed: true),
+                Part(word: tailWord, romaji: tail.romaji, isGuessed: tail.isFromDictionary),
+            ])
         }
         return nil
     }

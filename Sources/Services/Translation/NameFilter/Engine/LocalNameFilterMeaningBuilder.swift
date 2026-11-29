@@ -136,18 +136,13 @@ struct LocalNameFilterMeaningBuilder {
         titles: Set<LocalNameFilterTermKey>,
         dictionaryTitle: Word? = nil
     ) -> Built {
-        var title = setup.personTitle(of: word, surnameLength: surnameLength, titles: titles)
-        if title == nil, let key = dictionaryTitle, key.count < word.count,
-           let raw = dictionaries.dictionaryValue(key.string), let meaning = LocalNameFilterRules.firstReading(raw) {
-            title = (key: key, meaning: meaning)
-        }
+        let title = personTitle(of: word, surnameLength: surnameLength, titles: titles, dictionaryTitle: dictionaryTitle)
         if let whole = properNames.nameLike(word) { return Built(meaning: whole, title: title?.key, isGuessed: false) }
         if let affixed = properNames.latinAffixed(word) {
             return Built(meaning: affixed.text, title: title?.key, isGuessed: affixed.isGuessed)
         }
-        if let japanese = properNames.japaneseNames?.compose(word.dropLast(title?.key.count ?? 0)) {
-            let text = title.map { japanese.text + " " + $0.meaning } ?? japanese.text
-            return Built(meaning: text, title: title?.key, isGuessed: japanese.isGuessed)
+        if let japanese = japanesePerson(word, title: title, learned: properNames.japaneseLearned) {
+            return japanese
         }
         if let title {
             let proper = properNames.properAll(word.dropLast(title.key.count), surnameLength: surnameLength, isPerson: true)
@@ -155,6 +150,40 @@ struct LocalNameFilterMeaningBuilder {
         }
         let proper = properNames.properAll(word, surnameLength: surnameLength, isPerson: true)
         return Built(meaning: proper.text, title: nil, isGuessed: proper.isGuessed)
+    }
+
+    /// Danh xưng của tên người: hậu tố Nhân danh dài nhất / danh xưng 1 chữ đã qua chốt; không có thì danh xưng lấy từ từ
+    /// điển cho riêng name này (`dictionaryTitle`).
+    func personTitle(
+        of word: Word,
+        surnameLength: Int,
+        titles: Set<LocalNameFilterTermKey>,
+        dictionaryTitle: Word?
+    ) -> (key: Word, meaning: String)? {
+        if let title = setup.personTitle(of: word, surnameLength: surnameLength, titles: titles) { return title }
+        guard let key = dictionaryTitle, key.count < word.count,
+              let raw = dictionaries.dictionaryValue(key.string), let meaning = LocalNameFilterRules.firstReading(raw) else {
+            return nil
+        }
+        return (key: key, meaning: meaning)
+    }
+
+    /// Đường tên Nhật của tên người (bật "Ưu tiên tên Nhật"): kính ngữ Nhật ở cuối + phần trước ghép được ⇒ "Romaji-kun"
+    /// (đợt 12); không thì phần tên (bóc danh xưng) ghép được ⇒ romaji + nghĩa danh xưng. `learned` = tên học được trong
+    /// lượt; `nil` = không ghép được / tắt.
+    func japanesePerson(
+        _ word: Word,
+        title: (key: Word, meaning: String)?,
+        learned: [Word: LocalNameFilterJapaneseNames.Learned]
+    ) -> Built? {
+        guard let japanese = properNames.japaneseNames else { return nil }
+        if let honorific = japanese.honorific(of: word),
+           let core = japanese.compose(honorific.core, learned: learned, allowsSingle: true) {
+            return Built(meaning: core.text + "-" + honorific.romaji, title: title?.key, isGuessed: core.isGuessed)
+        }
+        guard let composed = japanese.compose(word.dropLast(title?.key.count ?? 0), learned: learned) else { return nil }
+        let text = title.map { composed.text + " " + $0.meaning } ?? composed.text
+        return Built(meaning: text, title: title?.key, isGuessed: composed.isGuessed)
     }
 
     private func plain(_ word: Word) -> Built {

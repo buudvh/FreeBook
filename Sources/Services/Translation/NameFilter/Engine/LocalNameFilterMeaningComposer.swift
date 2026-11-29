@@ -30,6 +30,8 @@ final class LocalNameFilterMeaningComposer {
     /// Bộ ghép theo từng giá trị công tắc nới (dựng khi cần): name ghi đè công tắc ở màn Sửa từ (2026-11-28, mockup N6)
     /// dùng bộ còn lại. Hai bộ chung bản chụp từ điển + danh sách, chỉ khác `LocalNameFilterProperNames.loosensLatinCore`.
     private var builders: [Bool: LocalNameFilterMeaningBuilder] = [:]
+    /// Tên Nhật học được từ các tên của gói đang ghép lại (`primeJapanese`).
+    private var japaneseLearned: [LocalNameFilterWord: LocalNameFilterJapaneseNames.Learned] = [:]
 
     /// `nil` ⇒ VietPhrase chưa nạp (không ghép được). `latinModel` khác `nil` ⇒ như bật "Ưu tiên tên Latin" có mô hình.
     /// `suffixes` / `prefixes` = danh sách hiệu lực **của truyện** (`LocalNameFilterSuffixStore.allSuffixes(bookId:)` /
@@ -76,8 +78,28 @@ final class LocalNameFilterMeaningComposer {
                 japaneseNames: japaneseNames
             )
         )
+        built.properNames.japaneseLearned = japaneseLearned
         builders[loose] = built
         return built
+    }
+
+    /// Đợt 12 của tên Nhật: học tên rời từ các tên người của gói (`LocalNameFilterJapaneseNames.learn`, như lượt lọc) trước
+    /// khi ghép lại — gói có 夏目津一 thì 津一 vẫn ra Tsuichi. Danh xưng bóc theo hậu tố Nhân danh (danh xưng 1 chữ cần bằng
+    /// chứng của cả lượt nên không bóc). Tắt "Ưu tiên tên Nhật" ⇒ không làm gì.
+    func primeJapanese(personTerms: [String]) {
+        guard let japanese = japaneseNames else { return }
+        let properNames = builder(loosensLatin: loosensLatin).properNames
+        let cores = personTerms.map { term -> (core: LocalNameFilterWord, dictionaryMeaning: String?) in
+            let word = LocalNameFilterWord(term.trimmingCharacters(in: .whitespacesAndNewlines))
+            var core = word
+            if let title = setup.personTitle(of: word, surnameLength: dictionaries.surnameLength(of: word), titles: []) {
+                core = word.dropLast(title.key.count)
+            }
+            if let honorific = japanese.honorific(of: core) { core = honorific.core }
+            return (core, properNames.nameLike(core))
+        }
+        japaneseLearned = japanese.learn(cores)
+        for built in builders.values { built.properNames.japaneseLearned = japaneseLearned }
     }
 
     /// **Dấu** của những gì quyết định nghĩa máy ghép ngoài từ điển: danh sách hậu tố + danh sách tiền tố (chữ, nghĩa, loại,

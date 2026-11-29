@@ -121,6 +121,12 @@ enum LocalNameFilterDraftRefresher {
     /// Ghép lại nghĩa các name còn do máy ghép trong một gói. Trả số name đổi nghĩa / cờ đoán.
     private static func recompose(_ draft: inout LocalNameFilterDraft, with composer: LocalNameFilterMeaningComposer) -> Int {
         guard var autoMeanings = draft.autoMeanings else { return 0 }
+        // Tên Nhật: học tên rời từ mọi tên người của gói (cả name đã có) trước khi ghép lại.
+        let personLabel = LocalNameFilter.Category.person.label
+        composer.primeJapanese(personTerms: draft.names.compactMap { name in
+            let isPerson = autoMeanings[name.original].map { $0.kind == .person } ?? (name.category == personLabel)
+            return isPerson ? name.original : nil
+        })
         var count = 0
         for index in draft.names.indices {
             let key = draft.names[index].original

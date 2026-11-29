@@ -90,6 +90,9 @@ final class LocalNameFilterEngine {
             return nil
         }
         let rulesStart = DispatchTime.now().uptimeNanoseconds
+        // Tên Nhật học được của lần chụp trước không dùng lại: dựng nghĩa không có bảng học rồi mới học
+        // (`LocalNameFilterOutputBuilder.applyingJapaneseLearning`).
+        properNames.japaneseLearned = [:]
         let counter = LocalNameFilterTextCounter(accumulator: accumulator)
         let meanings = LocalNameFilterMeaningBuilder(setup: setup, dictionaries: dictionaries, properNames: properNames)
         guard let decided = decide(occurrences, counter: counter, meanings: meanings) else { return nil }

@@ -286,6 +286,8 @@ public final class LocalNameFilterReviewSuffixContext {
         let model = latinModel
         let prefixes = LocalNameFilterPrefixStore.shared.allPrefixes(bookId: bookId)
         let prefersJapanese = LocalNameFilterLatinPreferenceStore.japanese.isOn(bookId: bookId)
+        // Tên Nhật: học tên rời từ các tên người máy ghép của màn duyệt (như lượt lọc).
+        let personTerms = (autoMeanings ?? [:]).compactMap { $0.value.kind == .person ? $0.key : nil }
         return await Task.detached(priority: .userInitiated) { () -> [String: (meaning: String, isGuessed: Bool)] in
             guard let composer = LocalNameFilterMeaningComposer(
                 bookId: bookId, suffixes: suffixes, latinModel: model, prefixes: prefixes, loosensLatin: loosensLatin,
@@ -293,6 +295,7 @@ public final class LocalNameFilterReviewSuffixContext {
             ) else {
                 return [:]
             }
+            composer.primeJapanese(personTerms: personTerms)
             var result: [String: (meaning: String, isGuessed: Bool)] = [:]
             for item in terms where result[item.term] == nil {
                 if let built = composer.meaning(

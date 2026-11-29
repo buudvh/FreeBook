@@ -2,6 +2,22 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1138] - 2026-11-28
+
+### feat: màn Hậu tố, Tiền tố và Không phải name của lọc name local nhập được danh sách từ file
+
+- Anh Bửu hỏi "sao làm xuất rồi mà không làm nhập" và duyệt plan 2026-11-28: ngăn kéo `…` của ba màn danh sách (Hậu tố, Tiền tố — `LocalNameFilterSuffixListView`; Không phải name — `LocalNameFilterBlocklistView`) có thêm hàng "Nhập file" ngay trên "Xuất file". Chọn file trước, rồi popup ba cách nhập kèm tên file (`.dataImportFilePicker` có sẵn), nhập vào danh sách của chip phạm vi đang chọn (Chung / Riêng truyện); tiêu đề popup ghi rõ đích khi màn có hai phạm vi.
+- Định dạng = đúng thứ "Xuất file" ghi nên file app tự xuất nhập lại được: hậu tố / tiền tố mỗi dòng `chữ Hán=nghĩa|loại|vị trí[|off]` (đọc + kiểm bằng `LocalNameFilterSuffixListParser`, cờ `|off` đọc được nhưng bỏ qua), Không phải name mỗi dòng một cụm (`LocalNameFilterBlocklistStore.formatError`); dòng trống, dòng `#`, BOM đầu file bỏ qua; dòng sai bị bỏ và đếm. File không có dòng hợp lệ nào ⇒ báo lỗi, không ghi gì.
+- Ba chế độ:
+  - Gộp: khoá đã có thì đè nghĩa / loại / vị trí (chỉ tính "cập nhật" khi thực sự khác), khoá mới thì thêm; ở Hậu tố / Tiền tố Chung mục gốc đã xoá mà file có thì hiện lại. Không phải name: cụm đã có giữ nguyên.
+  - Chỉ thêm key mới: khoá / cụm đã có giữ nguyên; ở Hậu tố / Tiền tố Chung mục gốc đã xoá trên máy cũng coi là đã có (như Danh sách họ).
+  - Thay thế toàn bộ: danh sách thành đúng nội dung file. Hậu tố / Tiền tố Chung (file gốc + lớp sửa đổi): mục gốc vắng trong file vào `removed`, mục trùng y bản gốc không ghi vào `entries` (`LocalNameFilterSuffixOverrides.importLines`). Riêng truyện: thay cả danh sách của truyện. Không phải name: thay cả danh sách, cụm vốn có giữ ngày thêm cũ.
+  - Không phải name vượt trần 5.000 cụm sau khi nhập ⇒ báo lỗi, không nhập một phần.
+- Tầng Service: `LocalNameFilterListImport` (file mới — kiểu kết quả `Outcome` / `Failure`, đọc file, phép trộn thuần) + `LocalNameFilterAffixListStore+Import`, `LocalNameFilterBookAffixStore+Import`, `LocalNameFilterBlocklistStore+Import`, `LocalNameFilterBookBlocklistStore+Import` (file mới). Mỗi lần nhập ghi `UserDefaults` đúng một lần; store riêng truyện đọc – trộn – ghi dưới `lock` của nó; kết quả trùng y dữ liệu cũ thì không ghi. Vài hàm đọc / ghi nội bộ của bốn store bỏ `private` để file `+Import` dùng.
+- Nhập xong màn đọc lại danh sách, toast "Đã nhập: thêm X, cập nhật Y" (thêm ", bỏ N … cũ" khi thay thế, ", bỏ qua Z dòng lỗi" khi có dòng sai; Không phải name không có "cập nhật"); lỗi ⇒ toast lỗi + log `❌ [LọcName]`. Không dọn cache dịch (các danh sách này không vào bộ dịch).
+- `.claude/rules/translation.md`: ghi Nhập file; sửa số bản của đợt 4 thành 1.3.1137.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1137] - 2026-11-28
 
 ### feat: lọc name local nối lại tên bị LAC cắt cụt, trả lại tên chính bị bỏ nhầm và thêm bảy luật rác theo ngữ cảnh
