@@ -9,8 +9,9 @@ import SwiftUI
 /// (đã chặn — `ProbeBox.isCovered`). Còn một nghi vấn chưa đụng: thanh công cụ bàn phím tạo lười rồi `reloadInputViews()` ở
 /// lần focus đầu (`KeyboardTextToolbarInstaller`). Thay vì đoán tiếp, chữa luôn triệu chứng:
 /// - ô nghĩa mất focus **≤ `refocusWindow` giây** sau khi nhận mà **không** do người dùng (chạm ngoài ô nhập, nút đóng bàn
-///   phím — `KeyboardDismissGesture.recentUserDismiss`), không chuyển sang ô chữ gốc, sheet không đang đóng, không bị sheet
-///   con phủ ⇒ focus lại sau `refocusDelay` giây, tối đa `maxRefocus` lần mỗi lần mở;
+///   phím — `KeyboardDismissGesture.recentUserDismiss`), không chuyển sang ô chữ gốc, sheet không đang đóng (`closeAfterSave`,
+///   `ProbeBox.isDismissing` — vuốt xuống, `dismiss()` của nơi bọc), không bị sheet con phủ ⇒ focus lại sau `refocusDelay`
+///   giây, tối đa `maxRefocus` lần mỗi lần mở;
 /// - chỉ cho màn Sửa từ vừa khít (`usesFittedDetent`: có hàng phụ hoặc chế độ danh sách — luồng lọc name local, danh sách
 ///   vế trái chữ Hán); từ điển VP / Name giữ nguyên;
 /// - log `⌨️ [DictEdit] #mã` lúc mở / đóng sheet và mỗi lần ô nghĩa nhận / mất focus (số ms + lý do) — đọc log phiên là
@@ -59,8 +60,9 @@ extension DictEntryEditSheet {
         let elapsed = Date().timeIntervalSince(since)
         let byUser = KeyboardDismissGesture.shared.recentUserDismiss(within: MeaningFocusGuard.userDismissWindow)
         let isCovered = fitting.probe.isCovered
+        let isClosing = focusGuard.isClosing || fitting.probe.isDismissing
         let reason: String
-        if focusGuard.isClosing {
+        if isClosing {
             reason = "sheet đang đóng"
         } else if isCovered {
             reason = "có sheet con phủ lên"
@@ -70,15 +72,24 @@ extension DictEntryEditSheet {
             reason = byUser.map { "do \($0)" } ?? "không do người dùng"
         }
         focusLog("ô nghĩa mất focus sau \(Int(elapsed * 1000)) ms — \(reason)")
-        guard usesFittedDetent, byUser == nil, !focusGuard.isClosing, !isCovered, !isKeyFieldFocused,
+        guard usesFittedDetent, byUser == nil, !isClosing, !isCovered, !isKeyFieldFocused,
               elapsed <= MeaningFocusGuard.refocusWindow,
               focusGuard.refocusCount < MeaningFocusGuard.maxRefocus else { return }
         focusGuard.refocusCount += 1
         focusLog("⇒ tự focus lại ô nghĩa (lần \(focusGuard.refocusCount))")
         DispatchQueue.main.asyncAfter(deadline: .now() + MeaningFocusGuard.refocusDelay) {
-            guard !focusGuard.isClosing, !isKeyFieldFocused, !fitting.probe.isCovered else { return }
+            guard !focusGuard.isClosing, !fitting.probe.isDismissing, !isKeyFieldFocused, !fitting.probe.isCovered else {
+                return
+            }
             isMeaningFocused = true
         }
+    }
+
+    /// Lưu xong ⇒ đóng sheet; đánh dấu đang đóng **trước** để ô nghĩa mất focus lúc đóng không bị focus lại (kể cả khi tắt
+    /// "chạm ngoài là tắt bàn phím" — không có lần chạm nào được ghi).
+    func closeAfterSave() {
+        focusGuard.isClosing = true
+        dismiss()
     }
 
     private func focusLog(_ message: String) {

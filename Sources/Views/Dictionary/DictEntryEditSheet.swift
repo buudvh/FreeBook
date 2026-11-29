@@ -395,6 +395,6 @@ struct DictEntryEditSheet: View {
         case .addNew(let newKey):
             onAddEntry(newKey, value)
         }
-        dismiss()
+        closeAfterSave()
     }
 }

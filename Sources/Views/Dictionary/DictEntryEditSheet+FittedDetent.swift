@@ -229,6 +229,15 @@ extension DictEntryEditSheet {
                 return root.presentedViewController != nil
             }
         }
+
+        /// `true` ⇒ sheet chứa đầu dò đang đóng (lưu, vuốt xuống, `dismiss()` của nơi bọc) — bộ giữ focus không focus lại.
+        var isDismissing: Bool {
+            MainActor.assumeIsolated {
+                guard var root = controller else { return false }
+                while let parent = root.parent { root = parent }
+                return root.isBeingDismissed
+            }
+        }
     }
 
     /// Báo khi sheet **trình bày xong** — `viewDidAppear` của bộ điều khiển con chạy lúc sheet trượt lên xong (lúc sheet

@@ -90,6 +90,6 @@ extension DictEntryEditSheet {
             listSaveError = error
             return
         }
-        dismiss()
+        closeAfterSave()
     }
 }

@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1177] - 2026-11-29
+
+### fix: màn Sửa từ không tự focus lại ô nghĩa lúc đang đóng sau Lưu hay vuốt xuống, Sửa từ không vẽ lại giữa lúc chuyển Quản lý ⇄ Thêm / Sửa, lưu lại gói đã lưu cộng dồn số đã lưu
+
+- Gia cố cho 1.3.1176 (rà lại trước khi đẩy, chưa thử máy, chưa build — máy Windows).
+- Bộ giữ focus ô nghĩa (`DictEntryEditSheet+FocusGuard`): `isClosing` trước chỉ bật ở `onDisappear` — tới sau lượt focus lại 0,15 s ⇒ ô nghĩa mất focus vì sheet đang đóng (vuốt xuống trong 1 s sau khi chạm ô nghĩa; Lưu khi tắt "chạm ngoài là tắt bàn phím" nên không có lần chạm nào được ghi; `dismiss()` riêng của `LocalNameFilterSuffixEditorSheet` — hỏi ghi đè, "Về bản gốc") có thể bị coi là "không do người dùng" rồi bàn phím bật lên lại lúc sheet đang trượt xuống. Nay: `ProbeBox.isDismissing` (gốc cây bộ điều khiển `isBeingDismissed`) chặn cả lúc quyết định lẫn trong lượt focus lại; Lưu của màn Sửa từ (từ điển + danh sách) đi qua `closeAfterSave()` — bật `isClosing` rồi mới `dismiss()`.
+- `LocalNameFilterReviewAffixRows`: `onDismiss` của màn Quản lý (khi đang chuyển sang màn Thêm / Sửa) và của màn Thêm / Sửa (mở lại màn Quản lý) không tăng `revision` nữa — mọi lần ghi đã tăng qua `changed()`; tăng ở đó làm màn Sửa từ vẽ lại đúng lúc trình bày sheet kế tiếp. Màn Quản lý đóng hẳn vẫn tăng như cũ.
+- `LocalNameFilterHistoryStore.markSaved`: lượt đã lưu rồi (gói đã lưu mở lại được từ 1.3.1176) lưu thêm ⇒ cộng dồn, trần = số name lọc được — "Đã lưu 50 / 80" lưu thêm 3 ⇒ "53 / 80" thay vì tụt về "3 / 80" (lưu lại chính các name cũ bằng Gộp có thể làm số này cao hơn thực tế, không quá số lọc được).
+- `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1176] - 2026-11-29
 
 ### fix: màn Thêm / Sửa tiền tố hậu tố chọn từ màn Quản lý không còn là sheet lớp ba (Quản lý đóng rồi mở lại), ô nghĩa tự focus lại khi mất bàn phím ngay sau lần chạm đầu, Lưu ở lọc name local vẫn giữ gói tạm
@@ -306,13 +316,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Không đổi tiếng NghiTTS / VieNeu: kana → romaji nay chạy sau NFC — bảng kana tra theo `String` (so khớp chính tắc) nên kết quả như cũ; mẩu chữ quanh từ nối không còn gọi đệ quy cả đường (tách token của mẩu con ra đúng token cũ ⇒ không có từ nối nào khớp lại).
 - vtts đổi rất nhỏ (đã tính trước): NFC nay chạy **trước** phiên âm tiếng Nhật; bộ đọc số thứ tự chỉ chạy trong câu tiếng Việt (câu < 20% từ có chữ Việt như "Hello thứ 1 is…" để runtime đọc), không còn chạm cách đọc lấy từ từ điển vtts. Bộ đọc số thứ tự của vtts vẫn chạy cả khi tắt "Chuẩn hóa cách đọc số" (`followsNumericToggle: false`, nối công tắc chung ở bước sau). Các luật khác của vtts nằm trong `runtimeReads` (runtime tự đọc hoặc chưa chuyển) ⇒ chưa đổi.
 - Log `🚀 [TextPipeline] <trình đọc>: N từ nối có trong từ điển phiên âm` thay dòng `[Preprocess]` cũ. Baseline dòng `TextPreprocessor.swift` 462 → 442. Thử cổng câu bằng bản Python (6 câu mẫu). Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
-
-## [1.3.1147] - 2026-11-29
-
-### refactor: tách bộ đọc số tiếng Việt khỏi TextPreprocessor thành VietnameseTextNormalizer với 19 luật đọc có tên, không đổi tiếng
-
-- Bước 1 của đợt chuẩn hoá tiền xử lý chữ chung cho TTS offline (anh Bửu duyệt 29/11: "chuẩn hoá chung các tts offline đi … để lỡ sau này thêm tts mới không bị lặp lại lỗi tiền xử lý text như vtts"). **Không đổi tiếng.**
-- Bộ đọc chữ / số tiếng Việt dời nguyên văn khỏi `TextPreprocessor.swift` (1119 → 462 dòng, baseline `FILE_SIZE_LIMIT` hạ theo) sang thư mục mới `Services/TTS/Preprocessing/Pipeline/`: `VietnameseTextNormalizer` (+`Dates`, `+Units`, `+Currency`, `+Roman`), regex ở `VietnameseReadingRegex` (mẫu dùng chung với bộ phiên âm — `token`, `romaji*`, `emoji`, `allowedChars`, `whitespaceCollapse` — vẫn ở `PreprocessorRegex`).
-- `VietnameseReadingRule`: 19 luật có tên, `allCases` là thứ tự áp = thứ tự `processVietnameseText` cũ — dọn ký hiệu / URL, ngoặc / gạch, hàng nghìn, khoảng đơn vị, khoảng năm, khoảng ngày, ngày đủ, tháng / năm, ngày / tháng, giờ, La Mã, tiền, %, điện thoại, thập phân, đơn vị, số thứ tự, số đếm, gộp khoảng trắng. `processDates` cũ tách thành bốn luật liền nhau (cùng thứ tự bên trong) để bước sau cho từng trình đọc bỏ riêng từng luật. Ba luật dọn chữ luôn chạy, 16 luật số theo công tắc "Chuẩn hóa cách đọc số"; cổng "có chữ số" giữ như cũ (La Mã, đơn vị ngoài cổng).
-- `TextPreprocessor.processVietnameseText` / `normalizeVietnameseText` còn là lối vào một dòng gọi `VietnameseTextNormalizer.normalize` ⇒ NghiTTS, VieNeu (Nano, Turbo, bộ chọn model lai) không đổi chỗ gọi. Bỏ tham số `unlimitedRoman` và overload `replaceMatches(pattern:)` (không ai gọi).
-- Kiểm bằng script so từng hàm với bản cũ ở `HEAD`: 34 hàm / hằng và thân `processDates` khớp từng dòng (chỉ khác `private` và tên enum regex). Chưa biên dịch được tại chỗ (Windows).

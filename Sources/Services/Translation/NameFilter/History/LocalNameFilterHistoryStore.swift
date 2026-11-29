@@ -67,7 +67,9 @@ enum LocalNameFilterHistoryStore {
     }
 
     /// Lưu xong màn duyệt của lượt `id`: ghi số name thực lưu + lúc lưu. Không có mục đó (ghi mục lỗi lúc lọc xong) ⇒ dựng
-    /// mục từ `fallback` (gói của màn duyệt) rồi đánh dấu, để lần lọc này vẫn có trong lịch sử.
+    /// mục từ `fallback` (gói của màn duyệt) rồi đánh dấu, để lần lọc này vẫn có trong lịch sử. Lượt đã lưu rồi (từ 1.3.1176
+    /// gói đã lưu mở lại được) ⇒ **cộng dồn**, trần = số name lọc được ("Đã lưu 50 / 80" lưu thêm 3 ⇒ "53 / 80", không tụt về
+    /// "3 / 80").
     static func markSaved(
         id: UUID,
         savedCount: Int,
@@ -80,7 +82,8 @@ enum LocalNameFilterHistoryStore {
         defer { lock.unlock() }
         var entries = loadLocked(bookId: bookId)
         if let index = entries.firstIndex(where: { $0.id == id }) {
-            entries[index].savedCount = savedCount
+            let total = (entries[index].savedCount ?? 0) + savedCount
+            entries[index].savedCount = min(total, max(entries[index].filteredCount, savedCount))
             entries[index].savedAt = date
         } else if let fallback {
             var entry = LocalNameFilterHistoryEntry(draft: fallback)

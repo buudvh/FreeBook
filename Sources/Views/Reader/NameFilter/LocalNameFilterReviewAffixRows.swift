@@ -107,9 +107,11 @@ struct LocalNameFilterReviewAffixRows: View {
         showingManager = false
     }
 
+    /// Mọi lần ghi đã tăng `revision` qua `changed()`; ở đây chỉ tăng khi màn Quản lý đóng hẳn — đang chuyển sang màn Thêm /
+    /// Sửa thì không, khỏi vẽ lại màn Sửa từ đúng lúc trình bày sheet kế tiếp.
     private func managerDidDismiss() {
-        revision += 1
         guard let request = pendingEdit else {
+            revision += 1
             Self.log("màn Quản lý đã đóng")
             return
         }
@@ -119,7 +121,6 @@ struct LocalNameFilterReviewAffixRows: View {
     }
 
     private func editorDidDismiss() {
-        revision += 1
         Self.log("màn Thêm / Sửa đã đóng ⇒ mở lại màn Quản lý")
         showingManager = true
     }

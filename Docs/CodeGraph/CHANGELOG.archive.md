@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1147] - 2026-11-29
+
+### refactor: tách bộ đọc số tiếng Việt khỏi TextPreprocessor thành VietnameseTextNormalizer với 19 luật đọc có tên, không đổi tiếng
+
+- Bước 1 của đợt chuẩn hoá tiền xử lý chữ chung cho TTS offline (anh Bửu duyệt 29/11: "chuẩn hoá chung các tts offline đi … để lỡ sau này thêm tts mới không bị lặp lại lỗi tiền xử lý text như vtts"). **Không đổi tiếng.**
+- Bộ đọc chữ / số tiếng Việt dời nguyên văn khỏi `TextPreprocessor.swift` (1119 → 462 dòng, baseline `FILE_SIZE_LIMIT` hạ theo) sang thư mục mới `Services/TTS/Preprocessing/Pipeline/`: `VietnameseTextNormalizer` (+`Dates`, `+Units`, `+Currency`, `+Roman`), regex ở `VietnameseReadingRegex` (mẫu dùng chung với bộ phiên âm — `token`, `romaji*`, `emoji`, `allowedChars`, `whitespaceCollapse` — vẫn ở `PreprocessorRegex`).
+- `VietnameseReadingRule`: 19 luật có tên, `allCases` là thứ tự áp = thứ tự `processVietnameseText` cũ — dọn ký hiệu / URL, ngoặc / gạch, hàng nghìn, khoảng đơn vị, khoảng năm, khoảng ngày, ngày đủ, tháng / năm, ngày / tháng, giờ, La Mã, tiền, %, điện thoại, thập phân, đơn vị, số thứ tự, số đếm, gộp khoảng trắng. `processDates` cũ tách thành bốn luật liền nhau (cùng thứ tự bên trong) để bước sau cho từng trình đọc bỏ riêng từng luật. Ba luật dọn chữ luôn chạy, 16 luật số theo công tắc "Chuẩn hóa cách đọc số"; cổng "có chữ số" giữ như cũ (La Mã, đơn vị ngoài cổng).
+- `TextPreprocessor.processVietnameseText` / `normalizeVietnameseText` còn là lối vào một dòng gọi `VietnameseTextNormalizer.normalize` ⇒ NghiTTS, VieNeu (Nano, Turbo, bộ chọn model lai) không đổi chỗ gọi. Bỏ tham số `unlimitedRoman` và overload `replaceMatches(pattern:)` (không ai gọi).
+- Kiểm bằng script so từng hàm với bản cũ ở `HEAD`: 34 hàm / hằng và thân `processDates` khớp từng dòng (chỉ khác `private` và tên enum regex). Chưa biên dịch được tại chỗ (Windows).
+
 ## [1.3.1146] - 2026-11-29
 
 ### fix: bản dịch lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn ra hành/hàng ở chữ lạ, tên tác giả và token <hv> <hn>
