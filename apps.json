@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1174",
+          "buildVersion": "1384",
+          "date": "2026-11-29T05:33:06Z",
+          "localizedDescription": "- fix: lọc name local áp hậu tố Nhân danh 1 chữ anh tự thêm như 蜂 = ong (水灵蜂 ⇒ Thủy Linh ong), name thêm từ màn Sửa từ có hàng Phân loại",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1384/TangCongCac-1.3.1174-1384.ipa",
+          "size": 49189647,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1173",
           "buildVersion": "1383",
           "date": "2026-11-29T05:23:33Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1380/TangCongCac-1.3.1168-1380.ipa",
           "size": 49164526,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1166",
-          "buildVersion": "1379",
-          "date": "2026-11-29T03:01:23Z",
-          "localizedDescription": "- feat: lọc name local mở toàn màn hình như màn AI, thêm Tiếp nối lần lọc trước, Lưu xong về chọn chương tiếp theo và bỏ name mở đầu / kết thúc bằng 宗门",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1379/TangCongCac-1.3.1166-1379.ipa",
-          "size": 49072403,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1173",
-      "versionDate": "2026-11-29T05:23:33Z",
-      "versionDescription": "- fix: màn Thêm / Sửa tiền tố hậu tố mở từ màn Quản lý không còn hiện rồi tự đóng, sheet Sửa từ chỉ đổi độ cao sau khi đã trượt lên xong\n- fix: màn Thêm / Sửa mở từ màn Sửa từ không còn tắt bàn phím ở lần chạm đầu vào ô nghĩa, sheet giữ độ cao suốt lúc bàn phím hiện\n- fix: tìm truyện trong Kệ rồi chạm một truyện thì bàn phím ẩn trước khi mở reader, không còn nằm đè lên màn đọc",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1383/TangCongCac-1.3.1173-1383.ipa",
-      "size": 49183518,
+      "version": "1.3.1174",
+      "versionDate": "2026-11-29T05:33:06Z",
+      "versionDescription": "- fix: lọc name local áp hậu tố Nhân danh 1 chữ anh tự thêm như 蜂 = ong (水灵蜂 ⇒ Thủy Linh ong), name thêm từ màn Sửa từ có hàng Phân loại",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1384/TangCongCac-1.3.1174-1384.ipa",
+      "size": 49189647,
       "appPermissions": {}
     }
   ],
