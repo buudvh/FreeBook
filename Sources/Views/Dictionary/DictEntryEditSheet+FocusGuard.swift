@@ -85,6 +85,26 @@ extension DictEntryEditSheet {
         }
     }
 
+    /// Màn Thêm của danh sách (ô chữ gốc mở sẵn, 1.3.1180): focus ô chữ gốc khi sheet **mở xong và đã khớp nấc**
+    /// (`FittedDetent.finishOpening` ⇒ `ProbeBox.afterOpening`), nấc vừa đổi thì chờ thêm `focusDelayAfterFit`. Trước đó
+    /// focus ngay lúc mở ⇒ bàn phím bật giữa lúc sheet còn trượt lên, nấc vừa khít bị giữ (bàn phím đang hiện) ở nấc lúc mở
+    /// suốt lúc gõ — lần Thêm đầu của mỗi phiên app đứng ở 420. Sheet đang đóng / bị phủ hay người dùng đã tự chạm ô ⇒ thôi.
+    func focusKeyFieldWhenOpened() {
+        let focus: () -> Void = {
+            guard isEditingKey, !isKeyFieldFocused, !isMeaningFocused, !focusGuard.isClosing,
+                  !fitting.probe.isDismissing, !fitting.probe.isCovered else { return }
+            focusLog("focus ô chữ gốc (sheet đã mở xong)")
+            isKeyFieldFocused = true
+        }
+        guard usesFittedDetent, fitting.isOpening else {
+            DispatchQueue.main.async { focus() }
+            return
+        }
+        fitting.probe.afterOpening = { adjusted in
+            DispatchQueue.main.asyncAfter(deadline: .now() + (adjusted ? FittedDetent.focusDelayAfterFit : 0)) { focus() }
+        }
+    }
+
     /// Lưu xong ⇒ đóng sheet; đánh dấu đang đóng **trước** để ô nghĩa mất focus lúc đóng không bị focus lại (kể cả khi tắt
     /// "chạm ngoài là tắt bàn phím" — không có lần chạm nào được ghi).
     func closeAfterSave() {

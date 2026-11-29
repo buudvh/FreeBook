@@ -76,6 +76,8 @@ extension DictEntryEditSheet {
         static let openingFallback: TimeInterval = 0.8
         /// Đang chờ sheet con đóng (`isDeferredByCover`) ⇒ hỏi lại sau chừng này giây.
         static let coverPollInterval: TimeInterval = 0.4
+        /// Nấc vừa đổi lúc mở xong ⇒ chờ chừng này giây (sheet co / giãn xong) rồi mới focus ô chữ gốc (`+FocusGuard`).
+        static let focusDelayAfterFit: TimeInterval = 0.35
 
         /// Nấc vừa khít gần nhất theo kiểu màn (`cacheKey`) trong phiên app — làm nấc lúc mở lần sau. Chỉ đọc / ghi trên
         /// main (view của sheet).
@@ -140,8 +142,13 @@ extension DictEntryEditSheet {
         mutating func finishOpening() {
             guard isOpening else { return }
             isOpening = false
+            let before = height
             refit(note: " (sau khi mở xong)")
+            adjustedAtOpening = height != before
         }
+
+        /// Lúc mở xong nấc có đổi không (sheet đang co / giãn ⇒ việc chờ mở xong đợi thêm `focusDelayAfterFit`).
+        private(set) var adjustedAtOpening = false
 
         /// `keyboardWillShow` / `keyboardWillHide` (mọi bàn phím của app — kể cả của sheet lồng phía trên). Ẩn ⇒ áp số đo
         /// đã giữ.
@@ -220,6 +227,9 @@ extension DictEntryEditSheet {
     /// giờ trên `DispatchQueue.main`).
     final class ProbeBox: @unchecked Sendable {
         weak var controller: UIViewController?
+        /// Việc chờ sheet mở xong + khớp nấc (focus ô chữ gốc của màn Thêm — `focusKeyFieldWhenOpened`); nhận "nấc vừa đổi".
+        /// Chạy một lần rồi xoá.
+        var afterOpening: ((Bool) -> Void)?
 
         /// `true` ⇒ sheet chứa đầu dò đang trình bày sheet / alert khác (gốc cây bộ điều khiển có `presentedViewController`).
         var isCovered: Bool {
@@ -338,7 +348,13 @@ extension View {
         if fits {
             // Đã mở xong thì thôi ghi (`viewDidAppear` chạy lại khi sheet / cover phủ lên đóng) — khỏi vẽ lại thừa.
             let finishOpening: () -> Void = {
-                if fitting.wrappedValue.isOpening { fitting.wrappedValue.finishOpening() }
+                guard fitting.wrappedValue.isOpening else { return }
+                fitting.wrappedValue.finishOpening()
+                let probe = fitting.wrappedValue.probe
+                if let action = probe.afterOpening {
+                    probe.afterOpening = nil
+                    action(fitting.wrappedValue.adjustedAtOpening)
+                }
             }
             presentationDetents(fitting.wrappedValue.detents, selection: fitting.selection)
                 .background(

@@ -334,8 +334,8 @@ struct DictEntryEditSheet: View {
         searchEngines = SearchEngine.loadEngines()
         refreshTokens()
         refreshSelectionData(needsMeaning: false)
-        // Ô nhập đã có sẵn trong cây view (thêm mục mới của danh sách) — focus ở lượt sau như `toggleKeyEditing`.
-        if isEditingKey { DispatchQueue.main.async { isKeyFieldFocused = true } }
+        // Thêm mục mới của danh sách (ô chữ gốc mở sẵn): focus khi sheet mở xong, nấc đã khớp (`+FocusGuard`).
+        if isEditingKey { focusKeyFieldWhenOpened() }
     }
 
     func refreshTokens() {
