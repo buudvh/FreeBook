@@ -2,6 +2,20 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1121] - 2026-11-28
+
+### feat: lọc name local tin Name và VP riêng cho lõi tên Latin, thêm công tắc Nới đoán tên Latin theo truyện và theo name
+
+Đợt bổ sung 28/11 chiều (mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N2, N5, N6; plan "Plan đợt bổ sung", anh Bửu duyệt). Bản tham chiếu: `latin_core_of` của `Docs/Plans/local-name-filter-lac/name_meaning.py` (tham số `trusted`, `loose`).
+
+- Hướng a — lõi tên kiểu Latin tin mục người dùng đã chốt: `LocalNameFilterProperNames.latinCore(of:)` (file `+Latin`, chỉ `latinAffixed` gọi; tiền tố của mảnh tên `prefixed` vẫn dùng `latinName(of:)` như `latin_of`). Lõi (sau khi bỏ tiền tố / hậu tố) khớp trọn một mục Name (riêng → Chung → gốc trừ đã xoá) hoặc VP riêng của truyện (`LocalNameFilterDictionaries.trustedValue`, không gồm VP Chung / gốc) mà nghĩa chọn bằng `pick` là chữ Latin ⇒ nhận luôn, không xét bộ chữ phiên âm; nghĩa đó không phải chữ Latin ⇒ đi tiếp như cũ. "Khác âm Hán-Việt" vẫn xét ở `latinAffixed`. VP Chung / gốc giữ chốt chữ phiên âm (chặn 黑礁 "Black Lagoon"). 图铎 = Tudor (Name) ⇒ 图铎家族 "Tudor gia tộc". Luật phân loại L16 (`hasLatinCore`) không đổi (Python `latin_core` không dùng `trusted` / `LOOSE`).
+- Hướng b — công tắc "Nới đoán tên Latin" (mặc định tắt): bước mô hình đoán của **lõi** nhận lõi có ≥ một nửa số chữ là chữ phiên âm (`looksTransliterated`) thay vì mọi chữ (`LocalNameFilterProperNames.loosensLatinCore`, `Configuration.loosensLatinGuess`). Chỉ có tác dụng cùng "Ưu tiên tên Latin"; mọi chỗ truyền giá trị hiệu lực `LocalNameFilterLatinPreferenceStore.loosensLatin(bookId:)` (Latin và Nới).
+- Kho theo truyện: `LocalNameFilterLatinPreferenceStore` thành hai thể hiện `shared` ("Ưu tiên tên Latin", khoá `localNameFilterLatinByBook`) và `loose` (khoá `localNameFilterLooseLatinByBook`, chữ thường không dấu chấm ⇒ Backup tự gói); Đổi nguồn chép (`BookSourceMigrator.copyBookScopedSettings`), xoá truyện / bản cũ xoá (`removeBookScopedSettings`, `BookStorageManager.deleteBookSideData`).
+- Sheet Lọc name local (N5): hàng "Nới đoán tên Latin" + `?` + dòng phụ "Lõi chỉ cần ½ số chữ là chữ phiên âm" ngay dưới "Ưu tiên tên Latin"; tắt Latin ⇒ hàng mờ, công tắc khoá (giá trị đã lưu giữ nguyên). Log cuối lượt ghi "Latin bật (nới)".
+- Màn Sửa từ của màn duyệt (N6): hàng "Nới đoán tên Latin" + `?` + công tắc ngay dưới hàng Phân loại (`LocalNameFilterReviewLooseRow`), chỉ khi truyện bật "Ưu tiên tên Latin" và name có nghĩa máy ghép (trừ họ tộc). Áp **chỉ cho name đang sửa**: ghi đè nằm ở nghĩa máy ghép của gói tạm (`LocalNameFilterDraft.AutoMeaning.loosensLatin`, trường tuỳ chọn — gói cũ đọc được; init bắt buộc truyền để mọi lần ghép lại giữ ghi đè), `LocalNameFilterReviewSuffixContext.changeLoose` xếp cùng hàng đợi với thêm hậu tố / đổi Phân loại, ghép lại name đó theo công tắc mới; nghĩa máy đổi ⇒ áp lên hàng kể cả nghĩa đã sửa tay (mockup N6), cờ "đoán" theo kết quả, ô nghĩa của màn Sửa từ theo; không đổi ⇒ toast nhắc. Giá trị mở đầu = ghi đè của name, chưa có ⇒ công tắc của truyện.
+- Bộ ghép nghĩa: `LocalNameFilterMeaningComposer.init?(…, loosensLatin:)` + `meaning(…, loosensLatin:)` (ghi đè theo name, dựng bộ ghép thứ hai khi cần); dấu gói tạm `signature(…, loosensLatin:)` (bắt buộc, cả ba chỗ tính dấu truyền giá trị hiệu lực của truyện — ghi đè theo name không vào dấu, nó áp lúc ghép lại); gói tạm tự cập nhật / ghép lại sau khi thêm hậu tố / đổi Phân loại đều ghép theo ghi đè của từng name. `rulesVersion = 4` ⇒ mọi gói tạm ghép lại một lần (nghĩa đã sửa tay giữ).
+- Nấc vừa khít của màn Sửa từ: hàng Nới nằm trong `accessoryRows` và hiện / ẩn quyết định đồng bộ lúc dựng sheet ⇒ `DictEntryEditSheet+FittedDetent` đo cả hàng ngay lần đầu, không cần sửa cách đo.
+
 ## [1.3.1120] - 2026-11-28
 
 ### fix: bấm thể loại lúc màn xem đang tải phim sắp tự phát không đóng màn kẻo huỷ lượt phát

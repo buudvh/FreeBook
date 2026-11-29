@@ -130,7 +130,9 @@ extension OfflineTTSTextProfile {
         .thousandsSeparator, .cardinals, .decimals, .percentages, .phoneNumbers,
         // Ngày d/m(/yyyy) và giờ: runtime tự đọc (`vtts_text.c` ~719, ~738).
         .dateRanges, .fullDates, .dayMonth, .times, .yearRanges,
-        // Chưa chuyển sang Swift (mỗi luật một commit riêng): La Mã, tháng / năm, đơn vị, tiền.
-        .romanNumerals, .monthYear, .unitRangesAndRatios, .units, .currency,
+        // Chưa chuyển sang Swift (mỗi luật một commit riêng): tháng / năm, đơn vị, tiền.
+        .monthYear, .unitRangesAndRatios, .units, .currency,
+        // `.romanNumerals` đã chuyển: runtime không biết số La Mã ("Chương IV" bị đánh vần); Swift đổi ra chữ số,
+        // runtime đọc số đếm. Chỉ trong câu tiếng Việt ("Henry VIII said" để nguyên).
     ]
 }
