@@ -192,6 +192,45 @@ cancel_test:
         vtts_bridge_cancel_destroy(cancel);
     }
 
+    /* 5. Chế độ ngôn ngữ theo lượt (`vtts_bridge_synthesize_mode`): auto ra đúng như hàm thường; "vi" đọc được câu toàn
+     * âm tiết Việt không dấu (app chèn phiên âm tên Nhật — auto coi là câu Anh); mode lạ ⇒ ERR_ARGS; khoảng lặng giữa
+     * chunk = 150 ms. */
+    {
+        float *m_pcm = NULL;
+        long m_n = 0, gap = vtts_bridge_chunk_gap_samples(b);
+        rc = vtts_bridge_synthesize_mode(b, text, 1.0f, VTTS_BRIDGE_MODE_AUTO, NULL, &m_pcm, &m_n);
+        if (rc != VTTS_BRIDGE_OK || m_n != n) {
+            fprintf(stderr, "FAIL mode auto: rc %d (%s), %ld mẫu, mong %ld\n", rc, vtts_bridge_error_name(rc), m_n, n);
+            failures++;
+        } else {
+            printf("mode auto: %ld mẫu (đúng như hàm thường)\n", m_n);
+        }
+        vtts_bridge_free_pcm(m_pcm);
+        m_pcm = NULL;
+        m_n = 0;
+        rc = vtts_bridge_synthesize_mode(b, "U du ma ki. Ku si na.", 1.0f, VTTS_BRIDGE_MODE_VI, NULL, &m_pcm, &m_n);
+        if (rc != VTTS_BRIDGE_OK) {
+            failures += fail("mode vi", rc);
+        } else {
+            failures += check_pcm("mode vi", m_pcm, m_n, sr, 0.3);
+        }
+        vtts_bridge_free_pcm(m_pcm);
+        m_pcm = NULL;
+        m_n = 0;
+        rc = vtts_bridge_synthesize_mode(b, text, 1.0f, 7, NULL, &m_pcm, &m_n);
+        if (rc != VTTS_BRIDGE_ERR_ARGS || m_pcm != NULL || m_n != 0) {
+            fprintf(stderr, "FAIL mode lạ: rc %d (%s)\n", rc, vtts_bridge_error_name(rc));
+            failures++;
+            vtts_bridge_free_pcm(m_pcm);
+        } else {
+            printf("mode lạ: args (đúng)\n");
+        }
+        if (gap != 150L * sr / 1000) {
+            fprintf(stderr, "FAIL chunk_gap_samples: %ld, mong %ld\n", gap, 150L * sr / 1000);
+            failures++;
+        }
+    }
+
     vtts_bridge_free_pcm(pcm);
     vtts_bridge_destroy(b);
     if (failures) {

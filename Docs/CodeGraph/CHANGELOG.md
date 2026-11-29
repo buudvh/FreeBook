@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1160] - 2026-11-29
+
+### fix: vtts đọc tên Nhật đã phiên âm trong câu toàn chữ không dấu như Uzumaki. Kushina. bằng tiếng Việt thay vì tiếng Anh
+
+- Anh Bửu: "Uzumaki. Kushina. Câu này đọc sai, ko đọc theo phiên âm nhật" → "Lỗi của vtts nhé". **Đổi tiếng vtts.**
+- Nguyên nhân: phiên âm tiếng Nhật đã đổi đúng ("Uzumaki" → "U du ma ki", "Kushina" → "Ku si na"), nhưng runtime C ở chế độ `auto` chọn tiếng **theo câu** (`vtts_text.c` — câu có < 20% từ mang chữ Việt là câu Anh) và trong câu Anh mọi từ Latin trơn đọc bằng G2P tiếng Anh ⇒ câu toàn chữ ASCII "U du ma ki." đọc như tiếng Anh. "Man ghê ki ô" không bị (có ê / ô); câu có dấu ("Kushina mỉm cười") cũng không.
+- Cầu nối C của FreeBook (`Vendor/vtts/Sources/CVTTS/bridge/`, runtime gốc không sửa): thêm `vtts_bridge_synthesize_mode` (chế độ `VTTS_BRIDGE_MODE_AUTO` / `VTTS_BRIDGE_MODE_VI` cho **một** lượt — bản sao `opts` theo lượt, handle giữ auto; `VI` = chế độ "vi" của front-end: câu luôn là câu Việt, từ tiếng Anh vẫn đọc tiếng Anh theo từng từ) và `vtts_bridge_chunk_gap_samples` (150 ms như giữa hai chunk). `vtts_bridge_synthesize` / `_cancellable` đi qua hàm mới ở chế độ auto, ra y như cũ. `Scripts/ci/vtts_bridge_smoke.c` thêm ca: auto ra đúng số mẫu như hàm thường, "vi" đọc được "U du ma ki. Ku si na.", mode lạ ⇒ lỗi args, khoảng lặng = 150 ms (CI biên dịch với ASan / UBSan).
+- Swift: `VttsLanguageRuns` (`Services/TTS/Vtts/`) tách chữ đã chuẩn bị thành câu **đúng luật tách câu của runtime** (`VietnameseSentenceGate.sentences`); câu runtime coi là câu Anh mà chứa trọn (theo ranh giới từ) một cách đọc app vừa chèn — mọi cách đọc của phiên âm tiếng Nhật, cách đọc từ điển phiên âm vtts chỉ khi toàn âm tiết Việt (mục "Shield" giữ đọc tiếng Anh) — đọc ở chế độ "vi"; câu liền nhau cùng chế độ gộp một lượt. Không có câu nào như vậy ⇒ **một** lượt auto như cũ. `VttsRuntime` chạy các lượt liền nhau trên hàng đợi, giữ thẻ huỷ, nối PCM với đúng khoảng lặng giữa chunk; `VttsEdgeFade` / `VttsLoudness` vẫn áp trên kết quả đã nối, khoá đệm không đổi. `OfflineTTSTextPipeline.Prepared` mang thêm `dictionaryReadings` / `japaneseReadings`. Log đoạn `vi=<số lượt ép>`.
+- Thử luật tách bằng bản Python: "U du ma ki. Ku si na." ⇒ một lượt "vi"; "Ku si na mỉm cười. U du ma ki." ⇒ auto + "vi"; "Na ru tô said hi.", "Shield is here." ⇒ một lượt auto. Chưa biên dịch được tại chỗ (Windows, không có trình biên dịch C), chưa nghe thử trên máy. `.claude/rules/tts.md`, `ci-release.md` cập nhật.
+
 ## [1.3.1159] - 2026-11-29
 
 ### docs: đính chính luật dọn ký hiệu không bỏ email vì @ đã thành a còng trước, chỉ sửa comment
@@ -318,14 +328,3 @@ Hai giọng vtts tự train chạy tiếp từ joint 20k (lượt Kaggle `vtts-k
 - `VttsVoice.ngocHuyen` / `.googleDich`: đổi `fileName`, **giữ id** (lựa chọn đã lưu còn nguyên), giữ `defaultLoudnessGainDb` 7,5 / 8 — đo trên bản k4, **chưa đo lại** trên bản k6 (máy Windows không có trình biên dịch C để chạy `vtts_say`).
 - `LOCAL_SHA256SUMS`, `VOICES` của `Scripts/ci/check_vtts_assets.sh`, `Vendor/vtts/README.md` (nguồn gốc + bảng điểm từng mốc), `THIRD_PARTY_NOTICES.md` (lượt train; giấy phép giữ CC BY-NC 4.0 — cùng thầy, cùng dữ liệu), `.claude/rules/tts.md`, `ci-release.md`. Bước Package IPA của `build-ipa.yml` chỉ kiểm `lex_en.bin` + hai giọng release ⇒ không đổi.
 - Kiểm tại chỗ: phần SHA256 + đếm file của `check_vtts_assets.sh` qua; phần dựng `vtts_say`, đọc thử từng giọng và shim ASan/UBSan **chưa chạy** (không có clang) — CI chạy. `check_architecture.py` chỉ còn violation cũ `JSDom.swift`. Chưa biên dịch, chưa nghe thử trên máy.
-
-## [1.3.1130] - 2026-11-28
-
-### feat: lịch sử lọc name local ghi cả lần không ra name, lỗi, huỷ và lần bị ngắt khi app thoát lúc đang lọc
-
-Lịch sử lọc ghi **mọi** lần bấm "Bắt đầu lọc" (anh Bửu duyệt mockup bản 8, khung H2 có 4 hàng nền sẫm, https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2):
-
-- `LocalNameFilterHistoryEntry` thêm `outcome` (`running` / `reviewed` / `noNames` / `failed` / `cancelled`), `failureMessage`, `launchId`; phạm vi, số chương, số lọc được đổi thành `var`. File của bản trước (không có `outcome`) đọc ra `reviewed` (`init(from:)` đọc kiểu "có thì lấy"). `currentLaunchId` = mốc của lần chạy app.
-- `LocalNameFilterSession+History`: bấm "Bắt đầu lọc" / "Thử lại" ⇒ ghi ngay mục "đang lọc" kèm mốc lần chạy app; lấy xong danh sách chương ⇒ ghi phạm vi định lọc; kết thúc cập nhật đúng một lần (`endHistory`): ra màn duyệt (id mục = id gói tạm như trước), không ra name nào (kể cả "Dừng" lúc đang lấy chương / chuẩn bị model ⇒ "0 chương (dừng)"), lỗi (lời lỗi đầy đủ, giữ phạm vi định lọc; phạm vi không có chương đã tải ⇒ "0 chương"), đã huỷ (đóng sheet lúc đang lọc, phạm vi = các chương đã đọc tới + "(huỷ)"). `LocalNameFilterHistoryStore.update(id:)` sửa một mục trong một lần giữ khoá.
-- `LocalNameFilterHistorySnapshot.Status` thêm `running`, `interrupted` (mục còn "đang lọc" mà mốc khác lần chạy app này ⇒ app thoát / chết lúc đang lọc), `noNames`, `failed`, `cancelled`; `isInactive` cho cả năm. "M chưa lưu" chỉ tính lần ra màn duyệt.
-- Trang Lịch sử lọc: hàng "— Không ra name nào", "✕ Lỗi: <lý do ngắn>" (chữ đỏ; phần trước dấu ":" / " — " của lời lỗi, chữ đầu viết thường — vd "không tải được model nhận diện tên"), "⊘ Đã huỷ", "⚠ Bị ngắt — app thoát lúc đang lọc" (cam); nền sẫm (`LocalNameFilterHistoryRow.inactiveFill`, hàng thường đặt lại đúng ô mờ của sheet kính), không chevron, chạm không mở gì, vẫn vuốt xoá / chọn nhiều / dọn dẹp tất cả được (hỏi "Chỉ xoá dòng lịch sử."), tính vào "N lần". Giải thích "?" thêm đoạn về lần không ra màn duyệt.

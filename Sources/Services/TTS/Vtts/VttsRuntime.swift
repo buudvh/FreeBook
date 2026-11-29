@@ -22,12 +22,13 @@ final class VttsRuntime: @unchecked Sendable {
     static let lexiconFileName = "lex_en.bin"
 
     /// Kết quả một lượt: PCM mono float [-1, 1] (đã nối các chunk front-end, giữa hai chunk 150 ms im lặng), tần số
-    /// của model, số chunk front-end, thời gian chạy trong C.
+    /// của model, số chunk front-end, thời gian chạy trong C, số lượt ép đọc tiếng Việt (`VttsLanguageRuns`).
     struct Output {
         let samples: [Float]
         let sampleRate: Int
         let chunkCount: Int
         let runMs: Double
+        let forcedVietnameseRuns: Int
     }
 
     enum Failure: LocalizedError {
@@ -96,12 +97,17 @@ final class VttsRuntime: @unchecked Sendable {
 
     /// Tổng hợp một đoạn. Task bị huỷ ⇒ C dừng trước chunk front-end kế tiếp và hàm ném `CancellationError`. Chỉ nhận chữ
     /// đã qua `OfflineTTSTextPipeline` (profile `.vtts`) — kiểu `Prepared` chỉ pipeline tạo được.
+    ///
+    /// Câu toàn chữ ASCII mang cách đọc app vừa chèn (phiên âm tiếng Nhật, từ điển) đọc ở chế độ "vi" của runtime
+    /// (`VttsLanguageRuns`); không có câu nào như vậy ⇒ một lượt `auto` như trước.
     func synthesize(text prepared: OfflineTTSTextPipeline.Prepared, voice: VttsVoice, lengthScale: Float) async throws -> Output {
-        let text = prepared.text
+        let runs = VttsLanguageRuns.split(
+            prepared.text, japaneseReadings: prepared.japaneseReadings, dictionaryReadings: prepared.dictionaryReadings
+        )
         let cancel = CancelToken()
         return try await withTaskCancellationHandler {
             try await onQueue {
-                try self.runSynthesis(text: text, voice: voice, lengthScale: lengthScale, cancel: cancel)
+                try self.runSynthesis(runs: runs, voice: voice, lengthScale: lengthScale, cancel: cancel)
             }
         } onCancel: {
             cancel.request()
@@ -197,34 +203,49 @@ final class VttsRuntime: @unchecked Sendable {
         return (handle, loadMs)
     }
 
-    private func runSynthesis(text: String, voice: VttsVoice, lengthScale: Float, cancel: CancelToken) throws -> Output {
+    /// Các lượt (`VttsLanguageRuns`) chạy liền nhau trên hàng đợi, nối PCM với đúng khoảng lặng shim chèn giữa hai chunk
+    /// (`vtts_bridge_chunk_gap_samples`) ⇒ nhịp như một lượt. Một lượt `auto` = đúng đường cũ.
+    private func runSynthesis(
+        runs: [VttsLanguageRuns.Run],
+        voice: VttsVoice,
+        lengthScale: Float,
+        cancel: CancelToken
+    ) throws -> Output {
         let handle = try loadHandle(voice).handle
         let started = ProcessInfo.processInfo.systemUptime
-        var pcm: UnsafeMutablePointer<Float>?
-        var count = 0
-        let code = text.withCString { cText in
-            vtts_bridge_synthesize_cancellable(handle, cText, lengthScale, cancel.pointer, &pcm, &count)
-        }
-        defer { vtts_bridge_free_pcm(pcm) }
-        let runMs = (ProcessInfo.processInfo.systemUptime - started) * 1_000
-        if code == VTTS_BRIDGE_ERR_CANCELLED { throw CancellationError() }
-        guard code == VTTS_BRIDGE_OK else {
-            let name = Self.errorName(code)
-            let vttsError = vtts_bridge_last_vtts_error(handle)
-            AppLogger.shared.log(
-                "❌ [Vtts] Tổng hợp lỗi \(code) \(name) (mã vtts \(vttsError)), giọng \(voice.id), \(text.count) ký tự"
-            )
-            throw Failure.synthesisFailed(code: code, name: name, vttsError: vttsError)
-        }
+        let gap = Int(vtts_bridge_chunk_gap_samples(handle))
         var samples: [Float] = []
-        if let pcm, count > 0 {
-            samples = Array(UnsafeBufferPointer(start: pcm, count: count))
+        var chunks = 0
+        for run in runs {
+            var pcm: UnsafeMutablePointer<Float>?
+            var count = 0
+            let mode = run.forceVietnamese ? VTTS_BRIDGE_MODE_VI : VTTS_BRIDGE_MODE_AUTO
+            let code = run.text.withCString { cText in
+                vtts_bridge_synthesize_mode(handle, cText, lengthScale, mode, cancel.pointer, &pcm, &count)
+            }
+            defer { vtts_bridge_free_pcm(pcm) }
+            if code == VTTS_BRIDGE_ERR_CANCELLED { throw CancellationError() }
+            guard code == VTTS_BRIDGE_OK else {
+                let name = Self.errorName(code)
+                let vttsError = vtts_bridge_last_vtts_error(handle)
+                AppLogger.shared.log(
+                    "❌ [Vtts] Tổng hợp lỗi \(code) \(name) (mã vtts \(vttsError)), giọng \(voice.id), \(run.text.count) ký tự"
+                        + (run.forceVietnamese ? ", chế độ vi" : "")
+                )
+                throw Failure.synthesisFailed(code: code, name: name, vttsError: vttsError)
+            }
+            chunks += Int(vtts_bridge_last_chunk_count(handle))
+            if let pcm, count > 0 {
+                if !samples.isEmpty, gap > 0 { samples.append(contentsOf: repeatElement(Float(0), count: gap)) }
+                samples.append(contentsOf: UnsafeBufferPointer(start: pcm, count: count))
+            }
         }
         return Output(
             samples: samples,
             sampleRate: Int(vtts_bridge_sample_rate(handle)),
-            chunkCount: Int(vtts_bridge_last_chunk_count(handle)),
-            runMs: runMs
+            chunkCount: chunks,
+            runMs: (ProcessInfo.processInfo.systemUptime - started) * 1_000,
+            forcedVietnameseRuns: runs.filter(\.forceVietnamese).count
         )
     }
 

@@ -183,6 +183,8 @@ final class VttsTTSService: LocalTTSEngine, @unchecked Sendable {
             "voice=\(voice.id)",
             "chars=\(text.count)",
             "chunks=\(output.chunkCount)",
+            // Số lượt ép chế độ "vi" (câu toàn ASCII mang cách đọc tiếng Việt app vừa chèn — `VttsLanguageRuns`).
+            "vi=\(output.forcedVietnameseRuns)",
             String(format: "runMs=%.0f", output.runMs),
             String(format: "synthMs=%.0f", synthesisMs),
             String(format: "audio=%.2fs", speechSeconds),

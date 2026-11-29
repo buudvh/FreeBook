@@ -58,6 +58,21 @@ int vtts_bridge_synthesize(vtts_bridge *bridge, const char *utf8, float length_s
 int vtts_bridge_synthesize_cancellable(vtts_bridge *bridge, const char *utf8, float length_scale,
                                        vtts_bridge_cancel *cancel, float **out, long *n_out);
 
+/* Chế độ ngôn ngữ của một lượt `vtts_bridge_synthesize_mode`. */
+#define VTTS_BRIDGE_MODE_AUTO 0 /* chọn Việt / Anh theo từng câu (≥ 20% từ có chữ Việt ⇒ câu Việt) — mặc định */
+#define VTTS_BRIDGE_MODE_VI 1   /* chế độ "vi" của front-end: câu luôn là câu Việt — từ Latin là âm tiết Việt đọc tiếng
+                                 * Việt, từ tiếng Anh vẫn đọc tiếng Anh theo từng từ. Dùng cho câu toàn chữ ASCII mà app
+                                 * vừa chèn cách đọc tiếng Việt ("Uzumaki." → "U du ma ki."), kẻo auto coi là câu Anh. */
+
+/* Như `vtts_bridge_synthesize_cancellable`, chọn chế độ ngôn ngữ cho lượt này (mode ngoài hai giá trị trên ⇒
+ * VTTS_BRIDGE_ERR_ARGS). VTTS_BRIDGE_MODE_AUTO ra đúng như `vtts_bridge_synthesize_cancellable`. */
+int vtts_bridge_synthesize_mode(vtts_bridge *bridge, const char *utf8, float length_scale, int mode,
+                                vtts_bridge_cancel *cancel, float **out, long *n_out);
+
+/* Số mẫu im lặng shim chèn giữa hai chunk (VTTS_CHUNK_GAP_MS ở tần số của model) — nơi gọi nối nhiều lượt liền nhau thì
+ * chèn đúng chừng này giữa hai lượt có tiếng để nhịp như một lượt. */
+long vtts_bridge_chunk_gap_samples(const vtts_bridge *bridge);
+
 void vtts_bridge_free_pcm(float *pcm);
 
 /* Số chunk front-end của lượt tổng hợp gần nhất (để ghi log). */

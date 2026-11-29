@@ -27,12 +27,25 @@ enum OfflineTTSTextPipeline {
         let japaneseEnabled: Bool
         /// Cặp "từ→cách đọc" của móc tiếng Nhật trước khi đọc số (vtts, cho log).
         let japaneseChanges: [String]
+        /// Cách đọc lấy từ từ điển phiên âm (bước 2), đúng như đã chèn vào `text`.
+        let dictionaryReadings: [String]
+        /// Cách đọc của móc tiếng Nhật (vế phải của `japaneseChanges`, vd "U du ma ki").
+        let japaneseReadings: [String]
 
-        fileprivate init(text: String, dictionaryHits: Int?, japaneseEnabled: Bool, japaneseChanges: [String]) {
+        fileprivate init(
+            text: String,
+            dictionaryHits: Int?,
+            japaneseEnabled: Bool,
+            japaneseChanges: [String],
+            dictionaryReadings: [String] = [],
+            japaneseReadings: [String] = []
+        ) {
             self.text = text
             self.dictionaryHits = dictionaryHits
             self.japaneseEnabled = japaneseEnabled
             self.japaneseChanges = japaneseChanges
+            self.dictionaryReadings = dictionaryReadings
+            self.japaneseReadings = japaneseReadings
         }
     }
 
@@ -92,7 +105,12 @@ enum OfflineTTSTextPipeline {
             text: assembled.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : assembled,
             dictionaryHits: lexicon == nil ? nil : split.hits,
             japaneseEnabled: settings.japaneseEnabled,
-            japaneseChanges: japaneseChanges
+            japaneseChanges: japaneseChanges,
+            dictionaryReadings: split.pieces.compactMap(\.reading),
+            // Cặp do `TTSJapaneseTextTransliterator` sinh có dạng "từ→cách đọc"; từ gốc không chứa "→".
+            japaneseReadings: japaneseChanges.compactMap { change in
+                change.range(of: "→").map { String(change[$0.upperBound...]) }
+            }
         )
     }
 

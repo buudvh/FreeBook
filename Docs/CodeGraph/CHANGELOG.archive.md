@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1130] - 2026-11-28
+
+### feat: lịch sử lọc name local ghi cả lần không ra name, lỗi, huỷ và lần bị ngắt khi app thoát lúc đang lọc
+
+Lịch sử lọc ghi **mọi** lần bấm "Bắt đầu lọc" (anh Bửu duyệt mockup bản 8, khung H2 có 4 hàng nền sẫm, https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2):
+
+- `LocalNameFilterHistoryEntry` thêm `outcome` (`running` / `reviewed` / `noNames` / `failed` / `cancelled`), `failureMessage`, `launchId`; phạm vi, số chương, số lọc được đổi thành `var`. File của bản trước (không có `outcome`) đọc ra `reviewed` (`init(from:)` đọc kiểu "có thì lấy"). `currentLaunchId` = mốc của lần chạy app.
+- `LocalNameFilterSession+History`: bấm "Bắt đầu lọc" / "Thử lại" ⇒ ghi ngay mục "đang lọc" kèm mốc lần chạy app; lấy xong danh sách chương ⇒ ghi phạm vi định lọc; kết thúc cập nhật đúng một lần (`endHistory`): ra màn duyệt (id mục = id gói tạm như trước), không ra name nào (kể cả "Dừng" lúc đang lấy chương / chuẩn bị model ⇒ "0 chương (dừng)"), lỗi (lời lỗi đầy đủ, giữ phạm vi định lọc; phạm vi không có chương đã tải ⇒ "0 chương"), đã huỷ (đóng sheet lúc đang lọc, phạm vi = các chương đã đọc tới + "(huỷ)"). `LocalNameFilterHistoryStore.update(id:)` sửa một mục trong một lần giữ khoá.
+- `LocalNameFilterHistorySnapshot.Status` thêm `running`, `interrupted` (mục còn "đang lọc" mà mốc khác lần chạy app này ⇒ app thoát / chết lúc đang lọc), `noNames`, `failed`, `cancelled`; `isInactive` cho cả năm. "M chưa lưu" chỉ tính lần ra màn duyệt.
+- Trang Lịch sử lọc: hàng "— Không ra name nào", "✕ Lỗi: <lý do ngắn>" (chữ đỏ; phần trước dấu ":" / " — " của lời lỗi, chữ đầu viết thường — vd "không tải được model nhận diện tên"), "⊘ Đã huỷ", "⚠ Bị ngắt — app thoát lúc đang lọc" (cam); nền sẫm (`LocalNameFilterHistoryRow.inactiveFill`, hàng thường đặt lại đúng ô mờ của sheet kính), không chevron, chạm không mở gì, vẫn vuốt xoá / chọn nhiều / dọn dẹp tất cả được (hỏi "Chỉ xoá dòng lịch sử."), tính vào "N lần". Giải thích "?" thêm đoạn về lần không ra màn duyệt.
+
 ## [1.3.1129] - 2026-11-28
 
 ### feat: danh sách Hậu tố, Tiền tố và Không phải name của lọc name local xuất được ra file để gửi

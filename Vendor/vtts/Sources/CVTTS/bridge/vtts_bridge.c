@@ -38,7 +38,8 @@ struct vtts_bridge {
     vtts_model *model;      /* ~12 KB (256 tensor) */
     vtts_lex *lex;
     vtts_text_ws *ws; /* ~145 KB, không re-entrant */
-    vtts_text_opts opts;
+    vtts_text_opts opts;   /* opts.lang = VTTS_LANG_AUTO */
+    vtts_lang lang_vi;     /* chế độ "vi" của bộ token (VTTS_BRIDGE_MODE_VI); không có ⇒ = opts.lang */
     int32_t *dur; /* số khung từng id của một chunk */
     int dur_cap;
     int last_chunks;
@@ -144,6 +145,8 @@ vtts_bridge *vtts_bridge_create(const char *model_path, const char *lex_path, in
     }
 
     b->opts.lang = lang;
+    /* "vi": câu luôn là câu Việt (VTTS_BRIDGE_MODE_VI). Bộ vi-en luôn có; thiếu thì lùi về auto chứ không từ chối giọng. */
+    if (vtts_text_lang_for(token_set, "vi", &b->lang_vi) != 0) b->lang_vi = lang;
     b->opts.lex = b->lex;
     b->opts.zh = NULL;
     b->opts.ja = NULL;
@@ -308,21 +311,31 @@ static size_t next_segment_end(const char *s, size_t start, size_t len) {
 }
 
 int vtts_bridge_synthesize(vtts_bridge *bridge, const char *utf8, float length_scale, float **out, long *n_out) {
-    return vtts_bridge_synthesize_cancellable(bridge, utf8, length_scale, NULL, out, n_out);
+    return vtts_bridge_synthesize_mode(bridge, utf8, length_scale, VTTS_BRIDGE_MODE_AUTO, NULL, out, n_out);
 }
 
 int vtts_bridge_synthesize_cancellable(vtts_bridge *bridge, const char *utf8, float length_scale,
                                        vtts_bridge_cancel *cancel, float **out, long *n_out) {
+    return vtts_bridge_synthesize_mode(bridge, utf8, length_scale, VTTS_BRIDGE_MODE_AUTO, cancel, out, n_out);
+}
+
+int vtts_bridge_synthesize_mode(vtts_bridge *bridge, const char *utf8, float length_scale, int mode,
+                                vtts_bridge_cancel *cancel, float **out, long *n_out) {
     synth_run r;
     size_t len, start = 0, seg_cap = 0;
     char *seg = NULL;
     int status = VTTS_BRIDGE_OK;
+    vtts_text_opts opts;
 
     if (out) *out = NULL;
     if (n_out) *n_out = 0;
     if (!bridge || !utf8 || !out || !n_out || !(length_scale > 0.0f)) return VTTS_BRIDGE_ERR_ARGS;
+    if (mode != VTTS_BRIDGE_MODE_AUTO && mode != VTTS_BRIDGE_MODE_VI) return VTTS_BRIDGE_ERR_ARGS;
     bridge->last_chunks = 0;
     bridge->last_vtts_error = 0;
+    /* Bản sao theo lượt: handle giữ nguyên chế độ auto cho mọi lượt khác. */
+    opts = bridge->opts;
+    if (mode == VTTS_BRIDGE_MODE_VI) opts.lang = bridge->lang_vi;
 
     memset(&r, 0, sizeof r);
     r.bridge = bridge;
@@ -349,7 +362,7 @@ int vtts_bridge_synthesize_cancellable(vtts_bridge *bridge, const char *utf8, fl
             seg[bytes] = '\0';
             text = seg;
         }
-        rc = vtts_text_to_ids_ex(text, bridge->ws, &bridge->opts, on_ids, &r);
+        rc = vtts_text_to_ids_ex(text, bridge->ws, &opts, on_ids, &r);
         if (r.err != VTTS_BRIDGE_OK) {
             status = r.err;
         } else if (rc < 0) {
@@ -373,6 +386,11 @@ int vtts_bridge_synthesize_cancellable(vtts_bridge *bridge, const char *utf8, fl
 
 void vtts_bridge_free_pcm(float *pcm) {
     free(pcm);
+}
+
+long vtts_bridge_chunk_gap_samples(const vtts_bridge *bridge) {
+    /* Cùng công thức với khoảng chèn giữa hai chunk trong on_ids. */
+    return bridge ? (long)VTTS_CHUNK_GAP_MS * bridge->model->sample_rate / 1000 : 0;
 }
 
 int vtts_bridge_last_chunk_count(const vtts_bridge *bridge) {
