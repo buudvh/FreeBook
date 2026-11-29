@@ -2,6 +2,19 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1126] - 2026-11-28
+
+### feat: lọc name local ghi lịch sử lọc theo truyện, mỗi lượt ra màn duyệt một mục, lưu xong đánh dấu đã lưu
+
+Kho Lịch sử lọc của Lọc name local (anh Bửu duyệt mockup + plan "Lịch sử lọc — H1–H5", https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2) — phần lõi, chưa có giao diện:
+
+- `LocalNameFilterHistoryEntry` (Services/Translation/NameFilter/History/): giờ bấm "Bắt đầu lọc", phạm vi (`LocalNameFilterDraft.scopeLabel`, lần Dừng là các chương đã đọc tới, cờ `wasStopped` ⇒ "(dừng)"), số chương, số name lọc được, số name thực lưu + lúc lưu. `id` trùng id gói tạm của màn duyệt lượt đó ⇒ gắn gói, đánh dấu đã lưu, tạo mục cho gói cũ đều tra theo id.
+- `LocalNameFilterHistoryStore`: mỗi truyện một file `name_filter_history/<sha256(bookId)>.json`, **không giới hạn** số mục, đọc ra mới nhất trước; khoá + ghi `.atomic` + cất bản `.broken-…` như kho gói tạm. Đổi nguồn chép (gộp theo id, đích thắng), xoá truyện / đổi nguồn xong xoá (`BookSourceMigrator`, `BookStorageManager.deleteBookSideData` + hàng đợi xoá lại), Dung lượng chung hàng gói tạm (đổi tên "Lọc name (gói tạm, lịch sử)", giữ rawValue `nameFilterDrafts`), Dọn rác bắt file của truyện không còn trong thư viện (`JunkPaths.nameFilterHistoryRoot` + `allowedRoots`, `JunkScanner`). Sao lưu không gói.
+- `LocalNameFilterHistorySnapshot` + `LocalNameFilterHistoryStore.snapshot(bookId:)`: đọc lịch sử + gói tạm cùng lúc; trạng thái **suy ra** — đã lưu / chưa lưu còn gói (mở lại được) / chưa lưu mà gói không còn ("Gói tạm đã bị xoá": bị đẩy ra vì quá 5 gói, bộ cập nhật bỏ hết name…). Gói tạm chưa có mục nào trỏ tới (gói có từ trước bản này) ⇒ tạo mục "chưa lưu" lúc đọc; tra theo id nên không tạo trùng.
+- `removeEntries(ids:)`: xoá gói tạm trước rồi mới tới mục; name đã lưu vào Name / VP riêng không bị đụng. `LocalNameFilterDraftStore.delete(ids:)` xoá nhiều gói một lần ghi.
+- `LocalNameFilterSession+History`: lượt lọc ra màn duyệt (có name) ghi mục; "Dừng" mà bộ lọc kịp đọc hết phạm vi thì không tính là dừng. Lượt không ra name / lỗi / huỷ không ghi mục.
+- `LocalNameFilterSheet.save`: lưu xong ⇒ mục thành "Đã lưu X / Y" (X = `ExtractedEntriesSaveResult.saved`; "Chỉ thêm key mới" chỉ đếm mục mới), mục chưa có thì dựng từ gói của màn duyệt.
+
 ## [1.3.1125] - 2026-11-28
 
 ### fix: hàng Nới đoán tên Latin ở màn Sửa từ có nhãn vàng đoán khi nghĩa hiện tại của name do máy đoán

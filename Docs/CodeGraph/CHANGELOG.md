@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1156] - 2026-11-29
+
+### feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu
+
+- Bước 5f (cuối) của phần vtts nhận luật chung: luật dọn ký hiệu / đường dẫn (`.symbolsAndLinks` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
+- Runtime vtts đánh vần từng chữ URL / email ("https://…", "www.…", "a@b.com") và bỏ qua `#`. Nay trong câu tiếng Việt, như NghiTTS / VieNeu: bỏ URL / www / email, `#` → "thăng", `&` → "và", `@` → "a còng", bỏ `* ~ \` ^`, `_` → dấu cách.
+- Chỉ trong câu tiếng Việt: tách câu và chọn tiếng chạy trên chữ **chưa** dọn ⇒ `&` → "và" không kéo câu tiếng Anh sang tiếng Việt. Còn giữ cho runtime: ngoặc / gạch (`…` → `...` sẽ tạo ranh giới câu mới cho runtime) và gộp khoảng trắng.
+- Hết bước 5. vtts còn để runtime tự đọc: số đếm, hàng nghìn, thập phân, %, điện thoại, ngày / tháng, ngày đủ, giờ. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1155] - 2026-11-29
 
 ### feat: vtts đọc tiền tệ như 50.000đ, 1.000.000 VND, 5.000 USD trong câu tiếng Việt thay vì đánh vần ký hiệu
@@ -333,16 +342,3 @@ Giao diện Lịch sử lọc theo mockup H1–H5 anh Bửu đã duyệt (https:
 - H3: vuốt trái ⇒ Xoá ⇒ hỏi "Xoá lần lọc 10:20?" (ngày khác: "27/11 22:14"); còn gói tạm ⇒ "Gói tạm N name chưa lưu của lần này cũng bị xoá."; đã lưu ⇒ chỉ xoá dòng, name đã lưu giữ nguyên.
 - H4 (`+Delete`): ⋯ ⇒ ngăn kéo "Lịch sử lọc · N lần": "Chọn nhiều để xoá", "Dọn dẹp tất cả" (đỏ, dòng phụ "N lần · M gói tạm chưa lưu" — hàng `LocalNameFilterHistoryDrawerRow` vì `SideDrawerActionRow` chỉ có chữ phụ bên phải), hỏi "Xoá N lần lọc?" + số gói tạm bị xoá theo.
 - H5: chế độ chọn nhiều kiểu Kệ — header ✕ + "Đã chọn N" + "Chọn tất cả" / "Bỏ chọn tất cả" (một `.pageTitle` đổi tham số, ẩn nút back), chạm hàng để tích (không mở gói, không vuốt), thanh đáy "N lần · M gói tạm chưa lưu" + nút đỏ "Xoá (N)" ⇒ hỏi lại; ✕ hoặc xoá xong ⇒ về như thường. Xoá xong toast "Đã xoá N lần lọc · M gói tạm".
-
-## [1.3.1126] - 2026-11-28
-
-### feat: lọc name local ghi lịch sử lọc theo truyện, mỗi lượt ra màn duyệt một mục, lưu xong đánh dấu đã lưu
-
-Kho Lịch sử lọc của Lọc name local (anh Bửu duyệt mockup + plan "Lịch sử lọc — H1–H5", https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2) — phần lõi, chưa có giao diện:
-
-- `LocalNameFilterHistoryEntry` (Services/Translation/NameFilter/History/): giờ bấm "Bắt đầu lọc", phạm vi (`LocalNameFilterDraft.scopeLabel`, lần Dừng là các chương đã đọc tới, cờ `wasStopped` ⇒ "(dừng)"), số chương, số name lọc được, số name thực lưu + lúc lưu. `id` trùng id gói tạm của màn duyệt lượt đó ⇒ gắn gói, đánh dấu đã lưu, tạo mục cho gói cũ đều tra theo id.
-- `LocalNameFilterHistoryStore`: mỗi truyện một file `name_filter_history/<sha256(bookId)>.json`, **không giới hạn** số mục, đọc ra mới nhất trước; khoá + ghi `.atomic` + cất bản `.broken-…` như kho gói tạm. Đổi nguồn chép (gộp theo id, đích thắng), xoá truyện / đổi nguồn xong xoá (`BookSourceMigrator`, `BookStorageManager.deleteBookSideData` + hàng đợi xoá lại), Dung lượng chung hàng gói tạm (đổi tên "Lọc name (gói tạm, lịch sử)", giữ rawValue `nameFilterDrafts`), Dọn rác bắt file của truyện không còn trong thư viện (`JunkPaths.nameFilterHistoryRoot` + `allowedRoots`, `JunkScanner`). Sao lưu không gói.
-- `LocalNameFilterHistorySnapshot` + `LocalNameFilterHistoryStore.snapshot(bookId:)`: đọc lịch sử + gói tạm cùng lúc; trạng thái **suy ra** — đã lưu / chưa lưu còn gói (mở lại được) / chưa lưu mà gói không còn ("Gói tạm đã bị xoá": bị đẩy ra vì quá 5 gói, bộ cập nhật bỏ hết name…). Gói tạm chưa có mục nào trỏ tới (gói có từ trước bản này) ⇒ tạo mục "chưa lưu" lúc đọc; tra theo id nên không tạo trùng.
-- `removeEntries(ids:)`: xoá gói tạm trước rồi mới tới mục; name đã lưu vào Name / VP riêng không bị đụng. `LocalNameFilterDraftStore.delete(ids:)` xoá nhiều gói một lần ghi.
-- `LocalNameFilterSession+History`: lượt lọc ra màn duyệt (có name) ghi mục; "Dừng" mà bộ lọc kịp đọc hết phạm vi thì không tính là dừng. Lượt không ra name / lỗi / huỷ không ghi mục.
-- `LocalNameFilterSheet.save`: lưu xong ⇒ mục thành "Đã lưu X / Y" (X = `ExtractedEntriesSaveResult.saved`; "Chỉ thêm key mới" chỉ đếm mục mới), mục chưa có thì dựng từ gói của màn duyệt.

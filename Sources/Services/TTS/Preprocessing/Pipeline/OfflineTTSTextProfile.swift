@@ -123,9 +123,9 @@ extension OfflineTTSTextProfile {
 
     /// Luật runtime vtts tự đọc (hoặc chưa chuyển sang Swift — từng luật một, để revert được):
     private static let vttsRuntimeReads: Set<VietnameseReadingRule> = [
-        // Dọn chữ chưa chuyển: `…` → `...` tạo ranh giới câu mới cho runtime (tách câu ở `.` + khoảng trắng), `—` là
-        // ký tự mép từ của runtime còn `-` thì không, `&` → "và" đổi tỉ lệ chữ Việt của câu tiếng Anh.
-        .symbolsAndLinks, .quotesAndDashes, .whitespace,
+        // Dọn chữ giữ cho runtime: `…` → `...` tạo ranh giới câu mới (runtime tách câu ở `.` + khoảng trắng), `—` là ký
+        // tự mép từ của runtime còn `-` thì không; runtime tự đổi `…` / `–` `—` và tự cắt khoảng trắng.
+        .quotesAndDashes, .whitespace,
         // Runtime đọc số tiếng Việt trong câu Việt, tiếng Anh trong câu Anh ("In 2020") ⇒ để nguyên chữ số.
         .thousandsSeparator, .cardinals, .decimals, .percentages, .phoneNumbers,
         // Ngày d/m(/yyyy) và giờ: runtime tự đọc (`vtts_text.c` ~719, ~738).
@@ -138,5 +138,7 @@ extension OfflineTTSTextProfile {
         // `.unitRangesAndRatios`, `.units` đã chuyển: runtime không biết đơn vị (đánh vần "km" của "5km"). Chữ số giữ nguyên
         // cho runtime đọc; bản đọc có gạch nối ("ki-lô-mét") — runtime coi `-` là chỗ ngắt, "độ C" đọc "độ xê".
         // `.currency` đã chuyển: runtime đánh vần "đ" / "VND" ("50.000đ"); regex tiền nhận cả số có dấu chấm hàng nghìn.
+        // `.symbolsAndLinks` đã chuyển: runtime đánh vần từng chữ URL / email, bỏ qua `#`. Chỉ trong câu tiếng Việt
+        // (tách câu chạy trên chữ chưa dọn) ⇒ `&` → "và" không đổi được tiếng của câu tiếng Anh.
     ]
 }
