@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1125] - 2026-11-28
+
+### fix: hàng Nới đoán tên Latin ở màn Sửa từ có nhãn vàng đoán khi nghĩa hiện tại của name do máy đoán
+
+Nối tiếp "lọc name local tin Name và VP riêng cho lõi tên Latin, thêm công tắc Nới đoán tên Latin theo truyện và theo name" (mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N6; session chính chốt 2026-11-28).
+
+- Mockup N6 vẽ nhãn "đoán" trong ô nghĩa của màn Sửa từ; vì `DictEntryEditSheet.swift` sát 400 dòng, nhãn vàng "đoán" (cùng kiểu nhãn của hàng màn duyệt `ReaderAINameReviewBadges`: chữ vàng, viền vàng mờ) đặt ở cuối hàng "Nới đoán tên Latin", ngay trước công tắc (`LocalNameFilterReviewLooseRow.isGuessed`), không đụng file gốc của màn Sửa từ.
+- Theo cờ `isGuessedMeaning` của name đang sửa (`LocalNameFilterReviewAffixRows.isGuessedMeaning`, `ReaderAINameReviewSheet+Edit` truyền mỗi lần dựng) ⇒ bật / tắt Nới ghép lại ra nghĩa đoán / không đoán thì nhãn hiện / ẩn theo. Nhãn thấp hơn công tắc nên hàng không cao thêm, nấc vừa khít không đổi.
+
 ## [1.3.1124] - 2026-11-28
 
 ### fix: sửa tiền tố hậu tố có sẵn mà nhấn giữ R hoặc C thì chỉ ghim mặc định, không đổi phạm vi của mục đang sửa

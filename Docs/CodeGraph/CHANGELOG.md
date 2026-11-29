@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1155] - 2026-11-29
+
+### feat: vtts đọc tiền tệ như 50.000đ, 1.000.000 VND, 5.000 USD trong câu tiếng Việt thay vì đánh vần ký hiệu
+
+- Bước 5e của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật tiền tệ (`.currency` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
+- Runtime vtts đọc số tiền nhưng đánh vần ký hiệu ("50.000đ" → "năm mươi nghìn đê", "VND", "USD"). Nay trong câu tiếng Việt: "50.000đ" → "năm mươi nghìn đồng", "1.000.000 VND" → "một triệu đồng", "$1.000" / "5.000 USD" → "… đô la".
+- vtts để runtime tự đọc hàng nghìn (luật bỏ dấu chấm hàng nghìn vẫn nằm trong `runtimeReads`) ⇒ bốn regex tiền (`currencyVND`, `currencyD`, `dollarPrefix`, `dollarSuffix`) nhận thêm số có dấu chấm hàng nghìn, bộ thay bỏ dấu chấm trước khi đọc. Trước đó với chữ chưa bỏ dấu chấm, regex cũ chỉ bắt được nhóm cuối ("50.<000> đồng").
+- NghiTTS / VieNeu bỏ dấu chấm ở luật hàng nghìn trước nên không đổi, trừ "0.001đ" (vốn đọc dở). Thử bằng bản Python (cùng chuỗi regex, script so khớp với Swift): 17 câu mẫu, NghiTTS chỉ khác đúng ca "0.001đ". Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1154] - 2026-11-29
 
 ### feat: vtts đọc đơn vị đo như 5km, 20kg, 5-10km trong câu tiếng Việt thay vì đánh vần
@@ -337,12 +346,3 @@ Kho Lịch sử lọc của Lọc name local (anh Bửu duyệt mockup + plan "L
 - `removeEntries(ids:)`: xoá gói tạm trước rồi mới tới mục; name đã lưu vào Name / VP riêng không bị đụng. `LocalNameFilterDraftStore.delete(ids:)` xoá nhiều gói một lần ghi.
 - `LocalNameFilterSession+History`: lượt lọc ra màn duyệt (có name) ghi mục; "Dừng" mà bộ lọc kịp đọc hết phạm vi thì không tính là dừng. Lượt không ra name / lỗi / huỷ không ghi mục.
 - `LocalNameFilterSheet.save`: lưu xong ⇒ mục thành "Đã lưu X / Y" (X = `ExtractedEntriesSaveResult.saved`; "Chỉ thêm key mới" chỉ đếm mục mới), mục chưa có thì dựng từ gói của màn duyệt.
-
-## [1.3.1125] - 2026-11-28
-
-### fix: hàng Nới đoán tên Latin ở màn Sửa từ có nhãn vàng đoán khi nghĩa hiện tại của name do máy đoán
-
-Nối tiếp "lọc name local tin Name và VP riêng cho lõi tên Latin, thêm công tắc Nới đoán tên Latin theo truyện và theo name" (mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung N6; session chính chốt 2026-11-28).
-
-- Mockup N6 vẽ nhãn "đoán" trong ô nghĩa của màn Sửa từ; vì `DictEntryEditSheet.swift` sát 400 dòng, nhãn vàng "đoán" (cùng kiểu nhãn của hàng màn duyệt `ReaderAINameReviewBadges`: chữ vàng, viền vàng mờ) đặt ở cuối hàng "Nới đoán tên Latin", ngay trước công tắc (`LocalNameFilterReviewLooseRow.isGuessed`), không đụng file gốc của màn Sửa từ.
-- Theo cờ `isGuessedMeaning` của name đang sửa (`LocalNameFilterReviewAffixRows.isGuessedMeaning`, `ReaderAINameReviewSheet+Edit` truyền mỗi lần dựng) ⇒ bật / tắt Nới ghép lại ra nghĩa đoán / không đoán thì nhãn hiện / ẩn theo. Nhãn thấp hơn công tắc nên hàng không cao thêm, nấc vừa khít không đổi.

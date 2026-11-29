@@ -6,12 +6,13 @@ extension VietnameseTextNormalizer {
         // Bốn vòng `firstMatch` cũ quét lại từ đầu chuỗi sau **mỗi** lần thay ⇒ O(k×N) và cũng là
         // dạng vòng dễ treo. `VietnameseNumberSpeller.spell` không bao giờ trả về chữ số nên bản
         // thay thế không thể khớp lại chính pattern — một lượt `matches` là đủ.
+        // Dấu chấm chỉ có ở nhánh hàng nghìn của regex (`50.000đ` — vtts, xem `VietnameseReadingRegex.currencyVND`).
         let vndReplacer: MatchReplacer = { match, ns in
-            let val = ns.substring(with: match.range(at: 1)).replacingOccurrences(of: ",", with: "")
+            let val = ns.substring(with: match.range(at: 1)).replacingOccurrences(of: ",", with: "").replacingOccurrences(of: ".", with: "")
             return "\(VietnameseNumberSpeller.spell(val)) đồng"
         }
         let dollarReplacer: MatchReplacer = { match, ns in
-            let val = ns.substring(with: match.range(at: 1)).replacingOccurrences(of: ",", with: "")
+            let val = ns.substring(with: match.range(at: 1)).replacingOccurrences(of: ",", with: "").replacingOccurrences(of: ".", with: "")
             return "\(VietnameseNumberSpeller.spell(val)) đô la"
         }
 

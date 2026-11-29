@@ -47,10 +47,13 @@ enum VietnameseReadingRegex {
         options: []
     )
 
-    static let currencyVND = try! NSRegularExpression(pattern: #"(\d+(?:,\d+)?)\s*(?:đồng|VND|vnđ)\b"#, options: [.caseInsensitive])
-    static let currencyD = try! NSRegularExpression(pattern: #"(\d+(?:,\d+)?)[đđ](?![a-zà-ỹ])"#, options: [.caseInsensitive])
-    static let dollarPrefix = try! NSRegularExpression(pattern: #"\$\s*(\d+(?:,\d+)?)"#, options: [])
-    static let dollarSuffix = try! NSRegularExpression(pattern: #"(\d+(?:,\d+)?)\s*(?:USD|\$)"#, options: [.caseInsensitive])
+    /// Số tiền nhận cả dạng có dấu chấm hàng nghìn (`50.000đ`): vtts để runtime tự đọc hàng nghìn (`thousandsSeparator` trong
+    /// `runtimeReads`) nên dấu chấm còn nguyên khi tới luật tiền. NghiTTS / VieNeu đã bỏ dấu chấm ở luật hàng nghìn trước đó
+    /// ⇒ không đổi (trừ "0.001đ", vốn đọc dở).
+    static let currencyVND = try! NSRegularExpression(pattern: #"(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)\s*(?:đồng|VND|vnđ)\b"#, options: [.caseInsensitive])
+    static let currencyD = try! NSRegularExpression(pattern: #"(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)[đđ](?![a-zà-ỹ])"#, options: [.caseInsensitive])
+    static let dollarPrefix = try! NSRegularExpression(pattern: #"\$\s*(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)"#, options: [])
+    static let dollarSuffix = try! NSRegularExpression(pattern: #"(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)\s*(?:USD|\$)"#, options: [.caseInsensitive])
 
     static let percentageRange = try! NSRegularExpression(pattern: #"(\d+)\s*[-–—]\s*(\d+)\s*%"#, options: [])
     static let percentageDecimal = try! NSRegularExpression(pattern: #"(\d+)[.,](\d+)\s*%"#, options: [])
