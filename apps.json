@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1166",
+          "buildVersion": "1379",
+          "date": "2026-11-29T03:01:23Z",
+          "localizedDescription": "- feat: lọc name local mở toàn màn hình như màn AI, thêm Tiếp nối lần lọc trước, Lưu xong về chọn chương tiếp theo và bỏ name mở đầu / kết thúc bằng 宗门",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1379/TangCongCac-1.3.1166-1379.ipa",
+          "size": 49072403,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1165",
           "buildVersion": "1378",
           "date": "2026-11-29T02:50:28Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1375/TangCongCac-1.3.1161-1375.ipa",
           "size": 48801940,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1146",
-          "buildVersion": "1374",
-          "date": "2026-11-29T00:21:22Z",
-          "localizedDescription": "- fix: bản dịch lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn ra hành/hàng ở chữ lạ, tên tác giả và token <hv> <hn>",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1374/TangCongCac-1.3.1146-1374.ipa",
-          "size": 48786520,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1165",
-      "versionDate": "2026-11-29T02:50:28Z",
-      "versionDescription": "- feat: lọc name local thêm công tắc Ưu tiên tên Nhật, tên người chưa có trong từ điển ghép thành romaji như 山中莉野 ⇒ Yamanaka Rino",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1378/TangCongCac-1.3.1165-1378.ipa",
-      "size": 49088973,
+      "version": "1.3.1166",
+      "versionDate": "2026-11-29T03:01:23Z",
+      "versionDescription": "- feat: lọc name local mở toàn màn hình như màn AI, thêm Tiếp nối lần lọc trước, Lưu xong về chọn chương tiếp theo và bỏ name mở đầu / kết thúc bằng 宗门",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1379/TangCongCac-1.3.1166-1379.ipa",
+      "size": 49072403,
       "appPermissions": {}
     }
   ],
