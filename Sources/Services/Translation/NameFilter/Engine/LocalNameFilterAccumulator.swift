@@ -115,7 +115,7 @@ final class LocalNameFilterAccumulator {
                     record(term, kindBit: personBits[surnameLength], chapter: chapter)
                     notePronounPredecessor(term, surnameLength: surnameLength)
                 }
-                if offset + surnameLength < length, LocalNameFilterRules.has(units[position + surnameLength], .family) {
+                if offset + surnameLength < length, setup.charTables.has(units[position + surnameLength], .family) {
                     let term = LocalNameFilterTermKey(units, start: position, count: surnameLength + 1)
                     record(term, kindBit: familyBits[surnameLength], chapter: chapter)
                 }

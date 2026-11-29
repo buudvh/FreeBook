@@ -37,6 +37,10 @@ struct LocalNameFilterSetup {
 
     /// "Ít nhất N lần".
     let minCount: Int
+    /// Bảng tra bộ chữ của luật chụp **một lần** cho cả lượt (1.3.1167, `LocalNameFilterCharTables.current`) — vòng lặp nóng
+    /// (gom ứng viên, đếm ngữ cảnh, luật bộ luật, phía LAC) tra qua đây thay vì `LocalNameFilterRules.has` (mỗi lần một lần
+    /// khoá); sửa bộ chữ giữa lượt không đổi lượt đang chạy.
+    let charTables: LocalNameFilterCharTables
     /// "Không phải name" (khớp nguyên cụm, so theo code point) — lọc ở đầu ra cho cả hàng bộ luật lẫn hàng LAC.
     let blockedWords: Set<LocalNameFilterWord>
     /// "Loại cần tìm" — lọc ở đầu ra.
@@ -85,6 +89,7 @@ struct LocalNameFilterSetup {
         func mark(_ unit: UInt16, _ flag: UnitFlags) { flags[Int(unit)] |= flag.rawValue }
 
         minCount = configuration.minCount
+        charTables = LocalNameFilterCharTables.current
         blockedWords = Set(configuration.blockedTerms.map { LocalNameFilterWord($0) })
         categories = configuration.categories
         minLength = configuration.minLength

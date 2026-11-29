@@ -19,7 +19,7 @@ extension LocalNameFilterLACPipeline {
               let dominant = merged[word]?.dominant, dominant == .place || dominant == .organization else { return false }
         guard setup.lacSuffixChars.contains(rest.last) || Rules.glueKeepTailScalars.contains(rest.last) else { return false }
         for scalar in rest.scalars
-        where Rules.has(scalar: scalar, .lacFunction) || Rules.glueKeepBadScalars.contains(scalar) {
+        where setup.charTables.has(scalar: scalar, .lacFunction) || Rules.glueKeepBadScalars.contains(scalar) {
             return false
         }
         return !isVerbishRest(rest)

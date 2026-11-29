@@ -113,12 +113,18 @@ extension LocalNameFilterSheet {
                 listRow("Không phải name", count: blockedCount, bookCount: blockedBookCount) {
                     LocalNameFilterBlocklistView(bookId: bookId)
                 }
+                NavigationLink {
+                    LocalNameFilterCharSetGroupsView()
+                } label: {
+                    LabeledContent("Bộ chữ của luật", value: charSetSummary)
+                }
             } header: {
                 SectionHelpHeader("Danh sách", paragraphs: [
                     "Dùng chung cho mọi truyện. Số bên phải là số mục trong từng danh sách; Hậu tố / Tiền tố / Không phải name còn có danh sách **riêng của truyện này** (\"· N riêng\", chip Riêng truyện trong màn danh sách) — hậu tố / tiền tố cùng chữ thì bản riêng thắng, Không phải name chặn theo cả hai.",
                     "**Hậu tố**: ghép nghĩa name theo loại — địa danh, tổ chức, thuật ngữ (落霞镇 ⇒ Lạc Hà trấn) và danh xưng sau tên người, loại Nhân danh (陈长老 ⇒ Trần trưởng lão). **Tiền tố**: 老 / 小… đứng trước tên Latin (老尼尔 ⇒ lão Neil). Hai danh sách này chỉ dùng để dịch nghĩa; việc dò name dùng bộ hậu tố cố định trong app.",
                     "**Họ**: họ bộ lọc dùng để nhận ra tên người và đọc âm họ, riêng với Danh sách họ của rule dịch nhanh.",
-                    "**Không phải name**: cụm đã loại, lần lọc sau không hiện nữa — ở riêng truyện này hoặc ở mọi truyện."
+                    "**Không phải name**: cụm đã loại, lần lọc sau không hiện nữa — ở riêng truyện này hoặc ở mọi truyện.",
+                    "**Bộ chữ của luật**: các bộ chữ luật lọc dùng để dò, phân loại và bỏ rác (đuôi dò, giới từ đứng trước hậu tố, hư từ…) — sửa, nhập, xuất, khôi phục bản gốc được; chung mọi truyện."
                 ])
             }
         }.glassSheetRows() }
@@ -227,6 +233,13 @@ extension LocalNameFilterSheet {
         loosensLatinGuess = LocalNameFilterLatinPreferenceStore.loose.isOn(bookId: bookId)
         prefersJapaneseNames = LocalNameFilterLatinPreferenceStore.japanese.isOn(bookId: bookId)
         resumeChapterIndex = LocalNameFilterResumeStore.shared.chapterIndex(bookId: bookId)
+        charSetModifiedCount = LocalNameFilterCharSetStore.shared.modifiedCount()
+    }
+
+    /// "35 bộ" / "35 bộ · 2 đã sửa" ở hàng Bộ chữ của luật.
+    private var charSetSummary: String {
+        let total = "\(LocalNameFilterCharSetID.allCases.count) bộ"
+        return charSetModifiedCount > 0 ? "\(total) · \(charSetModifiedCount) đã sửa" : total
     }
 
     /// Nạp danh sách chương đã tải **một lần**; `.task` của gốc chạy lại khi quay về từ trang con ⇒ đã nạp thì thôi.

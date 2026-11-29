@@ -169,7 +169,7 @@ struct LocalNameFilterLACPipeline {
         for trail in 1...2 {
             let base = word.dropLast(trail)
             guard base.count >= 2,
-                  (word.count - trail..<word.count).allSatisfy({ Rules.has(scalar: word[$0], .trailLight) }),
+                  (word.count - trail..<word.count).allSatisfy({ setup.charTables.has(scalar: word[$0], .trailLight) }),
                   entities[base] != nil else { continue }
             return base
         }
@@ -216,7 +216,7 @@ struct LocalNameFilterLACPipeline {
     /// Luật (e): VP nghĩa thường nhưng có đuôi không yếu (đuôi dò địa danh / tổ chức / thuật ngữ — không tính hậu tố
     /// Nhân danh), ≥ 3 chữ, LAC gắn thực thể nhiều hơn nhãn khác (đếm thô).
     private func isRescued(_ word: Word, entities: [Word: LocalNameFilterLACCounts.Entry]) -> Bool {
-        guard setup.lacRescueSuffix(of: word) != nil, word.count >= 3, !Rules.has(scalar: word.last, .weakSuffix) else {
+        guard setup.lacRescueSuffix(of: word) != nil, word.count >= 3, !setup.charTables.has(scalar: word.last, .weakSuffix) else {
             return false
         }
         return (entities[word]?.tally.total ?? 0) > (counts.others[word] ?? 0)
@@ -269,7 +269,7 @@ struct LocalNameFilterLACPipeline {
                 hasDoubleHa = true
             }
         }
-        for (index, scalar) in scalars.enumerated() where Rules.has(scalar: scalar, .lacFunction) {
+        for (index, scalar) in scalars.enumerated() where setup.charTables.has(scalar: scalar, .lacFunction) {
             if scalar == Rules.huiScalar, index == last, scalars.count >= 3 { continue }
             if scalar == Rules.haScalar, !hasDoubleHa { continue }
             if scalar == Rules.diScalar, index < last { continue }
@@ -336,7 +336,7 @@ struct LocalNameFilterLACPipeline {
                 // dính chữ ngay sau: 临济城镇|魔司), hoặc 小 / 老 / 阿 + thực thể (小|炽翎).
                 if rest.count == 1 {
                     let only = rest[0]
-                    if start == 0, Rules.has(scalar: only, .kinship) { continue }
+                    if start == 0, setup.charTables.has(scalar: only, .kinship) { continue }
                     if start == 1, Rules.gluePrefixScalars.contains(only) { continue }
                     if start == 0, setup.lacSuffixChars.contains(only), !isBoundRight(word) { continue }
                 }
@@ -345,7 +345,7 @@ struct LocalNameFilterLACPipeline {
                     (0..<max(0, part.count - 1)).contains { dictionaries.status(word: part.slice($0, $0 + 2)) == .common }
                 }
                 if rest.count == 1 || commonInside
-                    || rest.scalars.contains(where: { Rules.has(scalar: $0, .lacFunction) })
+                    || rest.scalars.contains(where: { setup.charTables.has(scalar: $0, .lacFunction) })
                     || parts.contains(where: { dictionaries.status(word: $0) == .common }) {
                     return true
                 }

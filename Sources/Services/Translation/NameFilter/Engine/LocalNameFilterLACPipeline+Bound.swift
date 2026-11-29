@@ -74,7 +74,7 @@ extension LocalNameFilterLACPipeline {
         for (index, hit) in chain.enumerated() {
             let pair = Self.word([current[current.count - 1], hit.unit])
             let isInferred = inferred.contains(pair)
-            if Rules.has(hit.unit, .lacFunction), !isInferred, dictionaries.status(word: pair) == nil { return nil }
+            if setup.charTables.has(hit.unit, .lacFunction), !isInferred, dictionaries.status(word: pair) == nil { return nil }
             if setup.has(hit.unit, .surnameSingle) { break }
             if listedCount(after: current, first: hit.unit) >= Rules.boundListedRatio * Double(hit.count) { break }
             if !isInferred, index + 1 < chain.count,
@@ -107,7 +107,7 @@ extension LocalNameFilterLACPipeline {
         if bad, !good { return nil }
         var current = units
         for (index, hit) in chain.enumerated() {
-            if Rules.has(hit.unit, .function) || Rules.has(hit.unit, .kinship) { break }
+            if setup.charTables.has(hit.unit, .function) || setup.charTables.has(hit.unit, .kinship) { break }
             if titledCount(before: current, last: hit.unit) >= Rules.boundListedRatio * Double(hit.count) { break }
             if index + 1 < chain.count,
                dictionaries.status(word: Self.word([chain[index + 1].unit, hit.unit])) != nil {

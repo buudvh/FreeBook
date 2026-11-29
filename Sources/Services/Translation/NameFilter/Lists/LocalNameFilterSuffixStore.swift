@@ -41,11 +41,11 @@ final class LocalNameFilterSuffixStore: LocalNameFilterAffixListStore {
         effective(bookId: bookId)
     }
 
-    /// Bộ đuôi **dò** cố định của bộ lọc = bản gốc trừ dòng `|off`, không theo lớp riêng (cách A). `LocalNameFilterSetup`
-    /// đọc mỗi lượt lọc và tự chọn độ dài dùng được (địa danh / tổ chức / thuật ngữ 1–2 chữ, nhân danh 2–6 chữ).
+    /// Bộ đuôi **dò** của bộ lọc, không theo lớp riêng của danh sách này (cách A). Từ 1.3.1167 là bộ "Đuôi dò name" của
+    /// màn Bộ chữ của luật (`LocalNameFilterCharSetID.detectionSuffixes`, bản gốc = file gốc trừ dòng `|off`; nghĩa / vị
+    /// trí theo dòng cùng chữ của file gốc). `LocalNameFilterSetup` đọc mỗi lượt lọc và tự chọn độ dài dùng được (địa danh /
+    /// tổ chức / thuật ngữ 1–2 chữ, nhân danh 2–6 chữ).
     static var detectionSuffixes: [LocalNameFilter.Suffix] {
-        shared.base.lines.filter(\.isDetectable).map {
-            LocalNameFilter.Suffix(key: $0.key, meaning: $0.value.meaning, kind: $0.value.kind, position: $0.value.position)
-        }
+        LocalNameFilterCharTables.current.detectionSuffixes
     }
 }

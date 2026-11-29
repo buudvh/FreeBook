@@ -210,11 +210,11 @@ final class LocalNameFilterEngine {
         occurrences: LocalNameFilterOccurrences
     ) -> Bool {
         var locative = 0
-        for (unit, count) in occurrences.left[index] where unit != 0 && LocalNameFilterRules.has(unit, .locative) {
+        for (unit, count) in occurrences.left[index] where unit != 0 && setup.charTables.has(unit, .locative) {
             locative += Int(count)
         }
         let speech = Int(occurrences.speech[index])
-        let weak = LocalNameFilterRules.has(term.last, .weakSuffix) && chosenExtra == 1
+        let weak = setup.charTables.has(term.last, .weakSuffix) && chosenExtra == 1
         return (term.count <= 3 && weak && !(locative >= 3 && locative > speech)) || (speech >= 2 && speech > locative)
     }
 }

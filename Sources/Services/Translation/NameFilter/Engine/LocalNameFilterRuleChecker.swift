@@ -27,15 +27,15 @@ struct LocalNameFilterRuleChecker {
         // giữa (trước đuôi); v3: phần trước đuôi có 如 所 时… hoặc chỉ là một chữ số.
         if isPersonLike {
             if units[surnameLength...].contains(where: {
-                LocalNameFilterRules.has($0, .function) || (v3 && LocalNameFilterRules.has($0, .givenBad))
+                setup.charTables.has($0, .function) || (v3 && setup.charTables.has($0, .givenBad))
             }) {
                 return Reason.shapeFunctionChar
             }
-        } else if LocalNameFilterRules.has(units[0], .placeBadStart)
-                    || units[1..<max(1, term.count - extra)].contains(where: { LocalNameFilterRules.has($0, .function) }) {
+        } else if setup.charTables.has(units[0], .placeBadStart)
+                    || units[1..<max(1, term.count - extra)].contains(where: { setup.charTables.has($0, .function) }) {
             return Reason.shapePlaceStart
-        } else if v3, units[0..<(term.count - extra)].contains(where: { LocalNameFilterRules.has($0, .placeInnerBad) })
-                    || (term.count - extra == 1 && LocalNameFilterRules.has(units[0], .numeral)) {
+        } else if v3, units[0..<(term.count - extra)].contains(where: { setup.charTables.has($0, .placeInnerBad) })
+                    || (term.count - extra == 1 && setup.charTables.has(units[0], .numeral)) {
             return Reason.shapePlaceStart
         }
 
@@ -104,7 +104,7 @@ struct LocalNameFilterRuleChecker {
     /// - `weak_surname_no_evidence`: họ hay dính thành từ thường (经 金 古 水…) mà không có bằng chứng là người — đứng
     ///   trước động từ nói (≥ 2 %), có danh xưng theo sau (≥ 10 %), hoặc đứng đầu vế câu (sau dấu câu ≥ 30 %).
     private func checkV3Person(_ index: Int, term: Term, surnameLength: Int, total: Double) -> String? {
-        if term.count - surnameLength == 2, LocalNameFilterRules.has(term.last, .headLight),
+        if term.count - surnameLength == 2, setup.charTables.has(term.last, .headLight),
            let head = term.dropLast(1),
            Double(counter.count(head)) >= LocalNameFilterRules.containedRatio * total {
             return Reason.personHeadPlusLight
@@ -134,7 +134,7 @@ struct LocalNameFilterRuleChecker {
     /// chữ "nhẹ" (`light`).
     private func dominant(_ counter: [UInt16: Int32], total: Double, light: LocalNameFilterRules.CharClass) -> Bool {
         for (unit, count) in counter where unit != 0 {
-            let ratio = LocalNameFilterRules.has(unit, light) ? LocalNameFilterRules.lightDominance : LocalNameFilterRules.dominance
+            let ratio = setup.charTables.has(unit, light) ? LocalNameFilterRules.lightDominance : LocalNameFilterRules.dominance
             if Double(count) >= ratio * total { return true }
         }
         return false

@@ -158,9 +158,9 @@ final class LocalNameFilterOccurrences {
         let tailOffset = after + skip
         if tailOffset < runLength {
             let head = units[runStart + tailOffset]
-            if LocalNameFilterRules.has(head, .personAfterSingle)
+            if setup.charTables.has(head, .personAfterSingle)
                 || (tailOffset + 1 < runLength
-                    && LocalNameFilterRules.personAfterPairs.contains(
+                    && setup.charTables.personAfterPairs.contains(
                         LocalNameFilterRules.pair(head, units[runStart + tailOffset + 1]))) {
                 speech[index] += 1
             }

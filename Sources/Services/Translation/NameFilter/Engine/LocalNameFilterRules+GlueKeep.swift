@@ -9,13 +9,14 @@ extension LocalNameFilterRules {
     /// A2: phần sau thực thể dài 2–4 chữ.
     static let glueKeepRestLengths = 2...4
     /// A2: chữ cuối phần sau được nhận thêm ngoài chữ đuôi dò 1 chữ (史莱克监察团, 星罗战队, 星罗大营, 史莱克城饭店).
-    static let glueKeepTailScalars: Set<UInt32> = Set("团队营店行".unicodeScalars.map(\.value))
+    static var glueKeepTailScalars: Set<UInt32> { LocalNameFilterCharTables.current.scalars(.glueKeepTail) }
     /// A2 (`A2_BAD`, 26 chữ): phần sau có chữ số / 第 / lượng từ / chữ chỉ định ⇒ không miễn (东城区第一大帮派, 北大陆诸国).
-    static let glueKeepBadScalars: Set<UInt32> = Set("一二三四五六七八九十两几数百千万第诸众各某此该这那每".unicodeScalars.map(\.value))
+    static var glueKeepBadScalars: Set<UInt32> { LocalNameFilterCharTables.current.scalars(.glueKeepBad) }
     /// A2: phần sau LAC gán ≥ 5 lần mà ≥ 60 % nhãn kiểu động từ ⇒ không miễn.
     static let glueKeepVerbishMinTagged = 5
-    /// R6 (đợt 11): name chưa có ≥ 3 chữ mở đầu / kết thúc bằng 宗门 là cụm chung.
-    static let sectGenericWord = LocalNameFilterWord("宗门")
+    /// R6 (đợt 11): name chưa có dài hơn một cụm của bộ "Cụm chung ở đầu hoặc cuối" (gốc: 宗门) mà mở đầu / kết thúc bằng
+    /// cụm đó là cụm chung.
+    static var sectGenericWords: [LocalNameFilterWord] { LocalNameFilterCharTables.current.words(.sectGeneric) }
 }
 
 extension LocalNameFilterRules.Reason {

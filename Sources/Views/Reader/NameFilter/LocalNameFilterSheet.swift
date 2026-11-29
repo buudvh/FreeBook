@@ -69,6 +69,8 @@ struct LocalNameFilterSheet: View {
     @State var prefersJapaneseNames: Bool = false
     /// Điểm tiếp nối của truyện (`LocalNameFilterResumeStore`) — đọc lại mỗi lần bước chọn hiện ra; `nil` = chưa lọc lần nào.
     @State var resumeChapterIndex: Int? = nil
+    /// Số bộ chữ của luật đang khác bản gốc (`LocalNameFilterCharSetStore`) — hàng "Bộ chữ của luật".
+    @State var charSetModifiedCount = 0
     /// Số mục của bốn danh sách (hậu tố, tiền tố, họ, "Không phải name") — đọc lại mỗi khi quay về từ màn quản lý. Hậu tố /
     /// tiền tố: số Chung + số riêng của truyện này (hàng ghi "1.299 · 3 riêng").
     @State var suffixCount: Int = 0

@@ -117,7 +117,9 @@ struct LocalNameFilterJunkRules {
         // Đợt 8 (R1): hai chữ cuối lặp lại hai chữ ngay trước (天魂帝国帝国).
         if word.count >= 4, word.suffix(2) == word.slice(word.count - 4, word.count - 2) { return Reason.repeatTail }
         // Đợt 11 (R6): mở đầu / kết thúc bằng 宗门 ⇒ cụm chung (宗门藏器阁, 州城大宗门).
-        if word.count >= 3, word.slice(0, 2) == Rules.sectGenericWord || word.suffix(2) == Rules.sectGenericWord {
+        if Rules.sectGenericWords.contains(where: { generic in
+            word.count > generic.count && (word.slice(0, generic.count) == generic || word.suffix(generic.count) == generic)
+        }) {
             return Reason.sectGeneric
         }
         if Self.hasQuantityHead(word) { return Reason.quantityHead }
@@ -152,7 +154,7 @@ struct LocalNameFilterJunkRules {
            word[1] == Rules.greatScalar {
             return Reason.countGreat
         }
-        if length >= 3, word.suffix(2) == Rules.jianghuWord { return Reason.jianghuTail }
+        if Rules.tailWords.contains(where: { length > $0.count && word.suffix($0.count) == $0 }) { return Reason.jianghuTail }
         if length >= 3, word[length - 1] == word[length - 2], setup.lacSuffixChars.contains(word.last) {
             return Reason.doubleSuffix
         }
