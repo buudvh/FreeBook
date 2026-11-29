@@ -14,6 +14,24 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1163",
+          "buildVersion": "1376",
+          "date": "2026-11-29T01:23:28Z",
+          "localizedDescription": "- refactor: tách bộ đọc số tiếng Việt khỏi TextPreprocessor thành VietnameseTextNormalizer với 19 luật đọc có tên, không đổi tiếng\n- refactor: ba trình đọc offline NghiTTS, VieNeu, vtts đi chung đường chữ OfflineTTSTextPipeline với profile riêng từng trình đọc\n- refactor: engine TTS offline chỉ nhận chữ Prepared của pipeline, LocalTTSEngine bắt buộc khai textProfile, mỗi trình đọc một bản tra từ điển phiên âm\n- fix: số La Mã một chữ I, V, X chỉ đọc thành số khi đứng sau Chương, Hồi, Quyển, Phần, Tập…, không còn đọc I am thành một am\n- feat: vtts đọc số La Mã trong câu tiếng Việt như Chương IV, Thế kỷ XXI thay vì đánh vần từng chữ\n- feat: vtts đọc tháng năm 8/1999 thành tháng tám năm một nghìn chín trăm chín mươi chín trong câu tiếng Việt\n- feat: vtts đọc khoảng ngày 5-7/8 và khoảng năm 1990-2000 có chữ đến trong câu tiếng Việt\n- feat: vtts đọc đơn vị đo như 5km, 20kg, 5-10km trong câu tiếng Việt thay vì đánh vần\n- feat: vtts đọc tiền tệ như 50.000đ, 1.000.000 VND, 5.000 USD trong câu tiếng Việt thay vì đánh vần ký hiệu\n- feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu\n- feat: công tắc Chuẩn hóa cách đọc số thành công tắc chung ở Cài đặt TTS cho NghiTTS, VieNeu, vtts\n- docs: ghi đường chữ chung của TTS offline và checklist thêm trình đọc mới vào tts.md\n- docs: đính chính luật dọn ký hiệu không bỏ email vì @ đã thành a còng trước, chỉ sửa comment\n- fix: vtts đọc tên Nhật đã phiên âm trong câu toàn chữ không dấu như Uzumaki. Kushina. bằng tiếng Việt thay vì tiếng Anh\n- fix: NghiTTS đọc tên Nhật viết hoa như Uzumaki, Kushina, Sasuke theo phiên âm Nhật như vtts và VieNeu thay vì luật tiếng Anh\n- feat: lọc name local bỏ thêm rác kiểu 第九魂技, 驻岛, 拿去县城 và trả lại tên thật bị luật dính bỏ nhầm như 史莱克监察团, 海鲨斗罗\n- fix: màn Sửa từ ở các danh sách Hậu tố, Tiền tố, Không phải name, Họ và token mở cao vừa nội dung thay vì cả màn",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1376/TangCongCac-1.3.1163-1376.ipa",
+          "size": 48803538,
+          "minOSVersion": "17.0"
+        },
+        {
+          "version": "1.3.1161",
+          "buildVersion": "1375",
+          "date": "2026-11-29T01:23:27Z",
+          "localizedDescription": "- refactor: tách bộ đọc số tiếng Việt khỏi TextPreprocessor thành VietnameseTextNormalizer với 19 luật đọc có tên, không đổi tiếng\n- refactor: ba trình đọc offline NghiTTS, VieNeu, vtts đi chung đường chữ OfflineTTSTextPipeline với profile riêng từng trình đọc\n- refactor: engine TTS offline chỉ nhận chữ Prepared của pipeline, LocalTTSEngine bắt buộc khai textProfile, mỗi trình đọc một bản tra từ điển phiên âm\n- fix: số La Mã một chữ I, V, X chỉ đọc thành số khi đứng sau Chương, Hồi, Quyển, Phần, Tập…, không còn đọc I am thành một am\n- feat: vtts đọc số La Mã trong câu tiếng Việt như Chương IV, Thế kỷ XXI thay vì đánh vần từng chữ\n- feat: vtts đọc tháng năm 8/1999 thành tháng tám năm một nghìn chín trăm chín mươi chín trong câu tiếng Việt\n- feat: vtts đọc khoảng ngày 5-7/8 và khoảng năm 1990-2000 có chữ đến trong câu tiếng Việt\n- feat: vtts đọc đơn vị đo như 5km, 20kg, 5-10km trong câu tiếng Việt thay vì đánh vần\n- feat: vtts đọc tiền tệ như 50.000đ, 1.000.000 VND, 5.000 USD trong câu tiếng Việt thay vì đánh vần ký hiệu\n- feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu\n- feat: công tắc Chuẩn hóa cách đọc số thành công tắc chung ở Cài đặt TTS cho NghiTTS, VieNeu, vtts\n- docs: ghi đường chữ chung của TTS offline và checklist thêm trình đọc mới vào tts.md\n- docs: đính chính luật dọn ký hiệu không bỏ email vì @ đã thành a còng trước, chỉ sửa comment\n- fix: vtts đọc tên Nhật đã phiên âm trong câu toàn chữ không dấu như Uzumaki. Kushina. bằng tiếng Việt thay vì tiếng Anh\n- fix: NghiTTS đọc tên Nhật viết hoa như Uzumaki, Kushina, Sasuke theo phiên âm Nhật như vtts và VieNeu thay vì luật tiếng Anh",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1375/TangCongCac-1.3.1161-1375.ipa",
+          "size": 48801940,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1146",
           "buildVersion": "1374",
           "date": "2026-11-29T00:21:22Z",
@@ -39,31 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1372/TangCongCac-1.3.1142-1372.ipa",
           "size": 48786713,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1141",
-          "buildVersion": "1371",
-          "date": "2026-11-28T16:02:24Z",
-          "localizedDescription": "- feat: lọc name local thêm đuôi 堡 vào bộ dò và bỏ cụm kiểu 张开巨口 bị nhận là tên người\n- fix: lọc name local không còn nhận tên người kèm hư từ đứng sau như 穆宣和 là một tên",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1371/TangCongCac-1.3.1141-1371.ipa",
-          "size": 48784993,
-          "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1140",
-          "buildVersion": "1370",
-          "date": "2026-11-28T15:53:00Z",
-          "localizedDescription": "- feat: lọc name local thêm đuôi 堡 vào bộ dò và bỏ cụm kiểu 张开巨口 bị nhận là tên người",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1370/TangCongCac-1.3.1140-1370.ipa",
-          "size": 48784036,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1146",
-      "versionDate": "2026-11-29T00:21:22Z",
-      "versionDescription": "- fix: bản dịch lấy cách đọc đầu của chữ nhiều cách đọc trong từ điển Phiên âm, không còn ra hành/hàng ở chữ lạ, tên tác giả và token <hv> <hn>",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1374/TangCongCac-1.3.1146-1374.ipa",
-      "size": 48786520,
+      "version": "1.3.1163",
+      "versionDate": "2026-11-29T01:23:28Z",
+      "versionDescription": "- refactor: tách bộ đọc số tiếng Việt khỏi TextPreprocessor thành VietnameseTextNormalizer với 19 luật đọc có tên, không đổi tiếng\n- refactor: ba trình đọc offline NghiTTS, VieNeu, vtts đi chung đường chữ OfflineTTSTextPipeline với profile riêng từng trình đọc\n- refactor: engine TTS offline chỉ nhận chữ Prepared của pipeline, LocalTTSEngine bắt buộc khai textProfile, mỗi trình đọc một bản tra từ điển phiên âm\n- fix: số La Mã một chữ I, V, X chỉ đọc thành số khi đứng sau Chương, Hồi, Quyển, Phần, Tập…, không còn đọc I am thành một am\n- feat: vtts đọc số La Mã trong câu tiếng Việt như Chương IV, Thế kỷ XXI thay vì đánh vần từng chữ\n- feat: vtts đọc tháng năm 8/1999 thành tháng tám năm một nghìn chín trăm chín mươi chín trong câu tiếng Việt\n- feat: vtts đọc khoảng ngày 5-7/8 và khoảng năm 1990-2000 có chữ đến trong câu tiếng Việt\n- feat: vtts đọc đơn vị đo như 5km, 20kg, 5-10km trong câu tiếng Việt thay vì đánh vần\n- feat: vtts đọc tiền tệ như 50.000đ, 1.000.000 VND, 5.000 USD trong câu tiếng Việt thay vì đánh vần ký hiệu\n- feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu\n- feat: công tắc Chuẩn hóa cách đọc số thành công tắc chung ở Cài đặt TTS cho NghiTTS, VieNeu, vtts\n- docs: ghi đường chữ chung của TTS offline và checklist thêm trình đọc mới vào tts.md\n- docs: đính chính luật dọn ký hiệu không bỏ email vì @ đã thành a còng trước, chỉ sửa comment\n- fix: vtts đọc tên Nhật đã phiên âm trong câu toàn chữ không dấu như Uzumaki. Kushina. bằng tiếng Việt thay vì tiếng Anh\n- fix: NghiTTS đọc tên Nhật viết hoa như Uzumaki, Kushina, Sasuke theo phiên âm Nhật như vtts và VieNeu thay vì luật tiếng Anh\n- feat: lọc name local bỏ thêm rác kiểu 第九魂技, 驻岛, 拿去县城 và trả lại tên thật bị luật dính bỏ nhầm như 史莱克监察团, 海鲨斗罗\n- fix: màn Sửa từ ở các danh sách Hậu tố, Tiền tố, Không phải name, Họ và token mở cao vừa nội dung thay vì cả màn",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1376/TangCongCac-1.3.1163-1376.ipa",
+      "size": 48803538,
       "appPermissions": {}
     }
   ],
