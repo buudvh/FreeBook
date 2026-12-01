@@ -129,6 +129,7 @@ struct LocalNameFilterSuffixQuickRow: View {
             .appGlassSheet()
             // Gạch chân tiền tố / hậu tố của name đang sửa không lan sang màn Thêm / Sửa mục.
             .environment(\.dictEntryAffixUnderline, nil)
+            .environment(\.dictEntryPhoneticAffixes, nil)
         }
     }
 

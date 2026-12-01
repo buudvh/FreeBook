@@ -22,9 +22,10 @@ import SwiftUI
 /// của màn Sửa từ theo nếu người dùng chưa gõ khác (`followsOriginalValue`), toast "Đã thêm hậu tố 街 · ghép lại N name".
 /// Đổi Phân loại ⇒ badge + số chip lọc đổi ngay, nghĩa ghép lại theo nhóm mới nếu chưa sửa tay (`changeCategory`). Hàng
 /// **"Nới đoán tên Latin"** (mockup N6, chỉ khi truyện bật "Ưu tiên tên Latin") ⇒ ghép lại riêng name này (`changeLoose`).
-/// Viên thuốc **"Tiền tố, hậu tố"** (1.3.1181, bản gọn) ⇒ ghép lại riêng name này có / không danh sách
-/// (`changeUsesAffixes`); phần tiền tố / hậu tố đang áp gạch chân màu nhấn ở hàng chữ gốc + hàng token của màn Sửa từ
-/// (`.dictEntryAffixUnderline` từ `affixHighlight`).
+/// Hai viên thuốc **"Tiền tố"** / **"Hậu tố"** (1.3.1187; trước là một viên chung 1.3.1182) ⇒ ghép lại riêng name này có /
+/// không danh sách đó (`changeAffixSwitch`); phần tiền tố / hậu tố đang áp gạch chân màu nhấn ở hàng chữ gốc + hàng token
+/// của màn Sửa từ (`.dictEntryAffixUnderline` từ `affixHighlight`). Nút Nhật / Anh của màn Sửa từ chỉ phiên âm phần lõi khi
+/// công tắc tương ứng bật (`.dictEntryPhoneticAffixes`, 1.3.1187).
 extension ReaderAINameReviewSheet {
     static let editBadgeText = "AI · Riêng truyện"
     /// Badge màn Sửa từ khi mở từ luồng "Lọc name local" (danh sách có sẵn, không có tin AI nguồn).
@@ -53,6 +54,27 @@ extension ReaderAINameReviewSheet {
         // Luồng lọc local: tiền tố / hậu tố đang áp gạch chân màu nhấn ở hàng chữ gốc + hàng token (bản gọn 1.3.1181).
         .environment(\.dictEntryAffixUnderline, localSuffixContext == nil || item.localStrike != nil
             ? nil : affixHighlight?.editUnderline(key: item.original, meaning: item.suggestedMeaning))
+        // Nút Nhật / Anh chỉ phiên âm phần lõi (1.3.1187).
+        .environment(\.dictEntryPhoneticAffixes, phoneticAffixes(for: item))
+    }
+
+    /// Tiền tố / hậu tố mà nút Nhật / Anh của màn Sửa từ bóc trước khi phiên âm (1.3.1187, anh Bửu: "Nếu bật tiền tố hậu tố
+    /// thì chỉ đoán anh nhật phần lõi"): danh sách hiệu lực của truyện (Riêng + Chung), chỉ mục **cùng nhóm** với name (như bộ
+    /// ghép nghĩa), chỉ danh sách đang bật công tắc của name — đọc lúc bấm. Luồng AI, họ tộc, name không có nghĩa máy ghép ⇒
+    /// `nil` (phiên cả phần chọn).
+    private func phoneticAffixes(for item: AIExtractedName) -> DictEntryEditPhoneticButtons.AffixSource? {
+        guard let context = localSuffixContext, let kind = context.affixKind(for: item) else { return nil }
+        let term = item.original
+        let bookId = context.bookId
+        return DictEntryEditPhoneticButtons.AffixSource {
+            guard let switches = context.affixSwitches(of: term), switches.prefixes || switches.suffixes else { return nil }
+            return LocalNameFilterPhonetic.Affixes(
+                prefixes: switches.prefixes
+                    ? LocalNameFilterPrefixStore.shared.allPrefixes(bookId: bookId).filter { $0.kind == kind } : [],
+                suffixes: switches.suffixes
+                    ? LocalNameFilterSuffixStore.shared.allSuffixes(bookId: bookId).filter { $0.kind == kind } : []
+            )
+        }
     }
 
     /// Khối "Phân loại" + "Tiền tố" + "Hậu tố" của màn Sửa từ (mockup M2: phân loại trên cùng, tiền tố, hậu tố) — chỉ luồng
@@ -72,8 +94,8 @@ extension ReaderAINameReviewSheet {
                 ? context.loosensLatin(of: item.original) : nil,
             isGuessedMeaning: item.isGuessedMeaning,
             onLooseChange: { value in changeLoose(of: itemId, to: value) },
-            usesAffixes: context.usesAffixes(of: item.original),
-            onUsesAffixesChange: { value in changeUsesAffixes(of: itemId, to: value) },
+            affixSwitches: context.affixSwitches(of: item.original),
+            onAffixSwitchChange: { flavor, value in changeAffixSwitch(of: itemId, flavor: flavor, to: value) },
             onAffixChanged: { flavor, key, replaced, verb in
                 affixDidSave(flavor, key: key, replaced: replaced, verb: verb)
             }
@@ -121,15 +143,16 @@ extension ReaderAINameReviewSheet {
         }
     }
 
-    /// Bật / tắt "Áp dụng tiền tố, hậu tố" **chỉ cho name này** (hàng công tắc ở màn Sửa từ, 1.3.1181): như `changeLoose` —
+    /// Bật / tắt "Tiền tố" hoặc "Hậu tố" **chỉ cho name này** (hai viên thuốc ở màn Sửa từ, 1.3.1187): như `changeLoose` —
     /// ghép lại ngay, nghĩa đã sửa tay cũng đổi theo.
-    func changeUsesAffixes(of itemId: UUID, to uses: Bool) {
+    func changeAffixSwitch(of itemId: UUID, flavor: LocalNameFilterAffixListFlavor, to uses: Bool) {
         guard let context = localSuffixContext, let item = names.first(where: { $0.id == itemId }) else { return }
         let term = item.original
         Task { @MainActor in
-            context.changeUsesAffixes(of: term, itemId: itemId, to: uses, currentNames: { names }) { outcome in
+            context.changeAffixSwitch(of: term, itemId: itemId, flavor: flavor, to: uses,
+                                      currentNames: { names }) { outcome in
                 applyOverrideOutcome(outcome, itemId: itemId, term: term,
-                                     unchangedMessage: "\(uses ? "Bật" : "Tắt") tiền tố, hậu tố không đổi nghĩa \(term)")
+                                     unchangedMessage: "\(uses ? "Bật" : "Tắt") \(flavor.lowercasedNoun) không đổi nghĩa \(term)")
             }
         }
     }

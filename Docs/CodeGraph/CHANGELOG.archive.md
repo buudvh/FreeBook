@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1157] - 2026-11-29
+
+### feat: công tắc Chuẩn hóa cách đọc số thành công tắc chung ở Cài đặt TTS cho NghiTTS, VieNeu, vtts
+
+- Bước 6 (cuối phần code) của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11): công tắc **"Chuẩn hóa cách đọc số"** thành **một công tắc chung** cho mọi trình đọc offline, giữ khoá cũ `preprocessorNumericNormalizationEnabled` (thiếu = bật).
+- Trước đây công tắc nằm ở Cấu hình NghiTTS (`NghiTTSSettingsView`) mà âm thầm điều khiển cả VieNeu, còn vtts thì không theo. Nay hàng dùng chung `TTSNumericNormalizationRow` (`Views/Settings/TTS/`) ở Cài đặt TTS › mục "Tiền Xử Lý Số Rời Rạc" (khi trình đọc chính là NghiTTS / VieNeu / vtts, kèm nút "?" giải thích) và màn Giọng dự phòng (mục "Đọc số"); gỡ khỏi Cấu hình NghiTTS (nút "?" ở đó ghi chỗ mới).
+- vtts nay theo công tắc (`OfflineTTSTextProfile.followsNumericToggle` tạm thời đã bỏ): tắt ⇒ bỏ các luật đọc số của app (số thứ tự, La Mã, tháng / năm, khoảng ngày, đơn vị, tiền), runtime C vẫn tự đọc số đếm / ngày / giờ / %. **Đổi tiếng vtts khi công tắc tắt** (trước đó số thứ tự của vtts chạy cả khi tắt).
+- `TTSSettingsSnapshot` thêm `vieneuDictionaryEnabled` (công tắc "Áp dụng từ điển phiên âm VieNeu" đổi chữ đưa vào VieNeu mà trước đây thiếu ⇒ bật / tắt rồi đóng Cài đặt vẫn phát tiếng cũ). `numericNormalization` đã có sẵn trong snapshot, một khoá cho cả trình đọc chính lẫn giọng dự phòng nên fingerprint dự phòng không lặp lại (ghi chú ở `TTSOnlineFallbackSettings.fingerprint`).
+- Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
+
 ## [1.3.1156] - 2026-11-29
 
 ### feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu

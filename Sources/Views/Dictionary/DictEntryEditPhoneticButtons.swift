@@ -16,10 +16,22 @@ struct DictEntryEditPhoneticButtons: View {
         var noun: String { self == .japanese ? "phiên âm Nhật" : "phiên âm Anh" }
     }
 
+    /// Nguồn tiền tố / hậu tố cần bóc trước khi phiên âm (1.3.1187): màn duyệt Lọc name local đặt qua
+    /// `.environment(\.dictEntryPhoneticAffixes, …)`; nơi khác không đặt ⇒ phiên cả phần chọn như cũ. Hỏi **lúc bấm** — công
+    /// tắc "Tiền tố" / "Hậu tố" và danh sách có thể đổi trong lúc màn Sửa từ đang mở; trả `nil` = không bóc gì.
+    struct AffixSource {
+        let resolve: () -> LocalNameFilterPhonetic.Affixes?
+
+        fileprivate struct EnvironmentKeyType: EnvironmentKey {
+            static let defaultValue: AffixSource? = nil
+        }
+    }
+
     /// Phần chữ đang chọn ở màn Sửa từ.
     let text: String
     let onResult: (String) -> Void
 
+    @Environment(\.dictEntryPhoneticAffixes) private var affixSource
     @State private var busy: Kind? = nil
 
     var body: some View {
@@ -60,23 +72,28 @@ struct DictEntryEditPhoneticButtons: View {
     private func run(_ kind: Kind) {
         let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !source.isEmpty else { return }
+        let affixes = affixSource?.resolve()
         busy = kind
         Task { @MainActor in
             var result: String?
             var failure: String?
             switch kind {
             case .japanese:
-                result = await Task.detached(priority: .userInitiated) { LocalNameFilterPhonetic.japanese(source) }.value
+                result = await Task.detached(priority: .userInitiated) {
+                    LocalNameFilterPhonetic.japanese(source, affixes: affixes)
+                }.value
             case .english:
                 do {
-                    result = try await LocalNameFilterPhonetic.english(source)
+                    result = try await LocalNameFilterPhonetic.english(source, affixes: affixes)
                 } catch {
                     failure = error.localizedDescription
                 }
             }
             busy = nil
             if let result {
-                AppLogger.shared.log("🔤 [DictEdit] \(kind.noun.capitalized) \(source) ⇒ \(result)")
+                let split = LocalNameFilterPhonetic.split(source, affixes: affixes)
+                let coreNote = split.isAffixed ? " (lõi \(split.core))" : ""
+                AppLogger.shared.log("🔤 [DictEdit] \(kind.noun.capitalized) \(source)\(coreNote) ⇒ \(result)")
                 onResult(result)
             } else if let failure {
                 AppLogger.shared.log("❌ [DictEdit] Không nạp được mô hình đoán tên Latin cho phiên âm Anh: \(failure)")
@@ -85,6 +102,13 @@ struct DictEntryEditPhoneticButtons: View {
                 ToastManager.shared.show(message: "Không \(kind.noun) được \(source)", type: .info)
             }
         }
+    }
+}
+
+extension EnvironmentValues {
+    var dictEntryPhoneticAffixes: DictEntryEditPhoneticButtons.AffixSource? {
+        get { self[DictEntryEditPhoneticButtons.AffixSource.EnvironmentKeyType.self] }
+        set { self[DictEntryEditPhoneticButtons.AffixSource.EnvironmentKeyType.self] = newValue }
     }
 }
 

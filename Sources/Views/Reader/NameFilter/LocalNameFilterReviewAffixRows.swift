@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Khối **hàng phụ** của màn Sửa từ khi mở từ màn duyệt Lọc name local (`DictEntryEditSheet.accessoryRows`). Từ 1.3.1181
 /// là **bản gọn** anh Bửu duyệt 2026-12-01 ("thiết kế giao diện sửa từ gọn lại chút"): một khối nền nhạt bốn hàng, nhãn đứng
-/// cùng hàng — "Loại" + bốn ô (`LocalNameFilterReviewCategoryRow`), hàng viên thuốc "✓ Tiền tố, hậu tố" · "Nới Latin" (chỉ
-/// khi truyện bật "Ưu tiên tên Latin") · `?` chung · "đoán" · ⚙ (`LocalNameFilterReviewOptionPills`), "Tiền" và "Hậu"
+/// cùng hàng — "Loại" + bốn ô (`LocalNameFilterReviewCategoryRow`), hàng viên thuốc "✓ Tiền tố" · "✓ Hậu tố" (1.3.1187) · "Nới Latin"
+/// (chỉ khi truyện bật "Ưu tiên tên Latin") · `?` chung · "đoán" · ⚙ (`LocalNameFilterReviewOptionPills`), "Tiền" và "Hậu"
 /// (`LocalNameFilterSuffixQuickRow`). Trước đó mỗi mục có dòng nhãn riêng (mockup
 /// https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2 / N6). Mọi name trừ họ tộc.
 ///
@@ -37,16 +37,16 @@ struct LocalNameFilterReviewAffixRows: View {
     /// Nghĩa hiện tại của name do máy đoán ⇒ nhãn "đoán" ở hàng viên thuốc (đổi theo mỗi lần ghép lại).
     let isGuessedMeaning: Bool
     let onLooseChange: (Bool) -> Void
-    /// Công tắc "Áp dụng tiền tố, hậu tố" của riêng name này (1.3.1181, giá trị mở đầu); `nil` = không có viên thuốc (gói cũ
-    /// chưa có nghĩa máy ghép, name không ghép lại được).
-    let usesAffixes: Bool?
-    let onUsesAffixesChange: (Bool) -> Void
+    /// Hai công tắc "Tiền tố" / "Hậu tố" của riêng name này (1.3.1187, giá trị mở đầu; trước là một công tắc chung 1.3.1182);
+    /// `nil` = không có viên thuốc (gói cũ chưa có nghĩa máy ghép, name không ghép lại được).
+    let affixSwitches: LocalNameFilterDraft.AffixSwitches?
+    let onAffixSwitchChange: (Flavor, Bool) -> Void
     /// Một mục vừa thêm / sửa / xoá: danh sách, khoá, khoá cũ khi đổi chữ, động từ của toast.
     let onAffixChanged: (_ flavor: Flavor, _ key: String, _ replaced: String?, _ verb: String) -> Void
 
     @State private var revision = 0
-    /// Công tắc "Tiền tố, hậu tố" hiện tại (theo viên thuốc) — tắt ⇒ hàng Tiền / Hậu bỏ dấu ●.
-    @State private var appliesAffixes: Bool? = nil
+    /// Hai công tắc hiện tại (theo viên thuốc) — tắt một viên ⇒ hàng Tiền / Hậu tương ứng bỏ dấu ●.
+    @State private var currentSwitches: LocalNameFilterDraft.AffixSwitches? = nil
     @State private var showingManager = false
     /// Yêu cầu thêm / sửa từ màn Quản lý, chờ màn đó đóng xong.
     @State private var pendingEdit: LocalNameFilterAffixManagerView.EditRequest? = nil
@@ -54,30 +54,32 @@ struct LocalNameFilterReviewAffixRows: View {
     @State private var managerEdit: LocalNameFilterAffixManagerView.EditRequest? = nil
 
     var body: some View {
-        let showsActive = appliesAffixes ?? usesAffixes ?? true
+        let switches = currentSwitches ?? affixSwitches ?? LocalNameFilterDraft.AffixSwitches(prefixes: true, suffixes: true)
         VStack(alignment: .leading, spacing: 8) {
             LocalNameFilterReviewCategoryRow(selection: category, original: originalCategory, onSelect: onCategoryChange)
             LocalNameFilterReviewOptionPills(
-                usesAffixes: usesAffixes,
+                switches: affixSwitches,
                 loosensLatin: loosensLatin,
                 isGuessed: isGuessedMeaning,
-                onUsesAffixesChange: { value in
-                    appliesAffixes = value
-                    onUsesAffixesChange(value)
+                onAffixSwitchChange: { flavor, value in
+                    var updated = switches
+                    if flavor == .prefix { updated.prefixes = value } else { updated.suffixes = value }
+                    currentSwitches = updated
+                    onAffixSwitchChange(flavor, value)
                 },
                 onLooseChange: onLooseChange,
                 onManage: { openManager() }
             )
             LocalNameFilterSuffixQuickRow(
                 flavor: .prefix, name: name, bookId: bookId, kind: kind, revision: revision,
-                showsActive: showsActive,
+                showsActive: switches.prefixes,
                 onSaved: { key, replaced, isNew in
                     changed(.prefix, key: key, replaced: replaced, verb: isNew ? "Đã thêm" : "Đã lưu")
                 }
             )
             LocalNameFilterSuffixQuickRow(
                 flavor: .suffix, name: name, bookId: bookId, kind: kind, revision: revision,
-                showsActive: showsActive,
+                showsActive: switches.suffixes,
                 onSaved: { key, replaced, isNew in
                     changed(.suffix, key: key, replaced: replaced, verb: isNew ? "Đã thêm" : "Đã lưu")
                 }
@@ -110,6 +112,7 @@ struct LocalNameFilterReviewAffixRows: View {
                     }
                     .appGlassSheet()
                     .environment(\.dictEntryAffixUnderline, nil)
+                    .environment(\.dictEntryPhoneticAffixes, nil)
                 }
         )
     }

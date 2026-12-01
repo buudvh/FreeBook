@@ -134,16 +134,14 @@ enum LocalNameFilterDraftRefresher {
             guard let auto = autoMeanings[key], draft.names[index].suggestedMeaning == auto.meaning,
                   let rebuilt = composer.meaning(
                       term: key, kind: auto.kind, previousMeaning: auto.meaning, loosensLatin: auto.loosensLatin,
-                      usesAffixes: auto.appliesAffixes
+                      usesPrefixes: auto.appliesPrefixes, usesSuffixes: auto.appliesSuffixes
                   ) else { continue }
             // Chỉ khi nghĩa đổi thật: nghĩa giữ nguyên thì không đụng cờ "đoán" (người dùng có thể đã xác nhận ở màn Sửa từ
             // — so cờ ở đây sẽ bật lại nhãn mỗi lần trang đầu hiện ra).
             guard rebuilt.meaning != auto.meaning else { continue }
             draft.names[index].suggestedMeaning = rebuilt.meaning
             draft.names[index].isGuessedMeaning = rebuilt.isGuessed
-            autoMeanings[key] = LocalNameFilterDraft.AutoMeaning(
-                meaning: rebuilt.meaning, kind: auto.kind, loosensLatin: auto.loosensLatin, usesAffixes: auto.usesAffixes
-            )
+            autoMeanings[key] = auto.replacing(meaning: rebuilt.meaning)
             count += 1
         }
         draft.autoMeanings = autoMeanings

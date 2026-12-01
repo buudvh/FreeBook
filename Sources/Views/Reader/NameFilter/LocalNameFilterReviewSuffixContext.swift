@@ -106,21 +106,20 @@ public final class LocalNameFilterReviewSuffixContext {
     @MainActor
     func recompose(_ names: [AIExtractedName], affix: String, flavor: LocalNameFilterAffixListFlavor) async -> [UUID: Change] {
         guard var auto = autoMeanings, !affix.isEmpty else { return [:] }
-        // Name tắt "Áp dụng tiền tố, hậu tố" không phụ thuộc danh sách ⇒ bỏ qua.
-        let candidates: [(id: UUID, term: String, kind: LocalNameFilter.Kind, old: String, loose: Bool?)] =
+        // Name tắt công tắc của đúng danh sách này ("Tiền tố" / "Hậu tố") không phụ thuộc danh sách đó ⇒ bỏ qua.
+        let candidates: [(id: UUID, term: String, entry: LocalNameFilterDraft.AutoMeaning, old: String)] =
             names.compactMap { item in
                 guard let entry = auto[item.original], LocalNameFilterMeaningComposer.canRecompose(entry.kind),
-                      entry.appliesAffixes, item.suggestedMeaning == entry.meaning,
+                      flavor == .prefix ? entry.appliesPrefixes : entry.appliesSuffixes,
+                      item.suggestedMeaning == entry.meaning,
                       flavor.remainder(of: item.original, removing: affix) != nil else { return nil }
-                return (item.id, item.original, entry.kind, item.suggestedMeaning, entry.loosensLatin)
+                return (item.id, item.original, entry, item.suggestedMeaning)
             }
         guard !candidates.isEmpty else { return [:] }
 
         // Nghĩa máy ghép lần trước đi kèm: tên người giữ danh xưng 1 chữ đã dùng ("Lâm ca") như gói tạm tự cập nhật. Name có
-        // ghi đè "Nới đoán tên Latin" riêng ghép theo ghi đè.
-        let terms = candidates.map {
-            Term(term: $0.term, kind: $0.kind, previous: $0.old, loosensLatin: $0.loose, usesAffixes: true)
-        }
+        // ghi đè "Nới đoán tên Latin" / công tắc danh sách kia riêng ghép theo ghi đè.
+        let terms = candidates.map { Term(term: $0.term, previous: $0.old, entry: $0.entry) }
         guard let rebuilt = await composeMeanings(terms, reason: "thêm \(flavor.lowercasedNoun)") else { return [:] }
 
         var changes: [UUID: Change] = [:]
@@ -129,10 +128,7 @@ public final class LocalNameFilterReviewSuffixContext {
             // cờ — so cờ ở đây sẽ bật lại nhãn và đếm dư vào toast).
             guard let built = rebuilt[candidate.term], built.meaning != candidate.old else { continue }
             changes[candidate.id] = Change(old: candidate.old, new: built.meaning, isGuessed: built.isGuessed)
-            auto[candidate.term] = LocalNameFilterDraft.AutoMeaning(
-                meaning: built.meaning, kind: candidate.kind, loosensLatin: candidate.loose,
-                usesAffixes: auto[candidate.term]?.usesAffixes
-            )
+            auto[candidate.term] = candidate.entry.replacing(meaning: built.meaning)
         }
         if !changes.isEmpty {
             // Chỉ gộp khoá vừa đổi vào bản hiện tại (bản chụp `auto` có từ trước các `await`).
@@ -171,8 +167,7 @@ public final class LocalNameFilterReviewSuffixContext {
             var change: Change?
             if LocalNameFilterMeaningComposer.canRecompose(kind),
                let built = await self.composeMeanings(
-                   [Term(term: term, kind: kind, previous: entry.meaning, loosensLatin: entry.loosensLatin,
-                         usesAffixes: entry.appliesAffixes)],
+                   [Term(term: term, previous: entry.meaning, entry: entry, kind: kind)],
                    reason: "đổi phân loại"
                )?[term] {
                 machineMeaning = built.meaning
@@ -183,10 +178,7 @@ public final class LocalNameFilterReviewSuffixContext {
             }
             // Gộp vào bản hiện tại (các `await` ở trên có thể đã để lượt khác ghi `autoMeanings`).
             var current = self.autoMeanings ?? [:]
-            current[term] = LocalNameFilterDraft.AutoMeaning(
-                meaning: machineMeaning, kind: kind, loosensLatin: self.autoMeanings?[term]?.loosensLatin,
-                usesAffixes: self.autoMeanings?[term]?.usesAffixes
-            )
+            current[term] = (self.autoMeanings?[term] ?? entry).replacing(meaning: machineMeaning, kind: kind)
             self.autoMeanings = current
             self.onChange(current)
             AppLogger.shared.log("🔎 [LọcName] Đổi phân loại \(term) ⇒ \(kind.label)"
@@ -234,28 +226,34 @@ public final class LocalNameFilterReviewSuffixContext {
         )
     }
 
-    /// Công tắc **"Áp dụng tiền tố, hậu tố" của riêng name** ở màn Sửa từ (1.3.1181, anh Bửu: "Thêm công tắc áp dụng tiền
-    /// tố hậu tố trong sửa của mỗi từ, thay đổi là áp dụng theo công tắc ngay"): `nil` = không có hàng (gói cũ chưa có nghĩa
-    /// máy ghép, name không có trong đó, họ tộc). Chưa ghi đè ⇒ bật.
-    func usesAffixes(of term: String) -> Bool? {
+    /// Hai công tắc **"Tiền tố" / "Hậu tố" của riêng name** ở màn Sửa từ (1.3.1187, anh Bửu: "Cho bật/tắt tiền tố hậu tố
+    /// riêng"; trước đó một công tắc chung 1.3.1182): `nil` = không có hai viên (gói cũ chưa có nghĩa máy ghép, name không có
+    /// trong đó, họ tộc). Chưa ghi đè ⇒ bật.
+    func affixSwitches(of term: String) -> LocalNameFilterDraft.AffixSwitches? {
         guard let entry = autoMeanings?[term], LocalNameFilterMeaningComposer.canRecompose(entry.kind) else { return nil }
-        return entry.appliesAffixes
+        return entry.affixSwitches
     }
 
-    /// Bật / tắt "Áp dụng tiền tố, hậu tố" **chỉ cho name `term`** — cùng cách với `changeLoose`: ghi ghi đè ngay (gói tạm
-    /// nhớ), xếp lượt ghép lại vào hàng đợi chung, nghĩa máy đổi ⇒ áp lên hàng kể cả nghĩa đã sửa tay. Bật lại ⇒ ghi `nil`
-    /// (như lúc lọc) để gói tạm không mang trường thừa.
+    /// Bật / tắt "Tiền tố" hoặc "Hậu tố" (`flavor`) **chỉ cho name `term`** — cùng cách với `changeLoose`: ghi ghi đè ngay
+    /// (gói tạm nhớ), xếp lượt ghép lại vào hàng đợi chung, nghĩa máy đổi ⇒ áp lên hàng kể cả nghĩa đã sửa tay. Bật lại ⇒ ghi
+    /// `nil` (như lúc lọc) để gói tạm không mang trường thừa; ghi đè chung cũ (`usesAffixes`) chuyển sang hai trường mới.
     @MainActor
-    func changeUsesAffixes(
+    func changeAffixSwitch(
         of term: String,
         itemId: UUID,
+        flavor: LocalNameFilterAffixListFlavor,
         to uses: Bool,
         currentNames: @escaping @MainActor () -> [AIExtractedName],
         apply: @escaping @MainActor (LooseOutcome) -> Void
     ) {
+        let isPrefix = flavor == .prefix
         changeOverride(
-            of: term, itemId: itemId, label: "\(uses ? "Bật" : "Tắt") áp dụng tiền tố, hậu tố",
-            mutate: { $0.usesAffixes = uses ? nil : false }, isCurrent: { $0.appliesAffixes == uses },
+            of: term, itemId: itemId, label: "\(uses ? "Bật" : "Tắt") áp dụng \(flavor.lowercasedNoun)",
+            mutate: { entry in
+                entry.setAffixes(prefixes: isPrefix ? uses : entry.appliesPrefixes,
+                                 suffixes: isPrefix ? entry.appliesSuffixes : uses)
+            },
+            isCurrent: { (isPrefix ? $0.appliesPrefixes : $0.appliesSuffixes) == uses },
             currentNames: currentNames, apply: apply
         )
     }
@@ -283,8 +281,7 @@ public final class LocalNameFilterReviewSuffixContext {
             await previous?.value
             guard let self, let start = self.autoMeanings?[term], isCurrent(start) else { return }
             guard let built = await self.composeMeanings(
-                [Term(term: term, kind: start.kind, previous: start.meaning, loosensLatin: start.loosensLatin,
-                      usesAffixes: start.appliesAffixes)],
+                [Term(term: term, previous: start.meaning, entry: start)],
                 reason: label
             )?[term] else {
                 apply(.failed)
@@ -316,7 +313,18 @@ public final class LocalNameFilterReviewSuffixContext {
         let kind: LocalNameFilter.Kind
         let previous: String
         let loosensLatin: Bool?
-        let usesAffixes: Bool
+        let usesPrefixes: Bool
+        let usesSuffixes: Bool
+
+        /// Theo mọi ghi đè của `entry`; `kind` khác `nil` ⇒ ghép theo loại đó (đổi Phân loại).
+        init(term: String, previous: String, entry: LocalNameFilterDraft.AutoMeaning, kind: LocalNameFilter.Kind? = nil) {
+            self.term = term
+            self.kind = kind ?? entry.kind
+            self.previous = previous
+            loosensLatin = entry.loosensLatin
+            usesPrefixes = entry.appliesPrefixes
+            usesSuffixes = entry.appliesSuffixes
+        }
     }
 
     /// Ghép nghĩa máy cho `terms` bằng đúng bộ ghép của bộ lọc với danh sách hậu tố + tiền tố **hiệu lực của truyện**
@@ -361,7 +369,7 @@ public final class LocalNameFilterReviewSuffixContext {
             for item in terms where result[item.term] == nil {
                 if let built = composer.meaning(
                     term: item.term, kind: item.kind, previousMeaning: item.previous, loosensLatin: item.loosensLatin,
-                    usesAffixes: item.usesAffixes
+                    usesPrefixes: item.usesPrefixes, usesSuffixes: item.usesSuffixes
                 ) {
                     result[item.term] = built
                 }

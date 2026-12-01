@@ -10,20 +10,90 @@ import Foundation
 ///   Latin") — 班森 ⇒ Benson.
 /// Cụm có dấu ngăn tên (`·` `.` `•`) hay dấu cách ⇒ phiên từng mảnh rồi nối bằng dấu cách. Mảnh nào không phiên được ⇒ `nil`
 /// (nơi gọi báo, ô nghĩa giữ nguyên).
+///
+/// **Chỉ phiên phần lõi** (1.3.1187, anh Bửu: "Nếu bật tiền tố hậu tố thì chỉ đoán anh nhật phần lõi sau khi tách tiền hậu
+/// tố"): nơi gọi truyền `Affixes` (màn Sửa từ của màn duyệt Lọc name local, chỉ danh sách đang bật công tắc của name, chỉ mục
+/// cùng nhóm với name) ⇒ bóc hậu tố dài nhất ở cuối rồi tiền tố dài nhất ở đầu (lõi còn ≥ 1 chữ), phiên lõi, gắn lại nghĩa
+/// mục theo vị trí trước / sau như bộ ghép nghĩa: 班森长老 + Anh ⇒ "Benson trưởng lão", 老田中 + Nhật ⇒ "lão Tanaka". Không có
+/// mục nào khớp ⇒ phiên cả phần chọn như cũ.
 enum LocalNameFilterPhonetic {
     typealias Word = LocalNameFilterWord
 
-    /// Romaji của `text`; `nil` = thiếu bảng hoặc có mảnh không phiên được.
-    static func japanese(_ text: String) -> String? {
-        guard let table = LocalNameFilterJapaneseNames.shared else { return nil }
-        let pieces = pieces(of: text)
-        guard !pieces.isEmpty else { return nil }
-        var parts: [String] = []
-        for piece in pieces {
-            guard let romaji = japanese(piece, table: table) else { return nil }
-            parts.append(romaji)
+    /// Tiền tố / hậu tố được bóc trước khi phiên âm (danh sách hiệu lực của truyện, đã lọc theo công tắc + nhóm của name).
+    struct Affixes: Sendable {
+        let prefixes: [LocalNameFilter.Suffix]
+        let suffixes: [LocalNameFilter.Suffix]
+    }
+
+    /// Phần chọn đã tách: mục tiền tố / hậu tố bóc được (nếu có) và phần lõi còn lại.
+    struct Split: Sendable {
+        let prefix: LocalNameFilter.Suffix?
+        let core: String
+        let suffix: LocalNameFilter.Suffix?
+
+        var isAffixed: Bool { prefix != nil || suffix != nil }
+
+        /// Gắn nghĩa mục quanh phiên âm của lõi theo vị trí: mục "trước tên" đứng trước (tiền tố rồi hậu tố), "sau tên" đứng
+        /// sau (tiền tố sát lõi rồi hậu tố).
+        func assemble(_ core: String) -> String {
+            var front: [String] = []
+            var back: [String] = []
+            if let prefix {
+                if prefix.position == .before { front.append(Self.reading(prefix)) } else { back.append(Self.reading(prefix)) }
+            }
+            if let suffix {
+                if suffix.position == .before { front.append(Self.reading(suffix)) } else { back.append(Self.reading(suffix)) }
+            }
+            return (front + [core] + back).joined(separator: " ")
         }
-        return parts.joined(separator: " ")
+
+        private static func reading(_ item: LocalNameFilter.Suffix) -> String {
+            LocalNameFilterRules.firstReading(item.meaning) ?? item.meaning
+        }
+    }
+
+    /// Tách `text` theo `affixes`: hậu tố dài nhất ở cuối trước, rồi tiền tố dài nhất ở đầu, lõi luôn còn ≥ 1 chữ. `nil`
+    /// `affixes` ⇒ không tách.
+    static func split(_ text: String, affixes: Affixes?) -> Split {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let affixes else { return Split(prefix: nil, core: trimmed, suffix: nil) }
+        let chars = Array(trimmed)
+        var suffix: LocalNameFilter.Suffix?
+        var suffixLength = 0
+        for length in stride(from: chars.count - 1, through: 1, by: -1) {
+            let key = String(chars[(chars.count - length)...])
+            if let match = affixes.suffixes.first(where: { $0.key == key && !$0.meaning.isEmpty }) {
+                suffix = match
+                suffixLength = length
+                break
+            }
+        }
+        var prefix: LocalNameFilter.Suffix?
+        var prefixLength = 0
+        for length in stride(from: chars.count - suffixLength - 1, through: 1, by: -1) {
+            let key = String(chars[..<length])
+            if let match = affixes.prefixes.first(where: { $0.key == key && !$0.meaning.isEmpty }) {
+                prefix = match
+                prefixLength = length
+                break
+            }
+        }
+        let core = String(chars[prefixLength..<(chars.count - suffixLength)])
+        return Split(prefix: prefix, core: core, suffix: suffix)
+    }
+
+    /// Romaji của `text` (bóc `affixes` nếu có); `nil` = thiếu bảng hoặc có mảnh không phiên được.
+    static func japanese(_ text: String, affixes: Affixes? = nil) -> String? {
+        guard let table = LocalNameFilterJapaneseNames.shared else { return nil }
+        let parts = split(text, affixes: affixes)
+        let pieces = pieces(of: parts.core)
+        guard !pieces.isEmpty else { return nil }
+        var romaji: [String] = []
+        for piece in pieces {
+            guard let reading = japanese(piece, table: table) else { return nil }
+            romaji.append(reading)
+        }
+        return parts.assemble(romaji.joined(separator: " "))
     }
 
     private static func japanese(_ word: Word, table: LocalNameFilterJapaneseNames) -> String? {
@@ -37,17 +107,18 @@ enum LocalNameFilterPhonetic {
         table.compose(word, allowsSingle: true)?.text ?? table.guess(word)
     }
 
-    /// Tên Latin đoán cho `text`; `nil` = có mảnh không đoán được. Ném lỗi nạp / tải mô hình.
-    static func english(_ text: String) async throws -> String? {
-        let pieces = pieces(of: text)
+    /// Tên Latin đoán cho `text` (bóc `affixes` nếu có); `nil` = có mảnh không đoán được. Ném lỗi nạp / tải mô hình.
+    static func english(_ text: String, affixes: Affixes? = nil) async throws -> String? {
+        let parts = split(text, affixes: affixes)
+        let pieces = pieces(of: parts.core)
         guard !pieces.isEmpty else { return nil }
         let model = try await LocalNameFilterLatinModelGate.shared.model()
-        var parts: [String] = []
+        var guesses: [String] = []
         for piece in pieces {
             guard let guess = model.predict(piece.scalars) else { return nil }
-            parts.append(guess)
+            guesses.append(guess)
         }
-        return parts.joined(separator: " ")
+        return parts.assemble(guesses.joined(separator: " "))
     }
 
     /// Các mảnh không rỗng, tách theo dấu ngăn tên và khoảng trắng (cả khoảng trắng toàn khổ).

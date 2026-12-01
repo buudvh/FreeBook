@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1187] - 2026-12-01
+
+### feat: lọc name — công tắc tiền tố và hậu tố riêng từng name, nút Nhật / Anh chỉ phiên âm phần lõi
+
+- Anh Bửu 2026-12-01: "Cho bật/tắt tiền tố hậu tố riêng" + "Nếu bật tiền tố hậu tố thì chỉ đoán anh nhật phần lõi sau khi tách tiền hậu tố" (duyệt bản diễn đạt; chỗ đặt: hai viên ở hàng viên thuốc).
+- **Hai viên "✓ Tiền tố" · "✓ Hậu tố"** thay viên chung "Tiền tố, hậu tố" ở màn Sửa từ của màn duyệt Lọc name local (`LocalNameFilterReviewOptionPills`; hàng không vừa ⇒ nhãn ngắn "Tiền" · "Hậu" · "Nới" qua `ViewThatFits`). Mỗi viên là ghi đè riêng của name: `LocalNameFilterDraft.AutoMeaning.usesPrefixes` / `usesSuffixes` (trường chung `usesAffixes` của gói 1.3.1182 vẫn đọc được: `false` = tắt cả hai; gạt một viên ⇒ `setAffixes` chuyển sang hai trường mới). Mọi lượt ghép lại chép ghi đè qua `AutoMeaning.replacing(meaning:kind:)`.
+- `LocalNameFilterMeaningComposer.meaning(usesPrefixes:usesSuffixes:)`: bộ ghép theo từng bộ công tắc, bộ luật với đúng danh sách đang tắt rỗng (`affixSetup`); tắt hậu tố ⇒ không danh xưng (cả danh xưng 1 chữ / lấy từ từ điển). `LocalNameFilterReviewSuffixContext.changeAffixSwitch(flavor:)` (thay `changeUsesAffixes`) ghép lại ngay; lượt ghép lại sau khi sửa một danh sách chỉ bỏ qua name tắt đúng phía đó. Hàng Tiền / Hậu bỏ ● theo viên tương ứng.
+- **Nhật / Anh chỉ phiên phần lõi** (`LocalNameFilterPhonetic.split` / `assemble`, `DictEntryEditPhoneticButtons.AffixSource`, môi trường `dictEntryPhoneticAffixes` do màn duyệt đặt): lúc bấm lấy danh sách hiệu lực của truyện, chỉ mục cùng nhóm với name, chỉ phía đang bật ⇒ bóc hậu tố dài nhất ở cuối rồi tiền tố dài nhất ở đầu (lõi ≥ 1 chữ), phiên lõi, gắn nghĩa mục theo vị trí trước / sau: 班森长老 + Anh ⇒ "Benson trưởng lão", 老田中 + Nhật ⇒ "lão Tanaka". Hậu tố trùng kính ngữ Nhật (先生) ⇒ danh sách thắng; kính ngữ không có trong danh sách vẫn "-kun". Luồng AI, họ tộc, tắt cả hai, phần chọn không có mục nào khớp ⇒ phiên cả phần chọn như cũ. Log `🔤 [DictEdit] … (lõi X) ⇒ …`. Sheet con của màn Sửa từ đặt lại môi trường này.
+- Tài liệu: `translation.md` (đoạn (d) màn duyệt 1.3.1181), `ui-conventions.md` (nút Nhật / Anh).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1186] - 2026-12-01
 
 ### feat: hub — nút Huỷ ở ô tải / xuất truyện và tải giọng của mục Đang chạy
@@ -330,13 +341,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Tài liệu cho đợt chuẩn hoá tiền xử lý chữ TTS offline (1.3.1147–1157). Không đổi code.
 - `.claude/rules/tts.md`: đoạn mới "Đường chữ chung của trình đọc offline" — năm bước cố định của `OfflineTTSTextPipeline`, kiểu `Prepared` chỉ pipeline tạo được, luật `VietnameseReadingRule` opt-out + thứ tự, công tắc chung "Chuẩn hóa cách đọc số", ba profile và `runtimeReads` của vtts, luật số La Mã một chữ, **checklist thêm trình đọc offline mới** (profile, `textProfile`, hàng cài đặt, snapshot / fingerprint, bộ câu mẫu đọc thử: "thứ 1", "Thứ 4, ngày 5", "8/1999", "3/11/2002", "Chương IV", "I am Iron Man.", "In 2020, he left.", "50.000đ", "5km", "Kamar-Taj", "Sasuke-kun", "Mangekyō"). Sửa các chỗ còn nhắc lối vào đã gỡ (`preprocessAroundJoinedWords`, `synthesisText`, `normalizeVietnameseText`, `VttsTextFrontend`).
 - `.claude/rules/tts-vieneu.md`: đường chữ Nano / Turbo / bộ chọn model đọc lai trỏ về pipeline profile `.vieNeu`.
-
-## [1.3.1157] - 2026-11-29
-
-### feat: công tắc Chuẩn hóa cách đọc số thành công tắc chung ở Cài đặt TTS cho NghiTTS, VieNeu, vtts
-
-- Bước 6 (cuối phần code) của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11): công tắc **"Chuẩn hóa cách đọc số"** thành **một công tắc chung** cho mọi trình đọc offline, giữ khoá cũ `preprocessorNumericNormalizationEnabled` (thiếu = bật).
-- Trước đây công tắc nằm ở Cấu hình NghiTTS (`NghiTTSSettingsView`) mà âm thầm điều khiển cả VieNeu, còn vtts thì không theo. Nay hàng dùng chung `TTSNumericNormalizationRow` (`Views/Settings/TTS/`) ở Cài đặt TTS › mục "Tiền Xử Lý Số Rời Rạc" (khi trình đọc chính là NghiTTS / VieNeu / vtts, kèm nút "?" giải thích) và màn Giọng dự phòng (mục "Đọc số"); gỡ khỏi Cấu hình NghiTTS (nút "?" ở đó ghi chỗ mới).
-- vtts nay theo công tắc (`OfflineTTSTextProfile.followsNumericToggle` tạm thời đã bỏ): tắt ⇒ bỏ các luật đọc số của app (số thứ tự, La Mã, tháng / năm, khoảng ngày, đơn vị, tiền), runtime C vẫn tự đọc số đếm / ngày / giờ / %. **Đổi tiếng vtts khi công tắc tắt** (trước đó số thứ tự của vtts chạy cả khi tắt).
-- `TTSSettingsSnapshot` thêm `vieneuDictionaryEnabled` (công tắc "Áp dụng từ điển phiên âm VieNeu" đổi chữ đưa vào VieNeu mà trước đây thiếu ⇒ bật / tắt rồi đóng Cài đặt vẫn phát tiếng cũ). `numericNormalization` đã có sẵn trong snapshot, một khoá cho cả trình đọc chính lẫn giọng dự phòng nên fingerprint dự phòng không lặp lại (ghi chú ở `TTSOnlineFallbackSettings.fingerprint`).
-- Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.

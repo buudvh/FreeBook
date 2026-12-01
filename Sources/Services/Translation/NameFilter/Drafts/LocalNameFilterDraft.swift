@@ -10,6 +10,13 @@ import Foundation
 /// Gói **tự cập nhật** theo danh sách đuôi + "Không phải name" (plan 2026-11-27-nghia-ten-tay-huyen mục 6,
 /// `LocalNameFilterDraftRefresher`): `autoMeanings` nhớ nghĩa máy ghép để phân biệt với nghĩa người dùng đã tự sửa.
 struct LocalNameFilterDraft: Codable, Sendable, Identifiable, Equatable {
+    /// Hai công tắc "Tiền tố" / "Hậu tố" hiệu lực của một name (1.3.1187) — màn Sửa từ hiện hai viên thuốc, nút Nhật / Anh
+    /// chỉ bóc phía đang bật.
+    struct AffixSwitches: Equatable, Sendable {
+        var prefixes: Bool
+        var suffixes: Bool
+    }
+
     /// Nghĩa máy ghép của một name + loại của nó lúc lọc (loại quyết định có ghép lại được không — người / họ tộc thì không).
     struct AutoMeaning: Codable, Sendable, Equatable {
         var meaning: String
@@ -18,10 +25,17 @@ struct LocalNameFilterDraft: Codable, Sendable, Identifiable, Equatable {
         /// `nil` = theo công tắc của truyện. Trường tuỳ chọn ⇒ gói tạm cũ (chưa có trường) đọc được. Mọi lần ghép lại phải
         /// giữ giá trị này (init không có mặc định để chỗ dựng nào cũng phải chọn).
         var loosensLatin: Bool?
-        /// Ghi đè công tắc **"Áp dụng tiền tố, hậu tố"** của riêng name này (màn Sửa từ của màn duyệt, 1.3.1181 — anh Bửu:
-        /// "Thêm công tắc áp dụng tiền tố hậu tố trong sửa của mỗi từ"); `nil` = bật (như lúc lọc), `false` = ghép như danh
-        /// sách hậu tố / tiền tố rỗng. Trường tuỳ chọn ⇒ gói tạm cũ đọc được; mọi lần ghép lại phải giữ giá trị này.
+        /// Ghi đè **chung** của công tắc "Áp dụng tiền tố, hậu tố" (1.3.1182, một viên cho cả hai danh sách) — chỉ còn để đọc
+        /// gói tạm cũ: `false` = tắt cả hai. Từ 1.3.1187 (anh Bửu: "Cho bật/tắt tiền tố hậu tố riêng") hai công tắc ghi vào
+        /// `usesPrefixes` / `usesSuffixes`; gạt một viên là chuyển ghi đè cũ sang hai trường mới và xoá trường này
+        /// (`setAffixes`).
         var usesAffixes: Bool?
+        /// Ghi đè công tắc **"Tiền tố"** của riêng name này (màn Sửa từ, 1.3.1187); `nil` = theo `usesAffixes`, vắng nốt ⇒ bật
+        /// (như lúc lọc); `false` = ghép như danh sách tiền tố rỗng. Trường tuỳ chọn ⇒ gói tạm cũ đọc được.
+        var usesPrefixes: Bool?
+        /// Ghi đè công tắc **"Hậu tố"** của riêng name này (1.3.1187), như `usesPrefixes`: `false` = ghép như danh sách hậu tố
+        /// rỗng — không danh xưng (cả danh xưng 1 chữ / lấy từ từ điển), không bóc đuôi.
+        var usesSuffixes: Bool?
 
         init(meaning: String, kind: LocalNameFilter.Kind, loosensLatin: Bool?, usesAffixes: Bool?) {
             self.meaning = meaning
@@ -30,8 +44,30 @@ struct LocalNameFilterDraft: Codable, Sendable, Identifiable, Equatable {
             self.usesAffixes = usesAffixes
         }
 
-        /// Công tắc "Áp dụng tiền tố, hậu tố" hiệu lực (`nil` = bật).
-        var appliesAffixes: Bool { usesAffixes ?? true }
+        /// Công tắc "Tiền tố" hiệu lực (vắng ghi đè = bật).
+        var appliesPrefixes: Bool { usesPrefixes ?? usesAffixes ?? true }
+        /// Công tắc "Hậu tố" hiệu lực (vắng ghi đè = bật).
+        var appliesSuffixes: Bool { usesSuffixes ?? usesAffixes ?? true }
+
+        var affixSwitches: AffixSwitches {
+            AffixSwitches(prefixes: appliesPrefixes, suffixes: appliesSuffixes)
+        }
+
+        /// Ghi hai công tắc theo trường mới; bật ⇒ `nil` (như lúc lọc) để gói tạm không mang trường thừa.
+        mutating func setAffixes(prefixes: Bool, suffixes: Bool) {
+            usesAffixes = nil
+            usesPrefixes = prefixes ? nil : false
+            usesSuffixes = suffixes ? nil : false
+        }
+
+        /// Bản sao mang nghĩa (và loại) mới, **giữ mọi ghi đè** của name — mọi lần ghép lại dùng hàm này thay cho dựng mới.
+        func replacing(meaning: String, kind: LocalNameFilter.Kind? = nil) -> AutoMeaning {
+            var copy = AutoMeaning(meaning: meaning, kind: kind ?? self.kind, loosensLatin: loosensLatin,
+                                   usesAffixes: usesAffixes)
+            copy.usesPrefixes = usesPrefixes
+            copy.usesSuffixes = usesSuffixes
+            return copy
+        }
     }
 
     /// Cố định suốt đời gói: mở lại rồi đóng chưa Lưu ⇒ ghi đè đúng gói này, không tạo gói mới.
