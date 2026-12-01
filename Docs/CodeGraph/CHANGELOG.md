@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1185] - 2026-12-01
+
+### chore: thêm skill restate — diễn đạt lại yêu cầu bằng lời của agent, người dùng duyệt rồi mới làm
+
+- Anh Bửu 2026-12-01: "tạo 1 skill diễn tải lại yêu cầu của người dùng bằng lời của bạn, người dùng duyệt bạn mới làm".
+- `.claude/skills/restate/SKILL.md`, bản giống hệt ở `.workbuddy/skills/restate/` (WorkBuddy) và `.agents/skills/restate/` (Codex, Antigravity). Gọi: `/restate <yêu cầu>`, `/restate` (lấy yêu cầu gần nhất), `/restate cả phiên` (mỗi yêu cầu có thay đổi đều qua bước này tới khi người dùng tắt).
+- Khung diễn đạt: Mình hiểu là / Sẽ làm / Không làm / Mình tự giả định / Còn chưa rõ (tối đa 3, kèm đề xuất) / Xong thì. Hỏi duyệt bằng `AskUserQuestion` (agent không có thì chờ "ok"); lúc chờ chỉ đọc; trả lời lửng không tính là duyệt; giữa chừng phải lệch phạm vi thì dừng xin duyệt phần lệch; duyệt không thay luật xin phép push / xoá dữ liệu. Hơn 3 điểm chưa rõ hoặc dính quyết định lớn ⇒ đề xuất `/grill-me`.
+- Skill chỉ chạy khi gọi / khi người dùng nói kiểu "diễn giải lại rồi hẵng làm"; chưa bật mặc định cho mọi yêu cầu (`AGENTS.md` không đổi).
+- Không đổi code app.
+
 ## [1.3.1184] - 2026-12-01
 
 ### feat: bảng tên Nhật thêm lớp A2 học từ 25 gói Name anime bối cảnh Nhật của anh Bửu (công cụ extend_jp_names.py)
@@ -329,12 +339,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Đính chính** (sau commit): email **không** bị bỏ dù tiêu đề ghi vậy — luật dọn đổi `@` thành "a còng" trước khi tới regex email nên regex đó không bao giờ khớp ("abc@gmail.com" đọc "abc a còng gmail.com"). Đây là hành vi cũ của NghiTTS / VieNeu, giữ nguyên để không đổi tiếng hai trình đọc đó (comment code sửa ở entry kế).
 - Chỉ trong câu tiếng Việt: tách câu và chọn tiếng chạy trên chữ **chưa** dọn ⇒ `&` → "và" không kéo câu tiếng Anh sang tiếng Việt. Còn giữ cho runtime: ngoặc / gạch (`…` → `...` sẽ tạo ranh giới câu mới cho runtime) và gộp khoảng trắng.
 - Hết bước 5. vtts còn để runtime tự đọc: số đếm, hàng nghìn, thập phân, %, điện thoại, ngày / tháng, ngày đủ, giờ. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
-
-## [1.3.1155] - 2026-11-29
-
-### feat: vtts đọc tiền tệ như 50.000đ, 1.000.000 VND, 5.000 USD trong câu tiếng Việt thay vì đánh vần ký hiệu
-
-- Bước 5e của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật tiền tệ (`.currency` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
-- Runtime vtts đọc số tiền nhưng đánh vần ký hiệu ("50.000đ" → "năm mươi nghìn đê", "VND", "USD"). Nay trong câu tiếng Việt: "50.000đ" → "năm mươi nghìn đồng", "1.000.000 VND" → "một triệu đồng", "$1.000" / "5.000 USD" → "… đô la".
-- vtts để runtime tự đọc hàng nghìn (luật bỏ dấu chấm hàng nghìn vẫn nằm trong `runtimeReads`) ⇒ bốn regex tiền (`currencyVND`, `currencyD`, `dollarPrefix`, `dollarSuffix`) nhận thêm số có dấu chấm hàng nghìn, bộ thay bỏ dấu chấm trước khi đọc. Trước đó với chữ chưa bỏ dấu chấm, regex cũ chỉ bắt được nhóm cuối ("50.<000> đồng").
-- NghiTTS / VieNeu bỏ dấu chấm ở luật hàng nghìn trước nên không đổi, trừ "0.001đ" (vốn đọc dở). Thử bằng bản Python (cùng chuỗi regex, script so khớp với Swift): 17 câu mẫu, NghiTTS chỉ khác đúng ca "0.001đ". Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.

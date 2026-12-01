@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1155] - 2026-11-29
+
+### feat: vtts đọc tiền tệ như 50.000đ, 1.000.000 VND, 5.000 USD trong câu tiếng Việt thay vì đánh vần ký hiệu
+
+- Bước 5e của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật tiền tệ (`.currency` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
+- Runtime vtts đọc số tiền nhưng đánh vần ký hiệu ("50.000đ" → "năm mươi nghìn đê", "VND", "USD"). Nay trong câu tiếng Việt: "50.000đ" → "năm mươi nghìn đồng", "1.000.000 VND" → "một triệu đồng", "$1.000" / "5.000 USD" → "… đô la".
+- vtts để runtime tự đọc hàng nghìn (luật bỏ dấu chấm hàng nghìn vẫn nằm trong `runtimeReads`) ⇒ bốn regex tiền (`currencyVND`, `currencyD`, `dollarPrefix`, `dollarSuffix`) nhận thêm số có dấu chấm hàng nghìn, bộ thay bỏ dấu chấm trước khi đọc. Trước đó với chữ chưa bỏ dấu chấm, regex cũ chỉ bắt được nhóm cuối ("50.<000> đồng").
+- NghiTTS / VieNeu bỏ dấu chấm ở luật hàng nghìn trước nên không đổi, trừ "0.001đ" (vốn đọc dở). Thử bằng bản Python (cùng chuỗi regex, script so khớp với Swift): 17 câu mẫu, NghiTTS chỉ khác đúng ca "0.001đ". Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1154] - 2026-11-29
 
 ### feat: vtts đọc đơn vị đo như 5km, 20kg, 5-10km trong câu tiếng Việt thay vì đánh vần
