@@ -10,6 +10,8 @@ import Foundation
 ///   ghép từ hai name (`glued_entities`), giới từ + hậu tố (`prep_head`), chữ lặp / chữ số (`repeat_or_digit`), tên người
 ///   toàn từ thường (`common_phrase`), động từ + đuôi ở hàng bộ luật (`verb_head`), tên người + 1 chữ hiếm (`name_fragment`);
 ///   đợt 3 thêm lượng từ số đông đứng đầu (`quantity_head`, L25) và tên bị cắt giữa danh xưng (`title_fragment`, L24).
+///   Cuối cùng (2026-12-01): học tên Nhật rồi **tách tên** — phần tên 2 chữ của tên người 3–4 chữ (và họ 2 chữ của tên
+///   Nhật) đứng riêng đủ số lần ⇒ thêm hàng tên người (`LocalNameFilterGivenNames`).
 /// - Đường lùi "chỉ bộ luật" (`rulesOnly`): hàng bộ luật (v2), kể cả name đã có — không có L5 / L9 / L17–L25 (như
 ///   `fallback_rules.py`).
 ///
@@ -33,6 +35,9 @@ struct LocalNameFilterOutputBuilder {
         let snapshot: LocalNameFilter.Snapshot
         /// Số hàng bộ luật thêm ở bước hợp (0 ở đường lùi).
         let unionAdded: Int
+        /// Số hàng luật tách tên thêm (`LocalNameFilterGivenNames`, 0 ở đường lùi) — trước khi lọc "Không phải name" /
+        /// "Loại cần tìm" / "Độ dài name".
+        var givenAdded = 0
     }
 
     private struct Item {
@@ -106,7 +111,30 @@ struct LocalNameFilterOutputBuilder {
         items = droppingGluedNames(items, reasons: &reasons)
         items = droppingJunk(items, counts: counts, counter: counter, reasons: &reasons)
         items = applyingJapaneseLearning(items, titles: titles)
-        return Result(snapshot: finish(items, reasons: reasons, chaptersRead: chaptersRead), unionAdded: added)
+        let given = givenNameItems(items, counts: counts, counter: counter)
+        items += given
+        return Result(snapshot: finish(items, reasons: reasons, chaptersRead: chaptersRead), unionAdded: added,
+                      givenAdded: given.count)
+    }
+
+    /// Luật tách tên (2026-12-01, `LocalNameFilterGivenNames`): phần tên (và họ Nhật) 2 chữ của tên người 3–4 chữ đứng riêng
+    /// đủ "Ít nhất N lần" ⇒ hàng tên người mới. Tên người nằm trong "Không phải name" không làm nguồn.
+    private func givenNameItems(
+        _ items: [Item],
+        counts: LocalNameFilterLACCounts,
+        counter: LocalNameFilterTextCounter
+    ) -> [Item] {
+        let properNames = meanings.properNames
+        let splitter = LocalNameFilterGivenNames(
+            setup: setup, dictionaries: meanings.dictionaries, counts: counts, counter: counter,
+            japanese: properNames.japaneseNames, japaneseLearned: properNames.japaneseLearned
+        )
+        let persons = items
+            .filter { $0.name.kind == .person && !setup.blockedWords.contains($0.word) }
+            .map { LocalNameFilterGivenNames.Person(word: $0.word, name: $0.name) }
+        return splitter.derive(from: persons, present: items.map(\.word)).map {
+            Item(word: $0.word, name: $0.name, isKnown: false)
+        }
     }
 
     /// Đợt 12 của tên Nhật (`jp_learn` ở mục 6 của `lacpipe.py`, chạy khi đã có đủ tên của lượt): học tên rời từ mọi tên

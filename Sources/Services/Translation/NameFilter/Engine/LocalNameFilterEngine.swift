@@ -36,6 +36,8 @@ final class LocalNameFilterEngine {
         let unionAdded: Int
         /// Số hàng luật (e) giữ lại.
         let rescued: Int
+        /// Số hàng luật tách tên thêm (`LocalNameFilterGivenNames`); 0 ở đường lùi.
+        let givenAdded: Int
     }
 
     private let setup: LocalNameFilterSetup
@@ -123,7 +125,8 @@ final class LocalNameFilterEngine {
             titleCount: occurrences.titles.count,
             ruleDroppedByReason: usesLAC ? decided.reasons : nil,
             unionAdded: result.unionAdded,
-            rescued: rescued
+            rescued: rescued,
+            givenAdded: result.givenAdded
         )
     }
 

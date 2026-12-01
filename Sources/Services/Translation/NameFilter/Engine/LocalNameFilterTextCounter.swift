@@ -110,4 +110,36 @@ final class LocalNameFilterTextCounter {
         neighborMemo[units] = result
         return result
     }
+
+    // MARK: - Đứng riêng (tách tên, 2026-12-01)
+
+    /// Số lần `units` đứng **ngoài** mọi lần xuất hiện của các cụm `containers` (mỗi cụm chứa `units`): khớp không chồng
+    /// lấn như `count`, lần khớp nằm trọn trong một lần xuất hiện của một cụm chứa nó thì không tính (凡尘 trong 叶凡尘).
+    func standaloneCount(units: [UInt16], outside containers: [[UInt16]]) -> Int {
+        let length = units.count
+        guard length > 0 else { return 0 }
+        var placements: [(container: [UInt16], offset: Int)] = []
+        for container in containers where container.count > length {
+            for offset in 0...(container.count - length) where Array(container[offset..<(offset + length)]) == units {
+                placements.append((container, offset))
+            }
+        }
+        var found = 0
+        accumulator.text.withUnsafeBufferPointer { text in
+            func matches(_ pattern: [UInt16], at start: Int) -> Bool {
+                guard start >= 0, start + pattern.count <= text.count else { return false }
+                for step in pattern.indices where text[start + step] != pattern[step] { return false }
+                return true
+            }
+            var nextAllowed = 0
+            for position32 in accumulator.positionsByUnit[Int(units[0])] {
+                let position = Int(position32)
+                guard position >= nextAllowed, matches(units, at: position) else { continue }
+                nextAllowed = position + length
+                if placements.contains(where: { matches($0.container, at: position - $0.offset) }) { continue }
+                found += 1
+            }
+        }
+        return found
+    }
 }

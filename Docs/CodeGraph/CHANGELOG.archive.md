@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1153] - 2026-11-29
+
+### feat: vtts đọc khoảng ngày 5-7/8 và khoảng năm 1990-2000 có chữ đến trong câu tiếng Việt
+
+- Bước 5c của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật khoảng ngày / khoảng năm (`.dateRanges`, `.yearRanges` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.** Hai luật này không có trong danh sách runtime tự đọc (số đếm, ngày / tháng, giờ, %, thập phân, hàng nghìn, điện thoại) nên chuyển theo cùng nguyên tắc "vtts nhận luật chung nó chưa tự đọc"; commit riêng để revert được nếu anh Bửu không muốn.
+- Runtime vtts bỏ dấu `-` giữa hai số: "5-7/8" đọc "năm bảy tháng tám", "Từ 5-7/8/2020", "Quý 3-5/2020" lẫn lộn, "1990-2000" mất chữ "đến". Nay trong câu tiếng Việt: "ngày 5-7/8" → "ngày năm đến bảy tháng tám", "5-7/8/2020" → "… năm hai nghìn không trăm hai mươi", "3-5/2020" → "tháng ba đến tháng năm năm …", "1990-2000" → "một nghìn chín trăm chín mươi đến hai nghìn".
+- Câu tiếng Anh để nguyên. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1152] - 2026-11-29
 
 ### feat: vtts đọc tháng năm 8/1999 thành tháng tám năm một nghìn chín trăm chín mươi chín trong câu tiếng Việt

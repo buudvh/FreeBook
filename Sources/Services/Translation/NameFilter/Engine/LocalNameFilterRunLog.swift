@@ -56,7 +56,7 @@ enum LocalNameFilterRunLog {
             "đã có \(snapshot.knownCount)",
             "theo loại [\(categories(snapshot))]"
         ])
-        if usesLAC { parts.append("hợp \(report.unionAdded) · (e) \(report.rescued)") }
+        if usesLAC { parts.append("hợp \(report.unionAdded) · (e) \(report.rescued) · tách tên \(report.givenAdded)") }
         parts.append("bỏ [\(joined(snapshot.droppedByReason))]")
         if let ruleDropped = report.ruleDroppedByReason { parts.append("luật bỏ [\(joined(ruleDropped))]") }
         parts.append("danh xưng \(report.titleCount)")
