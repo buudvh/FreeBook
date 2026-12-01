@@ -31,8 +31,9 @@ import UIKit
 ///   khi sheet trình bày xong (`OpeningProbe` — `viewDidAppear` của bộ điều khiển con; dự phòng `openingFallback` giây sau
 ///   `onAppear`). Bản này nhắm lỗi màn Thêm / Sửa mở từ màn Quản lý tiền tố, hậu tố "hiện rồi tự đóng" — **không ăn** trên
 ///   máy; 1.3.1176 bỏ hẳn sheet lớp ba đó (`LocalNameFilterAffixManagerEditor`). Nấc lúc mở = nấc vừa khít lần trước của
-///   **cùng kiểu màn** trong phiên app (`openingHeights`, khoá theo danh sách / hàng phụ / badge / thêm mới) ⇒ từ lần mở thứ
-///   hai thường không phải đổi nấc.
+///   **cùng kiểu màn** (`openingHeights`, khoá theo danh sách / hàng phụ / badge / kiểu mở new · source · edit) — từ 1.3.1189
+///   nhớ qua các lần mở app (`+OpeningHeights`: cú co / giãn sau khi mở chính là "nháy như tải lại" của màn Thêm hậu tố) ⇒
+///   chỉ lần mở đầu tiên của mỗi kiểu màn trên máy mới phải đổi nấc.
 /// - **Có sheet / hộp thoại khác phủ lên thì không đổi gì** (1.3.1176): màn Sửa từ đang trình bày sheet con (Thêm / Sửa tiền
 ///   tố, hậu tố, Quản lý, tra cứu, alert — `ProbeBox.isCovered`) ⇒ bỏ qua `keyboardWillShow` (bàn phím của sheet con) và giữ
 ///   nấc, số đo áp khi sheet con đóng (`waitUntilUncovered` hỏi lại mỗi `coverPollInterval` giây). Trước đó bàn phím của sheet
@@ -79,9 +80,7 @@ extension DictEntryEditSheet {
         /// Nấc vừa đổi lúc mở xong ⇒ chờ chừng này giây (sheet co / giãn xong) rồi mới focus ô chữ gốc (`+FocusGuard`).
         static let focusDelayAfterFit: TimeInterval = 0.35
 
-        /// Nấc vừa khít gần nhất theo kiểu màn (`cacheKey`) trong phiên app — làm nấc lúc mở lần sau. Chỉ đọc / ghi trên
-        /// main (view của sheet).
-        private static var openingHeights: [String: CGFloat] = [:]
+        // Nấc lúc mở theo kiểu màn (`openingHeights`, nhớ qua các lần mở app) ở `+OpeningHeights` (1.3.1189).
 
         private let cacheKey: String
         /// Nấc lúc mở (đã biết giá trị) — phần đầu = nấc này − số đo vùng cuộn đầu tiên.
@@ -109,9 +108,12 @@ extension DictEntryEditSheet {
         private(set) var isDeferredByCover = false
 
         /// `list` / `accessory` / `badge` / `isNew` chỉ để chọn nấc lúc mở theo kiểu màn (cùng danh sách, cùng có hàng phụ,
-        /// cùng là thêm mới ⇒ chiều cao gần như nhau).
-        init(list: Bool, accessory: Bool, badge: String?, isNew: Bool) {
-            let key = "\(list ? "list" : "dict")|\(accessory ? "accessory" : "-")|\(badge ?? "")|\(isNew ? "new" : "edit")"
+        /// cùng kiểu mở ⇒ chiều cao gần như nhau). Kiểu mở của danh sách tách ba (1.3.1189): thêm với ô chữ gốc trống
+        /// (`new`), **thêm từ một name** (`source` — trước đây chung khoá `edit` với Sửa nên hai màn đè nấc của nhau, mỗi
+        /// lần xen kẽ lại co / giãn sau khi mở), sửa mục có sẵn (`edit`).
+        init(list: DictEntryEditListMode?, accessory: Bool, badge: String?, isNew: Bool) {
+            let mode = isNew ? "new" : (list?.addsFromSource == true ? "source" : "edit")
+            let key = "\(list != nil ? "list" : "dict")|\(accessory ? "accessory" : "-")|\(badge ?? "")|\(mode)"
             let start = Self.openingHeights[key] ?? Self.initialHeight
             cacheKey = key
             openHeight = start
@@ -212,7 +214,7 @@ extension DictEntryEditSheet {
                 height = target
                 if followsFitted { selection = .height(target) }
             }
-            Self.openingHeights[cacheKey] = height
+            Self.rememberOpeningHeight(height, for: cacheKey)
         }
 
         private mutating func log(_ message: String) {

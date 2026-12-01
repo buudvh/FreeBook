@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1189] - 2026-12-01
+
+### fix: màn Thêm / Sửa tiền tố, hậu tố hết co giãn ngay sau khi mở — nhớ chiều cao lúc mở qua các lần mở app, tách Thêm khỏi Sửa
+
+- Anh Bửu 2026-12-01: "mở thêm hậu tố tiền tố từ sửa từ/quản lý tiền tố hậu tố thì màn hình thêm từ dễ bị nháy (giống như load lại) sau vài giây, tìm nguyên nhân và fix nó" — gửi log phiên bản 1.3.1188 (`TangCongCac-log-1392-20261201-1543`).
+- **Nguyên nhân (từ log)**: màn **không** bị dựng lại — mỗi lần mở chỉ một dòng `⌨️ [DictEdit] #mã mở sheet`, không có "hiện lại", không có `mở sheet` lần hai. Màn trượt lên ở nấc **đoán** rồi ~0,6 s sau, lúc trình bày xong, mới khớp nội dung: `📐 Nấc vừa khít lần đầu (sau khi mở xong): 420 ⇒ 539` (lần đầu mỗi phiên app — 420 = nấc tạm mặc định), `539 ⇒ 520` khi mở Sửa ngay sau Thêm, `544 ⇒ 539` khi mở Thêm ngay sau Sửa. Cú co / giãn đó là "nháy như tải lại". Khoá nhớ nấc của màn **Thêm từ một name** trùng màn **Sửa** (cả hai có chữ gốc khác rỗng ⇒ cùng `edit`) nên hai màn đè nấc của nhau; số nhớ chỉ sống trong phiên app.
+- Sửa: `FittedDetent.init` tách kiểu mở thành `new` (ô chữ gốc trống) · `source` (thêm từ name) · `edit`; nấc lúc mở theo kiểu màn nhớ qua các lần mở app (`DictEntryEditSheet+OpeningHeights`, `UserDefaults` `dictEntryEditOpeningHeights`, bỏ số ngoài 200–1200, chỉ ghi khi đổi) ⇒ chỉ lần mở đầu tiên của mỗi kiểu màn trên máy mới phải co / giãn. Áp cho mọi màn Sửa từ vừa khít (có hàng phụ hoặc chế độ danh sách).
+- Log cũng cho thấy mở màn Sửa từ có hàng phụ thường kẹt main 270–410 ms (`🐢 [MainHang]`); chưa đụng ở bản này.
+- Tài liệu: `translation.md` (đoạn nấc vừa khít).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1188] - 2026-12-01
 
 ### feat: từ điển truyện toàn màn có nút ⌄, nút chuyển từ đủ ba đích, thêm tiền tố / hậu tố hỏi lưu riêng hay chung
@@ -338,10 +349,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Cầu nối C của FreeBook (`Vendor/vtts/Sources/CVTTS/bridge/`, runtime gốc không sửa): thêm `vtts_bridge_synthesize_mode` (chế độ `VTTS_BRIDGE_MODE_AUTO` / `VTTS_BRIDGE_MODE_VI` cho **một** lượt — bản sao `opts` theo lượt, handle giữ auto; `VI` = chế độ "vi" của front-end: câu luôn là câu Việt, từ tiếng Anh vẫn đọc tiếng Anh theo từng từ) và `vtts_bridge_chunk_gap_samples` (150 ms như giữa hai chunk). `vtts_bridge_synthesize` / `_cancellable` đi qua hàm mới ở chế độ auto, ra y như cũ. `Scripts/ci/vtts_bridge_smoke.c` thêm ca: auto ra đúng số mẫu như hàm thường, "vi" đọc được "U du ma ki. Ku si na.", mode lạ ⇒ lỗi args, khoảng lặng = 150 ms (CI biên dịch với ASan / UBSan).
 - Swift: `VttsLanguageRuns` (`Services/TTS/Vtts/`) tách chữ đã chuẩn bị thành câu **đúng luật tách câu của runtime** (`VietnameseSentenceGate.sentences`); câu runtime coi là câu Anh mà chứa trọn (theo ranh giới từ) một cách đọc app vừa chèn — mọi cách đọc của phiên âm tiếng Nhật, cách đọc từ điển phiên âm vtts chỉ khi toàn âm tiết Việt (mục "Shield" giữ đọc tiếng Anh) — đọc ở chế độ "vi"; câu liền nhau cùng chế độ gộp một lượt. Không có câu nào như vậy ⇒ **một** lượt auto như cũ. `VttsRuntime` chạy các lượt liền nhau trên hàng đợi, giữ thẻ huỷ, nối PCM với đúng khoảng lặng giữa chunk; `VttsEdgeFade` / `VttsLoudness` vẫn áp trên kết quả đã nối, khoá đệm không đổi. `OfflineTTSTextPipeline.Prepared` mang thêm `dictionaryReadings` / `japaneseReadings`. Log đoạn `vi=<số lượt ép>`.
 - Thử luật tách bằng bản Python: "U du ma ki. Ku si na." ⇒ một lượt "vi"; "Ku si na mỉm cười. U du ma ki." ⇒ auto + "vi"; "Na ru tô said hi.", "Shield is here." ⇒ một lượt auto. Chưa biên dịch được tại chỗ (Windows, không có trình biên dịch C), chưa nghe thử trên máy. `.claude/rules/tts.md`, `ci-release.md` cập nhật.
-
-## [1.3.1159] - 2026-11-29
-
-### docs: đính chính luật dọn ký hiệu không bỏ email vì @ đã thành a còng trước, chỉ sửa comment
-
-- Đính chính 1.3.1156 (tiêu đề commit đó ghi "bỏ … email" là sai, không amend được ở checkout chung): luật dọn ký hiệu đổi `@` thành "a còng" **trước** regex email nên email không bao giờ bị bỏ — "abc@gmail.com" đọc "abc a còng gmail.com" ở NghiTTS, VieNeu và nay cả vtts. Hành vi cũ, giữ nguyên để không đổi tiếng; có muốn bỏ email cho mọi trình đọc không là câu hỏi cho anh Bửu.
-- Chỉ sửa comment (`VietnameseReadingRule.symbolsAndLinks`, `VietnameseTextNormalizer.cleanText`, `OfflineTTSTextProfile.vttsRuntimeReads`) và thân entry 1.3.1156. Không đổi tiếng.

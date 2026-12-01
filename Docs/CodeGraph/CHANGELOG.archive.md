@@ -2,6 +2,13 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1159] - 2026-11-29
+
+### docs: đính chính luật dọn ký hiệu không bỏ email vì @ đã thành a còng trước, chỉ sửa comment
+
+- Đính chính 1.3.1156 (tiêu đề commit đó ghi "bỏ … email" là sai, không amend được ở checkout chung): luật dọn ký hiệu đổi `@` thành "a còng" **trước** regex email nên email không bao giờ bị bỏ — "abc@gmail.com" đọc "abc a còng gmail.com" ở NghiTTS, VieNeu và nay cả vtts. Hành vi cũ, giữ nguyên để không đổi tiếng; có muốn bỏ email cho mọi trình đọc không là câu hỏi cho anh Bửu.
+- Chỉ sửa comment (`VietnameseReadingRule.symbolsAndLinks`, `VietnameseTextNormalizer.cleanText`, `OfflineTTSTextProfile.vttsRuntimeReads`) và thân entry 1.3.1156. Không đổi tiếng.
+
 ## [1.3.1158] - 2026-11-29
 
 ### docs: ghi đường chữ chung của TTS offline và checklist thêm trình đọc mới vào tts.md

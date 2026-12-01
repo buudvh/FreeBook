@@ -132,7 +132,7 @@ struct DictEntryEditSheet: View {
         _wholeKeyMeaning = State(initialValue: originalValue)
         // Danh sách, thêm mục mới (khoá rỗng): mở sẵn ô gõ chữ gốc.
         _isEditingKey = State(initialValue: listMode != nil && trimmedKey.isEmpty)
-        _fitting = State(initialValue: FittedDetent(list: listMode != nil, accessory: accessoryRows != nil,
+        _fitting = State(initialValue: FittedDetent(list: listMode, accessory: accessoryRows != nil,
                                                     badge: badgeText, isNew: trimmedKey.isEmpty))
     }
 
