@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1186] - 2026-12-01
+
+### feat: hub — nút Huỷ ở ô tải / xuất truyện và tải giọng của mục Đang chạy
+
+- Anh Bửu 2026-12-01: "Thêm nút huỷ ở thanh tiến độ ngoài hub" (duyệt bản diễn đạt: chỉ tác vụ đã có đường huỷ).
+- `FloatingHubActivity.Item` thêm `cancel` (`Cancel.storyTask` / `.modelDownload`), `FloatingHubActivity.perform(_:)` gọi đúng đường huỷ sẵn có: `DownloadManager.cancelTask` (như nút Huỷ của màn Thông báo) và `ModelDownloadCenter.cancel(id:)` (như nút ■ của sheet chọn giọng). `ModelDownloadCenter.isCancellable` = đích VieNeu + từng giọng NghiTTS; từ điển Nghi không huỷ được ⇒ không có nút. Log `🧭 [Hub] Huỷ …`.
+- `FloatingHubActivitySection`: ô thành `HStack { nút chính; nút "Huỷ" }` (nút anh em, khuôn `FloatingHubMenuRow`), nút chữ đỏ `.bordered` cỡ footnote như màn Thông báo, bấm là huỷ ngay; chạm phần còn lại vẫn mở trang Thông báo.
+- Nhập truyện, sao lưu / khôi phục, gộp VietPhrase, phiên âm lại: không có đường huỷ ⇒ ô giữ như cũ.
+- `.claude/rules/floating-pills.md`: ghi nút Huỷ của mục Đang chạy.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1185] - 2026-12-01
 
 ### chore: thêm skill restate — diễn đạt lại yêu cầu bằng lời của agent, người dùng duyệt rồi mới làm
@@ -329,13 +340,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - vtts nay theo công tắc (`OfflineTTSTextProfile.followsNumericToggle` tạm thời đã bỏ): tắt ⇒ bỏ các luật đọc số của app (số thứ tự, La Mã, tháng / năm, khoảng ngày, đơn vị, tiền), runtime C vẫn tự đọc số đếm / ngày / giờ / %. **Đổi tiếng vtts khi công tắc tắt** (trước đó số thứ tự của vtts chạy cả khi tắt).
 - `TTSSettingsSnapshot` thêm `vieneuDictionaryEnabled` (công tắc "Áp dụng từ điển phiên âm VieNeu" đổi chữ đưa vào VieNeu mà trước đây thiếu ⇒ bật / tắt rồi đóng Cài đặt vẫn phát tiếng cũ). `numericNormalization` đã có sẵn trong snapshot, một khoá cho cả trình đọc chính lẫn giọng dự phòng nên fingerprint dự phòng không lặp lại (ghi chú ở `TTSOnlineFallbackSettings.fingerprint`).
 - Chưa biên dịch được tại chỗ (Windows), chưa thử trên máy.
-
-## [1.3.1156] - 2026-11-29
-
-### feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu
-
-- Bước 5f (cuối) của phần vtts nhận luật chung: luật dọn ký hiệu / đường dẫn (`.symbolsAndLinks` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
-- Runtime vtts đánh vần từng chữ URL ("https://…", "www.…") và bỏ qua `#`. Nay trong câu tiếng Việt, như NghiTTS / VieNeu: bỏ URL / www, `#` → "thăng", `&` → "và", `@` → "a còng", bỏ `* ~ \` ^`, `_` → dấu cách.
-- **Đính chính** (sau commit): email **không** bị bỏ dù tiêu đề ghi vậy — luật dọn đổi `@` thành "a còng" trước khi tới regex email nên regex đó không bao giờ khớp ("abc@gmail.com" đọc "abc a còng gmail.com"). Đây là hành vi cũ của NghiTTS / VieNeu, giữ nguyên để không đổi tiếng hai trình đọc đó (comment code sửa ở entry kế).
-- Chỉ trong câu tiếng Việt: tách câu và chọn tiếng chạy trên chữ **chưa** dọn ⇒ `&` → "và" không kéo câu tiếng Anh sang tiếng Việt. Còn giữ cho runtime: ngoặc / gạch (`…` → `...` sẽ tạo ranh giới câu mới cho runtime) và gộp khoảng trắng.
-- Hết bước 5. vtts còn để runtime tự đọc: số đếm, hàng nghìn, thập phân, %, điện thoại, ngày / tháng, ngày đủ, giờ. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.

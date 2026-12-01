@@ -3,7 +3,8 @@ import SwiftUI
 /// Mục **"Đang chạy"** của sheet hub (1.3.967, anh Bửu duyệt mockup "A · Mục Đang chạy"): nằm dưới bốn dòng cố định, mỗi
 /// tác vụ nền có tiến độ (`FloatingHubActivity.items()`) một ô — tên, chi tiết, thanh tiến độ — **không giới hạn số ô**
 /// (anh Bửu: "lỡ có nhiều hơn thì sao"); sheet dài quá màn thì cuộn (`FloatingHubSheet.compactPage`). Dòng đầu
-/// "Đang chạy (N) · M đang chờ". Chạm một ô ⇒ trang Thông báo trong sheet (nơi có nút Huỷ / chi tiết từng tập).
+/// "Đang chạy (N) · M đang chờ". Chạm một ô ⇒ trang Thông báo trong sheet (chi tiết từng tập). Ô tải / xuất truyện và tải
+/// giọng có nút "Huỷ" ngay trong ô (2026-12-01, `FloatingHubActivity.Item.cancel`).
 ///
 /// Tự observe các nguồn tiến độ (`DownloadManager` phát ~10 lần/giây lúc tải) ⇒ chỉ khối này vẽ lại theo nhịp tiến độ, và
 /// chỉ khi sheet đang mở; nút hub vẫn chỉ đọc số từ `NotificationInboxPresenceReader`. Khuôn của
@@ -41,8 +42,28 @@ struct FloatingHubActivitySection: View {
         return pending > 0 ? "Đang chạy (\(running)) · \(pending) đang chờ" : "Đang chạy (\(running))"
     }
 
-    /// Cùng khung dòng với `FloatingHubMenuRow` (icon 17 pt khung 28, chữ 15 / 12, ô `hubSheetPanelRow`), thêm thanh.
+    /// Cùng khung dòng với `FloatingHubMenuRow` (icon 17 pt khung 28, chữ 15 / 12, ô `hubSheetPanelRow`), thêm thanh. Tác vụ
+    /// huỷ được (`Item.cancel`, 2026-12-01 — anh Bửu: "Thêm nút huỷ ở thanh tiến độ ngoài hub") có nút "Huỷ" cuối ô, là
+    /// **anh em** của nút chính (Button lồng Button thì chạm rơi vào nút ngoài — khuôn `FloatingHubMenuRow`); huỷ ngay, không
+    /// hỏi lại, như nút Huỷ của màn Thông báo.
     private func row(_ item: FloatingHubActivity.Item) -> some View {
+        HStack(spacing: 8) {
+            mainButton(item)
+            if let cancel = item.cancel {
+                Button(role: .destructive) {
+                    FloatingHubActivity.perform(cancel)
+                } label: {
+                    Text("Huỷ")
+                }
+                .buttonStyle(.bordered)
+                .font(.footnote)
+                .accessibilityLabel(Text("Huỷ \(item.title)"))
+            }
+        }
+        .hubSheetPanelRow()
+    }
+
+    private func mainButton(_ item: FloatingHubActivity.Item) -> some View {
         Button(action: onSelect) {
             HStack(spacing: 12) {
                 Image(systemName: item.systemImage)
@@ -72,7 +93,6 @@ struct FloatingHubActivitySection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .hubSheetPanelRow()
         .accessibilityHint(Text("Mở Thông báo"))
     }
 }

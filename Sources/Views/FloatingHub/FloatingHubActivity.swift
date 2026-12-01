@@ -18,6 +18,28 @@ enum FloatingHubActivity {
         let detail: String
         /// `nil` ⇒ thanh chạy vô định.
         let fraction: Double?
+        /// Nút "Huỷ" của ô (2026-12-01); `nil` = tác vụ không có đường huỷ (nhập truyện, sao lưu, gộp VietPhrase, phiên âm lại).
+        var cancel: Cancel? = nil
+    }
+
+    /// Cách huỷ một ô — đúng các đường huỷ sẵn có của màn Thông báo / sheet chọn giọng, không thêm đường mới.
+    enum Cancel: Equatable {
+        /// Tác vụ tải / xuất truyện (`DownloadManager.cancelTask`, như nút Huỷ của màn Thông báo).
+        case storyTask(UUID)
+        /// Lượt tải giọng (`ModelDownloadCenter.cancel(id:)`, như nút ■ của sheet chọn giọng).
+        case modelDownload(String)
+    }
+
+    /// Nút "Huỷ" của mục "Đang chạy" ở sheet hub — huỷ ngay, không hỏi lại (như màn Thông báo).
+    static func perform(_ cancel: Cancel) {
+        switch cancel {
+        case .storyTask(let id):
+            AppLogger.shared.log("🧭 [Hub] Huỷ tác vụ truyện \(id.uuidString) từ mục Đang chạy")
+            DownloadManager.shared.cancelTask(taskId: id)
+        case .modelDownload(let id):
+            AppLogger.shared.log("🧭 [Hub] Huỷ tải \(id) từ mục Đang chạy")
+            ModelDownloadCenter.shared.cancel(id: id)
+        }
     }
 
     struct Counts: Equatable {
@@ -47,7 +69,8 @@ enum FloatingHubActivity {
                     systemImage: task.taskType.isExport ? "square.and.arrow.up" : "arrow.down.circle",
                     title: task.activityTitle,
                     detail: task.activityDetail,
-                    fraction: task.activityFraction
+                    fraction: task.activityFraction,
+                    cancel: .storyTask(task.id)
                 )
             }
         if let entry = BookImportProgressCenter.shared.entry {
@@ -67,7 +90,8 @@ enum FloatingHubActivity {
         for entry in ModelDownloadCenter.shared.entries where entry.state.isRunning && !entry.isQueued {
             items.append(Item(
                 id: "model-\(entry.id)", systemImage: "waveform", title: entry.title,
-                detail: entry.message.isEmpty ? "Đang tải…" : entry.message, fraction: entry.fraction
+                detail: entry.message.isEmpty ? "Đang tải…" : entry.message, fraction: entry.fraction,
+                cancel: ModelDownloadCenter.isCancellable(entry.id) ? .modelDownload(entry.id) : nil
             ))
         }
         let merge = DictionaryMergeTask.shared

@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1156] - 2026-11-29
+
+### feat: vtts bỏ đường dẫn, email và đọc ký hiệu # & @ trong câu tiếng Việt như NghiTTS, VieNeu
+
+- Bước 5f (cuối) của phần vtts nhận luật chung: luật dọn ký hiệu / đường dẫn (`.symbolsAndLinks` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
+- Runtime vtts đánh vần từng chữ URL ("https://…", "www.…") và bỏ qua `#`. Nay trong câu tiếng Việt, như NghiTTS / VieNeu: bỏ URL / www, `#` → "thăng", `&` → "và", `@` → "a còng", bỏ `* ~ \` ^`, `_` → dấu cách.
+- **Đính chính** (sau commit): email **không** bị bỏ dù tiêu đề ghi vậy — luật dọn đổi `@` thành "a còng" trước khi tới regex email nên regex đó không bao giờ khớp ("abc@gmail.com" đọc "abc a còng gmail.com"). Đây là hành vi cũ của NghiTTS / VieNeu, giữ nguyên để không đổi tiếng hai trình đọc đó (comment code sửa ở entry kế).
+- Chỉ trong câu tiếng Việt: tách câu và chọn tiếng chạy trên chữ **chưa** dọn ⇒ `&` → "và" không kéo câu tiếng Anh sang tiếng Việt. Còn giữ cho runtime: ngoặc / gạch (`…` → `...` sẽ tạo ranh giới câu mới cho runtime) và gộp khoảng trắng.
+- Hết bước 5. vtts còn để runtime tự đọc: số đếm, hàng nghìn, thập phân, %, điện thoại, ngày / tháng, ngày đủ, giờ. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1155] - 2026-11-29
 
 ### feat: vtts đọc tiền tệ như 50.000đ, 1.000.000 VND, 5.000 USD trong câu tiếng Việt thay vì đánh vần ký hiệu
