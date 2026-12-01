@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1184",
+          "buildVersion": "1390",
+          "date": "2026-12-01T05:04:56Z",
+          "localizedDescription": "- feat: sheet nghe truyện — chạm câu đang đọc hay chọn chương ở mục lục cũng đưa Reader tới chỗ đang đọc\n- feat: lọc name — tiền tố ghép cả tên người Hán, gạch bỏ / hoàn tác ở màn duyệt, gạch chân tiền tố hậu tố, công tắc tiền tố hậu tố từng name, nút phiên âm Nhật / Anh và khối Sửa từ gọn; sheet Kệ cao vừa nội dung; chạm ô nhập lúc bàn phím đang mở không còn tắt bàn phím\n- feat: lọc name local tách phần tên 2 chữ của tên người 3–4 chữ (và họ 2 chữ của tên Nhật) thành name riêng khi truyện gọi riêng đủ số lần\n- feat: bảng tên Nhật thêm lớp A2 học từ 25 gói Name anime bối cảnh Nhật của anh Bửu (công cụ extend_jp_names.py)",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1390/TangCongCac-1.3.1184-1390.ipa",
+          "size": 49301389,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1180",
           "buildVersion": "1389",
           "date": "2026-11-29T08:18:28Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1385/TangCongCac-1.3.1175-1385.ipa",
           "size": 49189689,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1174",
-          "buildVersion": "1384",
-          "date": "2026-11-29T05:33:06Z",
-          "localizedDescription": "- fix: lọc name local áp hậu tố Nhân danh 1 chữ anh tự thêm như 蜂 = ong (水灵蜂 ⇒ Thủy Linh ong), name thêm từ màn Sửa từ có hàng Phân loại",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1384/TangCongCac-1.3.1174-1384.ipa",
-          "size": 49189647,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1180",
-      "versionDate": "2026-11-29T08:18:28Z",
-      "versionDescription": "- fix: màn Thêm của các danh sách chữ Hán chỉ bật bàn phím ô chữ gốc sau khi sheet mở xong và co vừa nội dung, không còn đứng ở nửa màn suốt lúc gõ",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1389/TangCongCac-1.3.1180-1389.ipa",
-      "size": 49206867,
+      "version": "1.3.1184",
+      "versionDate": "2026-12-01T05:04:56Z",
+      "versionDescription": "- feat: sheet nghe truyện — chạm câu đang đọc hay chọn chương ở mục lục cũng đưa Reader tới chỗ đang đọc\n- feat: lọc name — tiền tố ghép cả tên người Hán, gạch bỏ / hoàn tác ở màn duyệt, gạch chân tiền tố hậu tố, công tắc tiền tố hậu tố từng name, nút phiên âm Nhật / Anh và khối Sửa từ gọn; sheet Kệ cao vừa nội dung; chạm ô nhập lúc bàn phím đang mở không còn tắt bàn phím\n- feat: lọc name local tách phần tên 2 chữ của tên người 3–4 chữ (và họ 2 chữ của tên Nhật) thành name riêng khi truyện gọi riêng đủ số lần\n- feat: bảng tên Nhật thêm lớp A2 học từ 25 gói Name anime bối cảnh Nhật của anh Bửu (công cụ extend_jp_names.py)",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1390/TangCongCac-1.3.1184-1390.ipa",
+      "size": 49301389,
       "appPermissions": {}
     }
   ],
