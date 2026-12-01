@@ -13,8 +13,9 @@ import Foundation
 /// - **Đổi nguồn** (`BookSourceMigrator.copyBookScopedSettings`): `copy(from:to:)` gộp theo khoá, mục truyện cũ thắng (như
 ///   từ điển riêng 1.3.946 — "đích đã có thì giữ" từng làm mất mục). **Xoá**: `remove(bookId:)` ở
 ///   `removeBookScopedSettings` và `BookStorageManager.deleteBookSideData`.
-/// - Không cache, đọc `UserDefaults` mỗi lần (khôi phục Backup có hiệu lực ngay); đọc – sửa – ghi tuần tự bằng khoá (đổi
-///   nguồn chạy ngoài main). Không đi vào bộ dịch ⇒ ghi không dọn cache dịch, không báo rule đổi.
+/// - Đọc chuỗi `UserDefaults` mỗi lần (khôi phục Backup có hiệu lực ngay) nhưng nhớ bảng đã giải mã **theo đúng chuỗi đó**
+///   (1.3.1190 — giải mã JSON mọi truyện ở mỗi lượt vẽ màn Sửa từ góp phần làm main kẹt lúc mở); đọc – sửa – ghi tuần tự
+///   bằng khoá (đổi nguồn chạy ngoài main). Không đi vào bộ dịch ⇒ ghi không dọn cache dịch, không báo rule đổi.
 ///
 /// Ranh giới tầng: Service ⇒ không `import SwiftUI`, không `ToastManager`; lỗi trả chuỗi cho View tự báo.
 final class LocalNameFilterBookAffixStore: @unchecked Sendable {
@@ -41,6 +42,9 @@ final class LocalNameFilterBookAffixStore: @unchecked Sendable {
     let lock = NSLock()
     private let corruptLogLock = NSLock()
     private var lastCorruptRaw: String?
+    /// Bảng đã giải mã của chuỗi `UserDefaults` gần nhất (khoá riêng — `currentTable()` được gọi cả khi đang giữ `lock`).
+    private let tableCacheLock = NSLock()
+    private var tableCache: (raw: String, table: [String: [StoredItem]])?
 
     private init(defaultsKey: String, noun: String) {
         self.defaultsKey = defaultsKey
@@ -163,6 +167,9 @@ final class LocalNameFilterBookAffixStore: @unchecked Sendable {
     /// Khoá vắng hoặc JSON hỏng ⇒ rỗng (log ❌ một lần cho mỗi chuỗi hỏng).
     func currentTable() -> [String: [StoredItem]] {
         guard let raw = UserDefaults.standard.string(forKey: defaultsKey), let data = raw.data(using: .utf8) else { return [:] }
+        tableCacheLock.lock()
+        defer { tableCacheLock.unlock() }
+        if let cache = tableCache, cache.raw == raw { return cache.table }
         guard let decoded = try? JSONDecoder().decode([String: [StoredItem]].self, from: data) else {
             corruptLogLock.lock()
             let isNew = lastCorruptRaw != raw
@@ -173,6 +180,7 @@ final class LocalNameFilterBookAffixStore: @unchecked Sendable {
             }
             return [:]
         }
+        tableCache = (raw, decoded)
         return decoded
     }
 

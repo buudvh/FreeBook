@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1190] - 2026-12-01
+
+### perf: mở màn Sửa từ của Lọc name local không còn kẹt main — nhớ danh sách tiền tố / hậu tố đã đọc, hàng Tiền / Hậu tính chip một lần
+
+- Anh Bửu 2026-12-01: "sửa luôn phần đứng 270–410 ms khi mở Sửa từ" (log phiên 1.3.1188: mỗi lần mở màn Sửa từ có hàng Tiền / Hậu tố ⇒ `🐢 [MainHang]` 1 lần 280–410 ms; mở màn Thêm của danh sách thì không).
+- **Nguyên nhân (đọc code)**: hàng `LocalNameFilterSuffixQuickRow` đọc danh sách hiệu lực (`LocalNameFilterAffixScopedEntry.effective`) ngay trong `init` — `init` chạy lại **mỗi lượt vẽ** màn Sửa từ (lúc mở vẽ nhiều lượt vì đo / khớp nấc; khối hàng phụ nhận closure nên lượt nào cũng dựng lại) — mỗi lần giải mã JSON lớp riêng Chung + JSON danh sách riêng **mọi truyện** rồi trộn ~1.300 mục, nhân hai hàng; `body` còn quét cả 1.300 mục để dựng chip và tìm dấu ●.
+- Sửa: `LocalNameFilterAffixListStore` nhớ bản đã giải mã + đã trộn **theo đúng chuỗi `UserDefaults`** (`ReadCache`, khoá riêng; chuỗi khác — ghi, khôi phục sao lưu, nhập — ⇒ đọc lại, nên vẫn đúng như "đọc mỗi lần"); `LocalNameFilterBookAffixStore.currentTable()` cũng vậy (khoá riêng vì được gọi cả khi đang giữ `lock`). `LocalNameFilterSuffixQuickRow` giữ một ảnh chụp (chip + dấu ● cho tên người / không phải người) trong `@State`, chỉ tính ở lượt vẽ đầu và `reload()` (mở, lưu, danh sách đổi); `init` không đọc gì.
+- Bối cảnh "Sửa từ · lọc name" cho dòng `🐢 [MainHang]` (`MainThreadHangMonitor.noteScreen` ở khối hàng phụ) — còn kẹt thì log chỉ đúng màn.
+- Chưa đo trên máy (không có công cụ đo ở Windows) — xem lại dòng `🐢 [MainHang]` ở log phiên sau.
+- Tài liệu: `translation.md` (hai store danh sách nhớ theo chuỗi lưu).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1189] - 2026-12-01
 
 ### fix: màn Thêm / Sửa tiền tố, hậu tố hết co giãn ngay sau khi mở — nhớ chiều cao lúc mở qua các lần mở app, tách Thêm khỏi Sửa
@@ -339,13 +351,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Nay NghiTTS nhận cùng luật `VieNeuJapaneseNameReader.reads` (hoa đầu, ≥ 4 chữ, cắt hết thành âm tiết romaji, không phải âm tiết Việt, không thuộc 507 từ tiếng Anh giống romaji; gấp ā ī ū ē ō trước). Bước mã hoá Piper hạ chữ thường cả đoạn trước khi duyệt token ⇒ tên được nhận trên chữ còn hoa (`TextPreprocessor.capitalizedJapaneseNames`, mẩu tách ở `-` / `.`) rồi tra theo khoá thường, cho cả token ("Uzumaki") lẫn từng phần của từ nối ("Sasuke-kun"); tên viết hoa ở đâu đó trong đoạn thì mọi chỗ của nó trong đoạn đều đọc kiểu Nhật. Từ điển phiên âm NghiTTS vẫn thắng. Khoá đệm phiên âm thêm tiền tố `n|` (cạnh `e|` `j|` `ō|`) để bản đọc tên không lẫn với bản đọc tiếng Anh của cùng từ viết thường.
 - `transliterateToken` dời nguyên văn sang `TextPreprocessor+Transliteration.swift` (thêm luật tên) — `TextPreprocessor.swift` 442 → 391 dòng, baseline hạ theo. Chip gợi ý phiên âm (`TTSPhoneticSuggestionBuilder`) chưa đổi. `.claude/rules/tts.md` cập nhật.
 - Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
-
-## [1.3.1160] - 2026-11-29
-
-### fix: vtts đọc tên Nhật đã phiên âm trong câu toàn chữ không dấu như Uzumaki. Kushina. bằng tiếng Việt thay vì tiếng Anh
-
-- Anh Bửu: "Uzumaki. Kushina. Câu này đọc sai, ko đọc theo phiên âm nhật" → "Lỗi của vtts nhé". **Đổi tiếng vtts.**
-- Nguyên nhân: phiên âm tiếng Nhật đã đổi đúng ("Uzumaki" → "U du ma ki", "Kushina" → "Ku si na"), nhưng runtime C ở chế độ `auto` chọn tiếng **theo câu** (`vtts_text.c` — câu có < 20% từ mang chữ Việt là câu Anh) và trong câu Anh mọi từ Latin trơn đọc bằng G2P tiếng Anh ⇒ câu toàn chữ ASCII "U du ma ki." đọc như tiếng Anh. "Man ghê ki ô" không bị (có ê / ô); câu có dấu ("Kushina mỉm cười") cũng không.
-- Cầu nối C của FreeBook (`Vendor/vtts/Sources/CVTTS/bridge/`, runtime gốc không sửa): thêm `vtts_bridge_synthesize_mode` (chế độ `VTTS_BRIDGE_MODE_AUTO` / `VTTS_BRIDGE_MODE_VI` cho **một** lượt — bản sao `opts` theo lượt, handle giữ auto; `VI` = chế độ "vi" của front-end: câu luôn là câu Việt, từ tiếng Anh vẫn đọc tiếng Anh theo từng từ) và `vtts_bridge_chunk_gap_samples` (150 ms như giữa hai chunk). `vtts_bridge_synthesize` / `_cancellable` đi qua hàm mới ở chế độ auto, ra y như cũ. `Scripts/ci/vtts_bridge_smoke.c` thêm ca: auto ra đúng số mẫu như hàm thường, "vi" đọc được "U du ma ki. Ku si na.", mode lạ ⇒ lỗi args, khoảng lặng = 150 ms (CI biên dịch với ASan / UBSan).
-- Swift: `VttsLanguageRuns` (`Services/TTS/Vtts/`) tách chữ đã chuẩn bị thành câu **đúng luật tách câu của runtime** (`VietnameseSentenceGate.sentences`); câu runtime coi là câu Anh mà chứa trọn (theo ranh giới từ) một cách đọc app vừa chèn — mọi cách đọc của phiên âm tiếng Nhật, cách đọc từ điển phiên âm vtts chỉ khi toàn âm tiết Việt (mục "Shield" giữ đọc tiếng Anh) — đọc ở chế độ "vi"; câu liền nhau cùng chế độ gộp một lượt. Không có câu nào như vậy ⇒ **một** lượt auto như cũ. `VttsRuntime` chạy các lượt liền nhau trên hàng đợi, giữ thẻ huỷ, nối PCM với đúng khoảng lặng giữa chunk; `VttsEdgeFade` / `VttsLoudness` vẫn áp trên kết quả đã nối, khoá đệm không đổi. `OfflineTTSTextPipeline.Prepared` mang thêm `dictionaryReadings` / `japaneseReadings`. Log đoạn `vi=<số lượt ép>`.
-- Thử luật tách bằng bản Python: "U du ma ki. Ku si na." ⇒ một lượt "vi"; "Ku si na mỉm cười. U du ma ki." ⇒ auto + "vi"; "Na ru tô said hi.", "Shield is here." ⇒ một lượt auto. Chưa biên dịch được tại chỗ (Windows, không có trình biên dịch C), chưa nghe thử trên máy. `.claude/rules/tts.md`, `ci-release.md` cập nhật.

@@ -65,7 +65,18 @@ struct LocalNameFilterSuffixQuickRow: View {
 
     private static let quickLengths = 1...3
 
-    @State private var entries: [Scoped]
+    /// Danh sách hiệu lực + chip đã tính (1.3.1190): chỉ tính lại ở `reload()` (mở, danh sách đổi), **không** ở `init` /
+    /// `body` — `init` chạy lại mỗi lượt vẽ màn Sửa từ (lúc mở vẽ nhiều lượt để khớp nấc), mỗi lần đọc + trộn ~1.300 mục rồi
+    /// quét chip từng góp phần làm main kẹt 270–410 ms lúc mở (log máy anh Bửu 2026-12-01). `nil` ⇒ lượt vẽ đầu tự tính.
+    @State private var snapshot: Snapshot? = nil
+
+    private struct Snapshot {
+        let chips: [Chip]
+        /// Khoá đang ghép nghĩa (dấu ●) khi name là tên người / không phải — tính sẵn cả hai vì Phân loại đổi được tại chỗ.
+        let activeKeyPerson: String?
+        let activeKeyOther: String?
+    }
+
     @State private var target: EditorTarget? = nil
 
     init(
@@ -84,16 +95,15 @@ struct LocalNameFilterSuffixQuickRow: View {
         self.revision = revision
         self.showsActive = showsActive
         self.onSaved = onSaved
-        _entries = State(initialValue: Scoped.effective(flavor: flavor, bookId: bookId))
     }
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         let scalars = Array(trimmedName.unicodeScalars)
-        let chips = Self.chips(in: scalars, entries: entries, flavor: flavor)
-        let activeKey = showsActive
-            ? Self.activeKey(in: scalars, entries: entries, flavor: flavor, isPerson: kind == .person) : nil
+        let current = snapshot ?? makeSnapshot(scalars: scalars)
+        let chips = current.chips
+        let activeKey = showsActive ? (kind == .person ? current.activeKeyPerson : current.activeKeyOther) : nil
         HStack(spacing: 6) {
             Text(verbatim: flavor == .prefix ? "Tiền" : "Hậu")
                 .font(.subheadline)
@@ -133,7 +143,16 @@ struct LocalNameFilterSuffixQuickRow: View {
     }
 
     private func reload() {
-        entries = Scoped.effective(flavor: flavor, bookId: bookId)
+        snapshot = makeSnapshot(scalars: Array(trimmedName.unicodeScalars))
+    }
+
+    private func makeSnapshot(scalars: [Unicode.Scalar]) -> Snapshot {
+        let entries = Scoped.effective(flavor: flavor, bookId: bookId)
+        return Snapshot(
+            chips: Self.chips(in: scalars, entries: entries, flavor: flavor),
+            activeKeyPerson: Self.activeKey(in: scalars, entries: entries, flavor: flavor, isPerson: true),
+            activeKeyOther: Self.activeKey(in: scalars, entries: entries, flavor: flavor, isPerson: false)
+        )
     }
 
     // MARK: - Tính chip (theo code point, không theo UTF-16)

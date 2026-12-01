@@ -14,8 +14,11 @@ import Foundation
 ///   Mọi chỗ có ngữ cảnh truyện (bộ lọc, ghép nghĩa, dấu gói tạm) dùng danh sách hiệu lực `effective(bookId:)` = Riêng +
 ///   Chung, **Riêng thắng cùng chữ**; thêm / sửa / xoá theo phạm vi + chuyển R ↔ C ở file `+Scope`.
 ///
-/// Danh sách nhỏ, đọc trên main ⇒ không cache; đọc `UserDefaults` mỗi lần nên bước khôi phục của Backup (ghi thẳng
-/// `UserDefaults`) có hiệu lực ngay. Không đi vào bộ dịch ⇒ ghi không cần dọn cache dịch hay báo rule đổi.
+/// Đọc chuỗi `UserDefaults` mỗi lần (bước khôi phục của Backup ghi thẳng `UserDefaults` có hiệu lực ngay), nhưng **nhớ bản
+/// đã giải mã + đã trộn theo đúng chuỗi đó** (`ReadCache`, 1.3.1190): màn Sửa từ của màn duyệt gọi `entries()` nhiều lần mỗi
+/// lượt vẽ (hai hàng Tiền / Hậu tố, mỗi lượt khớp nấc lúc mở) — mỗi lần giải mã JSON + dựng ~1.300 mục từng làm main kẹt
+/// 270–410 ms lúc mở (log máy anh Bửu 2026-12-01). Chuỗi khác (ghi, khôi phục, nhập) ⇒ đọc lại. Không đi vào bộ dịch ⇒ ghi
+/// không cần dọn cache dịch hay báo rule đổi.
 ///
 /// Ranh giới tầng: Service ⇒ không `import SwiftUI`, không `ToastManager`; lỗi trả chuỗi cho View tự báo.
 class LocalNameFilterAffixListStore {
@@ -39,6 +42,15 @@ class LocalNameFilterAffixListStore {
     private let corruptLogLock = NSLock()
     private var lastCorruptRaw: String?
 
+    /// Bản đã đọc của chuỗi `UserDefaults` gần nhất — xem doc của type.
+    private struct ReadCache {
+        let raw: String?
+        let overrides: Overrides
+        var entries: [Entry]?
+    }
+    private let readCacheLock = NSLock()
+    private var readCache: ReadCache?
+
     init(defaultsKey: String, resourceName: String, noun: String, bookStore: LocalNameFilterBookAffixStore) {
         self.defaultsKey = defaultsKey
         self.resourceName = resourceName
@@ -51,7 +63,15 @@ class LocalNameFilterAffixListStore {
 
     /// Danh sách hiệu lực cho màn quản lý: mục tự thêm đứng đầu, rồi mục gốc theo thứ tự file.
     func entries() -> [Entry] {
-        currentOverrides().merged(with: base)
+        let raw = UserDefaults.standard.string(forKey: defaultsKey)
+        readCacheLock.lock()
+        defer { readCacheLock.unlock() }
+        var cache = cachedRead(raw)
+        if let entries = cache.entries { return entries }
+        let entries = cache.overrides.merged(with: base)
+        cache.entries = entries
+        readCache = cache
+        return entries
     }
 
     /// Số mục trong danh sách — giá trị hàng danh sách ở sheet Lọc name local.
@@ -138,7 +158,18 @@ class LocalNameFilterAffixListStore {
     // MARK: - Nội bộ (`currentOverrides` / `write` không `private` để file `+Import` đọc – trộn – ghi một lần)
 
     func currentOverrides() -> Overrides {
-        decode(UserDefaults.standard.string(forKey: defaultsKey))
+        let raw = UserDefaults.standard.string(forKey: defaultsKey)
+        readCacheLock.lock()
+        defer { readCacheLock.unlock() }
+        return cachedRead(raw).overrides
+    }
+
+    /// Gọi khi đang giữ `readCacheLock`: bản nhớ của đúng chuỗi `raw`, khác chuỗi ⇒ giải mã lại (chưa trộn).
+    private func cachedRead(_ raw: String?) -> ReadCache {
+        if let cache = readCache, cache.raw == raw { return cache }
+        let cache = ReadCache(raw: raw, overrides: decode(raw), entries: nil)
+        readCache = cache
+        return cache
     }
 
     /// Lớp riêng rỗng ⇒ xoá khoá (giữ "vắng = bản gốc"; dữ liệu cũ chỉ có `enabled` cũng rơi về đây). `nil` = đã ghi;

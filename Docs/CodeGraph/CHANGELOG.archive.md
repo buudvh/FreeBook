@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1160] - 2026-11-29
+
+### fix: vtts đọc tên Nhật đã phiên âm trong câu toàn chữ không dấu như Uzumaki. Kushina. bằng tiếng Việt thay vì tiếng Anh
+
+- Anh Bửu: "Uzumaki. Kushina. Câu này đọc sai, ko đọc theo phiên âm nhật" → "Lỗi của vtts nhé". **Đổi tiếng vtts.**
+- Nguyên nhân: phiên âm tiếng Nhật đã đổi đúng ("Uzumaki" → "U du ma ki", "Kushina" → "Ku si na"), nhưng runtime C ở chế độ `auto` chọn tiếng **theo câu** (`vtts_text.c` — câu có < 20% từ mang chữ Việt là câu Anh) và trong câu Anh mọi từ Latin trơn đọc bằng G2P tiếng Anh ⇒ câu toàn chữ ASCII "U du ma ki." đọc như tiếng Anh. "Man ghê ki ô" không bị (có ê / ô); câu có dấu ("Kushina mỉm cười") cũng không.
+- Cầu nối C của FreeBook (`Vendor/vtts/Sources/CVTTS/bridge/`, runtime gốc không sửa): thêm `vtts_bridge_synthesize_mode` (chế độ `VTTS_BRIDGE_MODE_AUTO` / `VTTS_BRIDGE_MODE_VI` cho **một** lượt — bản sao `opts` theo lượt, handle giữ auto; `VI` = chế độ "vi" của front-end: câu luôn là câu Việt, từ tiếng Anh vẫn đọc tiếng Anh theo từng từ) và `vtts_bridge_chunk_gap_samples` (150 ms như giữa hai chunk). `vtts_bridge_synthesize` / `_cancellable` đi qua hàm mới ở chế độ auto, ra y như cũ. `Scripts/ci/vtts_bridge_smoke.c` thêm ca: auto ra đúng số mẫu như hàm thường, "vi" đọc được "U du ma ki. Ku si na.", mode lạ ⇒ lỗi args, khoảng lặng = 150 ms (CI biên dịch với ASan / UBSan).
+- Swift: `VttsLanguageRuns` (`Services/TTS/Vtts/`) tách chữ đã chuẩn bị thành câu **đúng luật tách câu của runtime** (`VietnameseSentenceGate.sentences`); câu runtime coi là câu Anh mà chứa trọn (theo ranh giới từ) một cách đọc app vừa chèn — mọi cách đọc của phiên âm tiếng Nhật, cách đọc từ điển phiên âm vtts chỉ khi toàn âm tiết Việt (mục "Shield" giữ đọc tiếng Anh) — đọc ở chế độ "vi"; câu liền nhau cùng chế độ gộp một lượt. Không có câu nào như vậy ⇒ **một** lượt auto như cũ. `VttsRuntime` chạy các lượt liền nhau trên hàng đợi, giữ thẻ huỷ, nối PCM với đúng khoảng lặng giữa chunk; `VttsEdgeFade` / `VttsLoudness` vẫn áp trên kết quả đã nối, khoá đệm không đổi. `OfflineTTSTextPipeline.Prepared` mang thêm `dictionaryReadings` / `japaneseReadings`. Log đoạn `vi=<số lượt ép>`.
+- Thử luật tách bằng bản Python: "U du ma ki. Ku si na." ⇒ một lượt "vi"; "Ku si na mỉm cười. U du ma ki." ⇒ auto + "vi"; "Na ru tô said hi.", "Shield is here." ⇒ một lượt auto. Chưa biên dịch được tại chỗ (Windows, không có trình biên dịch C), chưa nghe thử trên máy. `.claude/rules/tts.md`, `ci-release.md` cập nhật.
+
 ## [1.3.1159] - 2026-11-29
 
 ### docs: đính chính luật dọn ký hiệu không bỏ email vì @ đã thành a còng trước, chỉ sửa comment

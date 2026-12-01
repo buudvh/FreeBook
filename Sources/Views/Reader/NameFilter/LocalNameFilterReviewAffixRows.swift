@@ -44,6 +44,8 @@ struct LocalNameFilterReviewAffixRows: View {
     /// Một mục vừa thêm / sửa / xoá: danh sách, khoá, khoá cũ khi đổi chữ, động từ của toast.
     let onAffixChanged: (_ flavor: Flavor, _ key: String, _ replaced: String?, _ verb: String) -> Void
 
+    private static let hangScreenName = "Sửa từ · lọc name"
+
     @State private var revision = 0
     /// Hai công tắc hiện tại (theo viên thuốc) — tắt một viên ⇒ hàng Tiền / Hậu tương ứng bỏ dấu ●.
     @State private var currentSwitches: LocalNameFilterDraft.AffixSwitches? = nil
@@ -86,6 +88,9 @@ struct LocalNameFilterReviewAffixRows: View {
             )
         }
         .padding(8)
+        // Bối cảnh cho dòng `🐢 [MainHang]` (1.3.1190 — mở màn này từng kẹt main 270–410 ms).
+        .onAppear { MainThreadHangMonitor.shared.noteScreen(Self.hangScreenName, visible: true) }
+        .onDisappear { MainThreadHangMonitor.shared.noteScreen(Self.hangScreenName, visible: false) }
         // Một khối nền nhạt, tách khỏi phần sửa nghĩa phía trên (bản gọn).
         .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
         .sheet(isPresented: $showingManager, onDismiss: managerDidDismiss) {
