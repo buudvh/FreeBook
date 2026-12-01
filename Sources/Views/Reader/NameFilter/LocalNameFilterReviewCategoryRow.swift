@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Hàng **"Phân loại"** ở màn Sửa từ của màn duyệt Lọc name local (2026-11-28, mockup
-/// https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2, plan mục C11): nhãn "Phân loại" + nút `?`, bên phải ghi nhóm lúc
-/// lọc khi đã đổi khác ("Lúc lọc: Nhân danh"), dưới là bốn ô Nhân danh / Địa danh / Tổ chức / Thuật ngữ có chấm màu của badge
-/// nhóm (`LocalNameFilterCategoryBadge.color(for:)`). Mọi name trừ họ tộc (cùng điều kiện hàng Tiền tố / Hậu tố).
+/// Hàng **"Loại"** ở màn Sửa từ của màn duyệt Lọc name local (2026-11-28, mockup
+/// https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2, plan mục C11): bốn ô Nhân danh / Địa danh / Tổ chức / Thuật ngữ
+/// có chấm màu của badge nhóm (`LocalNameFilterCategoryBadge.color(for:)`). Mọi name trừ họ tộc (cùng điều kiện hàng Tiền tố /
+/// Hậu tố). Bản gọn 1.3.1181 (anh Bửu duyệt 2026-12-01): nhãn "Loại" đứng cùng hàng với bốn ô, lời giải thích dời vào nút `?`
+/// chung của hàng viên thuốc (`LocalNameFilterReviewOptionPills`); nhóm lúc lọc khi đã đổi khác ghi dòng nhỏ bên dưới
+/// ("Lúc lọc: Nhân danh").
 ///
 /// Tự dựng bốn ô thay `Picker(.segmented)`: đoạn của `UISegmentedControl` tô ảnh một màu nên không có chấm màu. Chạm ô đang
 /// chọn không làm gì; đổi ô ⇒ `onSelect` (màn duyệt đổi badge + chip lọc, ghép lại nghĩa theo nhóm mới).
@@ -16,37 +18,31 @@ struct LocalNameFilterReviewCategoryRow: View {
     let original: Category?
     let onSelect: (Category) -> Void
 
-    private static let helpParagraphs: [String] = [
-        "Đổi nhóm của name này **trong lượt duyệt**: badge và số trên chip lọc đổi theo, hàng Tiền tố / Hậu tố gợi ý loại theo nhóm mới.",
-        "Nghĩa do máy ghép được ghép lại theo nhóm mới (古赫密斯语: Nhân danh ⇒ Thuật ngữ ra \"cổ Hermes ngữ\"); nghĩa đã tự sửa giữ nguyên. Gói tạm nhớ nhóm mới.",
-        "Lần lọc sau bộ lọc phân loại lại từ đầu — lựa chọn ở đây không được nhớ."
-    ]
+    /// Bề rộng cột nhãn của khối gọn ("Loại", "Tiền", "Hậu") — các hàng thẳng cột.
+    static let labelWidth: CGFloat = 34
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 2) {
-                Text("Phân loại")
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text("Loại")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
-                SectionHelpButton(
-                    accessibilityLabel: "Giải thích Phân loại",
-                    paragraphs: Self.helpParagraphs.map { LocalizedStringKey($0) }
-                )
-                Spacer(minLength: 0)
-                if let original, original != selection {
-                    Text(verbatim: "Lúc lọc: \(original.label)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
+                    .frame(width: Self.labelWidth, alignment: .leading)
+                HStack(spacing: 2) {
+                    ForEach(Category.allCases, id: \.self) { category in
+                        cell(category)
+                    }
                 }
+                .padding(2)
+                .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
             }
-            HStack(spacing: 2) {
-                ForEach(Category.allCases, id: \.self) { category in
-                    cell(category)
-                }
+            if let original, original != selection {
+                Text(verbatim: "Lúc lọc: \(original.label)")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .padding(.leading, Self.labelWidth + 6)
             }
-            .padding(2)
-            .background(Color.secondary.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -68,7 +64,7 @@ struct LocalNameFilterReviewCategoryRow: View {
             }
             .foregroundColor(isSelected ? .primary : .secondary)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .padding(.vertical, 5)
             .background(isSelected ? Color.secondary.opacity(0.35) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
         }

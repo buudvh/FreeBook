@@ -9,7 +9,8 @@ import Foundation
 enum LocalNameFilterAffixListFlavor: Hashable {
     /// Danh sách "Hậu tố" (`LocalNameFilterSuffixStore`): mục nằm **cuối** name.
     case suffix
-    /// Danh sách "Tiền tố" (`LocalNameFilterPrefixStore`): mục nằm **đầu** name, chỉ ghép nghĩa trước tên Latin.
+    /// Danh sách "Tiền tố" (`LocalNameFilterPrefixStore`): mục nằm **đầu** name, ghép nghĩa trước tên Latin (mọi nhóm) và
+    /// trước tên người kiểu Hán (loại Nhân danh, 1.3.1181).
     case prefix
 
     var store: LocalNameFilterAffixListStore {
@@ -185,31 +186,10 @@ enum LocalNameFilterAffixListFlavor: Hashable {
             ]
         case .prefix:
             return [
-                "Danh sách này **chỉ dùng để dịch nghĩa** tên Latin có tiền tố đứng trước: 老尼尔 → lão Neil, 小伊特 → tiểu Etter. Phần sau tiền tố không ra tên Latin (từ điển, hoặc máy đoán khi bật \"Ưu tiên tên Latin\") thì giữ Hán-Việt cả cụm (小鱼 → Tiểu Ngư, 老张 → Lão Trương).",
+                "Danh sách này **chỉ dùng để dịch nghĩa** name có tiền tố đứng trước: tên Latin (老尼尔 → lão Neil, 小伊特 → tiểu Etter) và tên người kiểu Hán với tiền tố loại Nhân danh (老张 → lão Trương, 小鱼 → tiểu Ngư). Name không phải người mà phần sau không ra tên Latin thì giữ Hán-Việt cả cụm. Tắt riêng một name bằng nút **Tiền tố, hậu tố** ở màn Sửa từ của màn duyệt.",
                 "Tiền tố chỉ áp cho name cùng nhóm với loại của nó: loại Nhân danh cho tên người, Địa danh / Tổ chức / Thuật ngữ cho name không phải người.",
                 "Chip **Chung** là danh sách dùng cho mọi truyện; chip **Riêng truyện** là danh sách riêng của truyện đang mở — cùng chữ thì bản riêng thắng khi ghép nghĩa truyện này. Thêm / sửa có cụm **R | C** để chọn phạm vi.",
                 "\"Khôi phục mặc định\" ở menu … chỉ áp cho danh sách Chung: bỏ mọi tiền tố chung đã thêm, sửa hoặc xoá."
-            ]
-        }
-    }
-
-    // MARK: - Hàng ở màn Sửa từ của màn duyệt
-
-    var quickRowHelpParagraphs: [String] {
-        switch self {
-        case .suffix:
-            return [
-                "Thêm hậu tố vào danh sách **Hậu tố** ngay từ name này: chạm một đoạn cuối gợi ý (+ 街, + 兰街…) hoặc **+ Thêm hậu tố** (mở với cả cụm, thu hẹp bằng ‹ ›). Hậu tố dài 1–6 chữ, chừa ít nhất 1 chữ phía trước, có 4 loại: Địa danh, Tổ chức, Thuật ngữ, Nhân danh.",
-                "Mọi hậu tố có sẵn nằm trong name (ở cuối hoặc giữa cụm) đều hiện ✓ — chạm để sửa. Chip xếp theo số chữ tăng dần. Nghĩa ghép theo hậu tố **dài nhất** ở cuối, cùng nhóm với name (dấu ●): 陈太上长老 ⇒ Trần thái thượng trưởng lão.",
-                "Chip lấy cả hậu tố **riêng truyện** lẫn **chung** (cùng chữ thì bản riêng thắng). Thêm mới mặc định vào danh sách riêng của truyện (**R**); chọn **C** ở cuối hàng aa…AA để dùng cho mọi truyện. Xoá hoặc xem đủ hai phạm vi ở nút ⚙ của dòng Tiền tố.",
-                "Lưu xong, các name kết thúc bằng hậu tố đó mà nghĩa vẫn do máy ghép được ghép lại nghĩa ngay; nghĩa đã tự sửa giữ nguyên."
-            ]
-        case .prefix:
-            return [
-                "Thêm tiền tố vào danh sách **Tiền tố** ngay từ name này: chạm một đoạn đầu gợi ý (+ 老, + 老尼…) hoặc **+ Thêm tiền tố** (mở với cả cụm, thu hẹp bằng ‹ ›). Tiền tố dài 1–6 chữ, chừa ít nhất 1 chữ phía sau.",
-                "Mọi tiền tố có sẵn nằm trong name (ở đầu hoặc giữa cụm) đều hiện ✓ — chạm để sửa; dấu ● là tiền tố dùng để ghép nghĩa (dài nhất ở đầu, cùng nhóm với name). Chip xếp theo số chữ tăng dần.",
-                "Tiền tố chỉ dùng khi phần sau là tên Latin: 老尼尔 ⇒ lão Neil. Phần sau đọc Hán-Việt thì giữ nguyên cả cụm (小鱼 ⇒ Tiểu Ngư). Lưu xong, các name mở đầu bằng tiền tố đó mà nghĩa vẫn do máy ghép được ghép lại nghĩa ngay.",
-                "Chip lấy cả tiền tố **riêng truyện** lẫn **chung**; thêm mới mặc định **R** (riêng truyện). Nút ⚙ mở màn Quản lý tiền tố, hậu tố: bốn nhóm Riêng / Chung nằm trong name này — chạm để sửa, ⓧ để xoá, + để thêm."
             ]
         }
     }

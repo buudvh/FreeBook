@@ -123,20 +123,22 @@ extension DictEntryEditSheet {
     /// một chữ = chọn đúng chữ đó.
     var originalCharactersView: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal, showsIndicators: false) { DictEntryEditAffixUnderline.Reader { affix in
                 HStack(spacing: 2) {
                     ForEach(ComposedTextSelection.cells(in: displayKey)) { cell in
                         let isSelected = cell.overlaps(NSRange(location: selectionOffset, length: selectionLength))
+                        // Tiền tố / hậu tố đang áp (lọc name local): gạch chân màu nhấn thay gạch chân của vùng chọn.
+                        let isAffix = affix?.covers(cell.range, in: displayKey) == true
                         Text(cell.text)
                             .font(.body)
                             .bold(isSelected)
-                            .underline(isSelected)
+                            .underline(isSelected || isAffix, color: isAffix ? .accentColor : nil)
                             .foregroundColor(isSelected ? .primary : Color.primary.opacity(0.45))
                             .id("orig-\(cell.id)")
                             .onTapGesture { select(offset: cell.range.location, length: cell.range.length) }
                     }
                 }
-            }
+            } }
             .onChange(of: selectionOffset) { _, _ in
                 withAnimation { proxy.scrollTo("orig-\(selectionOffset)", anchor: .center) }
             }
@@ -157,14 +159,17 @@ extension DictEntryEditSheet {
 
     var translatedTokensRowView: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal, showsIndicators: false) { DictEntryEditAffixUnderline.Reader { affix in
                 HStack(spacing: 2) {
                     ForEach(tokens) { token in
                         let isSelected = tokenOverlapsSelection(token)
+                        let isAffix = affix?.covers(
+                            NSRange(location: token.originalOffset, length: token.originalLength), in: displayKey
+                        ) == true
                         Text(token.translatedText)
                             .font(.subheadline)
                             .bold(isSelected)
-                            .underline()
+                            .underline(true, color: isAffix ? .accentColor : nil)
                             .foregroundColor(isSelected ? .primary : Color.primary.opacity(0.45))
                             .padding(.horizontal, 2)
                             .padding(.vertical, 2)
@@ -174,7 +179,7 @@ extension DictEntryEditSheet {
                             .onTapGesture { select(offset: token.originalOffset, length: token.originalLength) }
                     }
                 }
-            }
+            } }
             .onChange(of: selectionOffset) { _, _ in scrollToSelectedToken(proxy: proxy) }
             .onChange(of: tokens.map(\.id)) { _, _ in scrollToSelectedToken(proxy: proxy) }
             .onAppear {
@@ -296,14 +301,14 @@ extension DictEntryEditSheet {
 
     // MARK: - aa…AA, thông báo, Cập nhật
 
-    /// aa…AA bên trái; chế độ danh sách có `caseRowTrailing` (cụm R | C) ⇒ đặt cuối hàng như panel Dịch.
+    /// aa…AA bên trái; cuối hàng `caseRowTrailingView`: cụm R | C của danh sách / "Nhật" | "Anh" của chế độ từ điển.
     var caseButtonsView: some View {
         HStack {
             TextCaseButtonGroup(isDisabled: meaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) { style in
                 editMeaning(TextCaseFormatter.format(meaning, style: style))
             }
             Spacer(minLength: 0)
-            if let trailing = listMode?.caseRowTrailing { trailing }
+            caseRowTrailingView
         }
     }
 

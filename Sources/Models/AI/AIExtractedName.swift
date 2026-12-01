@@ -20,6 +20,20 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
     /// Nghĩa do **máy đoán** (Lọc name local, công tắc "Ưu tiên tên Latin": tên phiên âm không có trong từ điển ⇒ mô hình
     /// đoán chữ Latin, vd 伽罗斯 ⇒ Garos) — màn duyệt gắn nhãn "đoán"; sửa nghĩa thì bỏ cờ. Luồng AI luôn `false`.
     public var isGuessedMeaning: Bool
+    /// Lọc name local (1.3.1181, anh Bửu: "bỏ khỏi lần này … sửa thành gạch bỏ và hoàn tác như bên AI"): hàng đã **gạch** ở
+    /// màn duyệt và lý do — gạch thì bỏ chọn, không lưu / xuất, ↶ Hoàn tác bỏ gạch (gỡ khỏi "Không phải name" nếu đã thêm).
+    /// `nil` = không gạch. Gói tạm nhớ theo `names`. Luồng AI giữ cách gạch theo khoá của tin nguồn (`struckNameKeys`).
+    public var localStrike: LocalStrike?
+
+    /// Lý do gạch một hàng ở màn duyệt Lọc name local.
+    public enum LocalStrike: String, Codable, Sendable {
+        /// "Bỏ khỏi lần này".
+        case skipped
+        /// "Không phải name · riêng truyện" — đã thêm vào danh sách riêng của truyện.
+        case blockedBook
+        /// "Không phải name · mọi truyện" — đã thêm vào danh sách chung.
+        case blockedCommon
+    }
 
     public init(
         id: UUID = UUID(),
@@ -30,7 +44,8 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
         isSelected: Bool = true,
         hasInBookNames: Bool = false,
         hasInBookVP: Bool = false,
-        isGuessedMeaning: Bool = false
+        isGuessedMeaning: Bool = false,
+        localStrike: LocalStrike? = nil
     ) {
         self.id = id
         self.original = original
@@ -41,11 +56,12 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
         self.hasInBookNames = hasInBookNames
         self.hasInBookVP = hasInBookVP
         self.isGuessedMeaning = isGuessedMeaning
+        self.localStrike = localStrike
     }
 
     enum CodingKeys: String, CodingKey {
         case id, original, suggestedMeaning, category, occurrenceCount, isSelected
-        case hasInBookNames, hasInBookVP, isGuessedMeaning
+        case hasInBookNames, hasInBookVP, isGuessedMeaning, localStrike
     }
 
     public init(from decoder: Decoder) throws {
@@ -59,6 +75,8 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
         self.hasInBookNames = try container.decodeIfPresent(Bool.self, forKey: .hasInBookNames) ?? false
         self.hasInBookVP = try container.decodeIfPresent(Bool.self, forKey: .hasInBookVP) ?? false
         self.isGuessedMeaning = try container.decodeIfPresent(Bool.self, forKey: .isGuessedMeaning) ?? false
+        // Giá trị lạ (bản sau thêm lý do mới) ⇒ coi như không gạch, không làm hỏng cả gói.
+        self.localStrike = (try? container.decodeIfPresent(LocalStrike.self, forKey: .localStrike)) ?? nil
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -73,5 +91,6 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
         try container.encode(hasInBookVP, forKey: .hasInBookVP)
         // Chỉ ghi khi bật: tin nhắn AI cũ / gói tạm không phình thêm trường luôn `false`.
         if isGuessedMeaning { try container.encode(true, forKey: .isGuessedMeaning) }
+        try container.encodeIfPresent(localStrike, forKey: .localStrike)
     }
 }

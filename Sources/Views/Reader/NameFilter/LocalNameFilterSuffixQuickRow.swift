@@ -17,11 +17,14 @@ import SwiftUI
 ///   (mockup M5b) — nới / thu bằng ‹ › là đổi chữ của mục;
 /// - chip "+ X" cho đoạn cuối (hậu tố) / đầu (tiền tố) 1–3 chữ toàn chữ Hán chưa có trong danh sách hiệu lực, chừa ≥ 1 chữ
 ///   phía bên kia — chạm ⇒ màn thêm với đúng đoạn đó đã chọn (vẫn nới / thu được bằng ‹ ›);
-/// - cuối hàng: "+ Thêm hậu tố / tiền tố" ⇒ màn thêm với **nguyên cụm** name, người dùng thu hẹp bằng ‹ ›.
+/// - cuối hàng: "+ Thêm" ⇒ màn thêm với **nguyên cụm** name, người dùng thu hẹp bằng ‹ ›.
+/// Bản gọn 1.3.1181 (anh Bửu duyệt 2026-12-01): nhãn ngắn "Tiền" / "Hậu" đứng cùng hàng với chip (cột nhãn thẳng hàng "Loại"),
+/// không còn dòng nhãn + `?` + ⚙ riêng (dời vào `LocalNameFilterReviewOptionPills`); chip ✓ bỏ tên loại ("✓ 老 · lão"), mục
+/// đang ghép nghĩa thay ✓ bằng ● ("● 长老 · trưởng lão") — đủ thông tin vẫn ở nhãn trợ năng.
 /// Chip ✓ có badge **R / C** ở góc trên phải như chip nghĩa (mockup N2, `ChipCornerBadge` — R đỏ, C xám), theo mục hiệu lực.
 /// Thêm mới (chip "+ X", "+ Thêm …") chọn sẵn nút R | C đang **ghim** (nhấn giữ R / C ở màn thêm, mockup N3 —
 /// `DictEntryEditScopeToggle.defaultIsBookScope`), chưa ghim ⇒ **R**; đổi được ở cụm R | C. Không có thao tác nhấn giữ trên
-/// chip — xoá ở màn Quản lý (nút ⚙ cuối dòng nhãn "Tiền tố", `onManage`).
+/// chip — xoá ở màn Quản lý (nút ⚙ ở hàng viên thuốc).
 /// Màn thêm / sửa là `LocalNameFilterSuffixEditorSheet` (chế độ thêm từ name hoặc sửa mục có sẵn), ghi theo luật phạm vi của
 /// lõi. Lưu được ⇒ `onSaved` (màn duyệt ghép lại nghĩa + toast).
 struct LocalNameFilterSuffixQuickRow: View {
@@ -37,8 +40,8 @@ struct LocalNameFilterSuffixQuickRow: View {
     let kind: LocalNameFilter.SuffixKind
     /// Tăng khi danh sách bị sửa ở chỗ khác (hàng còn lại, màn Quản lý) ⇒ đọc lại.
     let revision: Int
-    /// Nút tròn ⚙ cuối dòng nhãn ⇒ màn Quản lý tiền tố, hậu tố (chỉ hàng "Tiền tố", mockup M2); `nil` = không có.
-    let onManage: (() -> Void)?
+    /// `false` ⇒ name đang tắt "Áp dụng tiền tố, hậu tố" (1.3.1181) — không chip nào mang dấu ● "đang dùng để ghép nghĩa".
+    let showsActive: Bool
     /// Mục vừa lưu; `replaced` = khoá cũ khi sửa mục có sẵn mà đổi chữ (街 ⇒ 兰街) — màn duyệt ghép lại cả name mang khoá
     /// cũ; `isNew` = thêm mới (không phải sửa mục có sẵn).
     let onSaved: (_ key: String, _ replaced: String?, _ isNew: Bool) -> Void
@@ -72,7 +75,7 @@ struct LocalNameFilterSuffixQuickRow: View {
         bookId: String,
         kind: LocalNameFilter.SuffixKind,
         revision: Int = 0,
-        onManage: (() -> Void)? = nil,
+        showsActive: Bool = true,
         onSaved: @escaping (_ key: String, _ replaced: String?, _ isNew: Bool) -> Void
     ) {
         self.flavor = flavor
@@ -80,7 +83,7 @@ struct LocalNameFilterSuffixQuickRow: View {
         self.bookId = bookId
         self.kind = kind
         self.revision = revision
-        self.onManage = onManage
+        self.showsActive = showsActive
         self.onSaved = onSaved
         _entries = State(initialValue: Scoped.effective(flavor: flavor, bookId: bookId))
     }
@@ -90,19 +93,14 @@ struct LocalNameFilterSuffixQuickRow: View {
     var body: some View {
         let scalars = Array(trimmedName.unicodeScalars)
         let chips = Self.chips(in: scalars, entries: entries, flavor: flavor)
-        let activeKey = Self.activeKey(in: scalars, entries: entries, flavor: flavor, isPerson: kind == .person)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 2) {
-                Text(verbatim: flavor.noun)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                SectionHelpButton(
-                    accessibilityLabel: "Giải thích \(flavor.noun)",
-                    paragraphs: flavor.quickRowHelpParagraphs.map { LocalizedStringKey($0) }
-                )
-                Spacer(minLength: 0)
-                if let onManage { manageButton(action: onManage) }
-            }
+        let activeKey = showsActive
+            ? Self.activeKey(in: scalars, entries: entries, flavor: flavor, isPerson: kind == .person) : nil
+        HStack(spacing: 6) {
+            Text(verbatim: flavor == .prefix ? "Tiền" : "Hậu")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .frame(width: LocalNameFilterReviewCategoryRow.labelWidth, alignment: .leading)
+                .accessibilityLabel(flavor.noun)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(chips) { chip in
@@ -111,9 +109,10 @@ struct LocalNameFilterSuffixQuickRow: View {
                     Button {
                         open(item: nil, piece: nil)
                     } label: {
-                        chipLabel("+ Thêm \(flavor.lowercasedNoun)", highlighted: false)
+                        chipLabel("+ Thêm", highlighted: false)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Thêm \(flavor.lowercasedNoun)")
                 }
                 // Chừa chỗ cho badge R / C nhô ở góc chip ✓ (ScrollView cắt theo khung của nó) — như thanh chip nghĩa.
                 .padding(.top, ChipCornerBadge.inset)
@@ -128,27 +127,13 @@ struct LocalNameFilterSuffixQuickRow: View {
                 editor(for: target)
             }
             .appGlassSheet()
+            // Gạch chân tiền tố / hậu tố của name đang sửa không lan sang màn Thêm / Sửa mục.
+            .environment(\.dictEntryAffixUnderline, nil)
         }
     }
 
     private func reload() {
         entries = Scoped.effective(flavor: flavor, bookId: bookId)
-    }
-
-    /// Nút tròn ⚙ — cùng dáng nút Quản lý nghĩa từ của màn Sửa từ (`slider.horizontal.3`), viền + icon màu nhấn như mockup.
-    private func manageButton(action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "slider.horizontal.3")
-                .font(.body)
-                .fontWeight(.medium)
-                .foregroundColor(.accentColor)
-                .padding(8)
-                .background(Color.primary.opacity(0.12))
-                .clipShape(Circle())
-                .overlay(Circle().strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Quản lý tiền tố, hậu tố")
     }
 
     // MARK: - Tính chip (theo code point, không theo UTF-16)
@@ -177,17 +162,18 @@ struct LocalNameFilterSuffixQuickRow: View {
     }
 
     /// Khoá đang dùng để ghép nghĩa (dấu ●) trên danh sách hiệu lực: mục dài nhất ở **cuối** (hậu tố, còn ≥ 1 chữ phía
-    /// trước) / **đầu** (tiền tố, còn ≥ 2 chữ phía sau như bộ ghép) cùng nhóm với name — loại Nhân danh cho tên người, loại
-    /// khác cho name không phải người (`LocalNameFilterSetup.meaningSuffix` / `personTitle`,
-    /// `LocalNameFilterProperNames.prefixed`). Không xét các điều kiện còn lại của bộ ghép (tên Latin sau tiền tố, danh xưng
-    /// 1 chữ cần ≥ 3 tên, tách tiền tố / hậu tố mọi loại của tên Latin).
+    /// trước) / **đầu** (tiền tố, còn ≥ 2 chữ phía sau như bộ ghép; tên người còn ≥ 1 chữ — 1.3.1181, tiền tố Nhân danh ghép
+    /// cả tên Hán) cùng nhóm với name — loại Nhân danh cho tên người, loại khác cho name không phải người
+    /// (`LocalNameFilterSetup.meaningSuffix` / `personTitle`, `LocalNameFilterProperNames.prefixed`). Không xét các điều kiện
+    /// còn lại của bộ ghép (tên Latin sau tiền tố của name không phải người, danh xưng 1 chữ cần ≥ 3 tên, tách tiền tố / hậu
+    /// tố mọi loại của tên Latin, nghĩa cả từ có trong từ điển) — phần thật sự được áp xem gạch chân ở hàng công tắc.
     private static func activeKey(
         in scalars: [Unicode.Scalar],
         entries: [Scoped],
         flavor: Flavor,
         isPerson: Bool
     ) -> String? {
-        let minimumRest = flavor == .suffix ? 1 : 2
+        let minimumRest = flavor == .suffix || isPerson ? 1 : 2
         var best: (key: String, length: Int)?
         for item in entries where (item.entry.kind == .person) == isPerson {
             let key = Array(item.key.unicodeScalars)
@@ -204,12 +190,13 @@ struct LocalNameFilterSuffixQuickRow: View {
     @ViewBuilder
     private func chipButton(_ chip: Chip, isActive: Bool) -> some View {
         if let item = chip.item {
-            let text = "✓ \(chip.key) · \(item.entry.meaning) · \(LocalNameFilterSuffixRow.kindLabel(item.entry.kind))"
+            let text = "\(isActive ? "●" : "✓") \(chip.key) · \(item.entry.meaning)"
+            let kindText = LocalNameFilterSuffixRow.kindLabel(item.entry.kind)
             let scopeText = item.scope == .book ? "riêng truyện" : "chung"
             Button {
                 open(item: item, piece: nil)
             } label: {
-                chipLabel(isActive ? "● " + text : text, highlighted: true)
+                chipLabel(text, highlighted: true)
                     // Badge phạm vi góc trên phải như chip nghĩa (mockup N2): R nền đỏ = riêng truyện, C nền xám = chung —
                     // theo mục hiệu lực (Riêng thắng Chung cùng chữ).
                     .overlay(alignment: .topTrailing) {
@@ -218,7 +205,8 @@ struct LocalNameFilterSuffixQuickRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
-                "Sửa \(flavor.lowercasedNoun) \(chip.key), \(scopeText)\(isActive ? ", đang dùng để ghép nghĩa" : "")"
+                "Sửa \(flavor.lowercasedNoun) \(chip.key), \(item.entry.meaning), \(kindText), \(scopeText)"
+                    + (isActive ? ", đang dùng để ghép nghĩa" : "")
             )
         } else {
             Button {

@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Khối **hàng phụ** của màn Sửa từ khi mở từ màn duyệt Lọc name local (`DictEntryEditSheet.accessoryRows`, mockup
-/// https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2 / N6): "Phân loại" (`LocalNameFilterReviewCategoryRow`) trên
-/// cùng, "Nới đoán tên Latin" (`LocalNameFilterReviewLooseRow`, chỉ khi truyện bật "Ưu tiên tên Latin"), rồi "Tiền tố" (có
-/// nút ⚙ cuối dòng nhãn) và "Hậu tố" (`LocalNameFilterSuffixQuickRow`). Mọi name trừ họ tộc.
+/// Khối **hàng phụ** của màn Sửa từ khi mở từ màn duyệt Lọc name local (`DictEntryEditSheet.accessoryRows`). Từ 1.3.1181
+/// là **bản gọn** anh Bửu duyệt 2026-12-01 ("thiết kế giao diện sửa từ gọn lại chút"): một khối nền nhạt bốn hàng, nhãn đứng
+/// cùng hàng — "Loại" + bốn ô (`LocalNameFilterReviewCategoryRow`), hàng viên thuốc "✓ Tiền tố, hậu tố" · "Nới Latin" (chỉ
+/// khi truyện bật "Ưu tiên tên Latin") · `?` chung · "đoán" · ⚙ (`LocalNameFilterReviewOptionPills`), "Tiền" và "Hậu"
+/// (`LocalNameFilterSuffixQuickRow`). Trước đó mỗi mục có dòng nhãn riêng (mockup
+/// https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2 / N6). Mọi name trừ họ tộc.
 ///
 /// Giữ màn **Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`) — trình bày ở đây (trong cây view của sheet Sửa
 /// từ), không ở màn duyệt: màn duyệt đang trình bày sheet Sửa từ nên không mở thêm sheet được. Mỗi lần một hàng / màn quản
@@ -15,8 +17,8 @@ import SwiftUI
 /// trong cùng lượt với lệnh đóng) mở màn Thêm / Sửa (`LocalNameFilterAffixManagerEditor`) ở lớp hai, gắn trên một view khác
 /// với sheet Quản lý; đóng màn Thêm / Sửa (lưu hay vuốt) ⇒ mở lại màn Quản lý. Mỗi bước ghi một dòng `🧩 [LọcName]`.
 ///
-/// Nằm trọn trong `accessoryRows` nên nấc vừa khít của màn Sửa từ tự tính cả hàng Phân loại và hàng Nới (ghi chú
-/// `loc-review-ui-a`): hàng Nới hiện / ẩn quyết định một lần lúc dựng sheet (đồng bộ, không chờ gì), có ngay từ lần đo đầu.
+/// Nằm trọn trong `accessoryRows` nên nấc vừa khít của màn Sửa từ tự tính cả khối (ghi chú `loc-review-ui-a`): viên thuốc
+/// nào hiện quyết định một lần lúc dựng sheet (đồng bộ, không chờ gì), có ngay từ lần đo đầu.
 struct LocalNameFilterReviewAffixRows: View {
     typealias Flavor = LocalNameFilterAffixListFlavor
 
@@ -29,16 +31,22 @@ struct LocalNameFilterReviewAffixRows: View {
     /// Nhóm lúc lọc nếu lượt duyệt còn nhớ (`LocalNameFilterReviewSuffixContext.originalCategory`).
     let originalCategory: LocalNameFilter.Category?
     let onCategoryChange: (LocalNameFilter.Category) -> Void
-    /// Công tắc "Nới đoán tên Latin" của riêng name này (giá trị mở đầu); `nil` = không có hàng (truyện tắt "Ưu tiên tên
-    /// Latin", gói cũ chưa có nghĩa máy ghép). Cố định khi sheet mở ⇒ nấc vừa khít đo đúng ngay lần đầu.
+    /// Công tắc "Nới đoán tên Latin" của riêng name này (giá trị mở đầu); `nil` = không có viên thuốc (truyện tắt "Ưu tiên
+    /// tên Latin", gói cũ chưa có nghĩa máy ghép). Cố định khi sheet mở ⇒ nấc vừa khít đo đúng ngay lần đầu.
     let loosensLatin: Bool?
-    /// Nghĩa hiện tại của name do máy đoán ⇒ nhãn "đoán" ở hàng Nới (đổi theo mỗi lần ghép lại).
+    /// Nghĩa hiện tại của name do máy đoán ⇒ nhãn "đoán" ở hàng viên thuốc (đổi theo mỗi lần ghép lại).
     let isGuessedMeaning: Bool
     let onLooseChange: (Bool) -> Void
+    /// Công tắc "Áp dụng tiền tố, hậu tố" của riêng name này (1.3.1181, giá trị mở đầu); `nil` = không có viên thuốc (gói cũ
+    /// chưa có nghĩa máy ghép, name không ghép lại được).
+    let usesAffixes: Bool?
+    let onUsesAffixesChange: (Bool) -> Void
     /// Một mục vừa thêm / sửa / xoá: danh sách, khoá, khoá cũ khi đổi chữ, động từ của toast.
     let onAffixChanged: (_ flavor: Flavor, _ key: String, _ replaced: String?, _ verb: String) -> Void
 
     @State private var revision = 0
+    /// Công tắc "Tiền tố, hậu tố" hiện tại (theo viên thuốc) — tắt ⇒ hàng Tiền / Hậu bỏ dấu ●.
+    @State private var appliesAffixes: Bool? = nil
     @State private var showingManager = false
     /// Yêu cầu thêm / sửa từ màn Quản lý, chờ màn đó đóng xong.
     @State private var pendingEdit: LocalNameFilterAffixManagerView.EditRequest? = nil
@@ -46,25 +54,38 @@ struct LocalNameFilterReviewAffixRows: View {
     @State private var managerEdit: LocalNameFilterAffixManagerView.EditRequest? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let showsActive = appliesAffixes ?? usesAffixes ?? true
+        VStack(alignment: .leading, spacing: 8) {
             LocalNameFilterReviewCategoryRow(selection: category, original: originalCategory, onSelect: onCategoryChange)
-            if let loosensLatin {
-                LocalNameFilterReviewLooseRow(isOn: loosensLatin, isGuessed: isGuessedMeaning, onChange: onLooseChange)
-            }
+            LocalNameFilterReviewOptionPills(
+                usesAffixes: usesAffixes,
+                loosensLatin: loosensLatin,
+                isGuessed: isGuessedMeaning,
+                onUsesAffixesChange: { value in
+                    appliesAffixes = value
+                    onUsesAffixesChange(value)
+                },
+                onLooseChange: onLooseChange,
+                onManage: { openManager() }
+            )
             LocalNameFilterSuffixQuickRow(
                 flavor: .prefix, name: name, bookId: bookId, kind: kind, revision: revision,
-                onManage: { openManager() },
+                showsActive: showsActive,
                 onSaved: { key, replaced, isNew in
                     changed(.prefix, key: key, replaced: replaced, verb: isNew ? "Đã thêm" : "Đã lưu")
                 }
             )
             LocalNameFilterSuffixQuickRow(
                 flavor: .suffix, name: name, bookId: bookId, kind: kind, revision: revision,
+                showsActive: showsActive,
                 onSaved: { key, replaced, isNew in
                     changed(.suffix, key: key, replaced: replaced, verb: isNew ? "Đã thêm" : "Đã lưu")
                 }
             )
         }
+        .padding(8)
+        // Một khối nền nhạt, tách khỏi phần sửa nghĩa phía trên (bản gọn).
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
         .sheet(isPresented: $showingManager, onDismiss: managerDidDismiss) {
             Group {
                 LocalNameFilterAffixManagerView(
@@ -88,6 +109,7 @@ struct LocalNameFilterReviewAffixRows: View {
                         )
                     }
                     .appGlassSheet()
+                    .environment(\.dictEntryAffixUnderline, nil)
                 }
         )
     }

@@ -112,9 +112,45 @@ final class KeyboardDismissGesture: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
+    /// Tắt bàn phím sau **một nhịp**, trừ khi cú chạm vừa rồi đưa focus vào một ô nhập nằm dưới ngón tay (1.3.1181).
+    ///
+    /// Lỗi đã thấy (anh Bửu: "nhấn vào ô nhập của thêm tiền tố hậu tố bàn phím tự mở rồi đóng"): bàn phím đang mở cho ô chữ
+    /// gốc của màn Thêm, chạm vào **vùng** ô nghĩa nhưng không trúng view nhập của UIKit (chữ gợi ý / lề quanh ô do SwiftUI vẽ
+    /// — `shouldReceive` leo cây cha không gặp ô nhập) ⇒ ô nghĩa nhận focus, rồi recognizer này `endEditing` ⇒ bàn phím đóng;
+    /// lần tắt đó còn bị ghi là "do người dùng" nên bộ giữ focus của màn Sửa từ không focus lại. Thứ tự hai việc trong cùng
+    /// một cú chạm không cố định ⇒ chờ một nhịp rồi xét first responder.
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
-        noteUserDismiss("chạm ngoài ô nhập (\(lastTouchedClass))")
-        gesture.view?.endEditing(true)
+        guard let window = gesture.view else { return }
+        let location = gesture.location(in: window)
+        let touchedClass = lastTouchedClass
+        DispatchQueue.main.async { [weak self, weak window] in
+            MainActor.assumeIsolated {
+                guard let self, let window else { return }
+                self.finishTap(in: window, at: location, touchedClass: touchedClass)
+            }
+        }
+    }
+
+    private func finishTap(in window: UIView, at location: CGPoint, touchedClass: String) {
+        if let input = Self.currentFirstResponder() as? UIView, input.window === window, isEditableTextInput(input),
+           input.convert(input.bounds, to: window).insetBy(dx: -12, dy: -12).contains(location) {
+            AppLogger.shared.log("⌨️ [KeyboardDismiss] Không tắt bàn phím: chạm vào vùng ô nhập vừa nhận focus "
+                + "(\(NSStringFromClass(type(of: input))), chạm \(touchedClass))")
+            return
+        }
+        noteUserDismiss("chạm ngoài ô nhập (\(touchedClass))")
+        window.endEditing(true)
+    }
+
+    /// Giữ tạm kết quả của `currentFirstResponder()`.
+    fileprivate static weak var capturedFirstResponder: UIResponder?
+
+    /// First responder hiện tại của app (gửi action tới `nil` ⇒ UIKit giao cho first responder); `nil` khi không có.
+    static func currentFirstResponder() -> UIResponder? {
+        capturedFirstResponder = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.tcc_captureFirstResponder(_:)), to: nil, from: nil, for: nil)
+        defer { capturedFirstResponder = nil }
+        return capturedFirstResponder
     }
 
     /// Ghi một lần tắt bàn phím do người dùng (`source` để log).
@@ -183,5 +219,12 @@ final class KeyboardDismissGesture: NSObject, UIGestureRecognizerDelegate {
             node = current.superview
         }
         return false
+    }
+}
+
+extension UIResponder {
+    /// Đích của `KeyboardDismissGesture.currentFirstResponder()`.
+    @objc fileprivate func tcc_captureFirstResponder(_ sender: Any?) {
+        KeyboardDismissGesture.capturedFirstResponder = self
     }
 }

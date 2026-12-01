@@ -2,6 +2,23 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1182] - 2026-12-01
+
+### feat: lọc name — tiền tố ghép cả tên người Hán, gạch bỏ / hoàn tác ở màn duyệt, gạch chân tiền tố hậu tố, công tắc tiền tố hậu tố từng name, nút phiên âm Nhật / Anh và khối Sửa từ gọn; sheet Kệ cao vừa nội dung; chạm ô nhập lúc bàn phím đang mở không còn tắt bàn phím
+
+- Anh Bửu 2026-12-01 (một lô; giao diện duyệt mockup trước, Sửa từ theo **bản gọn** anh duyệt: "thiết kế giao diện sửa từ gọn lại chút" ⇒ "Duyệt bản gọn, làm tiếp đi").
+- **Tiền tố cho nhân danh** ("Tiền tố chưa được áp dụng cho nhân danh của lọc name"): `LocalNameFilterProperNames.prefixed` trước chỉ ghép khi phần sau là tên Latin (老张 ⇒ "Lão Trương" dù chip ● báo đang dùng). Nay tên người có tiền tố Nhân danh ở đầu mà phần sau không ra tên Latin vẫn ghép với tiền tố dài nhất, phần sau được 1 chữ = mục từ điển kiểu tên hoặc âm Hán-Việt (老张 ⇒ "lão Trương", 小鱼 ⇒ "tiểu Ngư"); đường Latin xét trước như cũ; cả từ có trong từ điển vẫn thắng; name không phải người không đổi. `LocalNameFilterMeaningComposer.rulesVersion` 4 ⇒ 5 (gói tạm ghép lại một lần, nghĩa sửa tay giữ). Dấu ● của hàng Tiền tố theo luật mới (tên người còn ≥ 1 chữ). Lời "?" của danh sách Tiền tố sửa theo. Bản Python tham chiếu (`Docs/Plans/local-name-filter-lac/`) không có trên máy Windows ⇒ **chưa** chép sang Python, chưa đo 11 truyện.
+- **Gạch bỏ / hoàn tác ở màn duyệt** ("bỏ khỏi lần này … sửa thành gạch bỏ và hoàn tác như bên AI"): ba mục của thùng rác gạch hàng (`AIExtractedName.localStrike` `skipped` / `blockedBook` / `blockedCommon`, chữ lý do nhỏ cạnh badge), bỏ tích, không lưu / xuất, "Chọn hết" bỏ qua, đầu thẻ "· đã gạch N". "Không phải name" chỉ gạch khi store thêm được (`onBlockName` trả `Bool`); ↶ Hoàn tác gỡ cụm khỏi đúng danh sách (`onUnblockName` ⇒ `remove`) rồi bỏ gạch, tích lại nếu name chưa có trong Name / VP. Gói tạm nhớ gạch; mở lại gói giữ gạch + bỏ tích.
+- **Gạch chân tiền tố / hậu tố đang áp** (màu nhấn): ở chữ Hán + nghĩa của hàng màn duyệt (`LocalNameFilterAffixHighlight`, suy lúc hiện: mục dài nhất của danh sách hiệu lực khớp đầu / cuối chữ Hán mà nghĩa có đúng nghĩa của nó ở đúng chỗ) và ở hàng chữ gốc + hàng token của màn Sửa từ (môi trường `dictEntryAffixUnderline`, `DictEntryEditAffixUnderline`).
+- **Khối Sửa từ gọn** (luồng lọc local): một khối nền nhạt bốn hàng, nhãn cùng hàng — "Loại" + bốn ô; hàng viên thuốc `LocalNameFilterReviewOptionPills` ("✓ Tiền tố, hậu tố" · "Nới Latin" · một `?` chung · "đoán" · ⚙ Quản lý; thay hai hàng công tắc, bỏ `LocalNameFilterReviewLooseRow`); "Tiền" / "Hậu" + chip ("✓ 老 · lão", "● 长老 · trưởng lão", "+ Thêm").
+- **Công tắc "Tiền tố, hậu tố" từng name** ("thay đổi là áp dụng theo công tắc ngay"): ghi đè `LocalNameFilterDraft.AutoMeaning.usesAffixes`; tắt ⇒ bộ ghép dùng danh sách hậu tố / tiền tố rỗng (`LocalNameFilterMeaningComposer.meaning(usesAffixes:)`, 陈长老 ⇒ "Trần Trưởng Lão"), ghép lại ngay qua `changeUsesAffixes` (chung khuôn `changeOverride` với "Nới"), gói tạm tự cập nhật theo ghi đè.
+- **Nút "Nhật" | "Anh"** cuối hàng aa…AA của mọi màn Sửa từ kiểu từ điển (`DictEntryEditPhoneticButtons` + `LocalNameFilterPhonetic`): phiên âm phần đang chọn bằng bảng tên Nhật (kính ngữ, họ + tên, đoán từng chữ) / mô hình đoán tên Latin (tự tải ~155 KB lần đầu) rồi điền ô nghĩa; không phiên được ⇒ toast.
+- **Sheet tuỳ chọn truyện ở Kệ** ("chưa hiển thị height ban đầu … che mất một phần nội dung, làm tự điều chỉnh chiều cao"): `BookActionSheet` bỏ nấc 85% cố định, dùng `.fittedScrollSheet` (cao đúng nội dung, dài hơn màn thì lên nấc cao nhất).
+- **Bàn phím mở rồi đóng ở màn Thêm tiền tố / hậu tố** (lần thứ năm): nguyên nhân tìm được trong code (chưa thử máy) — bàn phím đang mở cho ô chữ gốc, chạm vào phần SwiftUI vẽ quanh ô nghĩa (chữ gợi ý, lề) ⇒ ô nghĩa nhận focus rồi bộ "chạm ngoài ô nhập là tắt bàn phím" `endEditing` vì leo cây cha không gặp ô nhập, và lần tắt đó bị ghi "do người dùng" nên bộ giữ focus không cứu. `KeyboardDismissGesture` nay chờ một nhịp rồi bỏ qua khi first responder là ô nhập có khung (±12pt) chứa điểm chạm (log `⌨️ [KeyboardDismiss]`). Dòng "ô nghĩa mất focus … không do người dùng" của `DictEntryEditSheet+FocusGuard` mang ❌ ⇒ ghi cả khi công tắc log tắt (trước giờ chưa bắt được dòng nào vì công tắc tự tắt mỗi lần mở app).
+- Trả lời anh (không đổi code): lọc name tiếng Nhật lấy từ VP khi **cả tên** có trong Name / VP (3 lớp) và khi học tên rời từ nghĩa "Họ Tên" romaji của từ điển; ghép họ + tên không tra từng nửa trong VP của anh.
+- Tài liệu: `translation.md` (Tiền tố, màn duyệt 1.3.1181), `ui-conventions.md` (sheet vừa nội dung + Kệ, `KeyboardDismissGesture`, nút Nhật / Anh).
+- `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`; `DictEntryEditSheet+Rows.swift` đúng 400 dòng. Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1181] - 2026-12-01
 
 ### feat: sheet nghe truyện — chạm câu đang đọc hay chọn chương ở mục lục cũng đưa Reader tới chỗ đang đọc
@@ -307,12 +324,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Bước 5c của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật khoảng ngày / khoảng năm (`.dateRanges`, `.yearRanges` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.** Hai luật này không có trong danh sách runtime tự đọc (số đếm, ngày / tháng, giờ, %, thập phân, hàng nghìn, điện thoại) nên chuyển theo cùng nguyên tắc "vtts nhận luật chung nó chưa tự đọc"; commit riêng để revert được nếu anh Bửu không muốn.
 - Runtime vtts bỏ dấu `-` giữa hai số: "5-7/8" đọc "năm bảy tháng tám", "Từ 5-7/8/2020", "Quý 3-5/2020" lẫn lộn, "1990-2000" mất chữ "đến". Nay trong câu tiếng Việt: "ngày 5-7/8" → "ngày năm đến bảy tháng tám", "5-7/8/2020" → "… năm hai nghìn không trăm hai mươi", "3-5/2020" → "tháng ba đến tháng năm năm …", "1990-2000" → "một nghìn chín trăm chín mươi đến hai nghìn".
 - Câu tiếng Anh để nguyên. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
-
-## [1.3.1152] - 2026-11-29
-
-### feat: vtts đọc tháng năm 8/1999 thành tháng tám năm một nghìn chín trăm chín mươi chín trong câu tiếng Việt
-
-- Bước 5b của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật tháng / năm (`.monthYear` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
-- Runtime vtts chỉ nhận ngày / tháng 1–2 chữ số ⇒ "8/1999" đọc "tám một nghìn chín trăm chín mươi chín". Nay trong câu tiếng Việt: "8/1999", "tháng 8/1999" → "tháng tám năm một nghìn chín trăm chín mươi chín". Ngày đủ "3/11/2002", ngày / tháng "5/8", giờ vẫn để runtime tự đọc.
-- Regex `monthYear` thêm chặn `(?<![\d/])` để không cắt đuôi "11/2002" của "3/11/2002" (với vtts ngày đủ còn nguyên khi tới luật này). NghiTTS / VieNeu chạy luật ngày đủ trước nên không đổi, trừ ngày sai: "32/8/1999" trước đọc "32/tháng tám năm …", nay để luật số đếm đọc từng số.
-- Thử bằng bản Python (cùng chuỗi regex, script so khớp với Swift): 20 câu mẫu, NghiTTS chỉ khác đúng ca "32/8/1999". Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.

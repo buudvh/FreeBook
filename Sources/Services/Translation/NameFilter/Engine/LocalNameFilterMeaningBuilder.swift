@@ -25,8 +25,11 @@ import Foundation
 ///      "Dao Trì tiên các" — trước đó hàng bộ luật chỉ lấy đuôi đã dò 阁 nên 仙阁 của VP nuốt cả cụm); hàng bộ luật không có
 ///      hậu tố nào dài hơn ⇒ đúng đuôi đã dò, vắng trong danh sách ⇒ âm Hán-Việt viết thường đặt sau;
 ///    - không đuôi ⇒ `properAll`.
-///    Tiền tố (老尼尔 ⇒ "lão Neil") áp ở từng mảnh trong `properAll`, theo nhóm: tiền tố loại `person` cho tên người, loại
-///    khác cho name không phải người.
+///    Tiền tố (老尼尔 ⇒ "lão Neil"; tên người kiểu Hán từ 1.3.1181: 老张 ⇒ "lão Trương") áp ở từng mảnh trong `properAll`,
+///    theo nhóm: tiền tố loại `person` cho tên người, loại khác cho name không phải người.
+/// 3. Ghi đè **"Áp dụng tiền tố, hậu tố"** của một name tắt (1.3.1181, màn Sửa từ của màn duyệt): bộ ghép lại
+///    (`LocalNameFilterMeaningComposer`) dựng builder với danh sách hậu tố / tiền tố **rỗng** ⇒ không danh xưng theo danh
+///    sách, không bóc đuôi, không ghép tiền tố.
 struct LocalNameFilterMeaningBuilder {
     typealias Word = LocalNameFilterWord
 

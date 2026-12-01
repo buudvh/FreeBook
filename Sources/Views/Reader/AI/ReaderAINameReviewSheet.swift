@@ -44,9 +44,12 @@ public struct ReaderAINameReviewSheet: View {
     /// Kiểu sắp lúc mở card: luồng AI "Đã chọn trước", luồng lọc local "Chưa có trước" (name chưa có trong Name / VP lên
     /// đầu, rồi số lần — `ReaderAINameReviewCardView.SortMode.notInDictionaryFirst`).
     let initialSortMode: ReaderAINameReviewCardView.SortMode
-    /// Thùng rác › "Không phải name · riêng truyện / mọi truyện" — chỉ luồng lọc local truyền; luồng AI gạch hàng
-    /// (`onStrikeName`).
-    public let onBlockName: ((AIExtractedName, LocalNameFilter.BlockScope) -> Void)?
+    /// Thùng rác › "Không phải name · riêng truyện / mọi truyện" — chỉ luồng lọc local truyền (trả `true` khi đã thêm vào
+    /// danh sách ⇒ card gạch hàng, 1.3.1181); luồng AI gạch hàng (`onStrikeName`).
+    public let onBlockName: ((AIExtractedName, LocalNameFilter.BlockScope) -> Bool)?
+    /// ↶ Hoàn tác hàng đã gạch vì "Không phải name" (luồng lọc local, 1.3.1181): gỡ cụm khỏi danh sách của phạm vi, trả
+    /// `true` khi gỡ xong ⇒ card bỏ gạch.
+    let onUnblockName: ((AIExtractedName, LocalNameFilter.BlockScope) -> Bool)?
     /// Luồng lọc local: danh sách đang duyệt mỗi lần đổi (chọn / bỏ chọn, sửa, bỏ mục, cờ NE / VP tra lại) — nơi gọi giữ
     /// bản mới nhất để thành gói tạm khi đóng màn mà chưa Lưu (`LocalNameFilterSession+Drafts`). Luồng AI: `nil`.
     let onNamesChange: (([AIExtractedName]) -> Void)?
@@ -80,6 +83,9 @@ public struct ReaderAINameReviewSheet: View {
     /// Khoá đang gạch (luồng AI) — khởi tạo từ tin nguồn, mỗi lần gạch / bỏ gạch ghi ngay qua `onStrikeName`.
     // `internal` (không `private`): `+Edit` bỏ gạch khoá đích khi người dùng sửa một name thành khoá đang gạch.
     @State var struckKeys: Set<String>
+    /// Luồng lọc local: danh sách tiền tố / hậu tố hiệu lực của truyện cho phần gạch chân (1.3.1181) — dựng ở `.task`, dựng
+    /// lại sau mỗi lần thêm / sửa / xoá một mục (`+Edit.affixDidSave`). Luồng AI: `nil`.
+    @State var affixHighlight: LocalNameFilterAffixHighlight? = nil
 
     public init(
         content: String,
@@ -99,6 +105,7 @@ public struct ReaderAINameReviewSheet: View {
         self.prefilledNames = nil
         self.initialSortMode = .selectedFirst
         self.onBlockName = nil
+        self.onUnblockName = nil
         self.onNamesChange = nil
         self.onBack = nil
         self.localSuffixContext = nil
@@ -113,7 +120,8 @@ public struct ReaderAINameReviewSheet: View {
         names: [AIExtractedName],
         bookId: String,
         onSave: @escaping ([AIExtractedName], Bool, DataImportMode) -> Void,
-        onBlockName: @escaping (AIExtractedName, LocalNameFilter.BlockScope) -> Void,
+        onBlockName: @escaping (AIExtractedName, LocalNameFilter.BlockScope) -> Bool,
+        onUnblockName: @escaping (AIExtractedName, LocalNameFilter.BlockScope) -> Bool,
         onNamesChange: (([AIExtractedName]) -> Void)? = nil,
         onBack: (() -> Void)? = nil,
         suffixContext: LocalNameFilterReviewSuffixContext? = nil
@@ -127,6 +135,7 @@ public struct ReaderAINameReviewSheet: View {
         self.prefilledNames = names
         self.initialSortMode = .notInDictionaryFirst
         self.onBlockName = onBlockName
+        self.onUnblockName = onUnblockName
         self.onNamesChange = onNamesChange
         self.onBack = onBack
         self.localSuffixContext = suffixContext
@@ -153,19 +162,50 @@ public struct ReaderAINameReviewSheet: View {
         }
     }
 
+    /// Hàng gạch không lưu / xuất: luồng lọc local theo `localStrike` (1.3.1181), luồng AI theo khoá của tin nguồn.
     func isStruck(_ item: AIExtractedName) -> Bool {
-        prefilledNames == nil && struckKeys.contains(AIRuntimeCoordinator.nameKey(item.original))
+        item.localStrike != nil
+            || (prefilledNames == nil && struckKeys.contains(AIRuntimeCoordinator.nameKey(item.original)))
     }
 
-    /// Thùng rác › "Không phải name · …" của card ⇒ `onBlockName` với mục đầy đủ + phạm vi. Card gọi trước khi tự bỏ mục ⇒
-    /// còn tra được theo id.
-    private var blockHandler: ((UUID, LocalNameFilter.BlockScope) -> Void)? {
+    /// Thùng rác › "Không phải name · …" của card ⇒ `onBlockName` với mục đầy đủ + phạm vi; card gạch hàng khi trả `true`.
+    private var blockHandler: ((UUID, LocalNameFilter.BlockScope) -> Bool)? {
         guard let onBlockName else { return nil }
         return { blockedId, scope in
-            if let item = names.first(where: { $0.id == blockedId }) {
-                onBlockName(item, scope)
-            }
+            guard let item = names.first(where: { $0.id == blockedId }) else { return false }
+            return onBlockName(item, scope)
         }
+    }
+
+    /// ↶ Hoàn tác hàng gạch vì "Không phải name" ⇒ `onUnblockName`; card bỏ gạch khi trả `true`.
+    private var unblockHandler: ((UUID, LocalNameFilter.BlockScope) -> Bool)? {
+        guard let onUnblockName else { return nil }
+        return { itemId, scope in
+            guard let item = names.first(where: { $0.id == itemId }) else { return false }
+            return onUnblockName(item, scope)
+        }
+    }
+
+    /// Thẻ danh sách — gắn phần gạch chân tiền tố / hậu tố (kiểu `internal`, không qua init `public` của card).
+    private var reviewCard: ReaderAINameReviewCardView {
+        var card = ReaderAINameReviewCardView(
+            names: $names,
+            onDelete: { deletedId in
+                // Chỉ luồng không có `onBlock` / `onToggleStrike` còn xoá thật; luồng lọc local gạch (1.3.1181).
+                names.removeAll(where: { $0.id == deletedId })
+            },
+            onEdit: { editedId in
+                editingName = names.first(where: { $0.id == editedId })
+            },
+            initialSortMode: initialSortMode,
+            onBlock: blockHandler,
+            struckKeys: struckKeys,
+            onToggleStrike: strikeHandler,
+            showsCategoryFilter: prefilledNames != nil,
+            onUnblock: unblockHandler
+        )
+        card.affixHighlight = affixHighlight
+        return card
     }
 
     /// Số mục sẽ lưu — cả mục đang bị ô tìm / chip loại của card ẩn (card chỉ ẩn hàng, không bỏ chọn).
@@ -195,22 +235,8 @@ public struct ReaderAINameReviewSheet: View {
                 } else {
                     // Thẻ là con **trực tiếp** của `ScrollView`: khối đầu thẻ (ô tìm + chip) ghim trên cùng khi cuộn (L14).
                     ScrollView {
-                        ReaderAINameReviewCardView(
-                            names: $names,
-                            onDelete: { deletedId in
-                                // Chỉ luồng lọc local còn xoá thật ("Bỏ khỏi lần này"); luồng AI đi `onToggleStrike`.
-                                names.removeAll(where: { $0.id == deletedId })
-                            },
-                            onEdit: { editedId in
-                                editingName = names.first(where: { $0.id == editedId })
-                            },
-                            initialSortMode: initialSortMode,
-                            onBlock: blockHandler,
-                            struckKeys: struckKeys,
-                            onToggleStrike: strikeHandler,
-                            showsCategoryFilter: prefilledNames != nil
-                        )
-                        .padding(.vertical, 8)
+                        reviewCard
+                            .padding(.vertical, 8)
                     }
                     // Kéo danh sách là hạ bàn phím của ô tìm; vùng cuộn tự co theo bàn phím nên không che danh sách.
                     .scrollDismissesKeyboard(.interactively)
@@ -248,6 +274,7 @@ public struct ReaderAINameReviewSheet: View {
                 if prefilledNames != nil {
                     // Danh sách có sẵn: chỉ tra cờ NE/VP (badge + kiểu sắp "Chưa có trước"), giữ nguyên trạng thái chọn.
                     refreshDictionaryFlags()
+                    affixHighlight = LocalNameFilterAffixHighlight(bookId: bookId)
                 } else {
                     await loadAndDecorateNames()
                 }

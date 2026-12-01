@@ -22,6 +22,9 @@ import SwiftUI
 /// của màn Sửa từ theo nếu người dùng chưa gõ khác (`followsOriginalValue`), toast "Đã thêm hậu tố 街 · ghép lại N name".
 /// Đổi Phân loại ⇒ badge + số chip lọc đổi ngay, nghĩa ghép lại theo nhóm mới nếu chưa sửa tay (`changeCategory`). Hàng
 /// **"Nới đoán tên Latin"** (mockup N6, chỉ khi truyện bật "Ưu tiên tên Latin") ⇒ ghép lại riêng name này (`changeLoose`).
+/// Viên thuốc **"Tiền tố, hậu tố"** (1.3.1181, bản gọn) ⇒ ghép lại riêng name này có / không danh sách
+/// (`changeUsesAffixes`); phần tiền tố / hậu tố đang áp gạch chân màu nhấn ở hàng chữ gốc + hàng token của màn Sửa từ
+/// (`.dictEntryAffixUnderline` từ `affixHighlight`).
 extension ReaderAINameReviewSheet {
     static let editBadgeText = "AI · Riêng truyện"
     /// Badge màn Sửa từ khi mở từ luồng "Lọc name local" (danh sách có sẵn, không có tin AI nguồn).
@@ -47,6 +50,9 @@ extension ReaderAINameReviewSheet {
             accessoryRows: affixRows(for: item),
             followsOriginalValue: localSuffixContext != nil
         )
+        // Luồng lọc local: tiền tố / hậu tố đang áp gạch chân màu nhấn ở hàng chữ gốc + hàng token (bản gọn 1.3.1181).
+        .environment(\.dictEntryAffixUnderline, localSuffixContext == nil || item.localStrike != nil
+            ? nil : affixHighlight?.editUnderline(key: item.original, meaning: item.suggestedMeaning))
     }
 
     /// Khối "Phân loại" + "Tiền tố" + "Hậu tố" của màn Sửa từ (mockup M2: phân loại trên cùng, tiền tố, hậu tố) — chỉ luồng
@@ -66,6 +72,8 @@ extension ReaderAINameReviewSheet {
                 ? context.loosensLatin(of: item.original) : nil,
             isGuessedMeaning: item.isGuessedMeaning,
             onLooseChange: { value in changeLoose(of: itemId, to: value) },
+            usesAffixes: context.usesAffixes(of: item.original),
+            onUsesAffixesChange: { value in changeUsesAffixes(of: itemId, to: value) },
             onAffixChanged: { flavor, key, replaced, verb in
                 affixDidSave(flavor, key: key, replaced: replaced, verb: verb)
             }
@@ -107,23 +115,45 @@ extension ReaderAINameReviewSheet {
         let term = item.original
         Task { @MainActor in
             context.changeLoose(of: term, itemId: itemId, to: loose, currentNames: { names }) { outcome in
-                switch outcome {
-                case .changed(let change):
-                    guard let current = names.firstIndex(where: { $0.id == itemId }),
-                          names[current].suggestedMeaning == change.old else { return }
-                    var updated = names
-                    updated[current].suggestedMeaning = change.new
-                    updated[current].isGuessedMeaning = change.isGuessed
-                    names = updated
-                    if editingName?.id == itemId { editingName = updated[current] }
-                case .unchanged:
-                    ToastManager.shared.show(
-                        message: "\(loose ? "Nới" : "Bỏ nới") đoán tên Latin không đổi nghĩa \(term)", type: .info
-                    )
-                case .failed:
-                    ToastManager.shared.show(message: "Không ghép lại được nghĩa \(term)", type: .error)
-                }
+                applyOverrideOutcome(outcome, itemId: itemId, term: term,
+                                     unchangedMessage: "\(loose ? "Nới" : "Bỏ nới") đoán tên Latin không đổi nghĩa \(term)")
             }
+        }
+    }
+
+    /// Bật / tắt "Áp dụng tiền tố, hậu tố" **chỉ cho name này** (hàng công tắc ở màn Sửa từ, 1.3.1181): như `changeLoose` —
+    /// ghép lại ngay, nghĩa đã sửa tay cũng đổi theo.
+    func changeUsesAffixes(of itemId: UUID, to uses: Bool) {
+        guard let context = localSuffixContext, let item = names.first(where: { $0.id == itemId }) else { return }
+        let term = item.original
+        Task { @MainActor in
+            context.changeUsesAffixes(of: term, itemId: itemId, to: uses, currentNames: { names }) { outcome in
+                applyOverrideOutcome(outcome, itemId: itemId, term: term,
+                                     unchangedMessage: "\(uses ? "Bật" : "Tắt") tiền tố, hậu tố không đổi nghĩa \(term)")
+            }
+        }
+    }
+
+    /// Kết quả một lần gạt công tắc riêng của name: nghĩa máy đổi ⇒ áp lên hàng (nếu người dùng chưa sửa trong lúc chờ).
+    private func applyOverrideOutcome(
+        _ outcome: LocalNameFilterReviewSuffixContext.LooseOutcome,
+        itemId: UUID,
+        term: String,
+        unchangedMessage: String
+    ) {
+        switch outcome {
+        case .changed(let change):
+            guard let current = names.firstIndex(where: { $0.id == itemId }),
+                  names[current].suggestedMeaning == change.old else { return }
+            var updated = names
+            updated[current].suggestedMeaning = change.new
+            updated[current].isGuessedMeaning = change.isGuessed
+            names = updated
+            if editingName?.id == itemId { editingName = updated[current] }
+        case .unchanged:
+            ToastManager.shared.show(message: unchangedMessage, type: .info)
+        case .failed:
+            ToastManager.shared.show(message: "Không ghép lại được nghĩa \(term)", type: .error)
         }
     }
 
@@ -134,6 +164,8 @@ extension ReaderAINameReviewSheet {
     /// hai khoá chỉ đổi một lần (`recompose` so với nghĩa máy ghép mới nhất).
     func affixDidSave(_ flavor: LocalNameFilterAffixListFlavor, key: String, replaced: String?, verb: String) {
         guard let context = localSuffixContext else { return }
+        // Gạch chân tiền tố / hậu tố đang áp (hàng màn duyệt + hàng công tắc) theo danh sách mới.
+        affixHighlight = LocalNameFilterAffixHighlight(bookId: context.bookId)
         let affixes = [key] + (replaced.map { $0 == key ? [] : [$0] } ?? [])
         // Xếp hàng trong `context`: lưu hai mục liền nhau ⇒ lượt sau đọc `names` đã áp lượt trước. Nhảy sang main-actor
         // tường minh như bản trước (hàm này có thể được coi là nonisolated tuỳ phiên bản SDK).

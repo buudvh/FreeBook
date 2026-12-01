@@ -9,7 +9,8 @@ import Foundation
 ///   quay lại. Gói hết name ⇒ xoá gói.
 /// - name ghép lại được (`LocalNameFilterMeaningComposer.canRecompose` — mọi loại trừ họ tộc) mà nghĩa đang có **bằng**
 ///   nghĩa máy ghép đã nhớ (`autoMeanings`) ⇒ ghép lại bằng đúng bộ ghép nghĩa của bộ lọc với danh sách hậu tố + tiền tố
-///   hiện tại + công tắc "Ưu tiên tên Latin" / "Nới đoán tên Latin" của truyện (name có ghi đè "Nới" riêng theo ghi đè); cập nhật nghĩa, `autoMeanings`, cờ `isGuessedMeaning`. Nghĩa đã
+///   hiện tại + công tắc "Ưu tiên tên Latin" / "Nới đoán tên Latin" của truyện (name có ghi đè "Nới" / "Áp dụng tiền tố,
+///   hậu tố" riêng theo ghi đè); cập nhật nghĩa, `autoMeanings`, cờ `isGuessedMeaning`. Nghĩa đã
 ///   tự sửa (khác nghĩa máy) ⇒ giữ nguyên. Gói cũ chưa có `autoMeanings` ⇒ không ghép lại.
 /// - Bật Latin mà không nạp được mô hình ⇒ lần này không ghép lại (tránh ghi đè nghĩa Latin bằng nghĩa Hán-Việt).
 ///
@@ -132,7 +133,8 @@ enum LocalNameFilterDraftRefresher {
             let key = draft.names[index].original
             guard let auto = autoMeanings[key], draft.names[index].suggestedMeaning == auto.meaning,
                   let rebuilt = composer.meaning(
-                      term: key, kind: auto.kind, previousMeaning: auto.meaning, loosensLatin: auto.loosensLatin
+                      term: key, kind: auto.kind, previousMeaning: auto.meaning, loosensLatin: auto.loosensLatin,
+                      usesAffixes: auto.appliesAffixes
                   ) else { continue }
             // Chỉ khi nghĩa đổi thật: nghĩa giữ nguyên thì không đụng cờ "đoán" (người dùng có thể đã xác nhận ở màn Sửa từ
             // — so cờ ở đây sẽ bật lại nhãn mỗi lần trang đầu hiện ra).
@@ -140,7 +142,7 @@ enum LocalNameFilterDraftRefresher {
             draft.names[index].suggestedMeaning = rebuilt.meaning
             draft.names[index].isGuessedMeaning = rebuilt.isGuessed
             autoMeanings[key] = LocalNameFilterDraft.AutoMeaning(
-                meaning: rebuilt.meaning, kind: auto.kind, loosensLatin: auto.loosensLatin
+                meaning: rebuilt.meaning, kind: auto.kind, loosensLatin: auto.loosensLatin, usesAffixes: auto.usesAffixes
             )
             count += 1
         }

@@ -104,6 +104,7 @@ struct LocalNameFilterSheet: View {
                     bookId: bookId,
                     onSave: { items, isName, mode in save(items, isName: isName, mode: mode) },
                     onBlockName: { item, scope in block(item, scope: scope) },
+                    onUnblockName: { item, scope in unblock(item, scope: scope) },
                     onNamesChange: { names in session.updateReviewNames(names) },
                     onBack: { session.leaveReview() },
                     suffixContext: session.reviewSuffixContext
@@ -293,12 +294,13 @@ struct LocalNameFilterSheet: View {
         }
     }
 
-    /// Thùng rác › "Không phải name · riêng truyện / mọi truyện" (mockup N1): màn duyệt bỏ mục khỏi lần này; ở đây thêm vào
-    /// danh sách loại bỏ riêng của truyện (`LocalNameFilterBookBlocklistStore`) hoặc dùng chung (`LocalNameFilterBlocklistStore`).
-    /// Store từ chối (không phải chữ Hán, quá dài, đầy danh sách…) ⇒ toast lỗi của store, mục vẫn chỉ bị bỏ khỏi lần này.
-    private func block(_ item: AIExtractedName, scope: LocalNameFilter.BlockScope) {
+    /// Thùng rác › "Không phải name · riêng truyện / mọi truyện" (mockup N1): thêm vào danh sách loại bỏ riêng của truyện
+    /// (`LocalNameFilterBookBlocklistStore`) hoặc dùng chung (`LocalNameFilterBlocklistStore`); thêm được ⇒ `true`, màn duyệt
+    /// **gạch** hàng (1.3.1181, ↶ Hoàn tác gỡ lại — `unblock`). Store từ chối (không phải chữ Hán, quá dài, đầy danh sách…) ⇒
+    /// toast lỗi của store, hàng giữ nguyên.
+    private func block(_ item: AIExtractedName, scope: LocalNameFilter.BlockScope) -> Bool {
         let term = item.original.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return }
+        guard !term.isEmpty else { return false }
         let error: String?
         switch scope {
         case .book: error = LocalNameFilterBookBlocklistStore.shared.add(term, bookId: bookId)
@@ -306,9 +308,30 @@ struct LocalNameFilterSheet: View {
         }
         if let error {
             ToastManager.shared.show(message: error, type: .error)
-        } else {
-            let note = scope == .book ? "riêng truyện" : "mọi truyện"
-            ToastManager.shared.show(message: "Đã thêm \(term) vào “Không phải name” (\(note))", type: .success)
+            return false
         }
+        let note = scope == .book ? "riêng truyện" : "mọi truyện"
+        ToastManager.shared.show(message: "Đã thêm \(term) vào “Không phải name” (\(note))", type: .success)
+        return true
+    }
+
+    /// ↶ Hoàn tác hàng đã gạch vì "Không phải name" (1.3.1181, anh Bửu: "hoàn tác sẽ loại khỏi danh sách không phải name và
+    /// hồi phục trong danh sách name"): gỡ cụm khỏi danh sách của đúng phạm vi (không còn trong đó ⇒ coi như đã gỡ). Lỗi ghi
+    /// ⇒ toast, hàng giữ gạch.
+    private func unblock(_ item: AIExtractedName, scope: LocalNameFilter.BlockScope) -> Bool {
+        let term = item.original.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return true }
+        let error: String?
+        switch scope {
+        case .book: error = LocalNameFilterBookBlocklistStore.shared.remove(term, bookId: bookId)
+        case .common: error = LocalNameFilterBlocklistStore.shared.remove(term)
+        }
+        if let error {
+            ToastManager.shared.show(message: error, type: .error)
+            return false
+        }
+        let note = scope == .book ? "riêng truyện" : "mọi truyện"
+        ToastManager.shared.show(message: "Đã gỡ \(term) khỏi “Không phải name” (\(note))", type: .success)
+        return true
     }
 }

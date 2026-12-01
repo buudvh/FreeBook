@@ -18,12 +18,20 @@ struct LocalNameFilterDraft: Codable, Sendable, Identifiable, Equatable {
         /// `nil` = theo công tắc của truyện. Trường tuỳ chọn ⇒ gói tạm cũ (chưa có trường) đọc được. Mọi lần ghép lại phải
         /// giữ giá trị này (init không có mặc định để chỗ dựng nào cũng phải chọn).
         var loosensLatin: Bool?
+        /// Ghi đè công tắc **"Áp dụng tiền tố, hậu tố"** của riêng name này (màn Sửa từ của màn duyệt, 1.3.1181 — anh Bửu:
+        /// "Thêm công tắc áp dụng tiền tố hậu tố trong sửa của mỗi từ"); `nil` = bật (như lúc lọc), `false` = ghép như danh
+        /// sách hậu tố / tiền tố rỗng. Trường tuỳ chọn ⇒ gói tạm cũ đọc được; mọi lần ghép lại phải giữ giá trị này.
+        var usesAffixes: Bool?
 
-        init(meaning: String, kind: LocalNameFilter.Kind, loosensLatin: Bool?) {
+        init(meaning: String, kind: LocalNameFilter.Kind, loosensLatin: Bool?, usesAffixes: Bool?) {
             self.meaning = meaning
             self.kind = kind
             self.loosensLatin = loosensLatin
+            self.usesAffixes = usesAffixes
         }
+
+        /// Công tắc "Áp dụng tiền tố, hậu tố" hiệu lực (`nil` = bật).
+        var appliesAffixes: Bool { usesAffixes ?? true }
     }
 
     /// Cố định suốt đời gói: mở lại rồi đóng chưa Lưu ⇒ ghi đè đúng gói này, không tạo gói mới.

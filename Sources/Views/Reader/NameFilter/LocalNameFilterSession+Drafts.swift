@@ -52,7 +52,9 @@ extension LocalNameFilterSession {
         var result: [String: LocalNameFilterDraft.AutoMeaning] = [:]
         for name in names where result[name.term] == nil {
             // Lúc lọc mọi name theo công tắc "Nới" của truyện ⇒ chưa có ghi đè riêng.
-            result[name.term] = LocalNameFilterDraft.AutoMeaning(meaning: name.meaning, kind: name.kind, loosensLatin: nil)
+            result[name.term] = LocalNameFilterDraft.AutoMeaning(
+                meaning: name.meaning, kind: name.kind, loosensLatin: nil, usesAffixes: nil
+            )
         }
         return result
     }
@@ -64,9 +66,10 @@ extension LocalNameFilterSession {
     /// name anh đã lưu sau lần lọc đó tự bỏ tích, name chưa có tự được tích lại dù lần trước anh đã bỏ tích. Chạy ngoài
     /// main (đọc file từ điển riêng của truyện).
     static func resettingSelection(_ names: [AIExtractedName], bookId: String) async -> [AIExtractedName] {
+        // Hàng đã gạch ở lần trước (1.3.1181, `localStrike`) giữ gạch + bỏ tích.
         let ticked = names.map { item -> AIExtractedName in
             var copy = item
-            copy.isSelected = true
+            copy.isSelected = item.localStrike == nil
             return copy
         }
         return await Task.detached(priority: .userInitiated) {

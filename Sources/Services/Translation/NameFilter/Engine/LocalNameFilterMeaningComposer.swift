@@ -27,9 +27,18 @@ final class LocalNameFilterMeaningComposer {
     private let loosensLatin: Bool
     /// Bảng tên Nhật khi truyện bật "Ưu tiên tên Nhật" (`nil` = tắt hoặc thiếu bảng).
     private let japaneseNames: LocalNameFilterJapaneseNames?
-    /// Bộ ghép theo từng giá trị công tắc nới (dựng khi cần): name ghi đè công tắc ở màn Sửa từ (2026-11-28, mockup N6)
-    /// dùng bộ còn lại. Hai bộ chung bản chụp từ điển + danh sách, chỉ khác `LocalNameFilterProperNames.loosensLatinCore`.
-    private var builders: [Bool: LocalNameFilterMeaningBuilder] = [:]
+    /// Bộ ghép theo từng cặp công tắc (dựng khi cần): "Nới đoán tên Latin" — name ghi đè công tắc ở màn Sửa từ (2026-11-28,
+    /// mockup N6) dùng bộ còn lại, các bộ chung bản chụp từ điển, chỉ khác `LocalNameFilterProperNames.loosensLatinCore` —
+    /// và "Áp dụng tiền tố, hậu tố" (1.3.1181) — tắt ⇒ bộ dựng với danh sách hậu tố / tiền tố rỗng (`plainSetup`).
+    private var builders: [BuilderKey: LocalNameFilterMeaningBuilder] = [:]
+    /// Bộ luật với danh sách hậu tố / tiền tố rỗng — cho name tắt "Áp dụng tiền tố, hậu tố"; dựng khi cần.
+    private var plainSetup: LocalNameFilterSetup?
+    private let configuration: LocalNameFilter.Configuration
+
+    private struct BuilderKey: Hashable {
+        let loosensLatin: Bool
+        let usesAffixes: Bool
+    }
     /// Tên Nhật học được từ các tên của gói đang ghép lại (`primeJapanese`).
     private var japaneseLearned: [LocalNameFilterWord: LocalNameFilterJapaneseNames.Learned] = [:]
 
@@ -58,6 +67,7 @@ final class LocalNameFilterMeaningComposer {
             prefersJapaneseNames: prefersJapanese
         )
         setup = LocalNameFilterSetup(configuration: configuration, dictionaries: dictionaries, rulesV3: true)
+        self.configuration = configuration
         self.dictionaries = dictionaries
         self.latinModel = latinModel
         self.suffixes = suffixes
@@ -66,20 +76,33 @@ final class LocalNameFilterMeaningComposer {
         japaneseNames = prefersJapanese ? LocalNameFilterJapaneseNames.shared : nil
     }
 
-    /// Bộ ghép cho một giá trị công tắc nới (nhớ lại để dùng cho các name sau).
-    private func builder(loosensLatin loose: Bool) -> LocalNameFilterMeaningBuilder {
-        if let cached = builders[loose] { return cached }
+    /// Bộ ghép cho một cặp công tắc nới / áp dụng tiền tố hậu tố (nhớ lại để dùng cho các name sau).
+    private func builder(loosensLatin loose: Bool, usesAffixes: Bool = true) -> LocalNameFilterMeaningBuilder {
+        let key = BuilderKey(loosensLatin: loose, usesAffixes: usesAffixes)
+        if let cached = builders[key] { return cached }
         let built = LocalNameFilterMeaningBuilder(
-            setup: setup,
+            setup: usesAffixes ? setup : plainAffixSetup(),
             dictionaries: dictionaries,
             properNames: LocalNameFilterProperNames(
-                dictionaries: dictionaries, latinModel: latinModel, prefixes: prefixes, affixes: suffixes,
+                dictionaries: dictionaries, latinModel: latinModel,
+                prefixes: usesAffixes ? prefixes : [], affixes: usesAffixes ? suffixes : [],
                 loosensLatinCore: loose,
                 japaneseNames: japaneseNames
             )
         )
         built.properNames.japaneseLearned = japaneseLearned
-        builders[loose] = built
+        builders[key] = built
+        return built
+    }
+
+    /// Bộ luật như `setup` nhưng danh sách hậu tố / tiền tố rỗng (không danh xưng, không nghĩa đuôi theo danh sách).
+    private func plainAffixSetup() -> LocalNameFilterSetup {
+        if let plainSetup { return plainSetup }
+        var plain = configuration
+        plain.suffixes = []
+        plain.prefixes = []
+        let built = LocalNameFilterSetup(configuration: plain, dictionaries: dictionaries, rulesV3: true)
+        plainSetup = built
         return built
     }
 
@@ -132,8 +155,8 @@ final class LocalNameFilterMeaningComposer {
     /// Phiên bản luật ghép nghĩa trong dấu gói tạm. 2 = 2026-11-28: hậu tố dài nhất cho cả hàng bộ luật, phủ trọn chỉ cho
     /// tên Latin. 3 = 2026-11-28: tên kiểu Latin bỏ tiền tố / hậu tố rồi xét phần lõi (`latinAffixed`: 古赫密斯语 ⇒ "cổ
     /// Hermes ngữ"). 4 = 2026-11-28: lõi tên kiểu Latin tin Name / VP riêng (图铎家族 ⇒ "Tudor gia tộc") + công tắc "Nới
-    /// đoán tên Latin".
-    static let rulesVersion = 4
+    /// đoán tên Latin". 5 = 2026-12-01 (1.3.1181): tiền tố Nhân danh ghép cả tên người kiểu Hán (老张 ⇒ "lão Trương").
+    static let rulesVersion = 5
 
     /// Loại ghép lại được: tên người, địa danh, tổ chức (không phải họ tộc), thuật ngữ.
     static func canRecompose(_ kind: LocalNameFilter.Kind) -> Bool {
@@ -147,17 +170,21 @@ final class LocalNameFilterMeaningComposer {
     /// nghĩa máy ghép lần trước (chỉ dùng cho danh xưng 1 chữ của tên người — xem doc của type). `loosensLatin` = ghi đè
     /// công tắc "Nới đoán tên Latin" của riêng name này (`LocalNameFilterDraft.AutoMeaning.loosensLatin`); `nil` = theo
     /// truyện.
+    /// `usesAffixes` = công tắc "Áp dụng tiền tố, hậu tố" của riêng name này (`AutoMeaning.appliesAffixes`, 1.3.1181):
+    /// `false` ⇒ ghép như danh sách hậu tố / tiền tố rỗng, không danh xưng (cả danh xưng 1 chữ / lấy từ từ điển).
     func meaning(
         term: String,
         kind: LocalNameFilter.Kind,
         previousMeaning: String? = nil,
-        loosensLatin override: Bool? = nil
+        loosensLatin override: Bool? = nil,
+        usesAffixes: Bool = true
     ) -> (meaning: String, isGuessed: Bool)? {
         let word = LocalNameFilterWord(term.trimmingCharacters(in: .whitespacesAndNewlines))
         guard Self.canRecompose(kind), !word.isEmpty else { return nil }
-        let titles = kind == .person ? singleCharacterTitle(of: word, previousMeaning: previousMeaning) : []
-        let dictionaryTitle = kind == .person ? dictionaryTitle(of: word, previousMeaning: previousMeaning) : nil
-        let built = builder(loosensLatin: override ?? loosensLatin)
+        let withTitles = kind == .person && usesAffixes
+        let titles = withTitles ? singleCharacterTitle(of: word, previousMeaning: previousMeaning) : []
+        let dictionaryTitle = withTitles ? dictionaryTitle(of: word, previousMeaning: previousMeaning) : nil
+        let built = builder(loosensLatin: override ?? loosensLatin, usesAffixes: usesAffixes)
             .meaning(word: word, kind: kind, titles: titles, dictionaryTitle: dictionaryTitle)
         return (built.meaning, built.isGuessed)
     }

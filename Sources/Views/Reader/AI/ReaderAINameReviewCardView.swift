@@ -23,10 +23,18 @@ public struct ReaderAINameReviewCardView: View {
     /// không làm gì.
     public var onEdit: ((UUID) -> Void)? = nil
     /// Thùng rác › "Không phải name" (luồng "Lọc name local"): nơi dùng thêm mục vào danh sách loại bỏ **theo phạm vi**
-    /// (riêng truyện / mọi truyện, 2026-11-28 mockup N1); card bỏ mục khỏi danh sách sau khi gọi. Có ⇒ thùng rác mở menu "Bỏ
-    /// khỏi lần này" / "Không phải name · riêng truyện" / "Không phải name · mọi truyện". Luồng AI dùng `onToggleStrike`
-    /// (gạch / bỏ gạch); không truyền cả hai ⇒ thùng rác xoá khỏi danh sách đang duyệt.
-    public var onBlock: ((UUID, LocalNameFilter.BlockScope) -> Void)? = nil
+    /// (riêng truyện / mọi truyện, 2026-11-28 mockup N1), trả `true` khi đã thêm. Có ⇒ thùng rác mở menu "Bỏ khỏi lần này"
+    /// / "Không phải name · riêng truyện" / "Không phải name · mọi truyện". Từ 1.3.1181 (anh Bửu: "sửa thành gạch bỏ và hoàn
+    /// tác như bên AI") cả ba **gạch** hàng (`AIExtractedName.localStrike`) thay cho bỏ khỏi danh sách; hàng gạch hiện ↶ Hoàn
+    /// tác (`restoreLocal`). Luồng AI dùng `onToggleStrike` (gạch / bỏ gạch); không truyền cả hai ⇒ thùng rác xoá khỏi danh
+    /// sách đang duyệt.
+    public var onBlock: ((UUID, LocalNameFilter.BlockScope) -> Bool)? = nil
+    /// ↶ Hoàn tác của hàng gạch vì "Không phải name" (luồng "Lọc name local"): nơi dùng gỡ cụm khỏi danh sách của phạm vi,
+    /// trả `true` khi đã gỡ (hoặc cụm không còn trong đó) ⇒ card bỏ gạch.
+    public var onUnblock: ((UUID, LocalNameFilter.BlockScope) -> Bool)? = nil
+    /// Luồng "Lọc name local": gạch chân phần tiền tố / hậu tố đang áp ở chữ Hán và nghĩa (1.3.1181,
+    /// `LocalNameFilterAffixHighlight`). `nil` = chữ trơn.
+    var affixHighlight: LocalNameFilterAffixHighlight? = nil
     /// Luồng AI (anh Bửu 2026-11-27): có ⇒ thùng rác **gạch** hàng thay cho xoá; hàng gạch hiện ↶ Hoàn tác (bấm = bỏ gạch).
     /// Trạng thái gạch do nơi dùng giữ (`struckKeys`, khoá = vế trái đã trim) và lưu vào tin nguồn.
     public var onToggleStrike: ((UUID) -> Void)? = nil
@@ -51,10 +59,11 @@ public struct ReaderAINameReviewCardView: View {
         onDelete: ((UUID) -> Void)? = nil,
         onEdit: ((UUID) -> Void)? = nil,
         initialSortMode: SortMode = .selectedFirst,
-        onBlock: ((UUID, LocalNameFilter.BlockScope) -> Void)? = nil,
+        onBlock: ((UUID, LocalNameFilter.BlockScope) -> Bool)? = nil,
         struckKeys: Set<String> = [],
         onToggleStrike: ((UUID) -> Void)? = nil,
-        showsCategoryFilter: Bool = false
+        showsCategoryFilter: Bool = false,
+        onUnblock: ((UUID, LocalNameFilter.BlockScope) -> Bool)? = nil
     ) {
         self._names = names
         self.onDelete = onDelete
@@ -65,14 +74,17 @@ public struct ReaderAINameReviewCardView: View {
         self.struckKeys = struckKeys
         self.onToggleStrike = onToggleStrike
         self.showsCategoryFilter = showsCategoryFilter
+        self.onUnblock = onUnblock
     }
 
+    /// Hàng gạch: luồng lọc local theo `localStrike` của mục, luồng AI theo khoá của tin nguồn.
     func isStruck(_ item: AIExtractedName) -> Bool {
-        onToggleStrike != nil && struckKeys.contains(item.original.trimmingCharacters(in: .whitespacesAndNewlines))
+        item.localStrike != nil
+            || (onToggleStrike != nil && struckKeys.contains(item.original.trimmingCharacters(in: .whitespacesAndNewlines)))
     }
 
     private var struckCount: Int {
-        onToggleStrike == nil ? 0 : names.filter { isStruck($0) }.count
+        names.filter { isStruck($0) }.count
     }
 
     /// Nhóm lọc có hiệu lực: nhóm đã chọn không còn mục nào (bỏ / chặn hết) ⇒ về Tất cả. Xét trên **cả** `names`, không
@@ -115,23 +127,24 @@ public struct ReaderAINameReviewCardView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            // Hàng gạch (luồng AI) không chọn được ⇒ không bao giờ được lưu.
+                            // Hàng gạch không chọn được ⇒ không bao giờ được lưu.
                             .disabled(isStruck(item))
                             .opacity(isStruck(item) ? 0.35 : 1)
 
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 6) {
                                     // Cỡ chữ theo hàng VP/Name (`DictionaryEntryRow`): tên `.headline`, nghĩa `.subheadline`.
-                                    Text(item.original)
+                                    keyText(item)
                                         .font(.headline)
                                         .foregroundColor(.primary)
                                         .strikethrough(isStruck(item))
                                         .lineLimit(2)
 
                                     ReaderAINameReviewBadges(item: item, colorsCategory: showsCategoryFilter)
+                                    if let reason = item.localStrike { strikeReasonLabel(reason) }
                                 }
 
-                                Text(item.suggestedMeaning)
+                                meaningText(item)
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                                     .strikethrough(isStruck(item))
@@ -150,7 +163,7 @@ public struct ReaderAINameReviewCardView: View {
                             }
 
                             // Nút xóa từng mục; luồng lọc local (`onBlock`) ⇒ menu ba lựa chọn.
-                            removeControl(id: item.id, term: item.original, struck: isStruck(item))
+                            removeControl(item: item, struck: isStruck(item))
                         }
                         // Không đệm hai bên: khung 44 pt của ô chọn (trái) và ✕ (phải) đã tự chừa lề, hai icon cách mép đều nhau.
                         .padding(.vertical, 4)
@@ -227,30 +240,35 @@ public struct ReaderAINameReviewCardView: View {
         .background(Self.cardBackground)
     }
 
-    /// Nút xoá (thùng rác) của một hàng. Luồng AI (`onBlock == nil`): xoá ngay như cũ. Luồng lọc local (mockup N1): menu "Bỏ
-    /// khỏi lần này" (chỉ bỏ khỏi danh sách đang duyệt) / "Không phải name · riêng truyện" (bỏ + chặn ở truyện này) / "Không
-    /// phải name · mọi truyện" (chữ đỏ — bỏ + chặn ở mọi truyện), hai mục sau qua `onBlock`.
+    /// Nút xoá (thùng rác) của một hàng. Hàng đang gạch (cả hai luồng) ⇒ ↶ Hoàn tác xanh. Luồng AI (`onToggleStrike`): gạch.
+    /// Luồng lọc local (`onBlock`, mockup N1): menu "Bỏ khỏi lần này" / "Không phải name · riêng truyện" / "Không phải name ·
+    /// mọi truyện" (chữ đỏ) — cả ba gạch hàng (1.3.1181), hai mục sau còn thêm cụm vào danh sách qua `onBlock`. Không có cả
+    /// hai ⇒ xoá ngay như cũ.
     @ViewBuilder
-    private func removeControl(id: UUID, term: String, struck: Bool) -> some View {
-        if let onToggleStrike {
-            // Luồng AI: gạch / bỏ gạch, không xoá (anh Bửu 2026-11-27 — xoá nhầm là mất dòng trong tin AI).
-            Button(action: { onToggleStrike(id) }) {
-                if struck {
-                    Image(systemName: "arrow.uturn.backward")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundColor(.green)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                } else {
-                    removeIcon
-                }
+    private func removeControl(item: AIExtractedName, struck: Bool) -> some View {
+        let id = item.id
+        let term = item.original
+        if struck {
+            Button(action: {
+                if item.localStrike != nil { restoreLocal(id: id) } else { onToggleStrike?(id) }
+            }) {
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.green)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(struck ? "Hoàn tác gạch \(term)" : "Gạch \(term)")
+            .accessibilityLabel("Hoàn tác gạch \(term)")
+        } else if let onToggleStrike {
+            // Luồng AI: gạch / bỏ gạch, không xoá (anh Bửu 2026-11-27 — xoá nhầm là mất dòng trong tin AI).
+            Button(action: { onToggleStrike(id) }) { removeIcon }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Gạch \(term)")
         } else if onBlock != nil {
             Menu {
                 Button {
-                    deleteItem(id: id)
+                    strikeLocal(id: id, reason: .skipped)
                 } label: {
                     Label("Bỏ khỏi lần này", systemImage: "minus.circle")
                 }
@@ -295,9 +313,62 @@ public struct ReaderAINameReviewCardView: View {
         names.removeAll(where: { $0.id == id })
     }
 
-    /// "Không phải name" (theo phạm vi): báo nơi dùng **trước** (còn tra được mục theo `id`) rồi bỏ khỏi danh sách.
+    /// "Không phải name" (theo phạm vi): nơi dùng thêm cụm vào danh sách (còn tra được mục theo `id`); thêm được ⇒ gạch hàng
+    /// với lý do theo phạm vi (thêm lỗi ⇒ nơi dùng đã toast, hàng giữ nguyên).
     private func blockItem(id: UUID, scope: LocalNameFilter.BlockScope) {
-        onBlock?(id, scope)
-        names.removeAll(where: { $0.id == id })
+        guard onBlock?(id, scope) == true else { return }
+        strikeLocal(id: id, reason: scope == .book ? .blockedBook : .blockedCommon)
+    }
+
+    /// Gạch một hàng của luồng lọc local + bỏ chọn (hàng gạch không lưu / xuất). Ghi `names` một lần.
+    private func strikeLocal(id: UUID, reason: AIExtractedName.LocalStrike) {
+        guard let index = names.firstIndex(where: { $0.id == id }) else { return }
+        var updated = names
+        updated[index].localStrike = reason
+        updated[index].isSelected = false
+        names = updated
+    }
+
+    /// ↶ Hoàn tác của hàng gạch luồng lọc local: "Không phải name" ⇒ nơi dùng gỡ cụm khỏi danh sách trước (gỡ lỗi ⇒ giữ
+    /// gạch). Bỏ gạch ⇒ tích lại khi name chưa có trong Name / VP (luật tích lúc vào màn duyệt, 1.3.1142).
+    private func restoreLocal(id: UUID) {
+        guard let index = names.firstIndex(where: { $0.id == id }), let reason = names[index].localStrike else { return }
+        switch reason {
+        case .skipped: break
+        case .blockedBook: guard onUnblock?(id, .book) ?? true else { return }
+        case .blockedCommon: guard onUnblock?(id, .common) ?? true else { return }
+        }
+        guard let current = names.firstIndex(where: { $0.id == id }) else { return }
+        var updated = names
+        updated[current].localStrike = nil
+        updated[current].isSelected = !updated[current].hasInBookNames && !updated[current].hasInBookVP
+        names = updated
+    }
+
+    /// Lý do gạch của hàng luồng lọc local (chữ nhỏ cạnh badge, không gạch ngang).
+    private func strikeReasonLabel(_ reason: AIExtractedName.LocalStrike) -> some View {
+        let text: String
+        switch reason {
+        case .skipped: text = "bỏ lần này"
+        case .blockedBook: text = "không phải name · riêng"
+        case .blockedCommon: text = "không phải name · chung"
+        }
+        return Text(text)
+            .font(.system(size: 11))
+            .foregroundColor(reason == .skipped ? Color.secondary : Color.red.opacity(0.85))
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    /// Chữ Hán của hàng — luồng lọc local gạch chân phần tiền tố / hậu tố đang áp (hàng gạch thì chữ trơn).
+    private func keyText(_ item: AIExtractedName) -> Text {
+        guard let affixHighlight, item.localStrike == nil else { return Text(verbatim: item.original) }
+        return affixHighlight.keyText(item.original, meaning: item.suggestedMeaning)
+    }
+
+    /// Nghĩa của hàng — như `keyText`.
+    private func meaningText(_ item: AIExtractedName) -> Text {
+        guard let affixHighlight, item.localStrike == nil else { return Text(verbatim: item.suggestedMeaning) }
+        return affixHighlight.meaningText(item.suggestedMeaning, key: item.original)
     }
 }

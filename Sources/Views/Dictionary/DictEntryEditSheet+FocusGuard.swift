@@ -71,7 +71,11 @@ extension DictEntryEditSheet {
         } else {
             reason = byUser.map { "do \($0)" } ?? "không do người dùng"
         }
-        focusLog("ô nghĩa mất focus sau \(Int(elapsed * 1000)) ms — \(reason)")
+        // Mất focus ≤ `refocusWindow` mà không ai tắt = đúng dấu hiệu lỗi ⇒ dòng ❌ (ghi cả khi công tắc log tắt — công tắc tự
+        // tắt mỗi lần mở app nên tới 1.3.1181 chưa bắt được dòng nào của lỗi này trên máy).
+        let isUnexplained = byUser == nil && !isClosing && !isCovered && !isKeyFieldFocused
+            && elapsed <= MeaningFocusGuard.refocusWindow
+        focusLog("\(isUnexplained ? "❌ " : "")ô nghĩa mất focus sau \(Int(elapsed * 1000)) ms — \(reason)")
         guard usesFittedDetent, byUser == nil, !isClosing, !isCovered, !isKeyFieldFocused,
               elapsed <= MeaningFocusGuard.refocusWindow,
               focusGuard.refocusCount < MeaningFocusGuard.maxRefocus else { return }

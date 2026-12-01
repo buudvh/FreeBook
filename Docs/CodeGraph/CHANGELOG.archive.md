@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1152] - 2026-11-29
+
+### feat: vtts đọc tháng năm 8/1999 thành tháng tám năm một nghìn chín trăm chín mươi chín trong câu tiếng Việt
+
+- Bước 5b của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật tháng / năm (`.monthYear` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
+- Runtime vtts chỉ nhận ngày / tháng 1–2 chữ số ⇒ "8/1999" đọc "tám một nghìn chín trăm chín mươi chín". Nay trong câu tiếng Việt: "8/1999", "tháng 8/1999" → "tháng tám năm một nghìn chín trăm chín mươi chín". Ngày đủ "3/11/2002", ngày / tháng "5/8", giờ vẫn để runtime tự đọc.
+- Regex `monthYear` thêm chặn `(?<![\d/])` để không cắt đuôi "11/2002" của "3/11/2002" (với vtts ngày đủ còn nguyên khi tới luật này). NghiTTS / VieNeu chạy luật ngày đủ trước nên không đổi, trừ ngày sai: "32/8/1999" trước đọc "32/tháng tám năm …", nay để luật số đếm đọc từng số.
+- Thử bằng bản Python (cùng chuỗi regex, script so khớp với Swift): 20 câu mẫu, NghiTTS chỉ khác đúng ca "32/8/1999". Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1151] - 2026-11-29
 
 ### feat: vtts đọc số La Mã trong câu tiếng Việt như Chương IV, Thế kỷ XXI thay vì đánh vần từng chữ

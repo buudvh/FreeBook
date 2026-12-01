@@ -24,8 +24,9 @@ import Foundation
 ///   một tiền tố của danh sách "Tiền tố" **cùng nhóm** (tiền tố loại `person` ⇄ tên người, loại khác ⇄ name không phải
 ///   người), dài nhất trước, phần sau ≥ 2 chữ: nghĩa cả mảnh dạng "nghĩa tiền tố + Tên" (老尼尔=lão Neil) ⇒ nhận; không thì
 ///   phần sau ra tên **Latin** (cả phần / phủ trọn bằng `coverEntry`, hoặc mô hình đoán khi bật Latin và **mọi** chữ là chữ
-///   phiên âm) ⇒ "nghĩa tiền tố + tên" theo vị trí (老科勒 ⇒ "lão Kolle"); không ra Latin ⇒ đi tiếp như cũ (小鱼 ⇒ "Tiểu
-///   Ngư", 老张 ⇒ "Lão Trương").
+///   phiên âm) ⇒ "nghĩa tiền tố + tên" theo vị trí (老科勒 ⇒ "lão Kolle"); không ra Latin ⇒ tên người (tiền tố Nhân
+///   danh, phần sau ≥ 1 chữ — 1.3.1181) vẫn ghép với tên Hán (小鱼 ⇒ "tiểu Ngư", 老张 ⇒ "lão Trương"), name không phải
+///   người đi tiếp như cũ.
 /// - **Tên kiểu Latin có tiền tố / hậu tố** (`latinAffixed`, 2026-11-28; lõi `latinCore(of:)` tin Name / VP riêng + công
 ///   tắc "Nới đoán tên Latin") và lõi Latin của luật phân loại L16 (`hasLatinCore`) — file
 ///   `LocalNameFilterProperNames+Latin.swift`.
@@ -232,11 +233,20 @@ final class LocalNameFilterProperNames {
     // MARK: - Tiền tố
 
     /// `prefixed` của `name_meaning.py` (xem doc của type); `nil` = không ghép tiền tố.
+    ///
+    /// **Tên người kiểu Hán** (1.3.1181, anh Bửu: "Tiền tố chưa được áp dụng cho nhân danh của lọc name" — chip ● ở hàng
+    /// Tiền tố báo đang dùng mà nghĩa vẫn "Lão Trương"): tên người có tiền tố Nhân danh ở đầu mà phần sau **không** ra tên
+    /// Latin ⇒ vẫn ghép "nghĩa tiền tố + phần sau" theo vị trí, phần sau được 1 chữ (老张 ⇒ "lão Trương", 小鱼 ⇒ "tiểu
+    /// Ngư"); phần sau = mục từ điển kiểu tên (`coverEntryOrCover`) hoặc âm Hán-Việt (họ theo Danh sách họ). Tiền tố dài nhất
+    /// thắng; đường Latin (phần sau ≥ 2 chữ, thử mọi độ dài tiền tố) xét trước và giữ nguyên như cũ. Name không phải người
+    /// không đổi. Bản Python tham chiếu (`name_meaning.py`) không có trên máy Windows lúc sửa — chưa chép sang Python.
     private func prefixed(_ piece: Word, isPerson: Bool) -> Proper? {
         guard prefixMaxLength > 0 else { return nil }
-        let longest = min(prefixMaxLength, piece.count - 2)
+        let longest = min(prefixMaxLength, piece.count - (isPerson ? 1 : 2))
         guard longest >= 1 else { return nil }
         var raw: String?
+        /// Tiền tố Nhân danh dài nhất khớp đầu tên người — dùng khi không đường nào ra tên Latin.
+        var hanPrefix: (prefix: LocalNameFilter.Suffix, length: Int)?
         for length in stride(from: longest, through: 1, by: -1) {
             guard let prefix = prefixes[piece.slice(0, length)], (prefix.kind == .person) == isPerson else { continue }
             if raw == nil { raw = dictionaries.dictionaryValue(piece.string).map { pick($0, key: piece) } ?? "" }
@@ -252,12 +262,20 @@ final class LocalNameFilterProperNames {
                     return Proper(text: whole, isGuessed: false)
                 }
             }
-            if let latin = latinName(of: piece.slice(length, piece.count)) {
-                let text = prefix.position == .before ? "\(prefix.meaning) \(latin.text)" : "\(latin.text) \(prefix.meaning)"
-                return Proper(text: text, isGuessed: latin.isGuessed)
+            if piece.count - length >= 2, let latin = latinName(of: piece.slice(length, piece.count)) {
+                return Proper(text: Self.joined(prefix, latin.text), isGuessed: latin.isGuessed)
             }
+            if isPerson, hanPrefix == nil { hanPrefix = (prefix, length) }
         }
-        return nil
+        guard let hanPrefix else { return nil }
+        let rest = piece.slice(hanPrefix.length, piece.count)
+        let name = coverEntryOrCover(rest) ?? reading(rest, surnameLength: dictionaries.surnameLength(of: rest))
+        return Proper(text: Self.joined(hanPrefix.prefix, name), isGuessed: false)
+    }
+
+    /// "nghĩa tiền tố + tên" / "tên + nghĩa tiền tố" theo vị trí của tiền tố.
+    private static func joined(_ prefix: LocalNameFilter.Suffix, _ name: String) -> String {
+        prefix.position == .before ? "\(prefix.meaning) \(name)" : "\(name) \(prefix.meaning)"
     }
 
     /// `latin_of`: tên Latin của phần sau tiền tố — cả phần / phủ trọn bằng `coverEntry` mà nghĩa là chữ Latin; không có
