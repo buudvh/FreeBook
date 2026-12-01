@@ -10,9 +10,9 @@ import SwiftUI
 /// **Ghim mặc định** (N3, anh Bửu duyệt): nhấn giữ R hoặc C ⇒ ghim nút đó + toast như panel Dịch, nhấn giữ nút đang ghim ⇒ bỏ
 /// ghim. Khi **thêm mới** (`selectsOnPin`) ghim xong chọn luôn nút đó; khi **sửa mục có sẵn** nhấn giữ **chỉ ghim**, không đổi
 /// phạm vi của mục (session chính chốt 2026-11-28: đổi phạm vi chỉ bằng chạm, vì R → C ghi đè Chung). Nhớ bằng `@AppStorage` khoá `localNameFilterAffixScopePin` ("" chưa ghim / "book" / "common") —
-/// chung cho mọi lần mở. Ghim chỉ quyết định phạm vi chọn sẵn khi **thêm từ chip "+ X" / "+ Thêm …" ở màn Sửa từ của màn
-/// duyệt** (`defaultIsBookScope`, chưa ghim ⇒ R); "+ Thêm" trong nhóm của màn Quản lý theo nhóm, màn danh sách theo chip
-/// phạm vi, sửa mục có sẵn theo phạm vi của mục.
+/// chung cho mọi lần mở. Từ 1.3.1188 cụm này **chỉ còn ở màn Sửa mục có sẵn** (anh Bửu: "bỏ R/C trên thêm hậu tố tiền tố"
+/// — thêm mới hỏi nơi lưu bằng hộp `LocalNameFilterAffixScopePopup` lúc bấm Thêm) ⇒ ghim không còn quyết định gì khi thêm;
+/// `defaultIsBookScope` chỉ còn làm `initialScope` của màn thêm (không hiện ra).
 struct DictEntryEditScopeToggle: View {
     /// Khoá `@AppStorage` của ghim (chữ thường, không dấu chấm ⇒ Backup tự gói).
     static let pinStorageKey = "localNameFilterAffixScopePin"

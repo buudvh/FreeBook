@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1158] - 2026-11-29
+
+### docs: ghi đường chữ chung của TTS offline và checklist thêm trình đọc mới vào tts.md
+
+- Tài liệu cho đợt chuẩn hoá tiền xử lý chữ TTS offline (1.3.1147–1157). Không đổi code.
+- `.claude/rules/tts.md`: đoạn mới "Đường chữ chung của trình đọc offline" — năm bước cố định của `OfflineTTSTextPipeline`, kiểu `Prepared` chỉ pipeline tạo được, luật `VietnameseReadingRule` opt-out + thứ tự, công tắc chung "Chuẩn hóa cách đọc số", ba profile và `runtimeReads` của vtts, luật số La Mã một chữ, **checklist thêm trình đọc offline mới** (profile, `textProfile`, hàng cài đặt, snapshot / fingerprint, bộ câu mẫu đọc thử: "thứ 1", "Thứ 4, ngày 5", "8/1999", "3/11/2002", "Chương IV", "I am Iron Man.", "In 2020, he left.", "50.000đ", "5km", "Kamar-Taj", "Sasuke-kun", "Mangekyō"). Sửa các chỗ còn nhắc lối vào đã gỡ (`preprocessAroundJoinedWords`, `synthesisText`, `normalizeVietnameseText`, `VttsTextFrontend`).
+- `.claude/rules/tts-vieneu.md`: đường chữ Nano / Turbo / bộ chọn model đọc lai trỏ về pipeline profile `.vieNeu`.
+
 ## [1.3.1157] - 2026-11-29
 
 ### feat: công tắc Chuẩn hóa cách đọc số thành công tắc chung ở Cài đặt TTS cho NghiTTS, VieNeu, vtts

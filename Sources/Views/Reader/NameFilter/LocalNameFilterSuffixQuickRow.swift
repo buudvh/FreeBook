@@ -22,9 +22,8 @@ import SwiftUI
 /// không còn dòng nhãn + `?` + ⚙ riêng (dời vào `LocalNameFilterReviewOptionPills`); chip ✓ bỏ tên loại ("✓ 老 · lão"), mục
 /// đang ghép nghĩa thay ✓ bằng ● ("● 长老 · trưởng lão") — đủ thông tin vẫn ở nhãn trợ năng.
 /// Chip ✓ có badge **R / C** ở góc trên phải như chip nghĩa (mockup N2, `ChipCornerBadge` — R đỏ, C xám), theo mục hiệu lực.
-/// Thêm mới (chip "+ X", "+ Thêm …") chọn sẵn nút R | C đang **ghim** (nhấn giữ R / C ở màn thêm, mockup N3 —
-/// `DictEntryEditScopeToggle.defaultIsBookScope`), chưa ghim ⇒ **R**; đổi được ở cụm R | C. Không có thao tác nhấn giữ trên
-/// chip — xoá ở màn Quản lý (nút ⚙ ở hàng viên thuốc).
+/// Thêm mới (chip "+ X", "+ Thêm …"): màn thêm không có cụm R | C, bấm "Thêm" ⇒ hộp chọn Lưu riêng / Lưu chung (1.3.1188,
+/// `LocalNameFilterAffixScopePopup`). Không có thao tác nhấn giữ trên chip — xoá ở màn Quản lý (nút ⚙ ở hàng viên thuốc).
 /// Màn thêm / sửa là `LocalNameFilterSuffixEditorSheet` (chế độ thêm từ name hoặc sửa mục có sẵn), ghi theo luật phạm vi của
 /// lõi. Lưu được ⇒ `onSaved` (màn duyệt ghép lại nghĩa + toast).
 struct LocalNameFilterSuffixQuickRow: View {

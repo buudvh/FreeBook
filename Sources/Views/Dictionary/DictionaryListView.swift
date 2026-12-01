@@ -259,6 +259,7 @@ struct DictionaryListView: View {
                 ForEach(shown) { entry in
                     DictionaryEntryRow(
                         entry: entry,
+                        dictType: type,
                         isGlobalScope: isGlobal,
                         contextBookId: transferContextBookId,
                         onEdit: { editingEntry = entry },

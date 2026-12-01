@@ -38,7 +38,12 @@ extension DictEntryEditSheet {
     /// `onAppear` (chạy lại khi trình duyệt tra cứu đóng) — `isFirst` chỉ lần đầu.
     func focusGuardDidAppear(isFirst: Bool) {
         focusGuard.isClosing = false
-        guard isFirst else { return }
+        // Hiện lại (sheet / màn phủ lên vừa đóng) — cùng mã `#tag` với lần mở; mã **mới** + "mở sheet" lần nữa mà không có
+        // "đóng" của mã cũ ⇒ màn bị dựng lại từ đầu (soi lỗi màn Thêm tiền tố / hậu tố "nháy như tải lại", 1.3.1188).
+        guard isFirst else {
+            focusLog("hiện lại")
+            return
+        }
         let kind = listMode != nil ? "danh sách" : (accessoryRows != nil ? "có hàng phụ" : "từ điển")
         focusLog("mở sheet (\(kind) · \(trimmedOriginalKey.isEmpty ? "thêm mới" : trimmedOriginalKey))")
     }

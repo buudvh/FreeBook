@@ -51,15 +51,12 @@ struct ComicTranslationToolsModifier: ViewModifier {
                     isChineseSourceHint: isChineseSourceHint
                 )
             }
-            .sheet(isPresented: $showsDictionary, onDismiss: onToolClosed) {
-                Group {
-                    NavigationStack {
-                        BookDictionaryView(bookId: bookId, bookName: bookTitle, isPresentedAsSheet: true)
-                    }
-                    .presentationDragIndicator(.visible)
-                    .preferredColorScheme(.dark)
+            // Toàn màn (1.3.1188, như Reader): đóng bằng ⌄ của `DictionaryHubView`.
+            .fullScreenCover(isPresented: $showsDictionary, onDismiss: onToolClosed) {
+                NavigationStack {
+                    BookDictionaryView(bookId: bookId, bookName: bookTitle, isPresentedAsSheet: true)
                 }
-                .appGlassSheet()
+                .preferredColorScheme(.dark)
             }
     }
 }

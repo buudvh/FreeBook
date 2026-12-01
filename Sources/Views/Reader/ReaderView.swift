@@ -446,14 +446,11 @@ struct ReaderView: View {
         .sheet(item: $noteEditorRequest) { request in
             Group { ReaderNoteEditorSheet(request: request) }.appGlassSheet()
         }
-        .sheet(isPresented: $showingBookDictionary) {
-            Group {
-                NavigationStack {
-                    BookDictionaryView(bookId: bookId, bookName: bookTitle ?? "", isPresentedAsSheet: true)
-                }
-                .presentationDragIndicator(.visible)
+        // Toàn màn (1.3.1188): đóng bằng ⌄ của `DictionaryHubView`, màn con đẩy vào cũng kín màn.
+        .fullScreenCover(isPresented: $showingBookDictionary) {
+            NavigationStack {
+                BookDictionaryView(bookId: bookId, bookName: bookTitle ?? "", isPresentedAsSheet: true)
             }
-            .appGlassSheet()
         }
         .sheet(isPresented: $showingReaderSearch) {
             let snapshot = buildReaderSearchSnapshot()

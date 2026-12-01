@@ -14,9 +14,11 @@ import SwiftUI
 ///   được — sheet giữ nguyên để sửa tiếp).
 /// - Mục gốc (Chung): nghĩa khác bản gốc ⇒ dòng "Nghĩa gốc: …"; đã sửa ⇒ nút "Về bản gốc: …".
 /// - **Mở từ một truyện** (`bookId`, 2026-11-28 — mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M5 / M5b):
-///   cụm **R | C** cuối hàng aa…AA (`DictEntryEditScopeToggle` — nhấn giữ R / C để ghim mặc định, mockup N3), badge chỉ còn
-///   "Hậu tố" / "Tiền tố"; thêm mới mặc định R (`initialScope` chọn sẵn theo nhóm khi mở từ màn quản lý, theo chip phạm vi ở
-///   màn danh sách, theo nút đang ghim khi thêm từ chip ở màn Sửa từ của màn duyệt), sửa thì đúng phạm vi của mục. Đổi phạm vi khi sửa theo luật
+///   badge chỉ còn "Hậu tố" / "Tiền tố". **Thêm mới** (1.3.1188, anh Bửu: "bỏ R/C trên thêm hậu tố tiền tố, khi nhấn nút
+///   thêm hãy hiển thị popup lưu riêng chung"): không có cụm R | C; bấm "Thêm" ⇒ hộp `LocalNameFilterAffixScopePopup` vẽ
+///   trong màn (Lưu riêng truyện này / Lưu chung), phạm vi đã có chữ đó thì hàng mờ; ô chữ gốc chỉ báo lỗi khi **cả hai**
+///   phạm vi đều không nhận. **Sửa** mục có sẵn: cụm **R | C** cuối hàng aa…AA (`DictEntryEditScopeToggle`), đúng phạm vi
+///   của mục. Đổi phạm vi khi sửa theo luật
 ///   chuyển của lõi (`LocalNameFilterAffixListStore.save(...scope:bookId:original:)`): C → R tạo bản riêng (Chung giữ cho
 ///   truyện khác), R → C ghi lên Chung rồi xoá bản riêng — Chung đã có chữ đó ⇒ **hỏi lại** trước khi ghi đè
 ///   (`DictEntryEditListMode.interceptSave`). Không có truyện ⇒ chỉ Chung như trước.
@@ -86,12 +88,20 @@ struct LocalNameFilterSuffixEditorSheet: View {
     let onSave: (SaveRequest) -> String?
     let onRestoreBundled: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
-    @State private var kind: Kind
-    @State private var position: Position
+    @Environment(\.dismiss) var dismiss
+    @State var kind: Kind
+    @State var position: Position
     @State private var scope: Scope
     /// R → C mà Chung đã có chữ đó: chờ người dùng đồng ý ghi đè.
     @State private var pendingOverwrite: SaveRequest? = nil
+    /// Thêm mới có truyện: chữ + nghĩa chờ người dùng chọn nơi lưu (hộp `LocalNameFilterAffixScopePopup`).
+    @State var pendingAdd: PendingAdd? = nil
+
+    /// Mục thêm mới chờ chọn phạm vi.
+    struct PendingAdd {
+        let key: String
+        let meaning: String
+    }
 
     /// `initialKind == nil` ⇒ loại mặc định của danh sách (`Flavor.defaultKind`). `initialScope == nil` ⇒ thêm mới vào R khi
     /// có truyện.
@@ -143,6 +153,11 @@ struct LocalNameFilterSuffixEditorSheet: View {
             listMode: listMode,
             initialSelection: source?.selection
         )
+        .overlay {
+            if let pendingAdd {
+                scopePopup(for: pendingAdd)
+            }
+        }
         .alert(
             overwriteTitle,
             isPresented: Binding(get: { pendingOverwrite != nil }, set: { if !$0 { pendingOverwrite = nil } }),
@@ -173,6 +188,11 @@ struct LocalNameFilterSuffixEditorSheet: View {
                     return error
                 }
                 guard let bookId else { return store.keyError(key, replacing: replacing) }
+                if asksScopeOnSave {
+                    // Chọn phạm vi ở hộp lúc bấm Thêm ⇒ chỉ chặn khi không phạm vi nào nhận (hộp làm mờ phạm vi đã có).
+                    let errors = Self.scopeErrors(key: key, store: store, bookId: bookId)
+                    return errors.book != nil && errors.common != nil ? errors.book : nil
+                }
                 return store.keyError(key, scope: scope, bookId: bookId, original: scopedOriginal(replacing))
             },
             meaningError: { meaning in store.meaningError(meaning) },
@@ -181,15 +201,20 @@ struct LocalNameFilterSuffixEditorSheet: View {
             extraRows: { key, meaning in AnyView(extraRows(key: key, meaning: meaning)) },
             addsFromSource: source != nil && original == nil,
             suggestedMeaning: suggest,
-            caseRowTrailing: bookId == nil ? nil : AnyView(DictEntryEditScopeToggle(
+            // Chỉ màn **Sửa** có truyện còn cụm R | C (thêm mới hỏi ở hộp lúc bấm Thêm).
+            caseRowTrailing: bookId == nil || original == nil ? nil : AnyView(DictEntryEditScopeToggle(
                 isBookScope: Binding(
                     get: { scope == .book },
                     set: { scope = $0 ? .book : .common }
                 ),
                 // Sửa mục có sẵn: nhấn giữ chỉ ghim mặc định, không đổi phạm vi của mục (đổi bằng chạm).
-                selectsOnPin: original == nil
+                selectsOnPin: false
             )),
             interceptSave: { key, meaning, replacing in
+                if asksScopeOnSave {
+                    askScope(key: key, meaning: meaning)
+                    return true
+                }
                 let pending = self.request(key: key, meaning: meaning, replacing: replacing)
                 guard needsOverwriteConfirmation(pending) else { return false }
                 pendingOverwrite = pending

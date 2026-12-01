@@ -3,9 +3,12 @@ import SwiftUI
 struct DictionaryHubView: View {
     let bookId: String
     var bookName: String = ""
-    /// Gốc sheet (mở từ Reader) ⇒ hiện tiêu đề trái; đẩy từ Chi tiết truyện ⇒ tiêu đề giữa.
+    /// Gốc màn trình bày riêng (Reader, truyện tranh, phim — **toàn màn hình** từ 1.3.1188, anh Bửu: "màn từ điển và các màn
+    /// con truy cập từ nav của nó hiển thị full", "thêm nút mũi tên xuống bên trái giống lọc name local") ⇒ tiêu đề trái kèm
+    /// nút ⌄ để đóng (không vuốt xuống đóng được); đẩy từ Chi tiết truyện ⇒ tiêu đề giữa cạnh nút back.
     var isPresentedAsSheet = false
 
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var translationManager = TranslationManager.shared
     @ObservedObject private var mergeTask = DictionaryMergeTask.shared
     @State private var refreshToken = UUID()
@@ -118,7 +121,9 @@ struct DictionaryHubView: View {
             }
         }.glassSheetRows() }
         .id(refreshToken)
-        .pageTitle("Từ Điển", style: isPresentedAsSheet ? .leading : .centered)
+        .pageTitle("Từ Điển", style: isPresentedAsSheet ? .leading : .centered, leadingIcon: isPresentedAsSheet
+            ? HeaderLeadingIconButton(systemName: "chevron.down", accessibilityLabel: "Đóng Từ điển") { dismiss() }
+            : nil)
         .onAppear {
             translationManager.clearBookDictCache(for: bookId)
             mergeTask.refreshFromDisk()

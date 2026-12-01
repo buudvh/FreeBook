@@ -5,14 +5,16 @@ import SwiftUI
 /// vùng nội dung dùng `onTapGesture`, icon / `Menu` là nút `.borderless` nên chạm icon không mở màn sửa. Trợ năng có
 /// thao tác "Sửa".
 ///
-/// Icon giữa là COPY sang phạm vi còn lại:
-/// - Đang ở danh sách **Chung** → menu "Chuyển qua Riêng" (VP riêng / Name riêng),
-///   đích luôn là truyện của màn Từ điển đang mở (`contextBookId`), không có
-///   danh sách chọn truyện. Không xác định được truyện thì icon mờ và chỉ báo lỗi.
-/// - Đang ở danh sách **Riêng** → menu "Chuyển qua Chung" (VP chung custom /
-///   Name chung custom), chỉ ghi lớp custom.
+/// Icon giữa là COPY sang **ba đích còn lại** của {VP, Name} × {Riêng, Chung} (nguồn giữ nguyên):
+/// - Đang ở danh sách **Chung** → "Chuyển trong Chung" (loại kia, chung custom — 1.3.1188, anh Bửu: "thêm 1 option chuyển qua
+///   vp/name chung riêng đang thiếu") rồi "Chuyển qua Riêng" (VP riêng / Name riêng), đích Riêng luôn là truyện của màn Từ
+///   điển đang mở (`contextBookId`), không có danh sách chọn truyện. Không xác định được truyện ⇒ mục Riêng chỉ báo lỗi.
+/// - Đang ở danh sách **Riêng** → "Chuyển trong Riêng" (loại kia, riêng của cùng truyện — 1.3.1188) rồi "Chuyển qua Chung"
+///   (VP chung custom / Name chung custom), chỉ ghi lớp custom.
 struct DictionaryEntryRow: View {
     let entry: DictEntry
+    /// Loại của danh sách đang mở (VP / Name) — đích "Chuyển trong …" là loại còn lại.
+    let dictType: DictType
     /// `true` khi dòng này thuộc danh sách Chung (đích chuyển là Riêng của truyện hiện tại).
     let isGlobalScope: Bool
     /// bookId của màn Từ điển đang mở; `nil` = không xác định được truyện hiện tại.
@@ -56,54 +58,52 @@ struct DictionaryEntryRow: View {
 
     @ViewBuilder
     private var transferButton: some View {
-        if isGlobalScope, contextBookId == nil {
-            // Không xác định được truyện hiện tại: giữ đúng layout nhưng vô hiệu hoá,
-            // chạm vào chỉ báo lý do, tuyệt đối không copy đi đâu.
-            Button {
-                onMissingContext()
-            } label: {
-                transferIcon(color: .secondary)
-            }
-            .buttonStyle(.borderless)
-            .padding(.leading, 8)
-            .accessibilityLabel("Không xác định được truyện hiện tại để chuyển \(entry.key)")
-        } else {
-            Menu {
-                if isGlobalScope, let bid = contextBookId {
-                    Section("Chuyển qua Riêng") {
+        Menu {
+            if isGlobalScope {
+                Section("Chuyển trong Chung") {
+                    copyButton(otherType, .globalCustom)
+                }
+                Section("Chuyển qua Riêng") {
+                    if let bid = contextBookId {
+                        copyButton(.vietPhrase, .privateBook(bookId: bid))
+                        copyButton(.names, .privateBook(bookId: bid))
+                    } else {
+                        // Không xác định được truyện hiện tại: chỉ báo lý do, tuyệt đối không copy đi đâu.
                         Button {
-                            onCopy(.vietPhrase, .privateBook(bookId: bid))
+                            onMissingContext()
                         } label: {
-                            Label("VP riêng", systemImage: "textformat")
-                        }
-                        Button {
-                            onCopy(.names, .privateBook(bookId: bid))
-                        } label: {
-                            Label("Name riêng", systemImage: "person.text.rectangle")
-                        }
-                    }
-                } else {
-                    Section("Chuyển qua Chung") {
-                        Button {
-                            onCopy(.vietPhrase, .globalCustom)
-                        } label: {
-                            Label("VP chung custom", systemImage: "textformat")
-                        }
-                        Button {
-                            onCopy(.names, .globalCustom)
-                        } label: {
-                            Label("Name chung custom", systemImage: "person.text.rectangle")
+                            Label("Chưa rõ truyện hiện tại", systemImage: "exclamationmark.triangle")
                         }
                     }
                 }
-            } label: {
-                transferIcon(color: .white)
+            } else {
+                if let bid = contextBookId {
+                    Section("Chuyển trong Riêng") {
+                        copyButton(otherType, .privateBook(bookId: bid))
+                    }
+                }
+                Section("Chuyển qua Chung") {
+                    copyButton(.vietPhrase, .globalCustom)
+                    copyButton(.names, .globalCustom)
+                }
             }
-            .menuStyle(.borderlessButton)
-            .padding(.leading, 8)
-            .accessibilityLabel(isGlobalScope
-                ? "Chuyển \(entry.key) qua từ điển riêng của truyện hiện tại"
-                : "Chuyển \(entry.key) qua từ điển chung custom")
+        } label: {
+            transferIcon(color: .white)
+        }
+        .menuStyle(.borderlessButton)
+        .padding(.leading, 8)
+        .accessibilityLabel("Chuyển \(entry.key) sang từ điển khác")
+    }
+
+    /// Loại còn lại của danh sách (VP ⇄ Name).
+    private var otherType: DictType { dictType == .names ? .vietPhrase : .names }
+
+    private func copyButton(_ type: DictType, _ target: DictionaryTransferTarget) -> some View {
+        Button {
+            onCopy(type, target)
+        } label: {
+            Label(DictionaryEntryTransferAction.destinationLabel(destinationType: type, target: target),
+                  systemImage: type == .names ? "person.text.rectangle" : "textformat")
         }
     }
 
