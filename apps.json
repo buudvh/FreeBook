@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1192",
+          "buildVersion": "1395",
+          "date": "2026-12-01T09:50:56Z",
+          "localizedDescription": "- refactor: một cơ chế chuẩn cho mọi sheet cao vừa nội dung — nhớ chiều cao qua các lần mở app, đổi nấc mượt, hết giật lúc mở\n- feat: màn Tìm trong chương của Reader mở toàn màn, nút ⌄ bên trái tiêu đề để đóng",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1395/TangCongCac-1.3.1192-1395.ipa",
+          "size": 49320409,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1190",
           "buildVersion": "1394",
           "date": "2026-12-01T09:12:11Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1391/TangCongCac-1.3.1187-1391.ipa",
           "size": 49317278,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1184",
-          "buildVersion": "1390",
-          "date": "2026-12-01T05:04:56Z",
-          "localizedDescription": "- feat: sheet nghe truyện — chạm câu đang đọc hay chọn chương ở mục lục cũng đưa Reader tới chỗ đang đọc\n- feat: lọc name — tiền tố ghép cả tên người Hán, gạch bỏ / hoàn tác ở màn duyệt, gạch chân tiền tố hậu tố, công tắc tiền tố hậu tố từng name, nút phiên âm Nhật / Anh và khối Sửa từ gọn; sheet Kệ cao vừa nội dung; chạm ô nhập lúc bàn phím đang mở không còn tắt bàn phím\n- feat: lọc name local tách phần tên 2 chữ của tên người 3–4 chữ (và họ 2 chữ của tên Nhật) thành name riêng khi truyện gọi riêng đủ số lần\n- feat: bảng tên Nhật thêm lớp A2 học từ 25 gói Name anime bối cảnh Nhật của anh Bửu (công cụ extend_jp_names.py)",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1390/TangCongCac-1.3.1184-1390.ipa",
-          "size": 49301389,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1190",
-      "versionDate": "2026-12-01T09:12:11Z",
-      "versionDescription": "- fix: màn Thêm / Sửa tiền tố, hậu tố hết co giãn ngay sau khi mở — nhớ chiều cao lúc mở qua các lần mở app, tách Thêm khỏi Sửa\n- perf: mở màn Sửa từ của Lọc name local không còn kẹt main — nhớ danh sách tiền tố / hậu tố đã đọc, hàng Tiền / Hậu tính chip một lần",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1394/TangCongCac-1.3.1190-1394.ipa",
-      "size": 49335740,
+      "version": "1.3.1192",
+      "versionDate": "2026-12-01T09:50:56Z",
+      "versionDescription": "- refactor: một cơ chế chuẩn cho mọi sheet cao vừa nội dung — nhớ chiều cao qua các lần mở app, đổi nấc mượt, hết giật lúc mở\n- feat: màn Tìm trong chương của Reader mở toàn màn, nút ⌄ bên trái tiêu đề để đóng",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1395/TangCongCac-1.3.1192-1395.ipa",
+      "size": 49320409,
       "appPermissions": {}
     }
   ],
