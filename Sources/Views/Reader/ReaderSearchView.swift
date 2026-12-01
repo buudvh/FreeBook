@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sheet "Tìm trong chương": tìm trên chương đang đọc + các chương liền kề đã dựng trong RAM của Reader, rồi **nạp thêm ở
+/// Màn "Tìm trong chương" (toàn màn từ 1.3.1192, ⌄ để đóng; trước là sheet): tìm trên chương đang đọc + các chương liền kề đã dựng trong RAM của Reader, rồi **nạp thêm ở
 /// hai đầu** (1.3.980, anh Bửu: "load vô hạn 2 đầu, đầu trên sẽ tìm tiếp trang trước, đầu dưới sẽ load trang sau"):
 /// kéo tới đầu trên ⇒ tìm thêm chương liền trước, đầu dưới ⇒ chương liền sau — **mỗi lần đúng một chương**; chương chưa
 /// tải về máy thì tải từ nguồn rồi tìm (`ReaderViewModel.loadChapterForSearch`). Hàng ở hai đầu cũng bấm được (khi chương
@@ -63,8 +63,11 @@ struct ReaderSearchView: View {
                 Divider()
                 content
             }
-            .pageTitle("Tìm trong chương")
-            .presentationDragIndicator(.visible)
+            // Toàn màn (1.3.1192, anh Bửu: "cho màn hình tìm trong chương cũng full cái nút mũi tên xuống ở bên trái luôn"):
+            // không vuốt đóng được ⇒ ⌄ trước tiêu đề như Lọc name local / Từ điển.
+            .pageTitle("Tìm trong chương", leadingIcon: HeaderLeadingIconButton(
+                systemName: "chevron.down", accessibilityLabel: "Đóng Tìm trong chương"
+            ) { dismiss() })
         }
         .onAppear {
             isSearchFocused = true

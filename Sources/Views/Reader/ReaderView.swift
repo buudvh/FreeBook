@@ -447,7 +447,7 @@ struct ReaderView: View {
                 BookDictionaryView(bookId: bookId, bookName: bookTitle ?? "", isPresentedAsSheet: true)
             }
         }
-        .sheet(isPresented: $showingReaderSearch) {
+        .fullScreenCover(isPresented: $showingReaderSearch) { // toàn màn, đóng bằng ⌄ (1.3.1192)
             let snapshot = buildReaderSearchSnapshot()
             ReaderSearchView(
                 initialChapters: snapshot.chapters,

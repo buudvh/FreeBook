@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1162] - 2026-11-29
+
+### feat: lọc name local bỏ thêm rác kiểu 第九魂技, 驻岛, 拿去县城 và trả lại tên thật bị luật dính bỏ nhầm như 史莱克监察团, 海鲨斗罗
+
+- Anh Bửu 2026-11-29: "Tôi nghi rác nhiều do mấy rule râu ria của bạn, test tất cả truyện bạn có chỉ dùng model Bert", rồi "Tự quyết định đi, thử python hết lấy kq tốt nhất rồi tích hợp vào app". Repo không có model BERT; model của app là LAC nên đo chế độ "chỉ LAC" (từ LAC gắn tên người / địa danh / tổ chức ≥ 3 lần, không luật phụ) trên 11 truyện: 2.402 name mới so với 1.293 của bản hiện tại. Luật bỏ 706 hàng (đọc tay 280 hàng của 10 truyện: ~70 % rác như 鸣人头, 克莱恩道, 尘心中君亭), thêm 229 hàng (đọc tay 115: ~85 % tên thật như 海神家族, 极星岛, 广平县城). Phần lớn rác còn lại đến từ bước hợp bộ luật; còn luật `glued_fragment` làm mất tên thật kiểu "tên + danh từ chung".
+- Năm luật rác (`LocalNameFilterJunkRules`, `LocalNameFilterRules`): R1 `repeat_tail` — hai chữ cuối lặp hai chữ trước (天魂帝国帝国); R2 `ordinal_head` — không phải tên người, mở đầu bằng 第 + chữ số (第九魂技, 第三代差分机); R3 thêm 驻 著 多 vào `PREP_HEAD` (驻岛, 多城市 — anh đã tự chặn 驻城, 著城); R4 thêm 所 vào lượng từ của `count_classifier` (四所学院); R5 L22 `verb_head` hạ ngưỡng "LAC gán đứng riêng" 20 → 5 lần để truyện ngắn không hụt (拿去县城, 拿到县城, 附属家族), L20 giữ 20.
+- Hướng A ở `glued_fragment` (`LocalNameFilterLACPipeline.isGlued` + file mới `LocalNameFilterLACPipeline+GlueKeep`, hằng số ở `LocalNameFilterRules+GlueKeep`): A1 thực thể bên trong chính là khoá ≥ 2 chữ của danh sách hậu tố người dùng / hậu tố Nhân danh, đứng cuối cụm sau ≥ 2 chữ ⇒ tên + danh xưng (海鲨|斗罗, 火凤|斗罗); A2 thực thể đứng đầu, cụm LAC xếp Địa danh / Tổ chức, phần sau 2–4 chữ kết thúc bằng chữ đuôi dò 1 chữ hoặc 团 队 营 店 行, không hư từ / chữ số / 第 / lượng từ / chữ chỉ định, không phải từ kiểu động từ ⇒ giữ (史莱克监察团, 星罗皇家学院, 史莱克内院, 罗刹神殿, 德维尔图书馆, 廷根市警察局). Bản nới hơn kéo về rác 原斗罗, 北大陆诸国, 郑氏武馆真传弟子宅院 — đã bỏ.
+- Python 11 truyện (danh sách hậu tố / tiền tố của anh): bỏ 11 hàng (đều rác), thêm 22 hàng (~18 tên thật, 4 lưng chừng như 中宫阵旗), 0 name đã có bị mất. Mô phỏng máy truyện Thiết Y Công (từ điển + danh sách chặn + độ dài 2–6 của anh): thêm 青莲剑宗坊市, 北原联军, 极乐宗联军, 天城酒楼, 郑氏武馆护院, không mất hàng nào. 火影大楼 (Naruto) nay là hàng LAC (4 lần) thay cho hàng bộ luật (11 lần), chữ và nghĩa giữ.
+- Bản tham chiếu `Docs/Plans/local-name-filter-lac/lacpipe.py` đã vá trước (bản cũ `lacpipe_before_dot8.py`, bản vá `round12_patch_dot8.py`, `round14_patch_glue.py`). `.claude/rules/translation.md`: ghi đợt 8.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1161] - 2026-11-29
 
 ### fix: NghiTTS đọc tên Nhật viết hoa như Uzumaki, Kushina, Sasuke theo phiên âm Nhật như vtts và VieNeu thay vì luật tiếng Anh
