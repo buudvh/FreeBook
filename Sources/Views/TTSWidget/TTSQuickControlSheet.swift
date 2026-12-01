@@ -54,12 +54,11 @@ struct TTSQuickControlSheet: View {
                 isAppActive = false
             }
             .environment(\.colorScheme, .dark)
-            // Cao vừa nội dung, một nấc — cơ chế chuẩn `.fittedSheet` (1.3.1191; nhớ chiều cao qua các lần mở app).
-            .fittedSheet("Sheet nghe truyện", allowsLarge: false, measuring: .content)
+            // Cao vừa nội dung, một nấc: đĩa nghe trình bày bằng sheet **đo trước** (1.3.1193, `.premeasuredSheet` của
+            // `MediaDiscSheetHost`) ⇒ trượt lên đúng chiều cao ngay lần đầu. Hai dòng dưới chỉ cho đường lùi `.sheet`.
+            .premeasuredFallbackFitted("Sheet nghe truyện")
             .appAccentTint()
-            .presentationDragIndicator(.visible)
-            .presentationCornerRadius(16)
-            .presentationBackground { DrawerGlassSheetBackground() }
+            .premeasuredFallbackChrome()
             .sheet(item: $timerSheet, onDismiss: timerSheetDidDismiss) { tab in
                 Group {
                     TTSQuickTimerSheet(initialTab: tab.rawValue, onOpenChapter: { index in

@@ -6,8 +6,9 @@ import SwiftUI
 ///
 /// - Dòng thường: chạm ⇒ `close(then: action)` — người trình bày đóng sheet xong mới chạy việc.
 /// - Dòng có `page`: chạm ⇒ **chuyển trang ngay trong sheet** (khuôn trang "Tác vụ AI" của sheet hub): sheet lên nấc
-///   large, header có tiêu đề giữa + nút ‹ (`sheetPageBack`) về trang chính (về lại chiều cao vừa nội dung). Nền danh sách
-///   của trang ẩn (`scrollContentBackground(.hidden)`) để thấy kính của sheet.
+///   large (sheet đo trước: `premeasuredSheetActions.setLarge`), header có tiêu đề giữa + nút ‹ (`sheetPageBack`) về
+///   trang chính (về lại chiều cao vừa nội dung). Nền danh sách của trang ẩn (`scrollContentBackground(.hidden)`) để thấy
+///   kính của sheet.
 ///
 /// Không tự trình bày: dùng `.hubStyleActionSheet(_:)` (`HubStyleActionSheetModifier`) ⇒ sheet nằm trên mọi viên thuốc
 /// (`OverlaySheetPresenter`, cửa sổ nhận bàn phím trong lúc có sheet nên trang con có ô nhập được).
@@ -16,6 +17,7 @@ struct HubStyleActionSheet: View {
     let close: HubStyleActionSheetContent.CloseSheet
 
     @State private var openPageId: String?
+    @Environment(\.premeasuredSheetActions) private var sheetActions
 
     var body: some View {
         Group {
@@ -28,16 +30,18 @@ struct HubStyleActionSheet: View {
                 .environment(\.sheetPageBack, {
                     withAnimation(.easeInOut(duration: 0.25)) { openPageId = nil }
                 })
-                .presentationDetents([.large])
+                .premeasuredFallbackLargePage()
             } else {
                 mainPage
             }
         }
         .environment(\.colorScheme, .dark)
         .appAccentTint()
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(16)
-        .presentationBackground { DrawerGlassSheetBackground() }
+        .premeasuredFallbackChrome()
+        // Sheet đo trước (1.3.1193): trang con ⇒ nấc large, về trang chính ⇒ đo lại rồi về nấc vừa khít.
+        .onChange(of: openPageId != nil) { _, isOpen in
+            sheetActions.setLarge(isOpen)
+        }
     }
 
     private var openPage: HubStyleActionSheetContent.Page? {
@@ -55,8 +59,9 @@ struct HubStyleActionSheet: View {
         .padding(.horizontal, HeaderMetrics.horizontalMargin)
         .padding(.top, 26)
         .padding(.bottom, 12)
-        // Một nấc cao vừa nội dung — cơ chế chuẩn (1.3.1191; nhớ chiều cao qua các lần mở app, theo tiêu đề sheet).
-        .fittedSheet("Sheet + · \(content.title)", allowsLarge: false, measuring: .content)
+        // Một nấc cao vừa nội dung: đường chính là sheet **đo trước** của `OverlaySheetPresenter` (1.3.1193) ⇒ trượt lên đúng
+        // chiều cao ngay lần đầu; sheet thường của màn (đường lùi) dùng `.fittedSheet` như cũ.
+        .premeasuredFallbackFitted("Sheet + · \(content.title)")
     }
 
     private func select(_ item: HubStyleActionSheetContent.Item) {

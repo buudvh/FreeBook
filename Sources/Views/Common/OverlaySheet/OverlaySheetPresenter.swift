@@ -10,7 +10,10 @@ import UIKit
 /// Dùng cho: sheet "đang đọc chương này" của Reader, sheet nút "+" của Chi tiết và của Kệ sách. Sheet của chính đĩa / hub
 /// tự trình bày ở cửa sổ của chúng (đã nằm trên các viên khác).
 ///
-/// - Nội dung tự gắn kiểu sheet (`presentationDetents`, nền kính…) như mọi sheet SwiftUI; host gắn màu nhấn ở gốc.
+/// - Sheet **đo trước** (1.3.1193, `.premeasuredSheet` ở `OverlaySheetHost`): nội dung được đo trước khi trình bày ⇒ trượt
+///   lên đúng chiều cao ngay lần đầu; thanh kéo, bo 16, nền kính (`DrawerGlassSheetBackground`) do nơi trình bày gắn. Nội
+///   dung phải **không cuộn** (VStack); trang lớn trong sheet gọi `premeasuredSheetActions.setLarge`. Sheet là
+///   `UIHostingController` riêng ⇒ **không** thừa hưởng environment của host (nội dung tự gắn màu nhấn…).
 /// - `dismiss(then:)` đóng sheet **xong** mới chạy việc kèm theo (trình bày từ sheet đang đóng thì UIKit đóng luôn màn mới).
 /// - Cửa sổ **nhận bàn phím** (key) trong lúc có sheet — trang con có ô nhập (Kệ › "Từ URL") gõ được (1.3.872; 1.3.868–871
 ///   không bao giờ key). Đóng sheet ⇒ trả key về cửa sổ đã giữ trước đó (hoặc cửa sổ chính) **trước** khi chạy việc kèm theo.
@@ -21,6 +24,8 @@ final class OverlaySheetPresenter: ObservableObject {
 
     struct Request: Identifiable {
         let id = UUID()
+        /// Tên sheet (log `📐 [PreSheet]`, chiều cao dự phòng khi đo hỏng).
+        let key: String
         let content: AnyView
     }
 
@@ -38,9 +43,10 @@ final class OverlaySheetPresenter: ObservableObject {
 
     private init() {}
 
-    /// Trình bày `content`; `false` ⇒ đang có sheet khác hoặc chưa có scene (chỗ gọi tự lùi về sheet thường).
+    /// Trình bày `content` (sheet đo trước, `key` = tên sheet); `false` ⇒ đang có sheet khác hoặc chưa có scene (chỗ gọi
+    /// tự lùi về sheet thường).
     @discardableResult
-    func present<Content: View>(@ViewBuilder _ content: () -> Content) -> Bool {
+    func present<Content: View>(key: String, @ViewBuilder _ content: () -> Content) -> Bool {
         guard !isBusy, let window = ensureWindow() else { return false }
         isBusy = true
         afterDismiss = nil
@@ -51,7 +57,7 @@ final class OverlaySheetPresenter: ObservableObject {
         // Chờ một nhịp: cửa sổ vừa hiện, host chưa kịp vào cây hiển thị ⇒ trình bày ngay có thể bị UIKit bỏ qua.
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
-                self?.request = Request(content: view)
+                self?.request = Request(key: key, content: view)
             }
         }
         return true
@@ -69,7 +75,7 @@ final class OverlaySheetPresenter: ObservableObject {
         request = nil
     }
 
-    /// `onDismiss` của `.sheet` (`OverlaySheetHost`) — mọi đường đóng (vuốt, code) đều qua đây (luật 26).
+    /// `onDismiss` của sheet (`OverlaySheetHost`) — mọi đường đóng (vuốt, code) đều qua đây (luật 26).
     func didDismiss() {
         isBusy = false
         window?.isHidden = true

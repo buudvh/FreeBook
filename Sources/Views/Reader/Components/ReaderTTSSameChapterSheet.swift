@@ -42,12 +42,11 @@ struct ReaderTTSSameChapterSheet: View {
             .padding(.top, 26)
             .padding(.bottom, 12)
             .environment(\.colorScheme, .dark)
-            // Một nấc cao vừa nội dung — cơ chế chuẩn (1.3.1191; nhớ chiều cao qua các lần mở app).
-            .fittedSheet("Đang đọc chương này", allowsLarge: false, measuring: .content)
+            // Một nấc cao vừa nội dung: đường chính là sheet **đo trước** của `OverlaySheetPresenter` (1.3.1193) ⇒ trượt lên
+            // đúng chiều cao ngay lần đầu; sheet thường của Reader (đường lùi) dùng `.fittedSheet` như cũ.
+            .premeasuredFallbackFitted("Đang đọc chương này")
             .appAccentTint()
-            .presentationDragIndicator(.visible)
-            .presentationCornerRadius(16)
-            .presentationBackground { DrawerGlassSheetBackground() }
+            .premeasuredFallbackChrome()
             .onAppear {
                 coverLoader.load(bookId: prompt.bookId, coverURL: prompt.coverUrl)
             }

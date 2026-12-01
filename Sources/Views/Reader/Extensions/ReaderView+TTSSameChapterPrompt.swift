@@ -31,7 +31,7 @@ extension ReaderView {
             )
             // Sheet nằm trên mọi viên thuốc (2026-11-11, anh Bửu: không ẩn đĩa, cho nó dưới sheet); chọn ⇒ đóng sheet xong
             // mới làm. Không trình bày được (đang có sheet phủ khác / chưa có scene) ⇒ sheet thường của Reader như cũ.
-            let presented = OverlaySheetPresenter.shared.present {
+            let presented = OverlaySheetPresenter.shared.present(key: "Đang đọc chương này") {
                 ReaderTTSSameChapterPromptHost(prompt: prompt) { choice in
                     OverlaySheetPresenter.shared.dismiss {
                         applyTTSSameChapterChoice(choice, prompt: prompt)

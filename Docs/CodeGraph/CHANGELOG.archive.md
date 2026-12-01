@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1163] - 2026-11-29
+
+### fix: màn Sửa từ ở các danh sách Hậu tố, Tiền tố, Không phải name, Họ và token mở cao vừa nội dung thay vì cả màn
+
+- Anh Bửu 2026-11-29: "Tôi yêu cầu sheet sửa từ hiển thị vừa đủ sao bạn làm full". Từ 1.3.1114 chỉ màn Sửa từ có hàng phụ (mở từ màn duyệt lọc name local) mở nấc vừa khít nội dung; màn Sửa từ chế độ danh sách vẫn luôn mở toàn màn (`.large`).
+- `DictEntryEditSheet+FittedDetent.usesFittedDetent` nay gồm cả chế độ danh sách — Hậu tố, Tiền tố, Không phải name (Chung và riêng truyện), Danh sách họ (`<ho>` và họ của bộ lọc), token tùy chọn; cả lúc Sửa lẫn lúc Thêm ⇒ bộ nấc `[.height(vừa khít), .large]`, cùng cách đo `GeometryReader` + `PreferenceKey`, vẫn kéo lên toàn màn được. Luồng AI, từ điển và panel Dịch giữ `.medium` + `.large`.
+- Lúc Thêm, ô chữ gốc tự focus nên bàn phím bật ngay; thường iOS đẩy sheet có nấc cố định lên trên bàn phím. Nếu số đo đầu dính bàn phím, phần đầu sheet ra ngoài khoảng hợp lệ ⇒ dùng số mặc định 56 pt.
+- `.claude/rules/translation.md`: ghi đợt 8 của lọc name local (1.3.1162) và nấc vừa khít của chế độ danh sách.
+- Chưa build (máy Windows); chưa thử trên máy — nếu bàn phím che nút "Thêm" thì cho riêng lúc Thêm mở toàn màn.
+
 ## [1.3.1162] - 2026-11-29
 
 ### feat: lọc name local bỏ thêm rác kiểu 第九魂技, 驻岛, 拿去县城 và trả lại tên thật bị luật dính bỏ nhầm như 史莱克监察团, 海鲨斗罗

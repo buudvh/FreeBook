@@ -12,8 +12,16 @@ struct FloatingHubSheetHost: View {
     var body: some View {
         Color.clear
             .frame(width: 1, height: 1)
-            .sheet(isPresented: $state.isPresented, onDismiss: { state.didDismiss() }) {
-                FloatingHubSheet(reader: reader, state: state, actions: actions)
-            }
+            // Sheet đo trước (1.3.1193): đo trang nhỏ rồi mới trình bày ⇒ trượt lên đúng chiều cao ngay lần đầu; dài hơn màn
+            // (mục "Đang chạy" không giới hạn) ⇒ cuộn; mở thẳng trang lớn (Thông báo) ⇒ nấc large.
+            .premeasuredSheet(
+                isPresented: $state.isPresented,
+                key: "Sheet hub",
+                scrollsWhenTall: true,
+                startsLarge: state.page.isFullPage,
+                onDismiss: { state.didDismiss() },
+                background: { DrawerGlassSheetBackground() },
+                content: { FloatingHubSheet(reader: reader, state: state, actions: actions) }
+            )
     }
 }

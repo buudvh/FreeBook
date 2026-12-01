@@ -31,7 +31,7 @@ struct HubStyleActionSheetModifier: ViewModifier {
     }
 
     private func present(_ sheet: HubStyleActionSheetContent) {
-        let shown = OverlaySheetPresenter.shared.present {
+        let shown = OverlaySheetPresenter.shared.present(key: "Sheet + · \(sheet.title)") {
             HubStyleActionSheet(content: sheet) { action in
                 OverlaySheetPresenter.shared.dismiss(then: action)
             }

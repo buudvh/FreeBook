@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 /// Trạng thái **sheet hub** (2026-11-11): đang mở hay không, trang đang hiện, và việc phải làm **sau khi** sheet đóng xong.
-/// (Chiều cao vừa nội dung: `.fittedSheet` của trang nhỏ, nhớ qua các lần mở app — 1.3.1191.)
+/// (Chiều cao vừa nội dung: sheet đo trước của `FloatingHubSheetHost` — 1.3.1193.)
 ///
 /// - Mở: `present(page:)` (container gọi khi chạm nút hub).
 /// - Đóng: `dismiss(then:)` — đặt `isPresented = false`; `didDismiss()` (gắn ở `onDismiss` của `.sheet`) chạy cả khi người

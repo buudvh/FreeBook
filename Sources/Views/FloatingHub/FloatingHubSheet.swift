@@ -2,7 +2,8 @@ import SwiftUI
 
 /// **Sheet hub** (anh Bửu duyệt mockup 2026-11-11, thay thẻ menu nổi cạnh nút của 1.3.524): chạm nút hub ⇒ sheet cùng kiểu
 /// sheet điều khiển nhanh của nhạc / TTS — nền kính tối theo cài đặt **ngăn kéo** (`DrawerGlassSheetBackground`), bo 16,
-/// cao vừa nội dung, vuốt xuống để đóng (không nút chỉ để đóng). Trình bày từ **cửa sổ hub** (`FloatingHubSheetHost`).
+/// cao vừa nội dung, vuốt xuống để đóng (không nút chỉ để đóng). Trình bày từ **cửa sổ hub** (`FloatingHubSheetHost`) bằng
+/// sheet **đo trước** (1.3.1193): thanh kéo, bo, nền, nấc do nơi trình bày lo.
 ///
 /// - Trang chính: dòng đầu "Lối tắt nổi" + "N đang chạy"; **bốn dòng cố định** (AI → Thông báo → Video → Kiểm tra nguồn,
 ///   `FloatingHubItem.Kind.allCases`) dạng ô bo góc, không vạch ngăn. Dòng không dùng được mờ 40%, không biến mất. Dòng
@@ -56,39 +57,35 @@ struct FloatingHubSheet: View {
     @ObservedObject var reader: FloatingHubPresentationReader
     @ObservedObject var state: FloatingHubSheetState
     let actions: Actions
+    @Environment(\.premeasuredSheetActions) private var sheetActions
 
     var body: some View {
         Group {
             if shownPage.isFullPage {
                 fullPage
-                    .presentationDetents([.large])
             } else {
                 compactPage
             }
         }
         .environment(\.colorScheme, .dark)
         .appAccentTint()
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(16)
-        .presentationBackground { DrawerGlassSheetBackground() }
         .animation(.easeInOut(duration: 0.2), value: shownPage)
+        // Trang lớn ⇒ nấc large; về trang nhỏ ⇒ sheet đo lại rồi về nấc vừa khít (`PremeasuredSheetController.setLarge`).
+        .onChange(of: shownPage.isFullPage) { _, isFull in
+            sheetActions.setLarge(isFull)
+        }
     }
 
-    /// Trang chính và trang con nhỏ: cao vừa nội dung — cơ chế chuẩn `.fittedSheet` (1.3.1191, nhớ chiều cao qua các lần mở
-    /// app; trước đó `GeometryReader` riêng, mở ở `.medium` rồi nhảy). Nằm trong `ScrollView` (1.3.967): mục "Đang chạy"
-    /// không giới hạn số ô ⇒ nội dung cao hơn màn thì nấc `.height` bị hệ thống kẹp ở mức cao nhất và phần dư cuộn được; vừa
-    /// màn thì không nảy (`basedOnSize`), vuốt xuống vẫn đóng sheet.
+    /// Trang chính và trang con nhỏ: **không cuộn** — sheet đo trước (1.3.1193, `FloatingHubSheetHost`) đo chiều cao tự
+    /// nhiên rồi mới trình bày (trượt lên đúng chiều cao ngay lần đầu; 1.3.1191 dùng `.fittedSheet`, lần đầu trên máy vẫn
+    /// đổi nấc sau khi trượt). Mục "Đang chạy" không giới hạn số ô ⇒ cao hơn màn thì nơi trình bày tự bọc `ScrollView`
+    /// (`scrollsWhenTall`, 1.3.967 là `ScrollView` ở đây).
     private var compactPage: some View {
-        ScrollView {
-            content
-                // Lề header chung (1.3.1017): mũi ‹ của trang con, tiêu đề và mép ô thẳng một lề với thanh hệ thống.
-                .padding(.horizontal, HeaderMetrics.horizontalMargin)
-                .padding(.top, 26)
-                .padding(.bottom, 12)
-                .fittedSheet("Sheet hub", allowsLarge: false, measuring: .content)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(maxHeight: .infinity, alignment: .top)
+        content
+            // Lề header chung (1.3.1017): mũi ‹ của trang con, tiêu đề và mép ô thẳng một lề với thanh hệ thống.
+            .padding(.horizontal, HeaderMetrics.horizontalMargin)
+            .padding(.top, 26)
+            .padding(.bottom, 12)
     }
 
     /// Trang lớn: màn có sẵn trong `NavigationStack` riêng, nền danh sách ẩn để thấy kính của sheet. Cửa sổ hub không có

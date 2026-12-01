@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1193] - 2026-12-01
+
+### perf: sheet hub, đĩa nghe nhạc / truyện, sheet "+" và "đang đọc chương này" đo nội dung trước khi mở — trượt lên đúng chiều cao ngay lần đầu
+
+- Anh Bửu 2026-12-01: "tất cả các sheet đều bị chung một lỗi lần đầu mở sheet đầu giật một cái do điều chỉnh chiều cao", "nghĩa là lần đầu tiên sheet vẫn giật à?", "đo trước + nhớ sẽ không giật lần đầu chứ?", rồi duyệt kế hoạch 4 đợt (bỏ cách "tải dữ liệu xong rồi mới mở" — "làm vậy chậm lắm" — thay bằng giữ khung cố định) và "Làm đợt 1".
+- **Nguyên nhân còn lại sau 1.3.1191**: `.sheet` của SwiftUI chỉ biết chiều cao nội dung **sau khi** sheet đã trượt lên ⇒ lần mở đầu tiên trên máy (chưa có chiều cao đã nhớ) luôn trượt ở nấc tạm rồi mới co / giãn. Cách các thư viện sheet UIKit làm (FittedSheets, PanModal, `fitToContents` của Expo): tính chiều cao tự nhiên **trước** khi trình bày.
+- **Cơ chế mới** (`Views/Common/FittedSheet/`): `PremeasuredSheetController` (`UIHostingController` + `UISheetPresentationControllerDelegate`) dựng nội dung, đo bằng `sizeThatFits` với bề ngang cửa sổ (bố cục gốc `RootLayout` trả chiều cao tự nhiên khi được đề xuất "không giới hạn", trong sheet thì nội dung bám mép trên), gán nấc `Detent.custom` đúng số đó rồi mới `present`. Sau khi mở, nội dung đổi chiều cao ⇒ `invalidateDetents()` trong `animateChanges` (co giãn mượt); số đo lúc sheet còn đang trượt lên để dành tới `viewDidAppear`. Trang lớn trong sheet (Thông báo / màn kiểm tra nguồn của hub, "Từ URL" của sheet "+" Kệ) ⇒ nội dung gọi `premeasuredSheetActions.setLarge` ⇒ nấc large; về trang nhỏ ⇒ đo lại trước rồi co một lần. Hub mở thẳng trang Thông báo ⇒ mở ở nấc large (`startsLarge`). Hub dài hơn màn (mục "Đang chạy" không giới hạn) ⇒ `ViewThatFits` bọc `ScrollView` (`scrollsWhenTall`). Cấu trúc cây không đổi theo trang lớn / nhỏ ⇒ trạng thái SwiftUI của nội dung giữ nguyên. Thanh kéo, bo 16, nền kính `DrawerGlassSheetBackground` do nơi trình bày gắn. Log `📐 [PreSheet] <tên>: đo N (rộng W)` / `nội dung đổi A ⇒ B` / `sang trang lớn`; số đo nhớ theo tên (`SheetHeightMemory`, khoá `PreSheet|<tên>`) chỉ để dự phòng khi đo hỏng.
+- `.premeasuredSheet(item:key:…)` / `.premeasuredSheet(isPresented:key:…)` (`PremeasuredSheetAnchor`, `UIViewControllerRepresentable` gắn ở view giữ chỗ): trình bày từ VC trên cùng của **cửa sổ chứa chỗ giữ** (từ `rootViewController` ⇒ `presentedViewController` của container hub / đĩa khác `nil` như trước — `hitTest` dựa vào đó), hạ cờ ⇒ đóng có hiệu ứng rồi mới `onDismiss`, vuốt đóng ⇒ hạ cờ + `onDismiss`, UIKit chưa nhận trình bày ⇒ thử lại 0,1 s × 10 rồi bỏ + hạ cờ (log ❌) để cờ không kẹt "đang mở".
+- Chuyển sang: `OverlaySheetHost` (sheet "+" kiểu hub của Chi tiết / Kệ, "đang đọc chương này" — `OverlaySheetPresenter.present(key:_:)` thêm tên sheet), `MediaDiscSheetHost` (sheet nghe nhạc / nghe truyện — gắn lại `modelContainer` vì sheet là `UIHostingController` riêng, không thừa hưởng environment của host), `FloatingHubSheetHost` (sheet hub — trang nhỏ bỏ `ScrollView` + `.fittedSheet`). Nội dung mở được cả hai đường (sheet "+", "đang đọc chương này", sheet nghe) dùng `.premeasuredFallbackChrome()` / `.premeasuredFallbackFitted(_:)` / `.premeasuredFallbackLargePage()` (`PremeasuredFallbackModifier`): trong sheet đo trước không gắn gì, đường lùi `.sheet` (không trình bày được trên viên thuốc) vẫn `.fittedSheet` + thanh kéo + bo + nền kính như 1.3.1191.
+- Chưa đụng (đợt 2–4 của kế hoạch): sheet `Form` (đợt 2 — dựng lại bằng hàng `VStack`), màn Sửa từ (đợt 3 — hàng giữ chỗ cao cố định), panel bôi đen Reader / truyện tranh (đợt 4) — vẫn `.fittedSheet` của 1.3.1191.
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung" thêm sheet đo trước), `floating-pills.md` (sheet hub / đĩa / sheet phủ trình bày bằng sheet đo trước).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1192] - 2026-12-01
 
 ### feat: màn Tìm trong chương của Reader mở toàn màn, nút ⌄ bên trái tiêu đề để đóng
@@ -342,13 +355,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Bản tham chiếu `lacpipe.py` + `lac_tokens.py` đã vá trước (bản cũ `lacpipe_before_dot9.py`, `lac_tokens_before_dot9.py`, bản vá `round15_patch_dot9.py`). `.claude/rules/translation.md`: ghi đợt 9.
 - Rác còn lại trong truyện này là cấp bậc / cụm chung riêng của truyện (水炁真君, 火炁真人, 仙门真人, 真人真君, 仙修, 生克, 养炁, 三大院, 禅林古刹…) — chưa có luật chung tách được, cần thêm vào "Không phải name".
 - Chưa build (máy Windows); chưa thử trên máy.
-
-## [1.3.1163] - 2026-11-29
-
-### fix: màn Sửa từ ở các danh sách Hậu tố, Tiền tố, Không phải name, Họ và token mở cao vừa nội dung thay vì cả màn
-
-- Anh Bửu 2026-11-29: "Tôi yêu cầu sheet sửa từ hiển thị vừa đủ sao bạn làm full". Từ 1.3.1114 chỉ màn Sửa từ có hàng phụ (mở từ màn duyệt lọc name local) mở nấc vừa khít nội dung; màn Sửa từ chế độ danh sách vẫn luôn mở toàn màn (`.large`).
-- `DictEntryEditSheet+FittedDetent.usesFittedDetent` nay gồm cả chế độ danh sách — Hậu tố, Tiền tố, Không phải name (Chung và riêng truyện), Danh sách họ (`<ho>` và họ của bộ lọc), token tùy chọn; cả lúc Sửa lẫn lúc Thêm ⇒ bộ nấc `[.height(vừa khít), .large]`, cùng cách đo `GeometryReader` + `PreferenceKey`, vẫn kéo lên toàn màn được. Luồng AI, từ điển và panel Dịch giữ `.medium` + `.large`.
-- Lúc Thêm, ô chữ gốc tự focus nên bàn phím bật ngay; thường iOS đẩy sheet có nấc cố định lên trên bàn phím. Nếu số đo đầu dính bàn phím, phần đầu sheet ra ngoài khoảng hợp lệ ⇒ dùng số mặc định 56 pt.
-- `.claude/rules/translation.md`: ghi đợt 8 của lọc name local (1.3.1162) và nấc vừa khít của chế độ danh sách.
-- Chưa build (máy Windows); chưa thử trên máy — nếu bàn phím che nút "Thêm" thì cho riêng lúc Thêm mở toàn màn.

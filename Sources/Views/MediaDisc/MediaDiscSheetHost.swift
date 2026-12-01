@@ -27,9 +27,14 @@ struct MediaDiscSheetHost: View {
     var body: some View {
         Color.clear
             .frame(width: 1, height: 1)
-            .sheet(item: $openSheet, onDismiss: sheetDidDismiss) { kind in
-                sheetContent(for: kind)
-            }
+            // Sheet đo trước (1.3.1193): đo nội dung rồi mới trình bày ⇒ trượt lên đúng chiều cao ngay lần đầu.
+            .premeasuredSheet(
+                item: $openSheet,
+                key: { $0 == .music ? "Sheet nghe nhạc" : "Sheet nghe truyện" },
+                onDismiss: sheetDidDismiss,
+                background: { DrawerGlassSheetBackground() },
+                content: { kind in withModelContainer(sheetContent(for: kind)) }
+            )
             .onChange(of: manager.presentRequestToken) { _, _ in
                 openQuickControls()
             }
@@ -60,6 +65,17 @@ struct MediaDiscSheetHost: View {
                 onOpenChapter: { index in requestReader(chapter: index) },
                 onStop: stopReading
             )
+        }
+    }
+
+    /// Sheet đo trước là `UIHostingController` riêng ⇒ không thừa hưởng `modelContainer` của host
+    /// (`MediaDiscContainerViewController.makeHost`) — gắn lại.
+    @ViewBuilder
+    private func withModelContainer<Content: View>(_ content: Content) -> some View {
+        if let container = manager.modelContainer {
+            content.modelContainer(container)
+        } else {
+            content
         }
     }
 
