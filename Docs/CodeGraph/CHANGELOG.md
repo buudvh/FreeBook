@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1181] - 2026-12-01
+
+### feat: sheet nghe truyện — chạm câu đang đọc hay chọn chương ở mục lục cũng đưa Reader tới chỗ đang đọc
+
+- Anh Bửu 2026-12-01: "sheet nghe truyện: bấm vào phần đoạn đang đọc trên sheet/chọn chương trong mục lục của sheet cũng nhảy tới phần đang đọc trong reader".
+- **Câu đang đọc** (`TTSQuickControlNowReadingBlock`, tham số mới `onTapQuote`): dòng trích thành nút trơn phủ cả khung 2 dòng, `TTSQuickControlSheet` truyền `onOpenReader` ⇒ y như chạm khối bìa + tên — đóng sheet, Reader của truyện đang mở thì về chương / đoạn đang đọc (`navigateReaderToPlayingChapter`), chưa mở thì mở Reader ở đó (`openCurrentlyPlayingReader`). Vạch tiến độ vẫn kéo để tua như cũ.
+- **Chọn chương ở Mục lục** (`TTSQuickTimerChapterList.onSelect` ⇒ `TTSQuickTimerSheet(onOpenChapter:)`): TTS chuyển chương như trước (`jumpToChapter`), rồi `TTSQuickControlSheet` đóng sheet Mục lục, trong `onDismiss` của nó báo `onOpenChapter` ⇒ `MediaDiscSheetHost` đóng sheet nghe, trong `onDismiss` mới đưa Reader tới **đầu chương vừa chọn** (không đóng sheet cha lúc sheet con còn trượt xuống). Hai thông báo gửi kèm `chapterIndex` + `paragraphIndex` 0 vì lúc đó TTS có thể còn đang tải chương (`playingChapterIndex` còn chương cũ); `ShelfView` (nhận `openCurrentlyPlayingReader`) đọc hai khoá này nếu có, không có thì như cũ. Log `💿 [MediaDisc] … đầu chương vừa chọn (N)`.
+- Nút chương trước / kế của sheet nghe và chạm bìa ở đầu sheet Mục lục giữ hành vi cũ.
+- `.claude/rules/floating-pills.md`: ghi hai lối mới của sheet nghe.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1180] - 2026-11-29
 
 ### fix: màn Thêm của các danh sách chữ Hán chỉ bật bàn phím ô chữ gốc sau khi sheet mở xong và co vừa nội dung, không còn đứng ở nửa màn suốt lúc gõ
@@ -305,12 +316,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Runtime vtts chỉ nhận ngày / tháng 1–2 chữ số ⇒ "8/1999" đọc "tám một nghìn chín trăm chín mươi chín". Nay trong câu tiếng Việt: "8/1999", "tháng 8/1999" → "tháng tám năm một nghìn chín trăm chín mươi chín". Ngày đủ "3/11/2002", ngày / tháng "5/8", giờ vẫn để runtime tự đọc.
 - Regex `monthYear` thêm chặn `(?<![\d/])` để không cắt đuôi "11/2002" của "3/11/2002" (với vtts ngày đủ còn nguyên khi tới luật này). NghiTTS / VieNeu chạy luật ngày đủ trước nên không đổi, trừ ngày sai: "32/8/1999" trước đọc "32/tháng tám năm …", nay để luật số đếm đọc từng số.
 - Thử bằng bản Python (cùng chuỗi regex, script so khớp với Swift): 20 câu mẫu, NghiTTS chỉ khác đúng ca "32/8/1999". Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
-
-## [1.3.1151] - 2026-11-29
-
-### feat: vtts đọc số La Mã trong câu tiếng Việt như Chương IV, Thế kỷ XXI thay vì đánh vần từng chữ
-
-- Bước 5a của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11): vtts nhận từng luật chung mà runtime C chưa tự đọc, mỗi luật một commit để revert được. **Đổi tiếng vtts.**
-- Runtime vtts không biết số La Mã: "Chương IV", "Thế kỷ XXI" bị đánh vần từng chữ. Nay `.romanNumerals` ra khỏi `runtimeReads` của profile `.vtts` ⇒ pipeline đổi số La Mã ra chữ số (cùng luật của NghiTTS / VieNeu, gồm luật một chữ I / V / X chỉ đổi sau Chương, Hồi, Quyển, Phần, Tập…), runtime đọc số đếm tiếng Việt: "Chương IV" → "chương bốn", "Chương I" → "chương một".
-- Chỉ trong câu tiếng Việt (`VietnameseSentenceGate`, ngưỡng ≥ 20% từ có chữ Việt như runtime): câu tiếng Anh ("Henry VIII said…", "I am Iron Man.") để nguyên cho runtime đọc tiếng Anh.
-- Chạy cả khi tắt "Chuẩn hóa cách đọc số" (như bộ đọc số thứ tự của vtts) tới bước nối công tắc chung. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.

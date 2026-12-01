@@ -10,7 +10,9 @@ import SwiftUI
 ///   Lời cũng vậy, ở trang tương ứng.
 /// - TTS ⇒ đóng sheet rồi mở chương đang đọc: Reader của truyện đó đang mở ⇒ chỉ về chương / đoạn đang đọc
 ///   (`navigateReaderToPlayingChapter`, không đổi tab); chưa mở ⇒ đường "mở chương đang đọc" sẵn có
-///   (`openCurrentlyPlayingReader`).
+///   (`openCurrentlyPlayingReader`). Chạm câu đang đọc cũng vậy. Chọn chương ở Mục lục của sheet (2026-12-01) ⇒ cùng
+///   đường nhưng tới **đầu chương vừa chọn** — gửi kèm `chapterIndex` / `paragraphIndex` 0 vì lúc đó TTS có thể còn đang
+///   tải chương (`playingChapterIndex` còn chương cũ); `ShelfView` đọc hai khoá này nếu có.
 ///
 /// Nguồn đổi / hết hoặc manager xin đóng (`closeSheetsToken`) ⇒ sheet **đóng** chứ không bị gỡ ngang.
 struct MediaDiscSheetHost: View {
@@ -22,6 +24,8 @@ struct MediaDiscSheetHost: View {
     /// Việc làm sau khi sheet đóng xong (trình bày từ sheet đang đóng thì UIKit đóng luôn màn mới).
     @State private var pendingAudioPage: AudioPlayerPage?
     @State private var pendingOpensReader = false
+    /// Chương vừa chọn ở Mục lục của sheet TTS; `nil` = chỗ đang đọc.
+    @State private var pendingReaderChapter: Int?
 
     var body: some View {
         Color.clear
@@ -57,10 +61,8 @@ struct MediaDiscSheetHost: View {
         case .tts:
             TTSQuickControlSheet(
                 height: $ttsSheetHeight,
-                onOpenReader: {
-                    pendingOpensReader = true
-                    openSheet = nil
-                },
+                onOpenReader: { requestReader(chapter: nil) },
+                onOpenChapter: { index in requestReader(chapter: index) },
                 onStop: stopReading
             )
         }
@@ -73,12 +75,21 @@ struct MediaDiscSheetHost: View {
         AppLogger.shared.log("💿 [MediaDisc] Mở sheet điều khiển nhanh: \(kind.rawValue)")
         pendingAudioPage = nil
         pendingOpensReader = false
+        pendingReaderChapter = nil
         openSheet = kind
     }
 
     private func closeSheet() {
         pendingAudioPage = nil
         pendingOpensReader = false
+        pendingReaderChapter = nil
+        openSheet = nil
+    }
+
+    /// Sheet TTS xin mở Reader: đóng sheet, `sheetDidDismiss` mới mở (`chapter` = chương vừa chọn ở Mục lục).
+    private func requestReader(chapter: Int?) {
+        pendingOpensReader = true
+        pendingReaderChapter = chapter
         openSheet = nil
     }
 
@@ -104,30 +115,40 @@ struct MediaDiscSheetHost: View {
             AudioPlayerPresenter.reopen(at: page)
         } else if pendingOpensReader {
             pendingOpensReader = false
-            openPlayingChapter()
+            let chapter = pendingReaderChapter
+            pendingReaderChapter = nil
+            openPlayingChapter(chapter: chapter)
         }
     }
 
     /// Mở chương TTS đang đọc. Reader của truyện đó đang mở ⇒ chỉ đưa Reader về chương / đoạn đang đọc (cùng thông báo mà
-    /// `ShelfView` gửi) — không qua `openCurrentlyPlayingReader` vì kênh đó còn chuyển về tab Kệ Sách.
-    private func openPlayingChapter() {
+    /// `ShelfView` gửi) — không qua `openCurrentlyPlayingReader` vì kênh đó còn chuyển về tab Kệ Sách. `chapter` (chọn ở Mục
+    /// lục) ⇒ tới đầu chương đó thay cho chỗ TTS đang đọc (TTS có thể chưa chuyển xong).
+    private func openPlayingChapter(chapter: Int?) {
         let tts = TTSManager.shared
         let bookId = tts.playingBookId
         guard !bookId.isEmpty else { return }
+        let chapterIndex = chapter ?? tts.playingChapterIndex
+        let paragraphIndex = chapter == nil ? tts.currentParentParagraphIndex : 0
+        let place = chapter == nil ? "chương đang đọc" : "đầu chương vừa chọn (\(chapterIndex + 1))"
         if ReaderView.activeBookId == bookId {
-            AppLogger.shared.log("💿 [MediaDisc] Reader đang mở ⇒ về chương đang đọc")
+            AppLogger.shared.log("💿 [MediaDisc] Reader đang mở ⇒ về \(place)")
             NotificationCenter.default.post(
                 name: NSNotification.Name("navigateReaderToPlayingChapter"),
                 object: nil,
                 userInfo: [
                     "bookId": bookId,
-                    "chapterIndex": tts.playingChapterIndex,
-                    "paragraphIndex": tts.currentParentParagraphIndex
+                    "chapterIndex": chapterIndex,
+                    "paragraphIndex": paragraphIndex
                 ]
             )
         } else {
-            AppLogger.shared.log("💿 [MediaDisc] Mở Reader ở chương đang đọc")
-            NotificationCenter.default.post(name: NSNotification.Name("openCurrentlyPlayingReader"), object: nil)
+            AppLogger.shared.log("💿 [MediaDisc] Mở Reader ở \(place)")
+            NotificationCenter.default.post(
+                name: NSNotification.Name("openCurrentlyPlayingReader"),
+                object: nil,
+                userInfo: chapter == nil ? nil : ["chapterIndex": chapterIndex, "paragraphIndex": paragraphIndex]
+            )
         }
     }
 }

@@ -373,27 +373,29 @@ struct ShelfView: View {
                 }
                 .appGlassSheet()
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("openCurrentlyPlayingReader"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("openCurrentlyPlayingReader"))) { notification in
                 guard !ttsManager.playingBookId.isEmpty else {
                     return
                 }
                 let bookId = ttsManager.playingBookId
+                // Mục lục của sheet nghe gửi kèm chương vừa chọn (TTS có thể còn đang tải chương đó) ⇒ đi tới đúng chương đó.
+                let chapterIndex = notification.userInfo?["chapterIndex"] as? Int ?? ttsManager.playingChapterIndex
+                let currentPIdx = notification.userInfo?["paragraphIndex"] as? Int ?? ttsManager.currentParentParagraphIndex
                 if ReaderView.activeBookId == bookId {
                     NotificationCenter.default.post(
                         name: NSNotification.Name("navigateReaderToPlayingChapter"),
                         object: nil,
                         userInfo: [
                             "bookId": bookId,
-                            "chapterIndex": ttsManager.playingChapterIndex,
-                            "paragraphIndex": ttsManager.currentParentParagraphIndex
+                            "chapterIndex": chapterIndex,
+                            "paragraphIndex": currentPIdx
                         ]
                     )
                 } else {
-                    let currentPIdx = ttsManager.currentParentParagraphIndex
                     let route = ShelfReaderRoute(
                         bookId: bookId,
                         extensionPackageId: ttsManager.extensionInfo?.packageId ?? "",
-                        chapterIndex: ttsManager.playingChapterIndex,
+                        chapterIndex: chapterIndex,
                         paragraphIndex: currentPIdx >= 0 ? currentPIdx : nil,
                         detailUrl: ttsManager.playingBookDetailUrl,
                         sourceName: ttsManager.playingBookSourceName

@@ -11,7 +11,9 @@ import SwiftUI
 ///   **khối bìa + tên** ⇒ mở chương đang đọc (`onOpenReader`, chỗ gọi đóng sheet rồi mới mở).
 /// - Câu đang đọc + vạch tiến độ chương + "N/M" đoạn ở bên phải (1.3.817; `TTSQuickControlNowReadingBlock`, chỉ khối này vẽ
 ///   lại theo từng đoạn) + badge mức nhiệt của máy ở bên trái (`TTSThermalBadge`, 1.3.931). Vạch kéo được để tua theo đoạn
-///   (2026-11-19, `TTSParagraphSeekBar`).
+///   (2026-11-19, `TTSParagraphSeekBar`). Chạm **câu đang đọc** ⇒ như chạm khối bìa + tên (anh Bửu 2026-12-01).
+/// - Chọn chương ở Mục lục (sheet lớp hai) ⇒ TTS chuyển chương, đóng sheet Mục lục **xong** mới báo `onOpenChapter` (chỗ gọi
+///   đóng sheet này rồi đưa Reader tới đầu chương đó — không đóng sheet cha lúc sheet con còn trượt xuống).
 /// - Chương trước · ⏪ đoạn trước · ⏯ · ⏩ đoạn kế · chương kế (`jumpToAdjacentChapter` / `skipBackward` / `pause`/`resume` /
 ///   `skipForward`).
 /// - Hàng dưới: Mục lục (`TTSQuickTimerSheet` tab Danh sách chương) · Giọng đọc (Cài đặt TTS) · Dừng (chữ đỏ, chỗ gọi
@@ -22,8 +24,10 @@ import SwiftUI
 struct TTSQuickControlSheet: View {
     /// Chiều cao nội dung đo được — nằm ở **chỗ gọi** (nội dung sheet dựng lại mỗi lần mở).
     @Binding var height: CGFloat
-    /// Chạm khối bìa + tên: mở chương đang đọc (chỗ gọi đóng sheet trước).
+    /// Chạm khối bìa + tên / câu đang đọc: mở chương đang đọc (chỗ gọi đóng sheet trước).
     let onOpenReader: () -> Void
+    /// Chọn một chương ở Mục lục (TTS đã chuyển chương, sheet Mục lục đã đóng): chỗ gọi đóng sheet rồi đưa Reader tới chương đó.
+    let onOpenChapter: (Int) -> Void
     /// "Dừng": dừng hẳn TTS (đĩa thu lại, sheet đóng theo).
     let onStop: () -> Void
 
@@ -36,6 +40,8 @@ struct TTSQuickControlSheet: View {
     /// Tab mở của sheet Hẹn giờ (`nil` = đóng). Dùng `.sheet(item:)`: trước đây gán tab rồi bật cờ `isPresented` cùng lúc
     /// ⇒ sheet dựng với tab cũ, "Mục lục" mở ra tab Hẹn giờ.
     @State private var timerSheet: TimerSheetTab?
+    /// Chương vừa chọn ở Mục lục — chờ sheet Mục lục đóng xong rồi mới báo `onOpenChapter`.
+    @State private var pendingChapterIndex: Int?
     @State private var showingSettings = false
 
     var body: some View {
@@ -66,9 +72,12 @@ struct TTSQuickControlSheet: View {
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(16)
             .presentationBackground { DrawerGlassSheetBackground() }
-            .sheet(item: $timerSheet) { tab in
+            .sheet(item: $timerSheet, onDismiss: timerSheetDidDismiss) { tab in
                 Group {
-                    TTSQuickTimerSheet(initialTab: tab.rawValue)
+                    TTSQuickTimerSheet(initialTab: tab.rawValue, onOpenChapter: { index in
+                        pendingChapterIndex = index
+                        timerSheet = nil
+                    })
                 }
                 .appGlassSheet()
             }
@@ -91,7 +100,7 @@ struct TTSQuickControlSheet: View {
     private var content: some View {
         VStack(spacing: 0) {
             headerRow
-            TTSQuickControlNowReadingBlock()
+            TTSQuickControlNowReadingBlock(onTapQuote: onOpenReader)
                 .padding(.top, 14)
             transportRow
                 .padding(.top, 10)
@@ -312,6 +321,13 @@ struct TTSQuickControlSheet: View {
         } else {
             TTSSettingsSheet()
         }
+    }
+
+    /// Sheet Mục lục đã đóng hẳn: có chương vừa chọn ⇒ báo chỗ gọi (đóng sheet này rồi đưa Reader tới chương đó).
+    private func timerSheetDidDismiss() {
+        guard let index = pendingChapterIndex else { return }
+        pendingChapterIndex = nil
+        onOpenChapter(index)
     }
 
     private func refreshCover() {

@@ -19,10 +19,14 @@ struct TTSQuickTimerSheet: View {
     @StateObject private var chapterReader = TTSChapterListReader()
     @State private var selectedTab: Int // 0: Hẹn giờ tắt, 1: Danh sách chương
     @State private var customMinutes: Double = 90.0
+    /// Chạm một chương ở tab Danh sách chương (TTS đã chuyển chương): sheet nghe đóng sheet này + chính nó rồi đưa Reader
+    /// tới chương đó. `nil` ⇒ chỉ chuyển chương.
+    private let onOpenChapter: ((Int) -> Void)?
 
     /// `initialTab` 1 ⇒ mở thẳng tab Danh sách chương (nút "Mục lục" của `TTSQuickControlSheet`, 1.3.806).
-    init(initialTab: Int = 0) {
+    init(initialTab: Int = 0, onOpenChapter: ((Int) -> Void)? = nil) {
         _selectedTab = State(initialValue: initialTab)
+        self.onOpenChapter = onOpenChapter
     }
 
     /// Dải trên cùng: thanh kéo của sheet hệ thống + nút ⚙ (icon trơn, khung 36×38) — header bắt đầu ngay dưới nên nút
@@ -40,7 +44,7 @@ struct TTSQuickTimerSheet: View {
             TabView(selection: $selectedTab) {
                 timerTabContent
                     .tag(0)
-                TTSQuickTimerChapterList(reader: chapterReader)
+                TTSQuickTimerChapterList(reader: chapterReader, onSelect: onOpenChapter)
                     .tag(1)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))

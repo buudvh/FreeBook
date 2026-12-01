@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1151] - 2026-11-29
+
+### feat: vtts đọc số La Mã trong câu tiếng Việt như Chương IV, Thế kỷ XXI thay vì đánh vần từng chữ
+
+- Bước 5a của đợt chuẩn hoá tiền xử lý chữ TTS offline (anh Bửu duyệt 29/11): vtts nhận từng luật chung mà runtime C chưa tự đọc, mỗi luật một commit để revert được. **Đổi tiếng vtts.**
+- Runtime vtts không biết số La Mã: "Chương IV", "Thế kỷ XXI" bị đánh vần từng chữ. Nay `.romanNumerals` ra khỏi `runtimeReads` của profile `.vtts` ⇒ pipeline đổi số La Mã ra chữ số (cùng luật của NghiTTS / VieNeu, gồm luật một chữ I / V / X chỉ đổi sau Chương, Hồi, Quyển, Phần, Tập…), runtime đọc số đếm tiếng Việt: "Chương IV" → "chương bốn", "Chương I" → "chương một".
+- Chỉ trong câu tiếng Việt (`VietnameseSentenceGate`, ngưỡng ≥ 20% từ có chữ Việt như runtime): câu tiếng Anh ("Henry VIII said…", "I am Iron Man.") để nguyên cho runtime đọc tiếng Anh.
+- Chạy cả khi tắt "Chuẩn hóa cách đọc số" (như bộ đọc số thứ tự của vtts) tới bước nối công tắc chung. Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1150] - 2026-11-29
 
 ### fix: số La Mã một chữ I, V, X chỉ đọc thành số khi đứng sau Chương, Hồi, Quyển, Phần, Tập…, không còn đọc I am thành một am

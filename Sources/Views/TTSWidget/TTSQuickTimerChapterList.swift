@@ -19,9 +19,14 @@ import UIKit
 ///   `List` duyệt closure của `ForEach` cho mọi chương để lấy danh tính hàng — bản 1.3.1053 dịch tên chương ngay trong
 ///   closure + `.id(chapter.index)` ⇒ dịch cả N tên trên main trước khung đầu. Nay closure chỉ dựng struct, tên dịch trong
 ///   `body` của hàng (chỉ ô đang hiện); `scrollTo` dùng id của `ForEach`.
+/// - Chạm một chương ⇒ TTS chuyển sang chương đó (`jumpToChapter`) rồi báo `onSelect` (sheet nghe đóng các sheet và đưa
+///   Reader tới đầu chương đó — anh Bửu 2026-12-01: "chọn chương trong mục lục của sheet cũng nhảy tới phần đang đọc trong
+///   reader"); `nil` ⇒ chỉ chuyển chương như trước.
 struct TTSQuickTimerChapterList: View {
     /// Danh sách chương + chương đang phát của phiên — không theo nhịp đọc từng câu.
     @ObservedObject var reader: TTSChapterListReader
+    /// Chương vừa chọn (sau khi đã gọi `jumpToChapter`).
+    var onSelect: ((Int) -> Void)? = nil
 
     @AppStorage(ChapterOrdinalNumbering.showsOrdinalKey)
     private var showsChapterOrdinal = ChapterOrdinalNumbering.showsOrdinalDefault
@@ -100,7 +105,8 @@ struct TTSQuickTimerChapterList: View {
                 // lấy danh tính hàng ⇒ việc nặng ở đây nhân N lần trước khung đầu (1.3.1057). `scrollTo` dùng id của
                 // `ForEach` (`\.index`).
                 ForEach(rows, id: \.index) { chapter in
-                    ChapterRow(chapter: chapter, isPlaying: chapter.index == playingIndex, ordinalDigits: ordinalDigits)
+                    ChapterRow(chapter: chapter, isPlaying: chapter.index == playingIndex, ordinalDigits: ordinalDigits,
+                               onSelect: onSelect)
                         .listRowInsets(Self.rowInsets)
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -138,6 +144,7 @@ struct TTSQuickTimerChapterList: View {
         let chapter: TTSChapterInfo
         let isPlaying: Bool
         let ordinalDigits: Int
+        let onSelect: ((Int) -> Void)?
 
         var body: some View {
             // Tên đi qua từ điển / rule / cấu hình dịch ⇒ đọc mốc ở **hàng** để vẽ lại khi chúng đổi (đọc ở danh sách thì
@@ -147,6 +154,7 @@ struct TTSQuickTimerChapterList: View {
             return Button(action: {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 TTSManager.shared.jumpToChapter(at: chapter.index)
+                onSelect?(chapter.index)
             }) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     if ordinalDigits > 0 {
