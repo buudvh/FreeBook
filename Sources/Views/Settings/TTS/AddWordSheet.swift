@@ -102,8 +102,8 @@ struct AddWordSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Thêm từ mới")
-            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-            .fittedScrollSheet("Thêm từ TTS", fallback: .medium)
+            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+            .fittedSheet("Thêm từ TTS", fallbackDetent: .medium)
             .onAppear {
                 // Lượt đầu **không** chờ debounce: khoá đã có sẵn từ cụm bôi đen ở Reader.
                 scheduleSuggestionLoad(immediately: true)

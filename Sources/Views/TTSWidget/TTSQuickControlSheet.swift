@@ -22,8 +22,6 @@ import SwiftUI
 /// Cài đặt TTS mở bằng state **riêng** của sheet, không qua `TTSManager.showingSettingsSheet`: cờ đó do
 /// `TTSSettingsSheetHost` của `TTSQuickTimerSheet` giữ — hai host cùng nghe một cờ sẽ tranh nhau trình bày.
 struct TTSQuickControlSheet: View {
-    /// Chiều cao nội dung đo được — nằm ở **chỗ gọi** (nội dung sheet dựng lại mỗi lần mở).
-    @Binding var height: CGFloat
     /// Chạm khối bìa + tên / câu đang đọc: mở chương đang đọc (chỗ gọi đóng sheet trước).
     let onOpenReader: () -> Void
     /// Chọn một chương ở Mục lục (TTS đã chuyển chương, sheet Mục lục đã đóng): chỗ gọi đóng sheet rồi đưa Reader tới chương đó.
@@ -56,19 +54,9 @@ struct TTSQuickControlSheet: View {
                 isAppActive = false
             }
             .environment(\.colorScheme, .dark)
-            .fixedSize(horizontal: false, vertical: true)
-            .background(
-                GeometryReader { proxy in
-                    Color.clear.preference(key: HeightKey.self, value: proxy.size.height)
-                }
-            )
-            .onPreferenceChange(HeightKey.self) { newHeight in
-                guard newHeight > 0, abs(newHeight - height) > 0.5 else { return }
-                height = newHeight
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
+            // Cao vừa nội dung, một nấc — cơ chế chuẩn `.fittedSheet` (1.3.1191; nhớ chiều cao qua các lần mở app).
+            .fittedSheet("Sheet nghe truyện", allowsLarge: false, measuring: .content)
             .appAccentTint()
-            .presentationDetents(detents)
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(16)
             .presentationBackground { DrawerGlassSheetBackground() }
@@ -90,11 +78,6 @@ struct TTSQuickControlSheet: View {
             .onAppear { refreshCover() }
             .onChange(of: ttsState.snapshot.playingBookId) { _, _ in refreshCover() }
             .onChange(of: ttsState.snapshot.playingCoverUrl) { _, _ in refreshCover() }
-    }
-
-    /// Một nấc cao đúng nội dung (`.medium` trong lúc chờ đo lần đầu, tránh nháy cao 0).
-    private var detents: Set<PresentationDetent> {
-        height > 0 ? [.height(height)] : [.medium]
     }
 
     private var content: some View {
@@ -345,12 +328,5 @@ struct TTSQuickControlSheet: View {
         case chapters = 1
 
         var id: Int { rawValue }
-    }
-
-    private struct HeightKey: PreferenceKey {
-        static let defaultValue: CGFloat = 0
-        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-            value = max(value, nextValue())
-        }
     }
 }

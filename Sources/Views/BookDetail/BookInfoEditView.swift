@@ -48,8 +48,8 @@ struct BookInfoEditView: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Sửa thông tin truyện")
-            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-            .fittedScrollSheet("Sửa thông tin truyện", fallback: .large)
+            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+            .fittedSheet("Sửa thông tin truyện", fallbackDetent: .large)
             .presentationDragIndicator(.visible)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {

@@ -88,8 +88,8 @@ struct QuickTranslationCustomTokenEditorSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle(original == nil ? "Thêm token" : "Sửa token")
-            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-            .fittedScrollSheet("Token tùy chọn", fallback: .large)
+            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+            .fittedSheet("Token tùy chọn", fallbackDetent: .large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lưu") { save() }

@@ -59,8 +59,7 @@ extension ReaderView {
         base.sheet(item: $ttsSameChapterPrompt) { prompt in
             ReaderTTSSameChapterSheet(
                 prompt: prompt,
-                isPlaying: ttsState.snapshot.isPlaying && ttsState.snapshot.playingBookId == bookId,
-                height: $ttsSameChapterSheetHeight
+                isPlaying: ttsState.snapshot.isPlaying && ttsState.snapshot.playingBookId == bookId
             ) { choice in
                 ttsSameChapterPrompt = nil
                 applyTTSSameChapterChoice(choice, prompt: prompt)

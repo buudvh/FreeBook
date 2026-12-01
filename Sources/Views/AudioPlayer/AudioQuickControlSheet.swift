@@ -19,8 +19,6 @@ import SwiftUI
 /// NSFW tắt ⇒ tên "Đang phát", không bìa, không lời. Mở màn nghe / tắt nhạc do chỗ gọi làm (đóng sheet trước rồi mới trình
 /// bày màn nghe — trình bày từ sheet đang đóng thì UIKit đóng luôn màn mới).
 struct AudioQuickControlSheet: View {
-    /// Chiều cao nội dung đo được — nằm ở **chỗ gọi** (nội dung sheet dựng lại mỗi lần mở, như `FittedSheetDetentModifier`).
-    @Binding var height: CGFloat
     /// Mở màn nghe đầy đủ ở trang chỉ định.
     let onOpenScreen: (AudioPlayerPage) -> Void
     /// "Dừng": dừng hẳn trình nghe.
@@ -46,19 +44,9 @@ struct AudioQuickControlSheet: View {
                 isAppActive = false
             }
             .environment(\.colorScheme, .dark)
-            .fixedSize(horizontal: false, vertical: true)
-            .background(
-                GeometryReader { proxy in
-                    Color.clear.preference(key: HeightKey.self, value: proxy.size.height)
-                }
-            )
-            .onPreferenceChange(HeightKey.self) { newHeight in
-                guard newHeight > 0, abs(newHeight - height) > 0.5 else { return }
-                height = newHeight
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
+            // Cao vừa nội dung, một nấc — cơ chế chuẩn `.fittedSheet` (1.3.1191; nhớ chiều cao qua các lần mở app).
+            .fittedSheet("Sheet nghe nhạc", allowsLarge: false, measuring: .content)
             .appAccentTint()
-            .presentationDetents(detents)
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(16)
             .presentationBackground { DrawerGlassSheetBackground() }
@@ -68,11 +56,6 @@ struct AudioQuickControlSheet: View {
                 }
                 .appGlassSheet()
             }
-    }
-
-    /// Một nấc cao đúng nội dung (`.medium` trong lúc chờ đo lần đầu, tránh nháy cao 0).
-    private var detents: Set<PresentationDetent> {
-        height > 0 ? [.height(height)] : [.medium]
     }
 
     private var content: some View {
@@ -245,15 +228,6 @@ struct AudioQuickControlSheet: View {
                 .frame(height: 38)
                 .background(Color.primary.opacity(0.12), in: Capsule())
                 .contentShape(Capsule())
-        }
-    }
-
-    // MARK: - Lồng (một type chính mỗi file)
-
-    private struct HeightKey: PreferenceKey {
-        static let defaultValue: CGFloat = 0
-        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-            value = max(value, nextValue())
         }
     }
 }

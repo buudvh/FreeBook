@@ -15,7 +15,6 @@ struct HubStyleActionSheet: View {
     let content: HubStyleActionSheetContent
     let close: HubStyleActionSheetContent.CloseSheet
 
-    @State private var contentHeight: CGFloat = 0
     @State private var openPageId: String?
 
     var body: some View {
@@ -29,13 +28,13 @@ struct HubStyleActionSheet: View {
                 .environment(\.sheetPageBack, {
                     withAnimation(.easeInOut(duration: 0.25)) { openPageId = nil }
                 })
+                .presentationDetents([.large])
             } else {
                 mainPage
             }
         }
         .environment(\.colorScheme, .dark)
         .appAccentTint()
-        .presentationDetents(openPage != nil ? [.large] : mainDetents)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(16)
         .presentationBackground { DrawerGlassSheetBackground() }
@@ -44,11 +43,6 @@ struct HubStyleActionSheet: View {
     private var openPage: HubStyleActionSheetContent.Page? {
         guard let openPageId else { return nil }
         return content.items.first(where: { $0.id == openPageId })?.page
-    }
-
-    /// Một nấc cao đúng nội dung (`.medium` trong lúc chờ đo lần đầu).
-    private var mainDetents: Set<PresentationDetent> {
-        contentHeight > 0 ? [.height(contentHeight)] : [.medium]
     }
 
     private var mainPage: some View {
@@ -61,17 +55,8 @@ struct HubStyleActionSheet: View {
         .padding(.horizontal, HeaderMetrics.horizontalMargin)
         .padding(.top, 26)
         .padding(.bottom, 12)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: HeightKey.self, value: proxy.size.height)
-            }
-        )
-        .onPreferenceChange(HeightKey.self) { newHeight in
-            guard newHeight > 0, abs(newHeight - contentHeight) > 0.5 else { return }
-            contentHeight = newHeight
-        }
-        .frame(maxHeight: .infinity, alignment: .top)
+        // Một nấc cao vừa nội dung — cơ chế chuẩn (1.3.1191; nhớ chiều cao qua các lần mở app, theo tiêu đề sheet).
+        .fittedSheet("Sheet + · \(content.title)", allowsLarge: false, measuring: .content)
     }
 
     private func select(_ item: HubStyleActionSheetContent.Item) {
@@ -99,14 +84,5 @@ struct HubStyleActionSheet: View {
             }
         }
         .padding(.bottom, 2)
-    }
-
-    // MARK: - Lồng (một type chính mỗi file)
-
-    private struct HeightKey: PreferenceKey {
-        static let defaultValue: CGFloat = 0
-        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-            value = max(value, nextValue())
-        }
     }
 }

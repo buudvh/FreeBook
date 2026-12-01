@@ -46,8 +46,8 @@ struct BrowserTranslateSheet: View {
                 .padding(.bottom, 24)
             }
             .pageTitle("Dịch QT")
-            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-            .fittedScrollSheet("Dịch QT trình duyệt", fallback: .medium)
+            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+            .fittedSheet("Dịch QT trình duyệt", fallbackDetent: .medium)
         }
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.dark)

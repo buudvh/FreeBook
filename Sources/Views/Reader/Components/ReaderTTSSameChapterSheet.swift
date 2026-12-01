@@ -32,7 +32,6 @@ struct ReaderTTSSameChapterSheet: View {
     let prompt: Prompt
     /// TTS còn đang phát (đĩa bìa xoay, nhãn "Đang đọc"); tạm dừng giữa lúc sheet mở ⇒ "Tạm dừng".
     let isPlaying: Bool
-    @Binding var height: CGFloat
     let onChoose: (Choice) -> Void
 
     @StateObject private var coverLoader = TTSCoverImageLoader()
@@ -43,19 +42,9 @@ struct ReaderTTSSameChapterSheet: View {
             .padding(.top, 26)
             .padding(.bottom, 12)
             .environment(\.colorScheme, .dark)
-            .fixedSize(horizontal: false, vertical: true)
-            .background(
-                GeometryReader { proxy in
-                    Color.clear.preference(key: HeightKey.self, value: proxy.size.height)
-                }
-            )
-            .onPreferenceChange(HeightKey.self) { newHeight in
-                guard newHeight > 0, abs(newHeight - height) > 0.5 else { return }
-                height = newHeight
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
+            // Một nấc cao vừa nội dung — cơ chế chuẩn (1.3.1191; nhớ chiều cao qua các lần mở app).
+            .fittedSheet("Đang đọc chương này", allowsLarge: false, measuring: .content)
             .appAccentTint()
-            .presentationDetents(height > 0 ? [.height(height)] : [.medium])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(16)
             .presentationBackground { DrawerGlassSheetBackground() }
@@ -177,14 +166,5 @@ struct ReaderTTSSameChapterSheet: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityHint(detail)
-    }
-
-    // MARK: - Lồng (một type chính mỗi file)
-
-    private struct HeightKey: PreferenceKey {
-        static let defaultValue: CGFloat = 0
-        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-            value = max(value, nextValue())
-        }
     }
 }

@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1161] - 2026-11-29
+
+### fix: NghiTTS đọc tên Nhật viết hoa như Uzumaki, Kushina, Sasuke theo phiên âm Nhật như vtts và VieNeu thay vì luật tiếng Anh
+
+- Kèm theo lỗi "Uzumaki. Kushina." (phần chung của đợt chuẩn hoá tiền xử lý chữ TTS offline). **Đổi tiếng NghiTTS** khi bật "Phiên âm tiếng Nhật" của NghiTTS (khoá cũ `preprocessorTransliterationEnabled` mặc định bật nên đa số máy đang bật).
+- Trước: nhánh tiếng Nhật của NghiTTS (`transliterateToken`) chỉ hỏi bộ chấm điểm `ForeignScriptClassifier`, vốn cố ý nghiêng về tiếng Anh ⇒ tên "Uzumaki", "Kushina", "Sasuke", "Konoha" (1 / 4 điểm) đọc theo luật tiếng Anh. vtts / Siri / Google / tiện ích (`TTSJapaneseTextTransliterator`) và VieNeu đã có luật tên viết hoa từ 1.3.950 / 1.3.1037.
+- Nay NghiTTS nhận cùng luật `VieNeuJapaneseNameReader.reads` (hoa đầu, ≥ 4 chữ, cắt hết thành âm tiết romaji, không phải âm tiết Việt, không thuộc 507 từ tiếng Anh giống romaji; gấp ā ī ū ē ō trước). Bước mã hoá Piper hạ chữ thường cả đoạn trước khi duyệt token ⇒ tên được nhận trên chữ còn hoa (`TextPreprocessor.capitalizedJapaneseNames`, mẩu tách ở `-` / `.`) rồi tra theo khoá thường, cho cả token ("Uzumaki") lẫn từng phần của từ nối ("Sasuke-kun"); tên viết hoa ở đâu đó trong đoạn thì mọi chỗ của nó trong đoạn đều đọc kiểu Nhật. Từ điển phiên âm NghiTTS vẫn thắng. Khoá đệm phiên âm thêm tiền tố `n|` (cạnh `e|` `j|` `ō|`) để bản đọc tên không lẫn với bản đọc tiếng Anh của cùng từ viết thường.
+- `transliterateToken` dời nguyên văn sang `TextPreprocessor+Transliteration.swift` (thêm luật tên) — `TextPreprocessor.swift` 442 → 391 dòng, baseline hạ theo. Chip gợi ý phiên âm (`TTSPhoneticSuggestionBuilder`) chưa đổi. `.claude/rules/tts.md` cập nhật.
+- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
+
 ## [1.3.1160] - 2026-11-29
 
 ### fix: vtts đọc tên Nhật đã phiên âm trong câu toàn chữ không dấu như Uzumaki. Kushina. bằng tiếng Việt thay vì tiếng Anh

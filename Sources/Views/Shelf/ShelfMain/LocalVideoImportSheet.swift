@@ -51,8 +51,8 @@ struct LocalVideoImportSheet: View {
             }.glassSheetRows() }
             .listStyle(.insetGrouped)
             .pageTitle("Nhập phim")
-            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-            .fittedScrollSheet("Nhập phim", fallback: .large)
+            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+            .fittedSheet("Nhập phim", fallbackDetent: .large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Nhập") {

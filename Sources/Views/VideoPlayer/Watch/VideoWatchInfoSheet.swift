@@ -34,8 +34,8 @@ struct VideoWatchInfoSheet: View {
             .padding(16)
             .padding(.top, 8)
         }
-        // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-        .fittedScrollSheet("Thông tin phim", fallback: .medium)
+        // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+        .fittedSheet("Thông tin phim", fallbackDetent: .medium)
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .presentationDragIndicator(.visible)

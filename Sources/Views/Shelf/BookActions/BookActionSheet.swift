@@ -92,7 +92,7 @@ struct BookActionSheet: View {
         }
         // Cao đúng nội dung (1.3.1181, anh Bửu: nấc 85% cố định "che mất một phần nội dung, làm tự điều chỉnh chiều cao theo
         // các sheet của lọc name") — dài hơn màn thì hệ thống kẹp ở nấc cao nhất; lần đầu trong phiên mở ở nấc cũ rồi khớp.
-        .fittedScrollSheet("Tuỳ chọn \(itemNoun)", fallback: .fraction(0.85))
+        .fittedSheet("Tuỳ chọn \(itemNoun)", fallbackDetent: .fraction(0.85))
         // Không còn nút "Xong" nên phải để lộ tay cầm: vuốt xuống là đường đóng duy nhất.
         .presentationDragIndicator(.visible)
         .alert("Bộ sưu tập mới", isPresented: $showingCreateAlert) {

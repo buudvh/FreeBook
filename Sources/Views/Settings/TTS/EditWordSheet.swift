@@ -39,8 +39,8 @@ struct EditWordSheet: View {
             }.glassSheetRows() }
             .phoneticSuggestions(for: key, mode: .phoneticDictionary, into: $suggestions)
             .pageTitle("Sửa từ")
-            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-            .fittedScrollSheet("Sửa từ TTS", fallback: .large)
+            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+            .fittedSheet("Sửa từ TTS", fallbackDetent: .large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lưu") {

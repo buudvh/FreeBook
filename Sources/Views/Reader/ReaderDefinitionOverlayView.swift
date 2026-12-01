@@ -130,7 +130,7 @@ struct ReaderDefinitionOverlayView: View {
         }
         .padding(.horizontal, HeaderMetrics.horizontalMargin)
         // Thanh kéo là của sheet gốc (`ReaderView+SelectionSheets`). Khoảng trên = chỗ capsule giả cũ
-        // (4 + 13 + 8) để sheet cao đúng như panel trước. Nấc sheet do `fittedSheetDetent` đo, không khai ở đây.
+        // (4 + 13 + 8) để sheet cao đúng như panel trước. Nấc sheet do `.fittedSheet` đo, không khai ở đây.
         .padding(.top, 25)
         .padding(.bottom, 8)
         // Nền trong suốt (màu là của sheet — `ReaderView+SelectionSheets`) nhưng vẫn nhận chạm để tắt bàn phím.

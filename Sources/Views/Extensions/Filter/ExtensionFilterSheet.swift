@@ -41,8 +41,8 @@ struct ExtensionFilterSheet: View {
         NavigationStack {
             content
                 .pageTitle("Bộ lọc")
-                // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-                .fittedScrollSheet("Bộ lọc tiện ích", fallback: .medium)
+                // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+                .fittedSheet("Bộ lọc tiện ích", fallbackDetent: .medium)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button(action: apply) {

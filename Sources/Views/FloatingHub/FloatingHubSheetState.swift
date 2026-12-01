@@ -1,8 +1,8 @@
 import Combine
 import Foundation
 
-/// Trạng thái **sheet hub** (2026-11-11): đang mở hay không, trang đang hiện, chiều cao nội dung đo được (giữ qua các lần
-/// mở, khuôn `AudioQuickControlSheet.height`), và việc phải làm **sau khi** sheet đóng xong.
+/// Trạng thái **sheet hub** (2026-11-11): đang mở hay không, trang đang hiện, và việc phải làm **sau khi** sheet đóng xong.
+/// (Chiều cao vừa nội dung: `.fittedSheet` của trang nhỏ, nhớ qua các lần mở app — 1.3.1191.)
 ///
 /// - Mở: `present(page:)` (container gọi khi chạm nút hub).
 /// - Đóng: `dismiss(then:)` — đặt `isPresented = false`; `didDismiss()` (gắn ở `onDismiss` của `.sheet`) chạy cả khi người
@@ -15,7 +15,6 @@ import Foundation
 final class FloatingHubSheetState: ObservableObject {
     @Published var isPresented = false
     @Published var page: FloatingHubSheet.Page = .main
-    @Published var contentHeight: CGFloat = 0
 
     var onPresentedChange: ((Bool) -> Void)?
 

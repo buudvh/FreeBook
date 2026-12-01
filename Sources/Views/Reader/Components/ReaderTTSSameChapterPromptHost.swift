@@ -9,13 +9,11 @@ struct ReaderTTSSameChapterPromptHost: View {
     let onChoose: (ReaderTTSSameChapterSheet.Choice) -> Void
 
     @StateObject private var ttsState = TTSWidgetStateReader()
-    @State private var height: CGFloat = 0
 
     var body: some View {
         ReaderTTSSameChapterSheet(
             prompt: prompt,
             isPlaying: ttsState.snapshot.isPlaying && ttsState.snapshot.playingBookId == prompt.bookId,
-            height: $height,
             onChoose: onChoose
         )
     }

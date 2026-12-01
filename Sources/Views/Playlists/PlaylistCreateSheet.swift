@@ -41,8 +41,8 @@ struct PlaylistCreateSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Playlist mới")
-            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-            .fittedScrollSheet("Playlist mới", fallback: .medium)
+            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+            .fittedSheet("Playlist mới", fallbackDetent: .medium)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Tạo", action: create)

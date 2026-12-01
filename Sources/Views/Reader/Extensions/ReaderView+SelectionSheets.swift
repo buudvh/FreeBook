@@ -5,7 +5,7 @@ import SwiftUI
 /// `DragGesture` > 50pt thì đóng); nay có thanh kéo hệ thống, kéo bám ngón tay, chạm vùng mờ là đóng.
 ///
 /// Bất biến:
-/// - Mỗi sheet mở ở nấc cao đúng bằng nội dung (`fittedSheetDetent`), như panel cũ, vuốt lên được toàn màn.
+/// - Mỗi sheet mở ở nấc cao đúng bằng nội dung (`.fittedSheet(_:measuring: .content)`, cơ chế chuẩn 1.3.1191), như panel cũ, vuốt lên được toàn màn.
 ///   Chiều cao đo được giữ ở `@State` của `ReaderView` để lần mở sau không nháy giá trị tạm.
 /// - Không có nút ✕ ở tiêu đề (1.3.608): đóng bằng vuốt xuống / chạm vùng mờ.
 /// - Hậu xử lý khi đóng nằm ở `.onChange(of: showingDefinitionSheet / showingJunkDeleteSheet)` của
@@ -52,7 +52,8 @@ extension ReaderView {
     private var definitionSheetContent: some View {
         definitionPanelView
             .padding([.horizontal, .bottom])
-            .fittedSheetDetent(height: $definitionSheetHeight, background: selectionSheetBackground)
+            .fittedSheet("Panel Dịch", measuring: .content)
+            .selectionSheetChrome(selectionSheetBackground)
             .sheet(item: $ruleEditorMode) { mode in
                 Group {
                     QuickTranslationRuleEditorSheet(
@@ -152,7 +153,8 @@ extension ReaderView {
     private var junkDeleteSheetContent: some View {
         junkDeletePanelView
             .padding([.horizontal, .bottom])
-            .fittedSheetDetent(height: $junkDeleteSheetHeight, background: selectionSheetBackground)
+            .fittedSheet("Panel Xoá từ rác", measuring: .content)
+            .selectionSheetChrome(selectionSheetBackground)
     }
 
     private var junkDeletePanelView: ReaderJunkDeleteOverlayView {
@@ -183,7 +185,8 @@ extension ReaderView {
     private var copyOriginalSheetContent: some View {
         copyOriginalPanelView
             .padding([.horizontal, .bottom])
-            .fittedSheetDetent(height: $copyOriginalSheetHeight, background: selectionSheetBackground)
+            .fittedSheet("Panel Copy gốc", measuring: .content)
+            .selectionSheetChrome(selectionSheetBackground)
     }
 
     private var copyOriginalPanelView: ReaderCopyOriginalOverlayView {

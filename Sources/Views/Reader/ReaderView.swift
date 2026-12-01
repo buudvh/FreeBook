@@ -171,10 +171,6 @@ struct ReaderView: View {
     @State internal var showingSettings = false // Hiện bảng cài đặt font chữ, màu nền
     @State internal var showingJunkDeleteSheet = false
     @State internal var junkPatternInput = ""
-    /// Chiều cao đo được của ba sheet bôi đen — giữ ở đây để lần mở sau không nháy giá trị tạm (`ReaderView+SelectionSheets`).
-    @State var definitionSheetHeight: CGFloat = 0
-    @State var junkDeleteSheetHeight: CGFloat = 0
-    @State var copyOriginalSheetHeight: CGFloat = 0
 
     // Trạng thái bypass Cloudflare và import sách
     @State internal var showingBypassBrowser = false
@@ -199,9 +195,8 @@ struct ReaderView: View {
     @StateObject internal var ttsState = ReaderTTSStateReader()
     /// Phần mịn (đoạn đang đọc, vệt highlight): `@State`, KHÔNG `@StateObject` — ReaderView không được quan sát nó (1.3.513).
     @State internal var ttsHighlight = ReaderTTSHighlightReader()
-    /// Sheet hỏi khi nút tai nghe trúng chương TTS đang phát + chiều cao đo được của nó (`ReaderView+TTSSameChapterPrompt`).
+    /// Sheet hỏi khi nút tai nghe trúng chương TTS đang phát (`ReaderView+TTSSameChapterPrompt`).
     @State var ttsSameChapterPrompt: ReaderTTSSameChapterSheet.Prompt?
-    @State var ttsSameChapterSheetHeight: CGFloat = 0
     /// `viewModel` nằm trong `@State` nên SwiftUI không tự subscribe nó — relay này mới là
     /// thứ làm `@Published` của view model invalidate được `ReaderView`.
     @StateObject internal var viewModelRelay = ReaderViewModelInvalidationRelay()

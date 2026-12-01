@@ -61,22 +61,23 @@ struct FloatingHubSheet: View {
         Group {
             if shownPage.isFullPage {
                 fullPage
+                    .presentationDetents([.large])
             } else {
                 compactPage
             }
         }
         .environment(\.colorScheme, .dark)
         .appAccentTint()
-        .presentationDetents(shownPage.isFullPage ? [.large] : detents)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(16)
         .presentationBackground { DrawerGlassSheetBackground() }
         .animation(.easeInOut(duration: 0.2), value: shownPage)
     }
 
-    /// Trang chính và trang con nhỏ: cao vừa nội dung (đo). Nằm trong `ScrollView` (1.3.967): mục "Đang chạy" không giới
-    /// hạn số ô ⇒ nội dung cao hơn màn thì nấc `.height` bị hệ thống kẹp ở mức cao nhất và phần dư cuộn được; vừa màn thì
-    /// không nảy (`basedOnSize`), vuốt xuống vẫn đóng sheet.
+    /// Trang chính và trang con nhỏ: cao vừa nội dung — cơ chế chuẩn `.fittedSheet` (1.3.1191, nhớ chiều cao qua các lần mở
+    /// app; trước đó `GeometryReader` riêng, mở ở `.medium` rồi nhảy). Nằm trong `ScrollView` (1.3.967): mục "Đang chạy"
+    /// không giới hạn số ô ⇒ nội dung cao hơn màn thì nấc `.height` bị hệ thống kẹp ở mức cao nhất và phần dư cuộn được; vừa
+    /// màn thì không nảy (`basedOnSize`), vuốt xuống vẫn đóng sheet.
     private var compactPage: some View {
         ScrollView {
             content
@@ -84,16 +85,7 @@ struct FloatingHubSheet: View {
                 .padding(.horizontal, HeaderMetrics.horizontalMargin)
                 .padding(.top, 26)
                 .padding(.bottom, 12)
-                .fixedSize(horizontal: false, vertical: true)
-                .background(
-                    GeometryReader { proxy in
-                        Color.clear.preference(key: HeightKey.self, value: proxy.size.height)
-                    }
-                )
-                .onPreferenceChange(HeightKey.self) { newHeight in
-                    guard newHeight > 0, abs(newHeight - state.contentHeight) > 0.5 else { return }
-                    state.contentHeight = newHeight
-                }
+                .fittedSheet("Sheet hub", allowsLarge: false, measuring: .content)
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -131,11 +123,6 @@ struct FloatingHubSheet: View {
         case .main, .aiTasks, .sourceChecks:
             EmptyView()
         }
-    }
-
-    /// Một nấc cao đúng nội dung (`.medium` trong lúc chờ đo lần đầu).
-    private var detents: Set<PresentationDetent> {
-        state.contentHeight > 0 ? [.height(state.contentHeight)] : [.medium]
     }
 
     /// Trang đang hiện; danh sách của trang con rỗng (AI vừa xong, lượt kiểm tra vừa đóng) ⇒ trang chính.
@@ -210,15 +197,6 @@ struct FloatingHubSheet: View {
             state.page = .sourceChecks
         default:
             actions.onSelect(kind)
-        }
-    }
-
-    // MARK: - Lồng (một type chính mỗi file)
-
-    private struct HeightKey: PreferenceKey {
-        static let defaultValue: CGFloat = 0
-        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-            value = max(value, nextValue())
         }
     }
 }

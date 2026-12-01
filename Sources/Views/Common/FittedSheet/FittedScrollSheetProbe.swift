@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Đầu dò UIKit của `FittedScrollSheetModifier`: tìm **khung cuộn chính** của sheet (scroll view dọc có diện tích lớn nhất
+/// Đầu dò UIKit của `.fittedSheet(_:)` (cách đo `.scrollView`, 1.3.1191 — trước là `FittedScrollSheetModifier`): tìm **khung cuộn chính** của sheet (scroll view dọc có diện tích lớn nhất
 /// trong bộ điều khiển chứa đầu dò — bảng của `Form` / `List`, hay scroll view của `ScrollView`), theo dõi `contentSize`
 /// (KVO) và báo chiều cao sheet cần = phần ngoài khung + `contentSize.height`.
 ///

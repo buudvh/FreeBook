@@ -18,9 +18,6 @@ import SwiftUI
 struct MediaDiscSheetHost: View {
     @ObservedObject private var manager = MediaDiscWindowManager.shared
     @State private var openSheet: MediaDiscKind?
-    /// Chiều cao nội dung từng sheet đo được — giữ qua các lần mở (xem `AudioQuickControlSheet.height`).
-    @State private var audioSheetHeight: CGFloat = 0
-    @State private var ttsSheetHeight: CGFloat = 0
     /// Việc làm sau khi sheet đóng xong (trình bày từ sheet đang đóng thì UIKit đóng luôn màn mới).
     @State private var pendingAudioPage: AudioPlayerPage?
     @State private var pendingOpensReader = false
@@ -51,7 +48,6 @@ struct MediaDiscSheetHost: View {
         switch kind {
         case .music:
             AudioQuickControlSheet(
-                height: $audioSheetHeight,
                 onOpenScreen: { page in
                     pendingAudioPage = page
                     openSheet = nil
@@ -60,7 +56,6 @@ struct MediaDiscSheetHost: View {
             )
         case .tts:
             TTSQuickControlSheet(
-                height: $ttsSheetHeight,
                 onOpenReader: { requestReader(chapter: nil) },
                 onOpenChapter: { index in requestReader(chapter: index) },
                 onStop: stopReading

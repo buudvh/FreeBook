@@ -48,7 +48,6 @@ struct ComicDefinitionSheet: View {
     @State var ruleEditorMode: QuickTranslationRuleEditorSheet.Mode?
     @State var showingSearchEnginesConfigSheet = false
     @State var lookupRoute: ReaderLookupRoute?
-    @State private var sheetHeight: CGFloat = 0
     @State private var hasStarted = false
 
     /// Cùng màu nền với ba panel bôi đen của Reader (`ReaderView+SelectionSheets.selectionSheetBackground`).
@@ -67,7 +66,8 @@ struct ComicDefinitionSheet: View {
     var body: some View {
         overlay
             .padding([.horizontal, .bottom])
-            .fittedSheetDetent(height: $sheetHeight, background: Self.background)
+            .fittedSheet("Panel Dịch truyện tranh", measuring: .content)
+            .selectionSheetChrome(Self.background)
             .preferredColorScheme(.dark)
             // Presentation con gắn **trong** sheet này (một view đang trình bày sheet thì không trình bày thêm được).
             .sheet(item: $ruleEditorMode) { mode in

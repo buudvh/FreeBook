@@ -42,8 +42,8 @@ struct PlaylistAddSheet: View {
             }.glassSheetRows() }
             .listStyle(.insetGrouped)
             .pageTitle("Thêm vào playlist")
-            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-            .fittedScrollSheet("Thêm vào playlist", fallback: .medium)
+            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+            .fittedSheet("Thêm vào playlist", fallbackDetent: .medium)
         }
         .presentationDragIndicator(.visible)
         .alert("Playlist mới", isPresented: $showingCreateAlert) {

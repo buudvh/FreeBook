@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1191] - 2026-12-01
+
+### refactor: một cơ chế chuẩn cho mọi sheet cao vừa nội dung — nhớ chiều cao qua các lần mở app, đổi nấc mượt, hết giật lúc mở
+
+- Anh Bửu 2026-12-01: "tất cả các sheet đều bị chung một lỗi lần đầu mở sheet đầu giật một cái do điều chỉnh chiều cao", "quá nhiều cơ chế 'sheet cao vừa nội dung' thì chuẩn hoá lại 1 cơ chế chuẩn nhất là được", "như fix lỗi giật nhé", "tôi thấy nó đang trượt lên rồi giật một cái tới chiều cao chính xác nhìn khác khó chịu".
+- **Nguyên nhân**: bốn cơ chế riêng — `.fittedSheetDetent` (panel bôi đen Reader / truyện tranh), `.fittedScrollSheet` (20 sheet `Form`), `GeometryReader` tự dựng (sheet hub, đĩa nghe nhạc / truyện, sheet "+", "đang đọc chương này"), `DictEntryEditSheet.FittedDetent` (màn Sửa từ) — đều mở ở nấc **tạm** (`.medium`, nấc cũ, 420) hoặc chiều cao chỉ nhớ trong phiên app (hoặc trong `@State` của chỗ trình bày), đo xong mới nhảy (nhảy cụt, không hiệu ứng) ⇒ trượt lên rồi giật.
+- **Cơ chế chuẩn** (`Views/Common/FittedSheet/`): `FittedSheetSizer` (luật — lấy từ bộ của màn Sửa từ: nấc lúc mở = chiều cao đã nhớ, chờ trình bày xong mới đổi nấc, theo nội dung hai chiều, giữ nấc lúc bàn phím hiện / có sheet con phủ lên, người dùng kéo `.large` thì để yên; log `📐 [FitSheet] <tên>`) + `SheetHeightMemory` (chiều cao theo tên sheet, **qua các lần mở app**, `UserDefaults` `sheetFittedHeights`) + `.fittedSheet("tên", fallbackDetent:allowsLarge:measuring:)` — đo `.scrollView` (đầu dò UIKit `FittedScrollSheetProbe`, sheet `Form` / `List` / `ScrollView`) hoặc `.content` (nội dung không cuộn, `fixedSize` + `GeometryReader`). Mọi lần đổi nấc bọc `withAnimation(fitAnimation)` ⇒ co giãn mượt. Đầu dò mở xong `FittedSheetOpeningProbe` nhận thêm `ProbeBox` (hỏi "đang bị phủ / đang đóng").
+- Chuyển sang: 20 sheet `.fittedScrollSheet` ⇒ `.fittedSheet(_:fallbackDetent:)`; panel Dịch / Xoá từ rác / Copy gốc của Reader + panel Dịch truyện tranh ⇒ `.fittedSheet(_:measuring: .content)` + `.selectionSheetChrome(nền)`; sheet hub (trang nhỏ), đĩa nghe nhạc / truyện, sheet "+" kiểu hub, "đang đọc chương này" ⇒ `.fittedSheet(_:allowsLarge: false, measuring: .content)` (trang lớn đặt `.presentationDetents([.large])` riêng); màn Sửa từ ⇒ `FittedSheetSizer` + `.fittedSheetDetents` (giữ cách đo riêng phần đầu + nội dung để chiều cao không đổi — đầu dò UIKit tính thêm vùng vạch home ~34pt).
+- Bỏ: `FittedSheetDetentModifier.swift`, `FittedScrollSheetModifier.swift`, `DictEntryEditSheet+OpeningHeights.swift` (khoá `dictEntryEditOpeningHeights` của 1.3.1189 bỏ, nằm lại vô hại trong `UserDefaults`), `FittedDetent` / `ProbeBox` / `OpeningProbe` riêng của màn Sửa từ, các `@State` / `@Published` chiều cao ở `ReaderView`, `MediaDiscSheetHost`, `ReaderTTSSameChapterPromptHost`, `FloatingHubSheetState`, `ComicDefinitionSheet`.
+- Lần mở **đầu tiên trên máy** của mỗi sheet (chưa có chiều cao đã nhớ) vẫn đổi nấc một lần sau khi trượt lên — nay co giãn mượt; các lần sau mở thẳng đúng chiều cao (chỉ đổi khi nội dung khác lần trước).
+- Tài liệu: `ui-conventions.md` (viết lại mục "Sheet cao vừa nội dung"), `translation.md` (màn Sửa từ dùng cơ chế chuẩn).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1190] - 2026-12-01
 
 ### perf: mở màn Sửa từ của Lọc name local không còn kẹt main — nhớ danh sách tiền tố / hậu tố đã đọc, hàng Tiền / Hậu tính chip một lần
@@ -341,13 +354,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Python 11 truyện (danh sách hậu tố / tiền tố của anh): bỏ 11 hàng (đều rác), thêm 22 hàng (~18 tên thật, 4 lưng chừng như 中宫阵旗), 0 name đã có bị mất. Mô phỏng máy truyện Thiết Y Công (từ điển + danh sách chặn + độ dài 2–6 của anh): thêm 青莲剑宗坊市, 北原联军, 极乐宗联军, 天城酒楼, 郑氏武馆护院, không mất hàng nào. 火影大楼 (Naruto) nay là hàng LAC (4 lần) thay cho hàng bộ luật (11 lần), chữ và nghĩa giữ.
 - Bản tham chiếu `Docs/Plans/local-name-filter-lac/lacpipe.py` đã vá trước (bản cũ `lacpipe_before_dot8.py`, bản vá `round12_patch_dot8.py`, `round14_patch_glue.py`). `.claude/rules/translation.md`: ghi đợt 8.
 - Chưa build (máy Windows); chưa thử trên máy.
-
-## [1.3.1161] - 2026-11-29
-
-### fix: NghiTTS đọc tên Nhật viết hoa như Uzumaki, Kushina, Sasuke theo phiên âm Nhật như vtts và VieNeu thay vì luật tiếng Anh
-
-- Kèm theo lỗi "Uzumaki. Kushina." (phần chung của đợt chuẩn hoá tiền xử lý chữ TTS offline). **Đổi tiếng NghiTTS** khi bật "Phiên âm tiếng Nhật" của NghiTTS (khoá cũ `preprocessorTransliterationEnabled` mặc định bật nên đa số máy đang bật).
-- Trước: nhánh tiếng Nhật của NghiTTS (`transliterateToken`) chỉ hỏi bộ chấm điểm `ForeignScriptClassifier`, vốn cố ý nghiêng về tiếng Anh ⇒ tên "Uzumaki", "Kushina", "Sasuke", "Konoha" (1 / 4 điểm) đọc theo luật tiếng Anh. vtts / Siri / Google / tiện ích (`TTSJapaneseTextTransliterator`) và VieNeu đã có luật tên viết hoa từ 1.3.950 / 1.3.1037.
-- Nay NghiTTS nhận cùng luật `VieNeuJapaneseNameReader.reads` (hoa đầu, ≥ 4 chữ, cắt hết thành âm tiết romaji, không phải âm tiết Việt, không thuộc 507 từ tiếng Anh giống romaji; gấp ā ī ū ē ō trước). Bước mã hoá Piper hạ chữ thường cả đoạn trước khi duyệt token ⇒ tên được nhận trên chữ còn hoa (`TextPreprocessor.capitalizedJapaneseNames`, mẩu tách ở `-` / `.`) rồi tra theo khoá thường, cho cả token ("Uzumaki") lẫn từng phần của từ nối ("Sasuke-kun"); tên viết hoa ở đâu đó trong đoạn thì mọi chỗ của nó trong đoạn đều đọc kiểu Nhật. Từ điển phiên âm NghiTTS vẫn thắng. Khoá đệm phiên âm thêm tiền tố `n|` (cạnh `e|` `j|` `ō|`) để bản đọc tên không lẫn với bản đọc tiếng Anh của cùng từ viết thường.
-- `transliterateToken` dời nguyên văn sang `TextPreprocessor+Transliteration.swift` (thêm luật tên) — `TextPreprocessor.swift` 442 → 391 dòng, baseline hạ theo. Chip gợi ý phiên âm (`TTSPhoneticSuggestionBuilder`) chưa đổi. `.claude/rules/tts.md` cập nhật.
-- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.

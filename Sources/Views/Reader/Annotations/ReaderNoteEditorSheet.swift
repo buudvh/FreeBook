@@ -58,8 +58,8 @@ struct ReaderNoteEditorSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Ghi chú")
-            // Cao vừa nội dung (1.3.1170, `FittedScrollSheetModifier`); chưa đo được thì giữ nấc cũ.
-            .fittedScrollSheet("Ghi chú", fallback: .large)
+            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
+            .fittedSheet("Ghi chú", fallbackDetent: .large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Lưu") { save() }
