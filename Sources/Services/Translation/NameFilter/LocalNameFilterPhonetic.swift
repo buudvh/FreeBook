@@ -5,7 +5,7 @@ import Foundation
 /// chọn). Dùng lại hai bộ của Lọc name local, không thêm dữ liệu:
 /// - **Nhật**: bảng tên Nhật (`LocalNameFilterJapaneseNames`) — kính ngữ ở cuối ⇒ "Romaji-kun" (như đường tên Nhật của bộ
 ///   lọc), cả cụm là tên / họ trong bảng hoặc ghép được họ + tên (`compose`, nhận cả 1 chữ) ⇒ romaji đó, không thì đoán từng chữ
-///   (`guess`). Đọc bảng lần đầu (~0,9 MB) ⇒ gọi ngoài main.
+///   (`guess`). Đọc bảng lần đầu (~1 MB) ⇒ gọi ngoài main.
 /// - **Anh**: mô hình đoán tên Latin (`LocalNameFilterLatinModelGate`, ~155 KB, chưa có thì tự tải như khi bật "Ưu tiên tên
 ///   Latin") — 班森 ⇒ Benson.
 /// Cụm có dấu ngăn tên (`·` `.` `•`) hay dấu cách ⇒ phiên từng mảnh rồi nối bằng dấu cách. Mảnh nào không phiên được ⇒ `nil`

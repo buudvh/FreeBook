@@ -2,6 +2,21 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1184] - 2026-12-01
+
+### feat: bảng tên Nhật thêm lớp A2 học từ 25 gói Name anime bối cảnh Nhật của anh Bửu (công cụ extend_jp_names.py)
+
+- Anh Bửu 2026-12-01: "bộ đoán tên nhật còn hạn chế nhiều tên chưa đoán được, cần mở rộng thêm".
+- Nguồn: gói Name / VP anime của anh ở `D:\Study\Epub\Name` (+ `D:\AudioData\Naruto_Name_202605251500.txt`) — Naruto, Bleach, Conan, Kimetsu, Kamen Rider, One Piece, Inuyasha, SAO, Dragon Ball, Doraemon, gói tổng hợp anime. JMnedict không dùng lại (đã bỏ ở 1.3.1165).
+- `Tools/lac-export/extend_jp_names.py`: đọc bảng format 1 có sẵn + các gói, học y lớp A (`read_vp` + `learn` của `export_jp_names.py`), hạt giống thêm = mọi họ / tên đang có (tách được 草冠|宗次郎 khi đã biết 草冠); **chỉ thêm** mảnh chưa có (nguồn 0), mảnh đã có và `chars` giữ nguyên; `--eval` (giữ 10 %) / `--holdout=<gói>` (thi cả gói, học từ gói còn lại).
+- Đo (đúng = hai từ ghép ra trùng hai từ của gói, không kể thứ tự): 10 % giữ lại (134 tên) đúng trên tổng 41 % ⇒ 50 % (ghép được 68 % ⇒ 79 %); thi cả gói Naruto (227 tên; gói tổng hợp có lẫn tên Naruto) 37 % ⇒ 49 %; Conan 46 % ⇒ 48 %; Kamen Rider 26 % ⇒ 27 %; Bleach 56 % ⇒ 56 %. Lợi chủ yếu cho truyện **cùng bộ** với một gói (fanfic Naruto như truyện Hokage), bộ chưa có gói gần như không đổi.
+- Đã đo và gạt: thay cách đọc mecab-ipadic khi gói có ≥ 2 phiếu khác (không đổi tỉ lệ đúng, lại thay nhầm 阿礼 Arei ⇒ Hiroshi, 深海 Fukaumi ⇒ Makoto); chỉ học từ mục "Họ Tên" (bỏ mục một từ) — 10 % giữ lại chỉ lên 44 %.
+- Bảng trong app `Sources/Resources/Translation/NameFilterJapaneseNames.json` thay bằng bảng A2: 18.809 họ · 24.015 tên · 2.068 chữ, 1.026.440 byte (bảng cũ 908.683 ⇒ app nặng thêm ~118 KB), sha256 `25b0d50c8a66398d92ece2ce397c136c15330d678f67f35aa6a969446a983bb1`. Bản tham chiếu Python `Docs/Plans/local-name-filter-lac/jp-names-src/jp_names.json` phải thay theo để Python và Swift ghép giống nhau.
+- Đưa bảng lên HuggingFace để giảm dung lượng app: anh Bửu hoãn (2026-12-01: "chuyển dữ liệu qua HF làm sau đi, máy này không cài sẵn HF làm phức tạp quá") ⇒ bảng vẫn đóng trong app. Bản nháp đường tải (ghim sha bảng A2, `LACPinnedFile` dùng chung với mô hình Latin, `LocalNameFilterJapaneseNamesGate`) giữ ở nhánh cục bộ `claude/jp-names-hf-later`, chưa đẩy.
+- Truyện Hokage đầy đủ không có trên máy này (chỉ có chương 1 ở `D:\AudioData`) ⇒ chưa đo trên truyện.
+- `.claude/rules/translation.md` (Ưu tiên tên Nhật): lớp A2.
+- Chưa build (máy Windows), chưa thử trên máy — chỉ đổi dữ liệu, cùng định dạng 1 (đã đọc lại: format 1, maxPartLength 3).
+
 ## [1.3.1183] - 2026-12-01
 
 ### feat: lọc name local tách phần tên 2 chữ của tên người 3–4 chữ (và họ 2 chữ của tên Nhật) thành name riêng khi truyện gọi riêng đủ số lần
@@ -323,12 +338,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Runtime vtts đọc số tiền nhưng đánh vần ký hiệu ("50.000đ" → "năm mươi nghìn đê", "VND", "USD"). Nay trong câu tiếng Việt: "50.000đ" → "năm mươi nghìn đồng", "1.000.000 VND" → "một triệu đồng", "$1.000" / "5.000 USD" → "… đô la".
 - vtts để runtime tự đọc hàng nghìn (luật bỏ dấu chấm hàng nghìn vẫn nằm trong `runtimeReads`) ⇒ bốn regex tiền (`currencyVND`, `currencyD`, `dollarPrefix`, `dollarSuffix`) nhận thêm số có dấu chấm hàng nghìn, bộ thay bỏ dấu chấm trước khi đọc. Trước đó với chữ chưa bỏ dấu chấm, regex cũ chỉ bắt được nhóm cuối ("50.<000> đồng").
 - NghiTTS / VieNeu bỏ dấu chấm ở luật hàng nghìn trước nên không đổi, trừ "0.001đ" (vốn đọc dở). Thử bằng bản Python (cùng chuỗi regex, script so khớp với Swift): 17 câu mẫu, NghiTTS chỉ khác đúng ca "0.001đ". Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.
-
-## [1.3.1154] - 2026-11-29
-
-### feat: vtts đọc đơn vị đo như 5km, 20kg, 5-10km trong câu tiếng Việt thay vì đánh vần
-
-- Bước 5d của đợt chuẩn hoá tiền xử lý chữ TTS offline: vtts nhận luật đơn vị đo (`.units`, `.unitRangesAndRatios` ra khỏi `runtimeReads` của profile `.vtts`). **Đổi tiếng vtts.**
-- Runtime vtts không có bảng đơn vị: chữ sau số bị đánh vần ("5km", "20kg", "3m²"). Nay trong câu tiếng Việt: "5km" → "5 ki-lô-mét", "20 kg" → "20 ki-lô-gam", "5-10km" → "5 đến 10 ki-lô-mét", "3/4kg" → "3 phần 4 ki-lô-gam", "1m70" → "1 mét70"; chữ số giữ nguyên cho runtime đọc số đếm. Bản đọc có gạch nối ("ki-lô-mét", "xăng-ti-mét"): front-end vtts coi `-` là chỗ ngắt nên đọc từng âm tiết; "25°C" → "25 độ C" — runtime đọc chữ C đơn lẻ viết hoa trong câu Việt là "xê", như cách nó tự đọc "°C".
-- Khác nhỏ đã tính: "8h30" (giờ — runtime vẫn tự đọc giờ) trong câu Việt nay qua luật đơn vị trước ("8 giờ30") ⇒ đọc "tám giờ ba mươi" như NghiTTS, không còn chữ "phút" của runtime. Câu tiếng Anh để nguyên.
-- Chưa biên dịch được tại chỗ (Windows), chưa nghe thử trên máy.

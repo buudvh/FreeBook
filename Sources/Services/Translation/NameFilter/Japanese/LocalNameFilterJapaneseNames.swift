@@ -3,11 +3,12 @@ import Foundation
 /// Bảng **tên Nhật** của Lọc name local — công tắc "Ưu tiên tên Nhật" theo truyện (2026-11-29, anh Bửu duyệt plan A + B
 /// ngày 28/11): tên người chưa có trong từ điển, viết bằng chữ Hán, ghép thành romaji (山中莉野 "Sơn Trung Lị Dã" ⇒
 /// "Yamanaka Rino"). Đóng trong app ở `Sources/Resources/Translation/NameFilterJapaneseNames.json` (định dạng 1, sinh bằng
-/// `Tools/lac-export/export_jp_names.py`; bản tham chiếu Python dùng cùng file ở
+/// `Tools/lac-export/export_jp_names.py` rồi lớp A2 `extend_jp_names.py`; bản tham chiếu Python dùng cùng file ở
 /// `Docs/Plans/local-name-filter-lac/jp-names-src/jp_names.json`):
 ///
-/// - `surnames` / `given`: họ / tên (khoá 1–`maxPartLength` chữ giản thể) ⇒ romaji + nguồn: 0 = học từ VietPhrase (tin),
-///   1 = mecab-ipadic (ghép được nhưng gắn cờ **đoán** — cách đọc từ điển ngoài, có thể không phải cách truyện dùng).
+/// - `surnames` / `given`: họ / tên (khoá 1–`maxPartLength` chữ giản thể) ⇒ romaji + nguồn: 0 = học từ VietPhrase / gói Name
+///   anime của người dùng (tin), 1 = mecab-ipadic (ghép được nhưng gắn cờ **đoán** — cách đọc từ điển ngoài, có thể không
+///   phải cách truyện dùng).
 /// - `chars`: chữ ⇒ (cách đọc khi đứng đầu tên, cách đọc ở giữa / cuối) — chỉ dùng để **đoán** nửa còn thiếu.
 ///
 /// Phép ghép (`compose`) là bản chép đúng `jp_compose` của `Docs/Plans/local-name-filter-lac/name_meaning.py` (= `compose`
