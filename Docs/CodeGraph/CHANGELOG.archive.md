@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1181] - 2026-12-01
+
+### feat: sheet nghe truyện — chạm câu đang đọc hay chọn chương ở mục lục cũng đưa Reader tới chỗ đang đọc
+
+- Anh Bửu 2026-12-01: "sheet nghe truyện: bấm vào phần đoạn đang đọc trên sheet/chọn chương trong mục lục của sheet cũng nhảy tới phần đang đọc trong reader".
+- **Câu đang đọc** (`TTSQuickControlNowReadingBlock`, tham số mới `onTapQuote`): dòng trích thành nút trơn phủ cả khung 2 dòng, `TTSQuickControlSheet` truyền `onOpenReader` ⇒ y như chạm khối bìa + tên — đóng sheet, Reader của truyện đang mở thì về chương / đoạn đang đọc (`navigateReaderToPlayingChapter`), chưa mở thì mở Reader ở đó (`openCurrentlyPlayingReader`). Vạch tiến độ vẫn kéo để tua như cũ.
+- **Chọn chương ở Mục lục** (`TTSQuickTimerChapterList.onSelect` ⇒ `TTSQuickTimerSheet(onOpenChapter:)`): TTS chuyển chương như trước (`jumpToChapter`), rồi `TTSQuickControlSheet` đóng sheet Mục lục, trong `onDismiss` của nó báo `onOpenChapter` ⇒ `MediaDiscSheetHost` đóng sheet nghe, trong `onDismiss` mới đưa Reader tới **đầu chương vừa chọn** (không đóng sheet cha lúc sheet con còn trượt xuống). Hai thông báo gửi kèm `chapterIndex` + `paragraphIndex` 0 vì lúc đó TTS có thể còn đang tải chương (`playingChapterIndex` còn chương cũ); `ShelfView` (nhận `openCurrentlyPlayingReader`) đọc hai khoá này nếu có, không có thì như cũ. Log `💿 [MediaDisc] … đầu chương vừa chọn (N)`.
+- Nút chương trước / kế của sheet nghe và chạm bìa ở đầu sheet Mục lục giữ hành vi cũ.
+- `.claude/rules/floating-pills.md`: ghi hai lối mới của sheet nghe.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1180] - 2026-11-29
 
 ### fix: màn Thêm của các danh sách chữ Hán chỉ bật bàn phím ô chữ gốc sau khi sheet mở xong và co vừa nội dung, không còn đứng ở nửa màn suốt lúc gõ

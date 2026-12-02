@@ -63,8 +63,8 @@ public final class GoogleTTSService: Sendable {
             throw NSError(domain: "GoogleTTSService", code: -2, userInfo: [NSLocalizedDescriptionKey: "Văn bản trống"])
         }
 
-        // "Phiên âm tiếng Nhật" của Google (1.3.973) — không bao giờ làm đoạn khác rỗng thành rỗng.
-        let spokenText = TTSJapaneseTextTransliterator.apply(trimmedText, tool: TTSJapaneseTransliterationSettings.googleTool)
+        // Từ điển phiên âm riêng của Google (1.3.1211) + "Phiên âm tiếng Nhật" (1.3.973) — không làm đoạn khác rỗng thành rỗng.
+        let spokenText = TTSToolPhoneticDictionary.shared.speakableText(trimmedText, tool: TTSJapaneseTransliterationSettings.googleTool)
         let request = try makeRequest(textParts: spokenText, voice: voice, speed: speed, pitch: pitch)
         // Một lượt gọi — thử lại + timeout do `RemoteTTSSynthesisCoordinator` lo (`RemoteTTSAttemptPolicy`, 1.3.960).
         let parts = try await audioParts(from: request)
@@ -93,7 +93,9 @@ public final class GoogleTTSService: Sendable {
         }
 
         // Phiên âm từng part, số part giữ nguyên ⇒ phép so `audios.count == trimmed.count` bên dưới vẫn đúng.
-        let spokenParts = TTSJapaneseTextTransliterator.apply(trimmed, tool: TTSJapaneseTransliterationSettings.googleTool)
+        let spokenParts = trimmed.map {
+            TTSToolPhoneticDictionary.shared.speakableText($0, tool: TTSJapaneseTransliterationSettings.googleTool)
+        }
         let request = try makeRequest(textParts: spokenParts, voice: voice, speed: speed, pitch: pitch)
         let audios = try await audioParts(from: request)
         guard audios.count == trimmed.count else {

@@ -307,13 +307,18 @@ public final class ExtensionTransactionCoordinator {
     }
 
     /// Gỡ hẳn: xoá thư mục trước, rồi `deleteExtension` (bản ghi + `localStorage`). Cấu hình, ghim, lần dùng mất
-    /// theo bản ghi — đúng nghĩa gỡ.
+    /// theo bản ghi — đúng nghĩa gỡ. Từ 1.3.1211 xoá luôn dữ liệu TTS lưu theo `packageId` (giọng, tốc độ, từ điển phiên âm
+    /// riêng… — `TTSToolDataCleaner`).
     public func uninstallExtension(packageId: String) -> Result<Void, ExtensionTransactionError> {
         guard let ext = library.installedExtension(packageId: packageId) else {
             return .failure(.entityNotFound(packageId))
         }
         removeFiles(of: ext)
-        return deleteExtension(packageId: packageId)
+        let result = deleteExtension(packageId: packageId)
+        if case .success = result {
+            TTSToolDataCleaner.removeAll(forTool: packageId)
+        }
+        return result
     }
 
     /// Xoá bản ghi đã cài mà gói không còn trên đĩa (`ExtensionInstallAudit`). Trả số bản ghi đã xoá.

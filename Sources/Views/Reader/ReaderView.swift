@@ -568,10 +568,10 @@ struct ReaderView: View {
     private var readerPresentationNavigationLayer: some View {
         readerObserverLayer
         .glassPremeasuredSheet(isPresented: $showingAddNghiTTSPhonemeSheet, key: "Thêm từ TTS") {
-            // Nút Lưu là `Menu` 4 mục (NghiTTS / VieNeu-TTS / vtts / tất cả) — xem `PhoneticDictionaryWriter`.
-            AddWordSheet(initialKey: selectedDisplayedText, showSuggestions: true, target: .chooseAtSave) { key, val, destination in
+            // Nút Lưu mở popup mọi từ điển phiên âm, chọn nhiều (1.3.1211) — xem `PhoneticDictionaryWriter`.
+            AddWordSheet(initialKey: selectedDisplayedText, showSuggestions: true, target: .chooseAtSave) { key, val, targets in
                 Task {
-                    let result = await PhoneticDictionaryWriter.write(key: key, value: val, destination: destination)
+                    let result = await PhoneticDictionaryWriter.write(key: key, value: val, targets: targets)
                     if result.wroteNghiTTS { await TextPreprocessor.shared.loadResources() }
                     ToastManager.shared.show(message: result.message(for: key), type: result.isSuccess ? .success : .error)
                 }

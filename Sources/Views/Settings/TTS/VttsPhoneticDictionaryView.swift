@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// Màn **"Từ điển phiên âm vtts"** (1.3.1041, anh Bửu duyệt mockup) — mở từ Cài đặt TTS / màn Giọng dự phòng khi chọn vtts.
 ///
 /// Khuôn `VieNeuJapaneseDictionaryView`: ô tìm, danh sách nạp 100 từ / lượt, chạm hàng ⇒ `EditWordSheet`, icon thùng rác
-/// hoặc vuốt để xoá, nút "+" nổi ⇒ `AddWordSheet(target: .vtts)` (Menu Lưu vẫn đủ 4 đích), ngăn kéo "…": Nhập từ file…,
+/// hoặc vuốt để xoá, nút "+" nổi ⇒ `AddWordSheet(target: .vtts)` (popup Lưu có mọi từ điển, chọn nhiều), ngăn kéo "…": Nhập từ file…,
 /// Xuất .plist / .json, Xoá tất cả. **Không** có "Tải từ điển" (vtts không có từ điển gốc) và "Phiên âm lại" (tính lại cách
 /// đọc tiếng Anh theo bộ đọc của NghiTTS / VieNeu, không dùng cho vtts).
 ///
@@ -77,8 +77,8 @@ struct VttsPhoneticDictionaryView: View {
             }
         }
         .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Thêm từ TTS") {
-            AddWordSheet(initialKey: searchText, showSuggestions: true, target: .vtts) { key, value, destination in
-                saveWord(key: key, value: value, destination: destination)
+            AddWordSheet(initialKey: searchText, showSuggestions: true, target: .vtts) { key, value, targets in
+                saveWord(key: key, value: value, targets: targets)
             }
         }
         .dataImportFilePicker(
@@ -225,9 +225,9 @@ struct VttsPhoneticDictionaryView: View {
     }
 
     /// Ghi theo đích người dùng chọn trong Menu Lưu rồi nạp lại danh sách; toast phản ánh đúng từ điển đã ghi được.
-    private func saveWord(key: String, value: String, destination: PhoneticDictionaryWriter.Destination) {
+    private func saveWord(key: String, value: String, targets: Set<PhoneticDictionaryWriter.Target>) {
         Task {
-            let result = await PhoneticDictionaryWriter.write(key: key, value: value, destination: destination)
+            let result = await PhoneticDictionaryWriter.write(key: key, value: value, targets: targets)
             if result.wroteNghiTTS { await TextPreprocessor.shared.loadResources() }
             await loadDictionary()
             ToastManager.shared.show(message: result.message(for: key), type: result.isSuccess ? .success : .error)

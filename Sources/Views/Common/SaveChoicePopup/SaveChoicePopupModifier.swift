@@ -18,20 +18,21 @@ struct SaveChoicePopupModifier: ViewModifier {
     let message: String
     let messageSystemImage: String
     let choices: [SaveChoicePopup.Choice]
-    let initialID: String?
+    let initialIDs: Set<String>
+    let allowsMultiple: Bool
     let confirmTitle: String
     let confirmSystemImage: String
-    let onConfirm: (String) -> Void
+    let onConfirm: (Set<String>) -> Void
 
     @State private var coverShown = false
     /// Lựa chọn đã bấm nút cuối — chờ cover đóng hẳn mới giao cho chỗ gọi.
-    @State private var confirmedID: String?
+    @State private var confirmedIDs: Set<String>?
 
     func body(content: Content) -> some View {
         content
             .onChange(of: isPresented) { _, shown in
                 guard shown != coverShown else { return }
-                if shown { confirmedID = nil }
+                if shown { confirmedIDs = nil }
                 Self.withoutAnimation { coverShown = shown }
             }
             .fullScreenCover(isPresented: $coverShown, onDismiss: handleDismiss) {
@@ -40,11 +41,12 @@ struct SaveChoicePopupModifier: ViewModifier {
                     message: message,
                     messageSystemImage: messageSystemImage,
                     choices: choices,
-                    initialID: initialID,
+                    initialIDs: initialIDs,
+                    allowsMultiple: allowsMultiple,
                     confirmTitle: confirmTitle,
                     confirmSystemImage: confirmSystemImage,
-                    onConfirm: { id in
-                        confirmedID = id
+                    onConfirm: { ids in
+                        confirmedIDs = ids
                         close()
                     },
                     onCancel: close
@@ -59,9 +61,9 @@ struct SaveChoicePopupModifier: ViewModifier {
 
     private func handleDismiss() {
         if isPresented { isPresented = false }
-        guard let id = confirmedID else { return }
-        confirmedID = nil
-        onConfirm(id)
+        guard let ids = confirmedIDs else { return }
+        confirmedIDs = nil
+        onConfirm(ids)
     }
 
     private static func withoutAnimation(_ change: () -> Void) {
@@ -91,7 +93,37 @@ extension View {
             message: message,
             messageSystemImage: messageSystemImage,
             choices: choices,
-            initialID: initialID,
+            initialIDs: initialID.map { [$0] } ?? [],
+            allowsMultiple: false,
+            confirmTitle: confirmTitle,
+            confirmSystemImage: confirmSystemImage,
+            onConfirm: { ids in
+                if let id = ids.first { onConfirm(id) }
+            }
+        ))
+    }
+
+    /// Bản **chọn nhiều** (ô vuông + "Chọn hết", 1.3.1211): `onConfirm` nhận mọi `id` đã tích (luôn khác rỗng — không tích gì
+    /// thì nút cuối mờ).
+    func saveChoicePopup(
+        isPresented: Binding<Bool>,
+        title: String,
+        message: String,
+        messageSystemImage: String = "arrow.right.circle",
+        choices: [SaveChoicePopup.Choice],
+        initialIDs: Set<String>,
+        confirmTitle: String = "Lưu",
+        confirmSystemImage: String = "checkmark",
+        onConfirm: @escaping (Set<String>) -> Void
+    ) -> some View {
+        modifier(SaveChoicePopupModifier(
+            isPresented: isPresented,
+            title: title,
+            message: message,
+            messageSystemImage: messageSystemImage,
+            choices: choices,
+            initialIDs: initialIDs,
+            allowsMultiple: true,
             confirmTitle: confirmTitle,
             confirmSystemImage: confirmSystemImage,
             onConfirm: onConfirm

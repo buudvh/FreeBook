@@ -7,7 +7,9 @@ import SwiftUI
 /// Huỷ). Trình bày qua `.saveChoicePopup(...)` (`SaveChoicePopupModifier`) — đừng dựng view này trực tiếp.
 ///
 /// Dùng ở các màn thêm / sửa vẽ lại theo khuôn panel Dịch (nút "Lưu" ở hàng cuối): Thêm thay thế TTS (riêng / chung), Thêm
-/// / Sửa từ phiên âm (NghiTTS / VieNeu-TTS / vtts / tất cả), Thêm / Sửa rule dịch (ba bộ; sửa mà đổi mẫu ⇒ thay / lưu thêm).
+/// / Sửa rule dịch (ba bộ; sửa mà đổi mẫu ⇒ thay / lưu thêm), và **chọn nhiều** (`allowsMultiple`, 1.3.1211 — anh Bửu: "popup
+/// lưu phiên âm, cho chọn nhiều option"): Thêm từ phiên âm (mọi từ điển phiên âm; ô vuông + "Chọn hết", không chọn gì ⇒ nút
+/// mờ).
 struct SaveChoicePopup: View {
     /// Một lựa chọn: `id` do chỗ gọi đặt (trả lại ở `onConfirm`), tên + một dòng mô tả.
     struct Choice: Identifiable, Hashable {
@@ -23,36 +25,56 @@ struct SaveChoicePopup: View {
     let message: String
     let messageSystemImage: String
     let choices: [Choice]
+    let allowsMultiple: Bool
     let confirmTitle: String
     let confirmSystemImage: String
-    let onConfirm: (String) -> Void
+    let onConfirm: (Set<String>) -> Void
     let onCancel: () -> Void
 
-    @State private var selection: String
+    @State private var selection: Set<String>
     @State private var appeared = false
+
+    /// Quá ngần này hàng ⇒ danh sách cuộn trong thẻ (từ điển phiên âm có thêm một hàng mỗi TTS tiện ích).
+    private static let scrollThreshold = 6
 
     init(
         title: String,
         message: String,
         messageSystemImage: String,
         choices: [Choice],
-        initialID: String?,
+        initialIDs: Set<String>,
+        allowsMultiple: Bool,
         confirmTitle: String,
         confirmSystemImage: String,
-        onConfirm: @escaping (String) -> Void,
+        onConfirm: @escaping (Set<String>) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.title = title
         self.message = message
         self.messageSystemImage = messageSystemImage
         self.choices = choices
+        self.allowsMultiple = allowsMultiple
         self.confirmTitle = confirmTitle
         self.confirmSystemImage = confirmSystemImage
         self.onConfirm = onConfirm
         self.onCancel = onCancel
-        let enabled = choices.filter(\.isEnabled)
-        let start = enabled.first { $0.id == initialID }?.id ?? enabled.first?.id ?? choices.first?.id ?? ""
-        _selection = State(initialValue: start)
+        let enabledIDs = Set(choices.filter(\.isEnabled).map(\.id))
+        let wanted = initialIDs.intersection(enabledIDs)
+        if allowsMultiple {
+            _selection = State(initialValue: wanted)
+        } else {
+            let start = choices.first { wanted.contains($0.id) }?.id
+                ?? choices.first(where: \.isEnabled)?.id ?? choices.first?.id ?? ""
+            _selection = State(initialValue: [start])
+        }
+    }
+
+    private var enabledIDs: Set<String> {
+        Set(choices.filter(\.isEnabled).map(\.id))
+    }
+
+    private var canConfirm: Bool {
+        !selection.intersection(enabledIDs).isEmpty
     }
 
     var body: some View {
@@ -79,9 +101,21 @@ struct SaveChoicePopup: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(.headline)
-                .lineLimit(2)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(2)
+                Spacer(minLength: 4)
+                if allowsMultiple {
+                    let allSelected = enabledIDs.isSubset(of: selection)
+                    Button(allSelected ? "Bỏ chọn hết" : "Chọn hết") {
+                        selection = allSelected ? [] : enabledIDs
+                    }
+                    .font(.caption.weight(.semibold))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                }
+            }
             Group {
                 if message.isEmpty {
                     Text("Chọn nơi lưu")
@@ -100,18 +134,22 @@ struct SaveChoicePopup: View {
             .padding(.top, 2)
             .padding(.bottom, 6)
 
-            ForEach(choices) { choice in
-                Divider().opacity(0.6)
-                choiceRow(choice)
+            if choices.count > Self.scrollThreshold {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) { choiceRows }
+                }
+                .frame(maxHeight: 380)
+            } else {
+                choiceRows
             }
 
             Button {
-                onConfirm(selection)
+                onConfirm(selection.intersection(enabledIDs))
             } label: {
                 Label(confirmTitle, systemImage: confirmSystemImage)
             }
             .buttonStyle(.appFilled)
-            .disabled(!choices.contains { $0.id == selection && $0.isEnabled })
+            .disabled(!canConfirm)
             .padding(.top, 12)
         }
         .padding(16)
@@ -123,13 +161,30 @@ struct SaveChoicePopup: View {
         .onTapGesture {}
     }
 
+    @ViewBuilder
+    private var choiceRows: some View {
+        ForEach(choices) { choice in
+            Divider().opacity(0.6)
+            choiceRow(choice)
+        }
+    }
+
     private func choiceRow(_ choice: Choice) -> some View {
-        let isSelected = selection == choice.id
+        let isSelected = selection.contains(choice.id)
+        let icon = allowsMultiple
+            ? (isSelected ? "checkmark.square.fill" : "square")
+            : (isSelected ? "largecircle.fill.circle" : "circle")
         return Button {
-            selection = choice.id
+            if !allowsMultiple {
+                selection = [choice.id]
+            } else if isSelected {
+                selection.remove(choice.id)
+            } else {
+                selection.insert(choice.id)
+            }
         } label: {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                Image(systemName: icon)
                     .font(.system(size: 20))
                     .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                 VStack(alignment: .leading, spacing: 2) {

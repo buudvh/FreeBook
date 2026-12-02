@@ -98,7 +98,7 @@ final actor TextPreprocessor {
     }
 
     func updateWord(key: String, value: String) async throws {
-        let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmedKey = PhoneticDictionaryKey.normalized(key)  // giữ dấu tiếng Việt (1.3.1211)
         let trimmedVal = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else { return }
 
@@ -111,7 +111,7 @@ final actor TextPreprocessor {
     }
 
     func deleteWord(key: String) async throws {
-        let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmedKey = PhoneticDictionaryKey.normalized(key)
         wordMap.removeValue(forKey: trimmedKey)
         try saveWordMapToDisk()
 

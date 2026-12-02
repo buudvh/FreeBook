@@ -33,13 +33,17 @@ extension TextPreprocessor {
 
         let folded = token.folding(options: .diacriticInsensitive, locale: nil)
         let cacheKey = folded.lowercased(), longVowel = ForeignScriptClassifier.hasHepburnLongVowel(token)  // ō bị gấp ở trên
+        // Khoá tra từ điển **giữ dấu** (1.3.1211, `PhoneticDictionaryKey`): mục "ban" không đọc thay "bàn". Phiên âm Anh / Nhật
+        // vẫn chạy trên `cacheKey` đã gấp dấu.
+        let dictionaryKey = PhoneticDictionaryKey.normalized(token)
         // Tên kiểu Nhật viết hoa (cả token hoặc một phần của từ nối) ⇒ đọc kiểu Nhật dù bộ chấm điểm chưa đủ điểm.
         let isName: (String) -> Bool = { japanese && japaneseNames.contains($0) }
         let nameHit = isName(cacheKey) || cacheKey.split(whereSeparator: { $0 == "-" || $0 == "." }).contains { isName(String($0)) }
         // Kết quả phụ thuộc hai công tắc Anh / Nhật (1.3.973), nguyên âm dài của token gốc (1.3.1136) và việc token là tên
         // viết hoa trong đoạn (1.3.1161) ⇒ khoá đệm mang cả bốn.
+        // Đệm theo khoá giữ dấu: hai token chỉ khác dấu có thể khác mục từ điển.
         let storeKey = (nameHit ? "n|" : "") + (longVowel ? "ō|" : "")
-            + (english && japanese ? cacheKey : (english ? "e|" : "j|") + cacheKey)
+            + (english && japanese ? dictionaryKey : (english ? "e|" : "j|") + dictionaryKey)
 
         if let cached = transliterationCache[storeKey] {
             return cached
@@ -54,7 +58,7 @@ extension TextPreprocessor {
         }
 
         let transliterated: String
-        if config.dictionaryReplacementEnabled, let dictMatch = lookupWord(cacheKey) {
+        if config.dictionaryReplacementEnabled, let dictMatch = lookupWord(dictionaryKey) {
             transliterated = dictMatch
         } else if japanese, JapaneseTransliterator.isJapaneseRomaji(cacheKey, hadLongVowel: longVowel) || isName(cacheKey) {
             transliterated = JapaneseTransliterator.transliterateRomaji(cacheKey)

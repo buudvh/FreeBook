@@ -9,10 +9,10 @@ import Foundation
 /// 2. `TextPreprocessor.swift` đang ở **1120/1121 dòng** — trần cứng của `check_architecture.py` — nên
 ///    **không** thêm được stored property nào vào đó.
 ///
-/// ## Khoá **phải** ở dạng đã gấp dấu phụ
-/// Lúc đọc, token được tra bằng khoá đã `folding(.diacriticInsensitive).lowercased()` (đúng cách
-/// `TextPreprocessor.swift:982` làm cho từ điển NghiTTS). Khoá còn macron (`otōto`, `ōja`) là **mục
-/// chết** vì không bao giờ khớp — vì vậy bước dựng file trên HuggingFace phải gấp macron trước.
+/// ## Khoá giữ dấu tiếng Việt, gấp macron (1.3.1211)
+/// Lưu và tra bằng `PhoneticDictionaryKey.normalized` (NFC, gấp riêng `ā ī ū ē ō`, hạ chữ thường) — mục "ban" không còn đọc
+/// thay "bàn". Trước 1.3.1211 gấp **mọi** dấu phụ. Chữ đọc vào đã gấp macron (`VieNeuJapanesePreprocessor.foldMacrons`) nên
+/// khoá còn macron trong file cũ (`otōto`) vẫn là mục chết — bước dựng file trên HuggingFace phải gấp macron trước.
 public actor VieNeuJapaneseDictionary {
     public static let shared = VieNeuJapaneseDictionary()
 
@@ -27,12 +27,9 @@ public actor VieNeuJapaneseDictionary {
 
     // MARK: - Tra cứu
 
-    /// Khoá chuẩn hoá **giống hệt** đường tra lúc đọc: gấp dấu phụ rồi hạ chữ thường.
+    /// Khoá chuẩn hoá **giống hệt** đường tra lúc đọc (`PhoneticDictionaryKey`, giữ dấu tiếng Việt từ 1.3.1211).
     public static func normalizedKey(_ word: String) -> String {
-        word
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US"))
-            .lowercased()
+        PhoneticDictionaryKey.normalized(word)
     }
 
     public func lookup(_ word: String) -> String? {

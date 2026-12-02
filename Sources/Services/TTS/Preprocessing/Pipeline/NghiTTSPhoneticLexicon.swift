@@ -17,8 +17,7 @@ struct NghiTTSPhoneticLexicon: OfflineTTSPhoneticLexicon {
     let entries: [String: String]
 
     func reading(of word: String) -> String? {
-        // `updateWord` lưu khoá hạ chữ thường; bước tra từng token thì tra bằng khoá đã gấp dấu phụ ⇒ thử cả hai.
-        let lowered = word.lowercased()
-        return entries[lowered] ?? entries[lowered.folding(options: .diacriticInsensitive, locale: nil)]
+        // Lưu và tra cùng khoá giữ dấu (`PhoneticDictionaryKey`, 1.3.1211 — trước thử cả khoá hạ chữ thường lẫn khoá gấp dấu).
+        entries[PhoneticDictionaryKey.normalized(word)]
     }
 }

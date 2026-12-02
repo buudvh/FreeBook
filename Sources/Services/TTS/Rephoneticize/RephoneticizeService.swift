@@ -277,10 +277,7 @@ enum RephoneticizeService {
     static func normalizedKey(_ raw: String, target: Target) -> String {
         switch target {
         case .nghiTTS:
-            return raw
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US"))
-                .lowercased()
+            return PhoneticDictionaryKey.normalized(raw)  // giữ dấu tiếng Việt như lúc tra (1.3.1211)
         case .vieNeu:
             return VieNeuJapaneseDictionary.normalizedKey(raw)
         }

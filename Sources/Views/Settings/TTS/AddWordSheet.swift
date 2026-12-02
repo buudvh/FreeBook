@@ -23,14 +23,16 @@ import SwiftUI
 struct AddWordSheet: View {
     /// Chế độ mở sheet — quyết định **cách dựng gợi ý phiên âm**, KHÔNG còn quyết định nút Lưu.
     ///
-    /// `chooseAtSave` = mở từ **Reader** (không có từ điển đích sẵn). Hai case còn lại là màn sửa từ điển
-    /// của từng engine. Từ 1.3.469 nút Lưu là `Menu` **3 mục** ở **mọi** chế độ, nên `Target` **không**
-    /// còn được truyền ra `onAdd` — đích ghi nằm ở `PhoneticDictionaryWriter.Destination`.
+    /// `chooseAtSave` = mở từ **Reader** (không có từ điển đích sẵn ⇒ popup Lưu tích sẵn từ điển của trình đọc đang chọn).
+    /// Các case còn lại là màn sửa từ điển của từng trình đọc (popup tích sẵn từ điển đó). Popup Lưu có **mọi** từ điển ở
+    /// mọi chế độ, chọn nhiều được (1.3.1211) — đích ghi ra `onAdd` là `Set<PhoneticDictionaryWriter.Target>`.
     enum Target: Equatable {
         case nghiTTS
         case vieNeu
         /// Màn từ điển phiên âm vtts (1.3.1041).
         case vtts
+        /// Màn từ điển phiên âm riêng của Siri / Google / một TTS tiện ích (1.3.1211).
+        case tool(String)
         case chooseAtSave
     }
 
@@ -57,7 +59,7 @@ struct AddWordSheet: View {
     /// Popup chọn từ điển lưu (bấm "Lưu" ở hàng cuối).
     @State private var askingDestination = false
 
-    let onAdd: (String, String, PhoneticDictionaryWriter.Destination) -> Void
+    let onAdd: (String, String, Set<PhoneticDictionaryWriter.Target>) -> Void
     let showSuggestions: Bool
     let target: Target
 
@@ -65,7 +67,7 @@ struct AddWordSheet: View {
         initialKey: String = "",
         showSuggestions: Bool = false,
         target: Target = .nghiTTS,
-        onAdd: @escaping (String, String, PhoneticDictionaryWriter.Destination) -> Void
+        onAdd: @escaping (String, String, Set<PhoneticDictionaryWriter.Target>) -> Void
     ) {
         self.onAdd = onAdd
         self.showSuggestions = showSuggestions
@@ -130,16 +132,16 @@ struct AddWordSheet: View {
         } message: {
             Text("Mục sẽ bị xoá khỏi từ điển phiên âm và **không** khôi phục được.")
         }
-        // 4 nơi lưu ở **mọi** chế độ mở sheet: đích cố định của màn gọi chỉ là lựa chọn sẵn, không phải ràng buộc (người
-        // dùng vẫn lưu sang từ điển của engine khác, hoặc cả ba — 1.3.1041 thêm vtts).
+        // Mọi từ điển phiên âm ở **mọi** chế độ mở sheet, **chọn nhiều** (1.3.1211, anh Bửu: "cho chọn nhiều option"): đích
+        // của màn gọi / trình đọc đang dùng chỉ là ô tích sẵn, không phải ràng buộc.
         .saveChoicePopup(
             isPresented: $askingDestination,
             title: "Lưu từ phiên âm",
             message: "\(trimmedKey) ⇒ \(value.trimmed)",
-            choices: Self.destinationChoices,
-            initialID: defaultDestinationID
-        ) { id in
-            save(Self.destination(for: id))
+            choices: Self.destinationChoices(),
+            initialIDs: [defaultDestinationID]
+        ) { ids in
+            save(Set(ids.compactMap(Self.destination(for:))))
         }
     }
 
@@ -184,28 +186,52 @@ struct AddWordSheet: View {
 
     // MARK: - Nơi lưu
 
-    private static let destinationChoices: [SaveChoicePopup.Choice] = [
-        .init(id: "nghiTTS", title: "NghiTTS", detail: "Từ điển phiên âm của giọng NghiTTS"),
-        .init(id: "vieNeu", title: "VieNeu-TTS", detail: "Từ điển của giọng VieNeu (cả tên Nhật)"),
-        .init(id: "vtts", title: "vtts", detail: "Từ điển của giọng vtts (giữ dấu)"),
-        .init(id: "all", title: "Tất cả", detail: "Ghi vào cả ba từ điển")
-    ]
+    private static let toolPrefix = "tool:"
 
-    private static func destination(for id: String) -> PhoneticDictionaryWriter.Destination {
+    /// Ba từ điển offline + Siri + Google + mỗi TTS tiện ích đã cài (theo tên).
+    private static func destinationChoices() -> [SaveChoicePopup.Choice] {
+        var choices: [SaveChoicePopup.Choice] = [
+            .init(id: "nghiTTS", title: "NghiTTS", detail: "Từ điển phiên âm của giọng NghiTTS"),
+            .init(id: "vieNeu", title: "VieNeu-TTS", detail: "Từ điển của giọng VieNeu (cả tên Nhật)"),
+            .init(id: "vtts", title: "vtts", detail: "Từ điển của giọng vtts"),
+            .init(id: toolPrefix + TTSJapaneseTransliterationSettings.siriTool, title: "Siri", detail: "Từ điển riêng của Siri"),
+            .init(id: toolPrefix + TTSJapaneseTransliterationSettings.googleTool, title: "Google", detail: "Từ điển riêng của Google TTS")
+        ]
+        let extensions = ExtensionLibraryRepository.shared.installed
+            .filter { $0.type == ExtensionType.tts && TTSToolPhoneticDictionary.supports($0.packageId) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        choices += extensions.map {
+            SaveChoicePopup.Choice(id: toolPrefix + $0.packageId, title: $0.name, detail: "Từ điển riêng của TTS tiện ích")
+        }
+        return choices
+    }
+
+    private static func destination(for id: String) -> PhoneticDictionaryWriter.Target? {
         switch id {
+        case "nghiTTS": return .nghiTTS
         case "vieNeu": return .vieNeu
         case "vtts": return .vtts
-        case "all": return .all
-        default: return .nghiTTS
+        default:
+            guard id.hasPrefix(toolPrefix) else { return nil }
+            return .tool(String(id.dropFirst(toolPrefix.count)))
         }
     }
 
-    /// Chọn sẵn từ điển của màn gọi; mở từ Reader ⇒ NghiTTS.
+    /// Ô tích sẵn: từ điển của màn gọi; mở từ Reader ⇒ từ điển của trình đọc đang chọn ở Cài đặt TTS (anh Bửu chọn
+    /// "Trình đọc đang dùng").
     private var defaultDestinationID: String {
         switch target {
+        case .nghiTTS: return "nghiTTS"
         case .vieNeu: return "vieNeu"
         case .vtts: return "vtts"
-        case .nghiTTS, .chooseAtSave: return "nghiTTS"
+        case .tool(let tool): return Self.toolPrefix + tool
+        case .chooseAtSave:
+            switch TTSManager.shared.tool {
+            case TTSJapaneseTransliterationSettings.vieNeuTool: return "vieNeu"
+            case TTSJapaneseTransliterationSettings.vttsTool: return "vtts"
+            case let tool where TTSToolPhoneticDictionary.supports(tool): return Self.toolPrefix + tool
+            default: return "nghiTTS"
+            }
         }
     }
 
@@ -244,8 +270,9 @@ struct AddWordSheet: View {
         }
     }
 
-    private func save(_ destination: PhoneticDictionaryWriter.Destination) {
-        onAdd(key, value, destination)
+    private func save(_ targets: Set<PhoneticDictionaryWriter.Target>) {
+        guard !targets.isEmpty else { return }
+        onAdd(key, value, targets)
         if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 }

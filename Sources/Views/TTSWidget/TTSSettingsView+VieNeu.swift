@@ -74,19 +74,31 @@ extension TTSSettingsView {
     var readerManagementHeader: some View {
         SectionHelpHeader(
             "Quản lý riêng của trình đọc",
-            paragraphs: ttsManager.tool == "vieneu"
-                ? VieNeuReaderManagementRows.helpParagraphs
-                : ttsManager.tool == TTSManager.VttsSettings.tool
-                    ? VttsReaderManagementRows.helpParagraphs
-                    : [TTSJapaneseTransliterationRow.helpParagraph(forTool: ttsManager.tool)]
+            paragraphs: readerManagementHelpParagraphs
         )
     }
 
+    private var readerManagementHelpParagraphs: [LocalizedStringKey] {
+        if ttsManager.tool == "vieneu" { return VieNeuReaderManagementRows.helpParagraphs }
+        if ttsManager.tool == TTSManager.VttsSettings.tool { return VttsReaderManagementRows.helpParagraphs }
+        var paragraphs: [LocalizedStringKey] = []
+        if TTSToolPhoneticDictionaryRows.supports(ttsManager.tool) {
+            paragraphs.append(TTSToolPhoneticDictionaryRows.helpParagraph)
+        }
+        paragraphs.append(TTSJapaneseTransliterationRow.helpParagraph(forTool: ttsManager.tool))
+        return paragraphs
+    }
+
     /// Hàng "Phiên âm tiếng Nhật" của Section 3 cho Siri / NghiTTS / Google / tiện ích — VieNeu đã có trong
-    /// `VieNeuReaderManagementRows` (dùng chung với màn Giọng dự phòng).
+    /// `VieNeuReaderManagementRows` (dùng chung với màn Giọng dự phòng). Siri / Google / TTS tiện ích có thêm hai hàng từ điển
+    /// phiên âm riêng phía trên (1.3.1211, `TTSToolPhoneticDictionaryRows`; `.id` ⇒ đổi trình đọc là đọc lại công tắc).
     @ViewBuilder
     var japaneseTransliterationRow: some View {
         if ttsManager.tool != "vieneu" {
+            if TTSToolPhoneticDictionaryRows.supports(ttsManager.tool) {
+                TTSToolPhoneticDictionaryRows(tool: ttsManager.tool)
+                    .id(ttsManager.tool)
+            }
             TTSJapaneseTransliterationRow(tool: ttsManager.tool)
         }
     }

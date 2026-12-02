@@ -7,9 +7,9 @@ import Foundation
 /// `VieNeuJapaneseDictionary.replaceAll`) — gộp xong trên RAM rồi ghi **một lần**, không đổi gì trong kho.
 ///
 /// Khoá so trùng = khoá **đúng như kho tra lúc đọc**:
-/// - NghiTTS: bỏ khoảng trắng hai đầu + hạ chữ thường (như `TextPreprocessor.updateWord`). Đường nhập cũ ghi khoá
-///   .plist / .json nguyên văn ⇒ khoá có chữ hoa là mục chết và "Gộp" sẽ tạo mục trùng.
-/// - VieNeu: `VieNeuJapaneseDictionary.normalizedKey` (gấp dấu phụ, hạ chữ thường); mục khoá / cách đọc rỗng bị bỏ.
+/// - NghiTTS: `PhoneticDictionaryKey.normalized` (như `TextPreprocessor.updateWord` — giữ dấu tiếng Việt từ 1.3.1211). Đường
+///   nhập cũ ghi khoá .plist / .json nguyên văn ⇒ khoá có chữ hoa là mục chết và "Gộp" sẽ tạo mục trùng.
+/// - VieNeu: `VieNeuJapaneseDictionary.normalizedKey` (cùng hàm, giữ dấu tiếng Việt); mục khoá / cách đọc rỗng bị bỏ.
 /// - vtts: `VttsPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
 enum PhoneticDictionaryImporter {
     enum Failure: LocalizedError {
@@ -26,7 +26,7 @@ enum PhoneticDictionaryImporter {
     static func importNghiTTS(_ fileWords: [String: String], mode: DataImportMode) async throws -> KeyedImportSummary {
         var incoming: [String: String] = [:]
         for (rawKey, rawValue) in fileWords {
-            let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let key = PhoneticDictionaryKey.normalized(rawKey)
             guard !key.isEmpty else { continue }
             incoming[key] = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -70,6 +70,24 @@ enum PhoneticDictionaryImporter {
         let current = await VttsPhoneticDictionary.shared.all()
         let merged = KeyedImportMerger.merge(existing: current, imported: incoming, mode: mode)
         try await VttsPhoneticDictionary.shared.replaceAll(merged.values)
+        return merged.summary
+    }
+
+    /// Nhập vào từ điển phiên âm riêng của Siri / Google / một TTS tiện ích (`TTSToolPhoneticDictionary`, 1.3.1211) — khoá
+    /// như vtts (giữ dấu).
+    static func importTool(_ fileWords: [String: String], tool: String, mode: DataImportMode) throws -> KeyedImportSummary {
+        var incoming: [String: String] = [:]
+        for (rawKey, rawValue) in fileWords {
+            let key = TTSToolPhoneticDictionary.normalizedKey(rawKey)
+            let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !key.isEmpty, !value.isEmpty else { continue }
+            incoming[key] = value
+        }
+        guard !incoming.isEmpty else { throw Failure.empty }
+
+        let store = TTSToolPhoneticDictionary.shared
+        let merged = KeyedImportMerger.merge(existing: store.all(tool: tool), imported: incoming, mode: mode)
+        try store.replaceAll(tool: tool, merged.values)
         return merged.summary
     }
 }

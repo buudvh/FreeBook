@@ -80,8 +80,8 @@ struct TTSDictionaryEditView: View {
                 }
             }
             .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Thêm từ TTS") {
-                AddWordSheet(initialKey: searchText, target: .nghiTTS) { key, val, destination in
-                    saveWord(key: key, value: val, destination: destination)
+                AddWordSheet(initialKey: searchText, target: .nghiTTS) { key, val, targets in
+                    saveWord(key: key, value: val, targets: targets)
                 }
             }
             .dataImportFilePicker(
@@ -486,9 +486,9 @@ struct TTSDictionaryEditView: View {
 
     /// Ghi theo đích người dùng chọn trong Menu Lưu (NghiTTS / VieNeu-TTS / cả hai) rồi nạp lại danh sách.
     /// Toast phản ánh **đúng** từ điển đã ghi được — đích `both` có thể chỉ ghi được một bên.
-    private func saveWord(key: String, value: String, destination: PhoneticDictionaryWriter.Destination) {
+    private func saveWord(key: String, value: String, targets: Set<PhoneticDictionaryWriter.Target>) {
         Task {
-            let result = await PhoneticDictionaryWriter.write(key: key, value: value, destination: destination)
+            let result = await PhoneticDictionaryWriter.write(key: key, value: value, targets: targets)
             await loadDictionary()
             ToastManager.shared.show(message: result.message(for: key), type: result.isSuccess ? .success : .error)
         }

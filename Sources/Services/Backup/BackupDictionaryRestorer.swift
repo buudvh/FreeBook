@@ -185,7 +185,13 @@ public enum BackupDictionaryRestorer {
             guard let source = BackupZipArchive.stagedURL(entryName: entry, in: extractedDirectory) else { continue }
             let target = root.appendingPathComponent(name)
 
-            if name.hasSuffix(".plist") {
+            if name == TTSToolPhoneticDictionary.fileName {
+                guard TTSToolPhoneticDictionary.shared.mergeBackup(from: source) else {
+                    report.errors.append("Từ điển TTS \(name): nội dung không phải plist theo trình đọc")
+                    continue
+                }
+                report.customFiles += 1
+            } else if name.hasSuffix(".plist") {
                 guard mergeStringPlist(source: source, target: target, label: name, into: &report) else { continue }
                 report.customFiles += 1
                 restoredPlists += 1

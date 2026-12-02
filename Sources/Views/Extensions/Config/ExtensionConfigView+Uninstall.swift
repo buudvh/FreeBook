@@ -10,7 +10,7 @@ import SwiftUI
 /// Lỗi hiện bằng `uninstallAlertMessage` **riêng** — không dùng `errorMessage`, biến đó thay cả form bằng màn
 /// "Lỗi đọc cấu hình". Hộp xác nhận + alert gắn ở gốc màn (`uninstallDialogs(on:)`), không gắn vào dòng của `Form`.
 extension ExtensionConfigView {
-    static let uninstallConfirmMessage = "Xoá thư mục, cấu hình, ghim và dữ liệu đăng nhập (localStorage) của tiện ích. Sách đã thêm vẫn nằm trên kệ, nhưng không tải được chương mới cho tới khi cài lại."
+    static let uninstallConfirmMessage = "Xoá thư mục, cấu hình, ghim và dữ liệu đăng nhập (localStorage) của tiện ích; tiện ích đọc (TTS) xoá luôn giọng, tốc độ và từ điển phiên âm riêng. Sách đã thêm vẫn nằm trên kệ, nhưng không tải được chương mới cho tới khi cài lại."
 
     static let uninstallBlockedByTTSMessage = "Tiện ích đang dùng làm giọng đọc. Hãy chọn giọng đọc khác trước khi gỡ."
 

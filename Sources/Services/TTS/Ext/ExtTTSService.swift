@@ -17,10 +17,10 @@ public final class ExtTTSService: Sendable {
         localPath: String,
         configJson: String
     ) async throws -> Data {
-        // "Phiên âm tiếng Nhật" lưu riêng từng tiện ích theo `packageId` (1.3.973). Không tra được `packageId` (bản nháp
-        // debug ngoài `extensions/`) ⇒ không có cài đặt ⇒ giữ nguyên chữ.
+        // Từ điển phiên âm riêng (1.3.1211) + "Phiên âm tiếng Nhật" (1.3.973) lưu theo `packageId`. Không tra được
+        // `packageId` (bản nháp debug ngoài `extensions/`) ⇒ không có cài đặt ⇒ giữ nguyên chữ.
         let spokenText = ExtensionLibraryRepository.packageId(forLocalPath: localPath)
-            .map { TTSJapaneseTextTransliterator.apply(text, tool: $0) } ?? text
+            .map { TTSToolPhoneticDictionary.shared.speakableText(text, tool: $0) } ?? text
         let base64String = try await ExtensionManager.shared.ttsGenerate(
             localPath: localPath,
             text: spokenText,

@@ -57,9 +57,9 @@ struct TTSPhoneticSuggestionLoadModifier: ViewModifier {
                 TTSPhoneticSuggestionBuilder.transliterations(for: trimmed)
             }.value
         case .phoneticDictionary:
-            // Tra bằng khoá đã gấp dấu phụ, giống lúc đọc. Hai `String?` rời (không gộp tuple) để closure
-            // `@Sendable` của `Task.detached` chắc chắn bắt được.
-            let lookupKey = TTSPhoneticSuggestionBuilder.normalizedKey(trimmed)
+            // Tra bằng khoá giữ dấu, giống lúc đọc (`PhoneticDictionaryKey`, 1.3.1211). Hai `String?` rời (không gộp tuple)
+            // để closure `@Sendable` của `Task.detached` chắc chắn bắt được.
+            let lookupKey = PhoneticDictionaryKey.normalized(trimmed)
             let nghiTTSHit = await TextPreprocessor.shared.lookupWord(lookupKey)
             let vieNeuHit = await VieNeuJapaneseDictionary.shared.lookup(lookupKey)
             // vtts giữ dấu trong khoá (`VttsPhoneticDictionary.normalizedKey`) ⇒ tra bằng chữ gốc, không bằng khoá gấp dấu.

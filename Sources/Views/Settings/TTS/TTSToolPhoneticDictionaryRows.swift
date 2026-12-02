@@ -1,0 +1,31 @@
+import SwiftUI
+
+/// Hai hàng **từ điển phiên âm riêng** của Siri / Google / TTS tiện ích (1.3.1211, khuôn `VttsReaderManagementRows`) ở Cài
+/// đặt TTS › "Quản lý riêng của trình đọc", ngay trên hàng "Phiên âm tiếng Nhật": lối vào `TTSToolPhoneticDictionaryView` +
+/// công tắc "Áp dụng từ điển phiên âm" (`TTSToolPhoneticDictionary.enabledKey(forTool:)`, mặc định bật). Áp ở tầng service
+/// mỗi lượt tổng hợp ⇒ đổi là có hiệu lực từ đoạn tổng hợp kế tiếp.
+struct TTSToolPhoneticDictionaryRows: View {
+    let tool: String
+    @State private var isEnabled: Bool
+
+    init(tool: String) {
+        self.tool = tool
+        _isEnabled = State(initialValue: TTSToolPhoneticDictionary.isEnabled(forTool: tool))
+    }
+
+    static func supports(_ tool: String) -> Bool {
+        TTSToolPhoneticDictionary.supports(tool)
+    }
+
+    static let helpParagraph: LocalizedStringKey = "**Từ điển phiên âm**: từ gốc → cách đọc, riêng cho trình đọc này (không đụng từ điển của trình đọc khác). Khớp cả từ, giữ dấu (\"ban\" không đụng \"bàn\"); áp trước \"Phiên âm tiếng Nhật\" nên mục anh tự thêm luôn thắng. Thêm nhanh: bôi đen một từ trong truyện › **Phiên âm**, tích trình đọc này khi lưu. Gỡ TTS tiện ích là xoá luôn từ điển của nó."
+
+    var body: some View {
+        NavigationLink(destination: TTSToolPhoneticDictionaryView(tool: tool)) {
+            Label("Từ điển phiên âm", systemImage: "character.book.closed")
+        }
+        Toggle("Áp dụng từ điển phiên âm", isOn: $isEnabled)
+            .onChange(of: isEnabled) { _, enabled in
+                TTSToolPhoneticDictionary.setEnabled(enabled, forTool: tool)
+            }
+    }
+}

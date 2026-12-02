@@ -25,12 +25,6 @@ enum TTSJapaneseTextTransliterator {
         return transliterate(text)
     }
 
-    /// Bản cho request gộp nhiều đoạn (Google): đọc công tắc **một lần**.
-    static func apply(_ parts: [String], tool: String) -> [String] {
-        guard TTSJapaneseTransliterationSettings.isEnabled(forTool: tool) else { return parts }
-        return parts.map(transliterate)
-    }
-
     /// Như `apply(_:tool:)` nhưng trả thêm công tắc và các cặp đã đổi ("Konoha→Kô nô ha") — cho dòng log của vtts.
     static func applyReportingChanges(_ text: String, tool: String) -> (text: String, isEnabled: Bool, changes: [String]) {
         guard TTSJapaneseTransliterationSettings.isEnabled(forTool: tool) else { return (text, false, []) }

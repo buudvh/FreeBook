@@ -43,7 +43,7 @@ extension AddWordSheet {
                         // vtts giữ dấu trong khoá ⇒ khoá của chính từ điển đó, không phải khoá gấp dấu.
                         lookupKey: suggestion.origin == .vttsLibrary
                             ? VttsPhoneticDictionary.normalizedKey(trimmedKey)
-                            : TTSPhoneticSuggestionBuilder.normalizedKey(trimmedKey)
+                            : PhoneticDictionaryKey.normalized(trimmedKey)
                     )
                 } label: {
                     Label("Xoá khỏi \(dictionaryName(suggestion.origin))", systemImage: "trash")
@@ -66,8 +66,7 @@ extension AddWordSheet {
         guard showSuggestions else { return }
         suggestionLoadTask?.cancel()
 
-        // Tra bằng khoá **đã gấp dấu phụ**, giống `transliterateToken` lúc đọc; hạ chữ thường một mình
-        // là chưa đủ nên trước đây khoá có dấu không bao giờ khớp.
+        // Tra bằng khoá **giữ dấu** (`PhoneticDictionaryKey`, 1.3.1211), giống `transliterateToken` lúc đọc.
         let word = trimmedKey
         guard !word.isEmpty else {
             suggestions = []
@@ -83,7 +82,7 @@ extension AddWordSheet {
             }
             guard !Task.isCancelled else { return }
 
-            let lookupKey = TTSPhoneticSuggestionBuilder.normalizedKey(word)
+            let lookupKey = PhoneticDictionaryKey.normalized(word)
             let hits = await Self.libraryHits(for: lookupKey, rawWord: word)
             guard !Task.isCancelled else { return }
 
