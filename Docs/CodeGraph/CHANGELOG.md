@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1194] - 2026-12-02
+
+### fix: màn Thêm / Sửa tiền tố, hậu tố hết mất chữ khi bấm AA và hết tắt bàn phím ở lần chạm đầu — mở từ gốc màn Sửa từ
+
+- Anh Bửu 2026-12-02: "Trong thêm tiền hậu tố, bấm AA thì bị nháy và trở về ban đầu" (chữ ô nghĩa về như cũ, bàn phím đang tắt), "ngoài ra vẫn còn lỗi tự tắt bàn phím khi bấm vào ô nhập lần đầu"; duyệt hướng sửa "dời chỗ mở màn Thêm / Sửa lên gốc sheet Sửa từ".
+- **Nguyên nhân** (log máy `TangCongCac-log-1396-20261202-0840`): không phải đo chiều cao — mỗi lần bấm AA / chạm ô nhập, màn Thêm / Sửa hiện **`#tag` mới** của bộ giữ focus kèm "mở sheet" ⇒ SwiftUI **dựng lại** cả màn, mọi `@State` (chữ ô nghĩa, focus) về ban đầu. Màn đó được trình bày từ sâu trong cây view của màn Sửa từ (`accessoryRows` ⇒ `AnyView` ⇒ `VStack` ⇒ `ScrollView` ⇒ hàng Tiền / Hậu). Đây là lỗi của iOS 26 (Apple DTS, diễn đàn developer.apple.com thread 844462 / 813456; sửa ở iOS 27): sheet trình bày từ sâu trong một sheet khác bị dựng lại khi trạng thái trình bày đổi; cách tránh là trình bày từ gốc sheet ngoài. Cũng giải thích vì sao bộ giữ focus 1.3.1176 không cứu được — chính nó bị huỷ theo.
+- **Sửa**: `DictEntryEditChildSheet` (mới) — chỗ trình bày sheet con gắn ở **gốc** `DictEntryEditSheet` (`.dictEntryChildSheetHost()`, một `.sheet(item:)` + môi trường `dictEntryChildSheetPresenter`, gắn trước `.sheet` nên không lan vào sheet con; một lúc một sheet con, mở khi còn sheet khác ⇒ log ❌ rồi bỏ; `onDismiss` của từng sheet chạy sau khi đóng xong). `LocalNameFilterSuffixQuickRow` (chip ✓ / "+ X" / "+ Thêm") và `LocalNameFilterReviewAffixRows` (màn Quản lý tiền tố, hậu tố ⇄ màn Thêm / Sửa của nó — chuỗi đóng rồi mở trong `onDismiss` giữ như 1.3.1176) mở qua chỗ đó; không có (hàng nằm ngoài màn Sửa từ) ⇒ tự `.sheet` như trước. Log `🧩 [DictEdit] mở sheet con … / sheet con đã đóng`.
+- `handleSave` dời sang `DictEntryEditSheet+List.swift` để file chính dưới 400 dòng.
+- Tài liệu: `translation.md` (đoạn màn Sửa từ của lọc name local), `ui-conventions.md` (sheet con trình bày từ gốc sheet ngoài).
+- Chưa build (máy Windows), chưa thử trên máy — kiểm bằng log: bấm AA / chạm ô nghĩa ở màn Thêm hậu tố không còn sinh `#tag` mới giữa hai dòng "mở sheet". `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1193] - 2026-12-01
 
 ### perf: sheet hub, đĩa nghe nhạc / truyện, sheet "+" và "đang đọc chương này" đo nội dung trước khi mở — trượt lên đúng chiều cao ngay lần đầu
@@ -342,16 +353,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Dấu gói tạm chỉ thêm dòng `jp=1` khi bật ⇒ gói cũ và truyện không bật giữ nguyên dấu, không ghép lại. Bật công tắc ⇒ gói tạm của truyện ghép lại tên người một lần (nghĩa đã sửa tay giữ). Log cuối lượt lọc thêm "Nhật bật" / "Nhật bật nhưng thiếu bảng", số "đoán" gộp cả Latin.
 - Đo bản tham chiếu Python (`name_meaning.py` + `lacpipe.py`, env `JP=1`): đánh giá trên 10 % mục "Họ Tên" của VP giữ lại không cho học — ghép được 75 %, đúng 64 % (phần không đoán đúng 88 %). Naruto: 漩涡鸣人 Uzumaki Naruto, 宇智波佐助 Uchiha Sasuke, 日向雏田 Hyuga Hinata, 奈良鹿丸 Nara Shikamaru; 2 name mới đổi: 山中莉野 ⇒ Yamanaka Rino, 山中三丰 ⇒ Yamanaka Mitoyo (đều "đoán"). Truyện Trung (sumuoi) bật nhầm: 6 / 279 hàng thành romaji (司正 ⇒ Tsukasa Tadashi, 宝华仙子 ⇒ Takara Hana tiên tử) ⇒ lời "?" dặn chỉ bật cho truyện bối cảnh Nhật.
 - `.claude/rules/translation.md`: ghi công tắc + bảng + cách đo.
-- Chưa build (máy Windows); chưa thử trên máy.
-
-## [1.3.1164] - 2026-11-29
-
-### feat: lọc name local bỏ dòng chữ lỗi mã hoá và mảnh cắt ra từ tên kỹ năng, pháp bảo trong ngoặc 【】
-
-- Anh Bửu 2026-11-29 gửi file xuất màn duyệt + chữ truyện của truyện thứ 12 (truyện tu tiên, 262 chương từ ch.238). Đối chiếu với bản Python: khớp (khác biệt còn lại do VP riêng của anh). Truyện này lộ hai kiểu rác mới trong 158 name mới.
-- M1 — chương lỗi mã hoá: 377 dòng của truyện là chữ UTF-8 bị đọc nhầm kiểu GBK (锛 = "，", 銆 = "、" / "。"), LAC nhận ra rác 銆銆, 鑳界, 璧峰, 纴旋村. `LocalNameFilterChapterReader` nay bỏ dòng có ≥ 2 chữ 锛 / 銆 ngay sau bước chuẩn hoá chương — áp cho cả bộ gắn nhãn LAC lẫn bộ luật. 11 truyện thử không có dòng nào như vậy.
-- B1 `bracket_fragment` (`LocalNameFilterJunkRules+Brackets`, xét trong luật rác ngữ cảnh, chỉ name chưa có): name ≥ 3 lần mà ≥ 60 % số lần nằm bên trong một đoạn 【…】 dài hơn nó, và không đoạn nào đúng bằng nó ⇒ mảnh của tên dài: 中天正本 ⊂ 【中天正本冲和炁】, 入海玄 ⊂ 【走蛟入海玄真秘要】, 丹阳真人 ⊂ 【含光丹阳真人】, 卅炁, 天仙秘授, 煌明, 司玄, 九皋窅冥镇, 溟渎玄, 降阎魔尊, 金刚坛城… Nội dung ngoặc tách ở : ： ( （ ) ） 、 ， , · khoảng trắng, để bảng hệ thống kiểu 【技艺:五禽拳桩功(入门)】 không làm mất tên kỹ năng (bản đầu chưa tách đã bắt nhầm 五禽拳桩功).
-- Python 11 truyện: không đổi hàng nào. Truyện thứ 12: bỏ 17 hàng (4 do lỗi mã hoá + 13 mảnh trong 【】), không mất name nào, không thêm hàng nào.
-- Bản tham chiếu `lacpipe.py` + `lac_tokens.py` đã vá trước (bản cũ `lacpipe_before_dot9.py`, `lac_tokens_before_dot9.py`, bản vá `round15_patch_dot9.py`). `.claude/rules/translation.md`: ghi đợt 9.
-- Rác còn lại trong truyện này là cấp bậc / cụm chung riêng của truyện (水炁真君, 火炁真人, 仙门真人, 真人真君, 仙修, 生克, 养炁, 三大院, 禅林古刹…) — chưa có luật chung tách được, cần thêm vào "Không phải name".
 - Chưa build (máy Windows); chưa thử trên máy.

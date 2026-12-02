@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Chế độ danh sách của màn Sửa từ (`DictEntryEditListMode`): kiểm luật + trùng khoá qua store của danh sách, lưu trả lỗi
 /// thì giữ sheet, hàng phụ riêng của danh sách. Mọi thành viên ở đây trả về giá trị trung tính khi `listMode == nil`
-/// (từ điển VP / Name / Pronouns / name AI), nên màn đó chạy y như trước.
+/// (từ điển VP / Name / Pronouns / name AI), nên màn đó chạy y như trước — trừ `handleSave` (nút lưu của cả hai chế độ).
 extension DictEntryEditSheet {
 
     // MARK: - Trạng thái suy ra
@@ -77,6 +77,25 @@ extension DictEntryEditSheet {
     }
 
     // MARK: - Lưu
+
+    /// Nút lưu: chế độ danh sách ⇒ `saveToList()`; từ điển ⇒ ba cách lưu theo `saveAction` (chú thích của type).
+    func handleSave() {
+        if listMode != nil {
+            saveToList()
+            return
+        }
+        let value = meaning.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let action = saveAction, !value.isEmpty, !isLoadingMeaning else { return }
+        switch action {
+        case .update:
+            onUpdate(originalKey, value)
+        case .rename(let newKey):
+            onUpdate(newKey, value)
+        case .addNew(let newKey):
+            onAddEntry(newKey, value)
+        }
+        closeAfterSave()
+    }
 
     /// Lưu qua store của danh sách; lỗi ⇒ hiện đỏ, giữ sheet để sửa tiếp.
     func saveToList() {

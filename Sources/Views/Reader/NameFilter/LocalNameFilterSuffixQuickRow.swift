@@ -77,7 +77,11 @@ struct LocalNameFilterSuffixQuickRow: View {
         let activeKeyOther: String?
     }
 
+    /// Chỉ dùng khi không có chỗ trình bày của màn Sửa từ (hàng nằm ngoài màn đó).
     @State private var target: EditorTarget? = nil
+    /// Gốc màn Sửa từ trình bày màn Thêm / Sửa (1.3.1194) — trình bày từ trong hàng thì iOS 26 dựng lại màn đó, mất
+    /// `@State` (AA nháy rồi chữ về cũ, bàn phím tự tắt ở lần chạm đầu).
+    @Environment(\.dictEntryChildSheetPresenter) private var childSheetPresenter
 
     init(
         flavor: Flavor,
@@ -132,13 +136,7 @@ struct LocalNameFilterSuffixQuickRow: View {
         .onAppear { reload() }
         .onChange(of: revision) { _, _ in reload() }
         .sheet(item: $target) { target in
-            Group {
-                editor(for: target)
-            }
-            .appGlassSheet()
-            // Gạch chân tiền tố / hậu tố của name đang sửa không lan sang màn Thêm / Sửa mục.
-            .environment(\.dictEntryAffixUnderline, nil)
-            .environment(\.dictEntryPhoneticAffixes, nil)
+            editorSheet(for: target)
         }
     }
 
@@ -261,9 +259,26 @@ struct LocalNameFilterSuffixQuickRow: View {
         let location = flavor == .suffix ? total - length : 0
         // Ô nghĩa của màn Sửa từ còn giữ bàn phím thì thả ra trước khi phủ sheet lên (như Kệ 1.3.1173).
         hideKeyboard()
-        AppLogger.shared.log("🧩 [LọcName] hàng \(flavor.noun) ⇒ "
-            + (item.map { "Sửa \($0.key)" } ?? "Thêm \(piece ?? trimmedName)"))
-        target = EditorTarget(item: item, selection: NSRange(location: location, length: length))
+        let action = item.map { "Sửa \($0.key)" } ?? "Thêm \(piece ?? trimmedName)"
+        AppLogger.shared.log("🧩 [LọcName] hàng \(flavor.noun) ⇒ " + action)
+        let next = EditorTarget(item: item, selection: NSRange(location: location, length: length))
+        if let childSheetPresenter {
+            childSheetPresenter.present(DictEntryEditChildSheet(name: "\(flavor.noun) · \(action)") {
+                editorSheet(for: next)
+            })
+        } else {
+            target = next
+        }
+    }
+
+    private func editorSheet(for target: EditorTarget) -> some View {
+        Group {
+            editor(for: target)
+        }
+        .appGlassSheet()
+        // Gạch chân tiền tố / hậu tố của name đang sửa không lan sang màn Thêm / Sửa mục.
+        .environment(\.dictEntryAffixUnderline, nil)
+        .environment(\.dictEntryPhoneticAffixes, nil)
     }
 
     @ViewBuilder

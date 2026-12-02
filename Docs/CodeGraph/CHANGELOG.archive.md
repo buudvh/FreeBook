@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1164] - 2026-11-29
+
+### feat: lọc name local bỏ dòng chữ lỗi mã hoá và mảnh cắt ra từ tên kỹ năng, pháp bảo trong ngoặc 【】
+
+- Anh Bửu 2026-11-29 gửi file xuất màn duyệt + chữ truyện của truyện thứ 12 (truyện tu tiên, 262 chương từ ch.238). Đối chiếu với bản Python: khớp (khác biệt còn lại do VP riêng của anh). Truyện này lộ hai kiểu rác mới trong 158 name mới.
+- M1 — chương lỗi mã hoá: 377 dòng của truyện là chữ UTF-8 bị đọc nhầm kiểu GBK (锛 = "，", 銆 = "、" / "。"), LAC nhận ra rác 銆銆, 鑳界, 璧峰, 纴旋村. `LocalNameFilterChapterReader` nay bỏ dòng có ≥ 2 chữ 锛 / 銆 ngay sau bước chuẩn hoá chương — áp cho cả bộ gắn nhãn LAC lẫn bộ luật. 11 truyện thử không có dòng nào như vậy.
+- B1 `bracket_fragment` (`LocalNameFilterJunkRules+Brackets`, xét trong luật rác ngữ cảnh, chỉ name chưa có): name ≥ 3 lần mà ≥ 60 % số lần nằm bên trong một đoạn 【…】 dài hơn nó, và không đoạn nào đúng bằng nó ⇒ mảnh của tên dài: 中天正本 ⊂ 【中天正本冲和炁】, 入海玄 ⊂ 【走蛟入海玄真秘要】, 丹阳真人 ⊂ 【含光丹阳真人】, 卅炁, 天仙秘授, 煌明, 司玄, 九皋窅冥镇, 溟渎玄, 降阎魔尊, 金刚坛城… Nội dung ngoặc tách ở : ： ( （ ) ） 、 ， , · khoảng trắng, để bảng hệ thống kiểu 【技艺:五禽拳桩功(入门)】 không làm mất tên kỹ năng (bản đầu chưa tách đã bắt nhầm 五禽拳桩功).
+- Python 11 truyện: không đổi hàng nào. Truyện thứ 12: bỏ 17 hàng (4 do lỗi mã hoá + 13 mảnh trong 【】), không mất name nào, không thêm hàng nào.
+- Bản tham chiếu `lacpipe.py` + `lac_tokens.py` đã vá trước (bản cũ `lacpipe_before_dot9.py`, `lac_tokens_before_dot9.py`, bản vá `round15_patch_dot9.py`). `.claude/rules/translation.md`: ghi đợt 9.
+- Rác còn lại trong truyện này là cấp bậc / cụm chung riêng của truyện (水炁真君, 火炁真人, 仙门真人, 真人真君, 仙修, 生克, 养炁, 三大院, 禅林古刹…) — chưa có luật chung tách được, cần thêm vào "Không phải name".
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1163] - 2026-11-29
 
 ### fix: màn Sửa từ ở các danh sách Hậu tố, Tiền tố, Không phải name, Họ và token mở cao vừa nội dung thay vì cả màn

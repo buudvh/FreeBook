@@ -7,15 +7,18 @@ import SwiftUI
 /// (`LocalNameFilterSuffixQuickRow`). Trước đó mỗi mục có dòng nhãn riêng (mockup
 /// https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2 / N6). Mọi name trừ họ tộc.
 ///
-/// Giữ màn **Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`) — trình bày ở đây (trong cây view của sheet Sửa
-/// từ), không ở màn duyệt: màn duyệt đang trình bày sheet Sửa từ nên không mở thêm sheet được. Mỗi lần một hàng / màn quản
-/// lý ghi danh sách ⇒ tăng `revision` để cả hai hàng đọc lại (hàng không tự biết hàng kia hay màn quản lý vừa ghi; `onAppear`
-/// không chạy lại khi sheet phủ lên đóng) rồi báo màn duyệt (`onAffixChanged` ⇒ ghép lại nghĩa + toast).
+/// Giữ màn **Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`) — mở từ đây, không ở màn duyệt: màn duyệt đang
+/// trình bày sheet Sửa từ nên không mở thêm sheet được. Từ 1.3.1194 màn Quản lý, màn Thêm / Sửa của nó (và của hai hàng
+/// Tiền / Hậu) trình bày qua chỗ trình bày ở **gốc** màn Sửa từ (`DictEntryEditChildSheet`): trình bày từ trong khối này thì
+/// iOS 26 dựng lại sheet con mỗi khi focus / bàn phím đổi, mất `@State`. Ngoài màn Sửa từ (không có chỗ trình bày) thì tự
+/// `.sheet` như trước. Mỗi lần một hàng / màn quản lý ghi danh sách ⇒ tăng `revision` để cả hai hàng đọc lại (hàng không tự
+/// biết hàng kia hay màn quản lý vừa ghi; `onAppear` không chạy lại khi sheet phủ lên đóng) rồi báo màn duyệt
+/// (`onAffixChanged` ⇒ ghép lại nghĩa + toast).
 ///
 /// **Thêm / Sửa từ màn Quản lý** (1.3.1176): màn Quản lý không tự mở sheet lớp ba nữa (sheet đó "hiện rồi tự đóng") —
 /// chạm chip / "+ Thêm" ⇒ `pendingEdit` + đóng màn Quản lý; `onDismiss` của nó (sau khi đóng xong — không bao giờ trình bày
-/// trong cùng lượt với lệnh đóng) mở màn Thêm / Sửa (`LocalNameFilterAffixManagerEditor`) ở lớp hai, gắn trên một view khác
-/// với sheet Quản lý; đóng màn Thêm / Sửa (lưu hay vuốt) ⇒ mở lại màn Quản lý. Mỗi bước ghi một dòng `🧩 [LọcName]`.
+/// trong cùng lượt với lệnh đóng) mở màn Thêm / Sửa (`LocalNameFilterAffixManagerEditor`) ở lớp hai; đóng màn Thêm / Sửa
+/// (lưu hay vuốt) ⇒ mở lại màn Quản lý. Mỗi bước ghi một dòng `🧩 [LọcName]`.
 ///
 /// Nằm trọn trong `accessoryRows` nên nấc vừa khít của màn Sửa từ tự tính cả khối (ghi chú `loc-review-ui-a`): viên thuốc
 /// nào hiện quyết định một lần lúc dựng sheet (đồng bộ, không chờ gì), có ngay từ lần đo đầu.
@@ -54,6 +57,8 @@ struct LocalNameFilterReviewAffixRows: View {
     @State private var pendingEdit: LocalNameFilterAffixManagerView.EditRequest? = nil
     /// Màn Thêm / Sửa đang mở (lớp hai).
     @State private var managerEdit: LocalNameFilterAffixManagerView.EditRequest? = nil
+    /// Gốc màn Sửa từ; `nil` ⇒ dùng hai `.sheet` của khối này (`showingManager` / `managerEdit`).
+    @Environment(\.dictEntryChildSheetPresenter) private var childSheetPresenter
 
     var body: some View {
         let switches = currentSwitches ?? affixSwitches ?? LocalNameFilterDraft.AffixSwitches(prefixes: true, suffixes: true)
@@ -94,32 +99,40 @@ struct LocalNameFilterReviewAffixRows: View {
         // Một khối nền nhạt, tách khỏi phần sửa nghĩa phía trên (bản gọn).
         .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
         .sheet(isPresented: $showingManager, onDismiss: managerDidDismiss) {
-            Group {
-                LocalNameFilterAffixManagerView(
-                    name: name, bookId: bookId, kind: kind,
-                    onChanged: { flavor, key, replaced, verb in changed(flavor, key: key, replaced: replaced, verb: verb) },
-                    onEdit: { request in requestEdit(request) }
-                )
-            }
-            .appGlassSheet()
+            managerSheet
         }
         // Gắn trên view khác với sheet Quản lý — hai `.sheet` cùng một view dễ giành nhau lúc chuyển.
         .background(
             Color.clear
                 .sheet(item: $managerEdit, onDismiss: editorDidDismiss) { request in
-                    Group {
-                        LocalNameFilterAffixManagerEditor(
-                            name: name, bookId: bookId, kind: kind, request: request,
-                            onChanged: { flavor, key, replaced, verb in
-                                changed(flavor, key: key, replaced: replaced, verb: verb)
-                            }
-                        )
-                    }
-                    .appGlassSheet()
-                    .environment(\.dictEntryAffixUnderline, nil)
-                    .environment(\.dictEntryPhoneticAffixes, nil)
+                    editorSheet(for: request)
                 }
         )
+    }
+
+    private var managerSheet: some View {
+        Group {
+            LocalNameFilterAffixManagerView(
+                name: name, bookId: bookId, kind: kind,
+                onChanged: { flavor, key, replaced, verb in changed(flavor, key: key, replaced: replaced, verb: verb) },
+                onEdit: { request in requestEdit(request) }
+            )
+        }
+        .appGlassSheet()
+    }
+
+    private func editorSheet(for request: LocalNameFilterAffixManagerView.EditRequest) -> some View {
+        Group {
+            LocalNameFilterAffixManagerEditor(
+                name: name, bookId: bookId, kind: kind, request: request,
+                onChanged: { flavor, key, replaced, verb in
+                    changed(flavor, key: key, replaced: replaced, verb: verb)
+                }
+            )
+        }
+        .appGlassSheet()
+        .environment(\.dictEntryAffixUnderline, nil)
+        .environment(\.dictEntryPhoneticAffixes, nil)
     }
 
     // MARK: - Quản lý ⇄ Thêm / Sửa
@@ -128,13 +141,27 @@ struct LocalNameFilterReviewAffixRows: View {
         // Ô nghĩa của màn Sửa từ còn giữ bàn phím thì thả ra trước khi phủ sheet lên.
         hideKeyboard()
         Self.log("mở màn Quản lý (\(name))")
-        showingManager = true
+        showManager()
+    }
+
+    private func showManager() {
+        guard let childSheetPresenter else {
+            showingManager = true
+            return
+        }
+        childSheetPresenter.present(DictEntryEditChildSheet(name: "Quản lý tiền tố, hậu tố", onDismiss: managerDidDismiss) {
+            managerSheet
+        })
     }
 
     private func requestEdit(_ request: LocalNameFilterAffixManagerView.EditRequest) {
         pendingEdit = request
         Self.log("Quản lý ⇒ \(Self.describe(request)): đóng màn Quản lý, chờ đóng xong")
-        showingManager = false
+        if let childSheetPresenter {
+            childSheetPresenter.dismiss()
+        } else {
+            showingManager = false
+        }
     }
 
     /// Mọi lần ghi đã tăng `revision` qua `changed()`; ở đây chỉ tăng khi màn Quản lý đóng hẳn — đang chuyển sang màn Thêm /
@@ -147,12 +174,18 @@ struct LocalNameFilterReviewAffixRows: View {
         }
         pendingEdit = nil
         Self.log("màn Quản lý đã đóng ⇒ mở \(Self.describe(request))")
-        managerEdit = request
+        guard let childSheetPresenter else {
+            managerEdit = request
+            return
+        }
+        childSheetPresenter.present(DictEntryEditChildSheet(name: Self.describe(request), onDismiss: editorDidDismiss) {
+            editorSheet(for: request)
+        })
     }
 
     private func editorDidDismiss() {
         Self.log("màn Thêm / Sửa đã đóng ⇒ mở lại màn Quản lý")
-        showingManager = true
+        showManager()
     }
 
     private static func describe(_ request: LocalNameFilterAffixManagerView.EditRequest) -> String {

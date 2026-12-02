@@ -171,6 +171,9 @@ struct DictEntryEditSheet: View {
                 BypassWebView(urlString: route.urlString)
             }
         }
+        // Sheet con của hàng phụ (Thêm / Sửa tiền tố, hậu tố, màn Quản lý) trình bày từ đây, không từ trong hàng — iOS 26 dựng
+        // lại sheet mở từ sâu trong cây view, mất `@State` (`DictEntryEditChildSheet`, 1.3.1194).
+        .dictEntryChildSheetHost()
         .confirmDiscardOnSwipe(isDirty: isDirty)
         // Có hàng phụ (lọc local) hoặc chế độ danh sách ⇒ nấc vừa khít nội dung (cả lúc Thêm); còn lại `.medium` + `.large`
         // — `+FittedDetent`.
@@ -376,25 +379,5 @@ struct DictEntryEditSheet: View {
                 meaning = suggested
             }
         }
-    }
-
-    // MARK: - Lưu
-
-    func handleSave() {
-        if listMode != nil {
-            saveToList()
-            return
-        }
-        let value = meaning.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let action = saveAction, !value.isEmpty, !isLoadingMeaning else { return }
-        switch action {
-        case .update:
-            onUpdate(originalKey, value)
-        case .rename(let newKey):
-            onUpdate(newKey, value)
-        case .addNew(let newKey):
-            onAddEntry(newKey, value)
-        }
-        closeAfterSave()
     }
 }
