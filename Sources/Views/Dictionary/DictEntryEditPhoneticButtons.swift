@@ -3,8 +3,9 @@ import SwiftUI
 /// Hai nút **"Nhật" | "Anh"** cuối hàng aa…AA của màn Sửa từ chế độ từ điển (1.3.1181, anh Bửu: "Thêm 2 dịch sang phiên âm
 /// nhật/anh trong sửa từ"; mockup duyệt 2026-12-01): bấm ⇒ phiên âm **phần chữ đang chọn** (`saveTargetKey`) rồi điền ô nghĩa
 /// như người dùng gõ (`editMeaning` — tính là đã sửa, aa…AA dùng tiếp được). Nhật = bảng tên Nhật, Anh = mô hình đoán tên
-/// Latin (`LocalNameFilterPhonetic`). Có ở mọi màn Sửa từ kiểu từ điển (VP / Name, duyệt name AI và lọc local, Pronouns);
-/// chế độ danh sách (Hậu tố, Tiền tố, Họ…) giữ chỗ đó cho cụm R | C (`DictEntryEditListMode.caseRowTrailing`).
+/// Latin (`LocalNameFilterPhonetic`). Có ở mọi màn Sửa từ kiểu từ điển (VP / Name, duyệt name AI và lọc local, Pronouns),
+/// ở hàng aa…AA của thẻ ô nghĩa (`DictEntryEditSheet+Layout`, 1.3.1205); chế độ danh sách (Hậu tố, Tiền tố, Họ…) không có —
+/// cụm R | C của nó (`DictEntryEditListMode.caseRowTrailing`) ở hàng cuối, cạnh nút lưu.
 ///
 /// Cùng dáng `TextCaseButtonGroup` (chữ 12pt nửa đậm, cao 26, nền xám mờ, vạch ngăn). Phần chọn không có chữ Hán ⇒ mờ, không
 /// bấm được. Đang phiên ⇒ vòng xoay ở nút đó, cả cụm khoá. Không phiên được ⇒ toast, ô nghĩa giữ nguyên.
@@ -112,14 +113,3 @@ extension EnvironmentValues {
     }
 }
 
-extension DictEntryEditSheet {
-    /// Cuối hàng aa…AA: chế độ danh sách ⇒ cụm của danh sách (R | C); chế độ từ điển ⇒ nút "Nhật" | "Anh".
-    @ViewBuilder
-    var caseRowTrailingView: some View {
-        if let trailing = listMode?.caseRowTrailing {
-            trailing
-        } else if listMode == nil {
-            DictEntryEditPhoneticButtons(text: saveTargetKey) { editMeaning($0) }
-        }
-    }
-}

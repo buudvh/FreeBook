@@ -107,27 +107,21 @@ struct ReaderDefinitionOverlayView: View {
     @State internal var showingRuleActions = false
     @State internal var ruleScrollTrigger: Int = 0
 
+    /// Bố cục 1.3.1205 (anh Bửu duyệt mockup https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb): **6 khối, khối nào cũng
+    /// cao cố định** — header (Dịch · ⧉ chép chữ gốc · 🔍 Tra ⌄), thẻ câu gốc + token, thẻ ô nghĩa 2 dòng + aa…AA, hàng
+    /// chip Nghĩa, thẻ Rule (chip "#dòng" + dòng nghĩa rule), hàng cuối NE|VP|PN · R|C · Lưu. Không hàng nào xổ ra / chèn
+    /// thêm khi thao tác (luật "thành phần cố định" — `ui-conventions.md`); dải công cụ tra cứu cuối panel cũ thành menu Tra.
     var body: some View {
         VStack(spacing: 8) {
-            // Gom thành hai `Group`: thân này đã có đúng 10 con trước 1.3.334, thêm hai hàng nữa là
-            // vượt trần `@ViewBuilder` và lỗi "extra argument in call".
-            Group {
-                headerView
-                originalSentenceRowView
-                translatedTokensRowView
-                customMeaningInputView
-                ruleMeaningRowView
-            }
-
-            Group {
-                suggestionChipsView
-                ruleChipRowView
-                combinedFormattingAndPickersView
-                updateButtonView
-                Divider()
-                quickLookupLinksView
-            }
+            headerView
+            originalCardView
+            meaningCardView
+            suggestionChipsView
+            ruleCardView
+            footerView
         }
+        // Nền panel luôn xám đậm (`ReaderView+SelectionSheets`; truyện tranh nền tối) ⇒ màu hệ thống theo tông tối.
+        .environment(\.colorScheme, .dark)
         .padding(.horizontal, HeaderMetrics.horizontalMargin)
         // Thanh kéo là của sheet gốc (`ReaderView+SelectionSheets`). Khoảng trên = chỗ capsule giả cũ
         // (4 + 13 + 8) để sheet cao đúng như panel trước. Nấc sheet do `.fittedSheet` đo, không khai ở đây.
@@ -160,109 +154,95 @@ struct ReaderDefinitionOverlayView: View {
         }
     }
 
-    /// Không còn nút ✕ (1.3.608): sheet gốc đóng bằng vuốt xuống / chạm vùng mờ.
+    /// "Dịch" + ⧉ chép chữ gốc đang chọn + menu Tra (thay dải công cụ tra cứu cuối panel cũ). Không có nút ✕ (1.3.608):
+    /// sheet gốc đóng bằng vuốt xuống / chạm vùng mờ.
     private var headerView: some View {
-        HStack {
+        HStack(spacing: 8) {
             Text("Dịch")
                 .font(.system(size: HeaderMetrics.rowTitleFontSize, weight: .bold))
-            Spacer()
+            Spacer(minLength: 8)
+            DefinitionHeaderActions(
+                copyText: selectedTextForDefinition,
+                engines: searchEngines,
+                onLookup: onPerformQuickLookup,
+                onEditEngines: onOpenSearchEngineConfig
+            )
         }
+        .frame(height: 30)
     }
 
-    private var originalSentenceRowView: some View {
-        let ruleRange = focusedRuleRange
-        return HStack(spacing: 4) {
-            HStack(spacing: 3) {
-                Button(action: onExpandSelectionLeft) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 13, weight: .bold))
-                        .frame(width: 28, height: 28)
-                        .background(Color.white.opacity(0.12))
-                        .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-                }
-                Button(action: onShrinkSelectionLeft) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .bold))
-                        .frame(width: 28, height: 28)
-                        .background(Color.white.opacity(0.12))
-                        .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-                }
-            }
-            .foregroundColor(.white)
+    // MARK: - Thẻ câu gốc + token
 
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 2) {
-                        // Mỗi ô một chữ trọn (1.3.1080): chữ ngoài BMP dài 2 đơn vị UTF-16 vẫn là một ô.
-                        ForEach(ComposedTextSelection.cells(in: originalSentence)) { cell in
-                            let index = cell.range.location
-                            let isSelected = cell.overlaps(NSRange(location: selectedWordOffset, length: selectedWordLength))
-                            // Nền nhạt = cụm của rule đang chọn ở dải chip. Lớp này **độc lập** với vùng
-                            // chọn nên bấm chip không đổi cụm đang tra nghĩa.
-                            let inRuleSpan = ruleRange.map(cell.overlaps) ?? false
-                            Text(cell.text)
-                                .font(.body)
-                                .bold(isSelected)
-                                .underline(isSelected)
-                                .foregroundColor(isSelected ? .white : Color.white.opacity(0.45))
-                                .padding(.horizontal, inRuleSpan ? 1 : 0)
-                                .background(inRuleSpan ? Color.green.opacity(0.22) : Color.clear)
-                                .cornerRadius(3)
-                                .id("orig-\(index)")
-                                .onTapGesture {
-                                    selectedWordOffset = index
-                                    selectedWordLength = cell.range.length
-                                    onUpdateEditorFromSelection()
-                                }
-                        }
-                    }
-                }
-                .onChange(of: selectedWordOffset) { _, _ in
-                    withAnimation {
-                        proxy.scrollTo("orig-\(selectedWordOffset)", anchor: .center)
-                    }
-                }
-                .onChange(of: ruleScrollTrigger) { _, _ in
-                    withAnimation {
-                        proxy.scrollTo("orig-\(selectedWordOffset)", anchor: .center)
-                    }
-                }
-                .onAppear {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                        withAnimation {
-                            proxy.scrollTo("orig-\(selectedWordOffset)", anchor: .center)
-                        }
-                    }
-                }
+    private var originalCardView: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 6) {
+                SelectionChevronPill(
+                    leftLabel: "Mở rộng sang trái", left: onExpandSelectionLeft,
+                    rightLabel: "Thu hẹp bên trái", right: onShrinkSelectionLeft
+                )
+                originalSentenceView
+                SelectionChevronPill(
+                    leftLabel: "Thu hẹp bên phải", left: onShrinkSelectionRight,
+                    rightLabel: "Mở rộng sang phải", right: onExpandSelectionRight
+                )
             }
-
-            HStack(spacing: 3) {
-                Button(action: onShrinkSelectionRight) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 13, weight: .bold))
-                        .frame(width: 28, height: 28)
-                        .background(Color.white.opacity(0.12))
-                        .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-                }
-                Button(action: onExpandSelectionRight) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .bold))
-                        .frame(width: 28, height: 28)
-                        .background(Color.white.opacity(0.12))
-                        .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-                }
-            }
-            .foregroundColor(.white)
+            .frame(height: 30)
+            Divider()
+            translatedTokensRowView
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 40, maxHeight: 40)
-        .background(Color.secondary.opacity(0.08))
-        .cornerRadius(8)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 7)
+        .definitionCard()
+    }
+
+    private var originalSentenceView: some View {
+        let ruleRange = focusedRuleRange
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 2) {
+                    // Mỗi ô một chữ trọn (1.3.1080): chữ ngoài BMP dài 2 đơn vị UTF-16 vẫn là một ô.
+                    ForEach(ComposedTextSelection.cells(in: originalSentence)) { cell in
+                        let index = cell.range.location
+                        let isSelected = cell.overlaps(NSRange(location: selectedWordOffset, length: selectedWordLength))
+                        // Nền nhạt = cụm của rule đang chọn ở thẻ Rule. Lớp này **độc lập** với vùng chọn nên bấm chip
+                        // không đổi cụm đang tra nghĩa.
+                        let inRuleSpan = ruleRange.map(cell.overlaps) ?? false
+                        Text(cell.text)
+                            .font(.system(size: 17))
+                            .bold(isSelected)
+                            .underline(isSelected, color: .accentColor)
+                            .foregroundColor(isSelected ? .white : Color.white.opacity(0.45))
+                            .padding(.horizontal, inRuleSpan ? 1 : 0)
+                            .background(inRuleSpan ? Color.green.opacity(0.22) : Color.clear)
+                            .cornerRadius(3)
+                            .id("orig-\(index)")
+                            .onTapGesture {
+                                selectedWordOffset = index
+                                selectedWordLength = cell.range.length
+                                onUpdateEditorFromSelection()
+                            }
+                    }
+                }
+            }
+            .onChange(of: selectedWordOffset) { _, _ in
+                withAnimation {
+                    proxy.scrollTo("orig-\(selectedWordOffset)", anchor: .center)
+                }
+            }
+            .onChange(of: ruleScrollTrigger) { _, _ in
+                withAnimation {
+                    proxy.scrollTo("orig-\(selectedWordOffset)", anchor: .center)
+                }
+            }
+            .onAppear {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    withAnimation {
+                        proxy.scrollTo("orig-\(selectedWordOffset)", anchor: .center)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var translatedTokensRowView: some View {
@@ -273,14 +253,13 @@ struct ReaderDefinitionOverlayView: View {
                         let isSelected = (token.originalOffset < selectedWordOffset + selectedWordLength &&
                                           token.originalOffset + token.originalLength > selectedWordOffset)
                         Text(token.translatedText)
-                            .font(.subheadline)
+                            .font(.system(size: 13))
                             .bold(isSelected)
-                            .underline()
-                            .foregroundColor(isSelected ? .white : Color.white.opacity(0.45))
-                            .padding(.horizontal, 2)
-                            .padding(.vertical, 2)
-                            .background(isSelected ? Color.white.opacity(0.15) : Color.clear)
-                            .cornerRadius(4)
+                            .foregroundColor(isSelected ? .white : Color.white.opacity(0.5))
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(isSelected ? Color.accentColor.opacity(0.25) : Color.clear)
+                            .cornerRadius(5)
                             .id("trans-\(token.id)")
                             .onTapGesture {
                                 selectedWordOffset = token.originalOffset
@@ -312,8 +291,7 @@ struct ReaderDefinitionOverlayView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 32, alignment: .leading)
-        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, minHeight: 24, maxHeight: 24, alignment: .leading)
     }
 
     private func scrollToSelectedToken(proxy: ScrollViewProxy, animated: Bool = true) {
@@ -331,59 +309,87 @@ struct ReaderDefinitionOverlayView: View {
         }
     }
 
-    private var customMeaningInputView: some View {
-        HStack(alignment: .top) {
-            if isLoadingDefinition { ProgressView().controlSize(.small) }
-            TextField("Nhập nghĩa dịch...", text: $customMeaning, axis: .vertical)
-                .lineLimit(2, reservesSpace: true)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled(false)
-                .onChange(of: customMeaning) { _, newValue in
-                    if newValue.contains("\n") || newValue.contains("\r") {
-                        customMeaning = newValue.replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: "")
-                    }
-                }
+    // MARK: - Thẻ ô nghĩa + aa…AA
 
-            if !customMeaning.isEmpty {
-                Button(action: { customMeaning = "" }) {
-                    Image(systemName: "xmark.circle.fill")
+    /// Ô nghĩa luôn 2 dòng; dán / xoá luôn có mặt (xoá mờ khi ô trống, đang tra thì thành vòng xoay cùng chỗ); hàng dưới
+    /// aa…AA + ⚙ Quản lý nghĩa (hai nút tròn đầu dải chip cũ dời vào đây).
+    private var meaningCardView: some View {
+        let isEmpty = customMeaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
+                TextField("Nhập nghĩa dịch...", text: $customMeaning, axis: .vertical)
+                    .lineLimit(2, reservesSpace: true)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled(false)
+                    .padding(.top, 4)
+                    .onChange(of: customMeaning) { _, newValue in
+                        if newValue.contains("\n") || newValue.contains("\r") {
+                            customMeaning = newValue.replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: "")
+                        }
+                    }
+
+                Button(action: pasteFromClipboard) {
+                    AppGlyph.paste.image(size: 17)
                         .foregroundColor(.secondary)
+                        .frame(width: 32, height: 30)
+                        .contentShape(Rectangle())
                 }
-                .padding(.top, 2)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dán từ clipboard")
+
+                if isLoadingDefinition {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 32, height: 30)
+                } else {
+                    Button(action: { customMeaning = "" }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.secondary)
+                            .frame(width: 32, height: 30)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(customMeaning.isEmpty)
+                    .opacity(customMeaning.isEmpty ? 0.35 : 1)
+                    .accessibilityLabel("Xoá nghĩa")
+                }
             }
+            .padding(.leading, 11)
+            .padding(.trailing, 4)
+            .padding(.vertical, 5)
+            .frame(minHeight: 58, alignment: .top)
+
+            Divider()
+
+            HStack(spacing: 6) {
+                TextCaseButtonGroup(isDisabled: isEmpty) { style in
+                    customMeaning = onFormatMeaning(customMeaning, style)
+                }
+                Spacer(minLength: 0)
+                Button(action: { showingManageDefinitionsSheet = true }) {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(.secondary)
+                        .frame(width: 32, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Quản lý nghĩa từ")
+            }
+            .padding(.horizontal, 6)
+            .frame(height: 36)
         }
-        .padding(8)
-        .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 56)
-        .background(Color.secondary.opacity(0.1))
-        .cornerRadius(8)
+        .definitionCard()
     }
+
+    // MARK: - Hàng chip Nghĩa
 
     private var suggestionChipsView: some View {
         HStack(spacing: 8) {
-            Button(action: { showingManageDefinitionsSheet = true }) {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.body)
-                    .fontWeight(.medium)
-                    .foregroundColor(.white)
-                    .padding(8)
-                    .background(Color.white.opacity(0.12))
-                    .clipShape(Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-            }
-
-            Button(action: pasteFromClipboard) {
-                AppGlyph.paste.image(size: 17)
-                    .foregroundColor(.white)
-                    .padding(8)
-                    .background(Color.white.opacity(0.12))
-                    .clipShape(Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-            }
-            .accessibilityLabel("Dán từ clipboard")
-            .accessibilityHint("Dán nội dung clipboard vào ô nhập nghĩa")
-
-            // Badge R/C nhô lên trên phải chip; hàng chip chừa chỗ cho badge, padding âm ở trên để khung cuộn lấn
-            // lên khoảng trống 8pt giữa các hàng: chip vẫn nằm đúng chỗ cũ, hàng vẫn cao 36.
+            Text("Nghĩa")
+                .definitionRowLabel()
+            // Badge R/C nhô lên trên phải chip; padding âm ở trên để khung cuộn lấn lên khoảng trống giữa các khối: chip
+            // vẫn nằm giữa hàng, hàng vẫn cao 36.
             MeaningSuggestionChipRow(chips: suggestionChips) { customMeaning = $0.text }
                 .padding(.top, -ChipCornerBadge.inset)
         }

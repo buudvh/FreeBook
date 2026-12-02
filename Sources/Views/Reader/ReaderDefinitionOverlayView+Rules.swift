@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// Hai hàng của Check rule sau khi gộp vào panel Dịch (1.3.334): **ô nghĩa rule chỉ đọc** và **dải chip
-/// rule** có nút `+` ở đầu.
+/// **Thẻ Rule** của panel Dịch (Check rule gộp vào panel ở 1.3.334; một thẻ cao cố định từ 1.3.1205, mockup
+/// https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb): hàng trên "Rule" + dải chip rule (mỗi chip "#dòng mẫu" — anh Bửu
+/// chọn kiểu "#12 nhỏ") + nút "+ Rule"; hàng dưới **dòng nghĩa rule chỉ đọc** của chip đang chọn ("dòng 12 · chung ·
+/// đang áp dụng" + chữ rule sinh ra) — luôn có mặt, chỉ thay chữ tại chỗ.
 ///
-/// Vì sao ô nghĩa rule là một ô riêng chứ không dùng ô nghĩa dịch: hai thứ trả lời hai câu hỏi khác
-/// nhau — ô nghĩa dịch là chỗ người dùng **gõ** định nghĩa để lưu, ô nghĩa rule chỉ **hiện** chuỗi mà
-/// rule sinh ra. Nhồi vào cùng một ô là mỗi lần bấm chip lại xoá chữ người dùng đang gõ.
+/// Vì sao nghĩa rule là một dòng riêng chứ không dùng ô nghĩa dịch: hai thứ trả lời hai câu hỏi khác nhau — ô nghĩa dịch
+/// là chỗ người dùng **gõ** định nghĩa để lưu, dòng nghĩa rule chỉ **hiện** chuỗi mà rule sinh ra. Nhồi vào cùng một ô là
+/// mỗi lần bấm chip lại xoá chữ người dùng đang gõ.
 extension ReaderDefinitionOverlayView {
 
-    /// Rule đang chọn; chưa chọn gì thì lấy rule đầu dải để ô nghĩa không trống trơn.
+    /// Rule đang chọn; chưa chọn gì thì lấy rule đầu dải để dòng nghĩa không trống trơn.
     internal var focusedRuleTrace: QuickTranslationRuleTrace? {
         if let focusedRuleTraceID, let match = ruleTraces.first(where: { $0.id == focusedRuleTraceID }) {
             return match
@@ -23,66 +25,119 @@ extension ReaderDefinitionOverlayView {
         return trace.sourceRange
     }
 
-    // MARK: - Ô nghĩa rule (chỉ đọc)
+    // MARK: - Thẻ Rule
+
+    internal var ruleCardView: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 8) {
+                Text("Rule")
+                    .definitionRowLabel()
+                ruleChipsView
+                addRuleButton
+            }
+            .frame(height: 30)
+            Divider()
+            ruleMeaningLineView
+                .frame(height: 28)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .definitionCard()
+    }
 
     @ViewBuilder
-    internal var ruleMeaningRowView: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            if let notice = ruleNoticeText {
+    private var ruleChipsView: some View {
+        if ruleTraces.isEmpty {
+            Text("Không rule nào chạm cụm này")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    Text("Rule")
-                        .font(.system(size: 9, weight: .bold))
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 1)
-                        .background(Color.secondary.opacity(0.18))
-                        .cornerRadius(3)
-
-                    // Câu báo dài ⇒ kéo ngang để đọc hết, không cắt đuôi.
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        Text(notice)
-                            .font(.caption)
-                            .foregroundColor(.orange)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
+                    ForEach(ruleTraces) { trace in
+                        ReaderRuleTraceChip(
+                            trace: trace,
+                            isSelected: focusedRuleTrace?.id == trace.id,
+                            onTap: {
+                                focusedRuleTraceID = trace.id
+                                if trace.sourceRange.length > 0 {
+                                    selectedWordOffset = trace.sourceRange.location
+                                    selectedWordLength = trace.sourceRange.length
+                                    onUpdateEditorFromSelection()
+                                }
+                                ruleScrollTrigger += 1
+                            },
+                            onLongPress: {
+                                ruleActionTarget = trace
+                                showingRuleActions = true
+                            }
+                        )
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if let trace = focusedRuleTrace {
-                HStack(spacing: 6) {
-                    Text("Nghĩa rule")
-                        .font(.system(size: 9, weight: .bold))
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 1)
-                        .background(Color.secondary.opacity(0.18))
-                        .cornerRadius(3)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
 
-                    Text(ReaderRuleChipStyle.label(for: trace.status))
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                }
+    private var addRuleButton: some View {
+        Button(action: onAddRule) {
+            HStack(spacing: 3) {
+                Image(systemName: "plus")
+                    .font(.system(size: 11, weight: .bold))
+                Text("Rule")
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .foregroundColor(.primary)
+            .padding(.horizontal, 9)
+            .frame(height: 26)
+            .overlay(Capsule().stroke(Color.primary.opacity(0.25), lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Thêm rule cho cụm đang chọn")
+    }
 
-                // Nghĩa rule dài ⇒ kéo ngang để xem phần bị khuất; vẫn bôi chọn được, hàng giữ cao 50.
+    // MARK: - Dòng nghĩa rule (chỉ đọc)
+
+    @ViewBuilder
+    private var ruleMeaningLineView: some View {
+        if let notice = ruleNoticeText {
+            // Câu báo dài ⇒ kéo ngang để đọc hết, không cắt đuôi.
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(notice)
+                    .font(.caption)
+                    .foregroundColor(.orange)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let trace = focusedRuleTrace {
+            HStack(spacing: 6) {
+                Text("dòng \(trace.sourceLine) · \(trace.scope.label.lowercased()) · \(ReaderRuleChipStyle.label(for: trace.status))")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+
+                // Nghĩa rule dài ⇒ kéo ngang để xem phần bị khuất; vẫn bôi chọn được.
                 ScrollView(.horizontal, showsIndicators: false) {
                     Text(trace.rendered.isEmpty ? "(rule này không sinh chữ nào ở đây)" : trace.rendered)
-                        .font(.body)
+                        .font(.subheadline)
                         .foregroundColor(trace.status.isDisabled ? .secondary : .primary)
                         .textSelection(.enabled)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Text("Không có thông tin rule")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            Text("Nghĩa rule hiện ở đây khi có rule")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50, alignment: .leading)
-        .background(Color.secondary.opacity(0.08))
-        .cornerRadius(8)
     }
 
     private var ruleNoticeText: String? {
@@ -91,62 +146,9 @@ extension ReaderDefinitionOverlayView {
             return "Máy chưa có bộ rule nào. Tải hoặc nhập ở Cài đặt → Cài đặt dịch thuật → bật Áp dụng rule dịch → Quản lý rule dịch."
         }
         if !isRuleFeatureEnabled {
-            return "Công tắc rule dịch đang TẮT trong Cài đặt — dải rule bên dưới chỉ là mô phỏng."
-        }
-        if ruleTraces.isEmpty {
-            return "Không rule nào chạm đoạn này."
+            return "Công tắc rule dịch đang TẮT trong Cài đặt — dải rule bên trên chỉ là mô phỏng."
         }
         return nil
-    }
-
-    // MARK: - Dải chip rule
-
-    @ViewBuilder
-    internal var ruleChipRowView: some View {
-        HStack(spacing: 8) {
-            Button(action: onAddRule) {
-                Image(systemName: "plus.circle")
-                    .font(.body)
-                    .fontWeight(.medium)
-                    .foregroundColor(.white)
-                    .padding(8)
-                    .background(Color.white.opacity(0.12))
-                    .clipShape(Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-            }
-            .accessibilityLabel("Thêm rule cho cụm đang chọn")
-
-            if ruleTraces.isEmpty {
-                Text("Chưa có rule nào khớp")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(ruleTraces) { trace in
-                            ReaderRuleTraceChip(
-                                trace: trace,
-                                isSelected: focusedRuleTrace?.id == trace.id,
-                                onTap: {
-                                    focusedRuleTraceID = trace.id
-                                    if trace.sourceRange.length > 0 {
-                                        selectedWordOffset = trace.sourceRange.location
-                                        selectedWordLength = trace.sourceRange.length
-                                        onUpdateEditorFromSelection()
-                                    }
-                                    ruleScrollTrigger += 1
-                                },
-                                onLongPress: {
-                                    ruleActionTarget = trace
-                                    showingRuleActions = true
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Popup thao tác trên một rule

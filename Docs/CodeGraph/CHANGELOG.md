@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1205] - 2026-12-02
+
+### feat: panel Dịch và màn Sửa từ / Thêm từ bố cục thẻ cao cố định — Tra ở góc trên, nút chép chữ gốc, chip rule "#dòng", Lưu cùng hàng nơi lưu
+
+- Anh Bửu 2026-12-02: "thiết kế lại màn hình dịch của reader cho gọn gàng và đẹp hơn", "cần cố định đủ thành phần … ô nhập nghĩa cần có 2 hàng", "cần sửa các màn edit khác học theo màn dịch này", "Tôi muốn thêm 1 nút copy từ gốc đã chọn", "hiển thị dòng thứ mấy của mỗi chip rule trên dịch gọn hơn" (chọn "#12 nhỏ"); duyệt mockup https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb.
+- **Panel Dịch** (`ReaderDefinitionOverlayView` + `+Rows` + `+Rules`, dùng chung Reader + truyện tranh) — 6 khối cao cố định: header "Dịch" + ⧉ chép chữ gốc đang chọn + "🔍 Tra ⌄" (menu công cụ tra cứu + "Sửa danh sách", thay dải nút tra cứu cuối panel) · thẻ câu gốc (viên ‹ › hai đầu) + token · thẻ ô nghĩa 2 dòng (dán / xoá luôn có mặt, vòng xoay thay nút xoá khi đang tra) + aa…AA và ⚙ Quản lý nghĩa · hàng "Nghĩa" + chip · thẻ Rule (chip một dòng `#dòng mẫu` + "+ Rule"; dòng nghĩa rule "dòng N · bộ · trạng thái" + chữ rule) · hàng cuối NE|VP|PN, R|C, nút **Lưu** ôm chữ (trước là nút "Cập nhật" rộng một hàng). Chip đang chọn / nút loại đang chọn theo màu nhấn.
+- **Màn Sửa từ / Thêm từ** (`DictEntryEditSheet`, `+Layout` mới, `+Rows`) cùng khung: Tra + ⧉ ở header cạnh badge và bút chì (badge co trước khi hàng chật); bút chì gõ lại chữ gốc **ngay tại hàng chữ gốc** (Return ⇒ về hàng chữ) thay vì chèn ô; thẻ ô nghĩa + aa…AA (+ Nhật | Anh ở chế độ từ điển, ⚙); hàng chip "Nghĩa"; **dòng trạng thái giữ chỗ** — một câu, lỗi đỏ > cảnh báo ghi đè cam > thông tin xám (trước mỗi câu một dòng chèn thêm); hàng cuối R | C của danh sách (trước ở cuối hàng aa…AA) + nút "Cập nhật" / "Thêm".
+- Mảnh dùng chung mới ở `Views/Common/DefinitionPanel/`: `DefinitionHeaderActions` (⧉ qua `ClipboardCopier`, toast "Đã chép …"; menu Tra), `SelectionChevronPill`, `.definitionCard()`, `.definitionRowLabel()`. `ReaderRuleTraceChip` gọn một dòng (phạm vi + trạng thái đọc ở dòng nghĩa rule).
+- Không đổi luật lưu / tra / rule. Tài liệu: `ui-conventions.md` (mục mới "Panel Dịch & màn Sửa từ — bố cục thẻ", sửa mục "Danh sách vế trái chữ Hán").
+- Chưa build (máy Windows), chưa thử trên máy — nhất là chiều cao thật của các khối, menu Tra trong sheet, chỗ badge dài ở header Sửa từ trên máy 375 pt. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1204] - 2026-12-02
 
 ### fix: header màn duyệt Lọc name local không còn trong suốt sau khi đóng sheet con của màn Sửa từ; log chuỗi màn khi sheet chồng sheet
@@ -332,13 +343,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Lưu xong vẫn giữ gói tạm**: `LocalNameFilterSheet.save` thành công ⇒ `LocalNameFilterDraftStore.upsert` gói của màn duyệt (trước: `delete`), Lịch sử lọc vẫn "✓ Đã lưu X / Y". `LocalNameFilterHistorySnapshot.Status.saved(count:draft:)` mang gói nếu còn, `openableDraft` (chưa lưu hoặc đã lưu còn gói) ⇒ hàng có ›, chạm mở lại màn duyệt (ô tích đặt lại theo Name / VP hiện tại như 1.3.1142 — name vừa lưu tự bỏ tích). Không tính vào "M chưa lưu". Kho vẫn tối đa 5 gói / truyện, tính cả gói đã lưu (gói đã lưu đẩy được gói chưa lưu cũ hơn ra). Xoá dòng đã lưu còn gói ⇒ hỏi lại có nói gói cũng bị xoá. Lời "?" của Lịch sử lọc sửa theo.
 - Tài liệu: `ui-conventions.md` + `translation.md` + chú thích `+FittedDetent` ghi rõ nguyên nhân nêu ở 1.3.1171 / 1.3.1172 **chưa xác nhận** (hai bản không ăn trên máy); thêm luật "không trình bày sheet lớp ba" (khuôn `LocalNameFilterReviewAffixRows`).
 - `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`; `DictEntryEditSheet.swift` đúng 400 dòng.
-
-## [1.3.1175] - 2026-11-29
-
-### fix: phiên âm tiếng Nhật tách âm kép hàng -a thành hai âm tiết như hàng -o, kya nya bya đọc ki-a ni-a bi-a thay vì kia nia bia
-
-- Anh Bửu 2026-11-29: "Sao nya lại thành nia" → xem bảng âm kép → "Trừ vần u để vần khác tách ra hết đi", hàng ny chọn tách ("Cách 2", không dùng "nh").
-- Bảng `JapaneseTransliterator.romajiToViSyllable` (dùng chung vtts / NghiTTS / Siri / Google / tiện ích / chip gợi ý phiên âm; VieNeu có bộ đọc tên riêng, không đổi): yō-on hàng `-a` viết hai âm tiết như hàng `-o` (1.3.1143) — kya "kia" → "ki-a", nya "nia" → "ni-a", hya → "hi-a", mya → "mi-a", rya → "ri-a", gya → "ghi-a", bya → "bi-a", pya → "pi-a". Lý do: "ia" tiếng Việt là nguyên âm đôi /iə/ nên "kia", "nia" nghe như "ki-ơ", "ni-ơ" (cùng lý do hàng ya đã bỏ "ia"). Hàng `-u` ("kiu", "niu") giữ một âm tiết.
-- `appendingFinal` không đổi code: "ni-a" + "n" vẫn ra "ni-an" như trước; nhánh tách "iu" vẫn dùng cho hàng `-u` ("kyun" → "ki un").
-- Mô phỏng Python trên bảng thật (cũ → mới): Byakugan "bia ku gan" → "bi a ku gan", Konnyaku "kôn nia ku" → "kôn ni a ku", Hyaku "hia ku" → "hi a ku", Sanbyaku "xan bia ku" → "xan bi a ku", Kyabetsu "kia bê su" → "ki a bê su", Gyaku "ghia ku" → "ghi a ku". Không đổi: nyan "ni an", Hyakki "hi ac ki", Kyōto "ki ô tô", Tōkyō "tô ki ô", Ryūjin "riu gin", Gyūdon "ghiu đôn", Kyun "ki un", Sakura, Naruto, Hokkaido.
-- Chưa build (máy Windows), chưa nghe thử trên máy.

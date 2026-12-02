@@ -47,8 +47,9 @@ extension DictEntryEditSheet {
         return showsMeaningRows ? listMode.meaningError(trimmedMeaning) : nil
     }
 
-    /// Lỗi **hiện** đỏ: như form cũ, ô còn trống thì không tô đỏ — khoá rỗng không có `saveAction`, nghĩa rỗng thì bỏ qua.
-    private var visibleListErrors: [String] {
+    /// Lỗi **hiện** đỏ ở dòng trạng thái (`+Layout`, lỗi đầu tiên): như form cũ, ô còn trống thì không tô đỏ — khoá rỗng
+    /// không có `saveAction`, nghĩa rỗng thì bỏ qua.
+    var visibleListErrors: [String] {
         guard let listMode, saveAction != nil else { return [] }
         var errors: [String] = []
         if let keyError = listMode.keyError(saveTargetKey, listReplacingKey) {
@@ -66,13 +67,6 @@ extension DictEntryEditSheet {
     var listExtraRowsView: some View {
         if let extraRows = listMode?.extraRows {
             extraRows(saveTargetKey, trimmedMeaning)
-        }
-    }
-
-    @ViewBuilder
-    var listErrorNoticeView: some View {
-        ForEach(visibleListErrors, id: \.self) { error in
-            noticeLine(error, systemImage: "exclamationmark.circle.fill", color: .red)
         }
     }
 

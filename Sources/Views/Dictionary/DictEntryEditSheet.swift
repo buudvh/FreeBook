@@ -187,27 +187,18 @@ struct DictEntryEditSheet: View {
         .padding(.bottom, 16)
     }
 
+    /// Bố cục thẻ theo panel Dịch (1.3.1205) — `DictEntryEditSheet+Layout.swift`.
     private var content: some View {
         VStack(spacing: 8) {
-            // Hai `Group` để mỗi khối `@ViewBuilder` không quá 10 con (như panel Dịch).
-            Group {
-                if isEditingKey { keyFieldView }
-                originalKeyRowView
-                translatedTokensRowView
-                if showsMeaningRows {
-                    meaningInputView
-                    suggestionChipsView
-                }
+            originalCardView
+            if showsMeaningRows {
+                meaningCardView
+                suggestionChipsView
             }
-            Group {
-                if showsMeaningRows { caseButtonsView }
-                listExtraRowsView
-                if listMode == nil, let accessoryRows { accessoryRows }
-                noticeView
-                updateButtonView
-                Divider()
-                quickLookupLinksView
-            }
+            listExtraRowsView
+            if listMode == nil, let accessoryRows { accessoryRows }
+            statusLineView
+            footerView
         }
     }
 
