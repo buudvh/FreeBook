@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1201] - 2026-12-02
+
+### perf: sheet cao vừa nội dung không bao giờ đổi chiều cao khi đang mở — lần đầu nấc cố định, đo rồi nhớ cho lần sau
+
+- Anh Bửu 2026-12-02: "lần đầu hiển thị sheet hãy để nó hiển thị cố định một khoảng vừa, sau đó đo và lưu lại chiều cao cần thiết (tuyệt đối không điều chỉnh chiều cao lần đầu để khỏi giật), lần thứ 2 trở đi thì dùng chiều cao đã lưu"; duyệt bản diễn đạt, chọn "giữ nguyên cao" cả khi nội dung đổi do thao tác lúc đang mở, và **bỏ đợt 4** (đo trước panel bôi đen).
+- **Luật mới của `FittedSheetSizer`** (bộ `.fittedSheet` chung): nấc lúc mở = chiều cao đã nhớ của sheet (`SheetHeightMemory`, qua các lần mở app); chưa nhớ ⇒ nấc cố định (`fallbackDetent` — thường nửa màn; Thứ tự ưu tiên rule toàn màn). Số đo sau khi trình bày xong **chỉ ghi nhớ cho lần mở sau** (log `📐 [FitSheet] <tên>: Nhớ cho lần mở sau: A ⇒ B (đang hiện C, giữ nguyên)`), **không** đổi nấc đang hiện — kể cả lần đầu, kể cả khi nội dung đổi; số đo lúc bàn phím hiện không ghi. Người dùng vẫn tự kéo lên toàn màn được. Bỏ luật cũ "theo nội dung cả hai chiều, co giãn mượt sau khi mở" (1.3.1169–1191) và bước "giữ nấc chờ sheet con đóng rồi áp".
+- Áp cho các sheet còn dùng `.fittedSheet`: 4 panel bôi đen (Dịch / Xoá từ rác / Copy gốc của Reader, Dịch truyện tranh), Dịch QT của trình duyệt, Bộ lọc tiện ích (nhớ theo từng tab), Thứ tự ưu tiên rule, và đường lùi `.sheet` của các sheet đo trước. Sheet **đo trước** (hub, đĩa nghe, "+", Tuỳ chọn truyện, Sửa từ, playlist, bộ sưu tập, các sheet có ô nhập…) giữ nguyên — đã đúng chiều cao ngay lần đầu.
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung": luật mới, đợt 4 bỏ).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1200] - 2026-12-02
 
 ### perf: màn Sửa từ / Thêm từ đo nội dung trước khi mở ở mọi chỗ — trượt lên đúng chiều cao ngay lần đầu
@@ -336,15 +346,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Màn Thêm của danh sách (ô chữ gốc tự focus ngay khi mở) nay mở ở nấc lần trước của cùng kiểu màn (1.3.1171), chưa có thì 420, và chỉ co / giãn vừa nội dung khi bàn phím ẩn.
 - `.claude/rules/ui-conventions.md` (Sheet cao vừa nội dung, điều 3) và `.claude/rules/translation.md`: ghi luật giữ nấc lúc bàn phím hiện.
 - Chưa build (máy Windows); chưa thử trên máy. Thử: màn duyệt Lọc name local ⇒ chạm một name ⇒ chạm chip "+ X" hoặc "+ Thêm hậu tố" ⇒ chạm ô nghĩa lần đầu, bàn phím phải ở lại.
-
-## [1.3.1171] - 2026-11-29
-
-### fix: màn Thêm / Sửa tiền tố hậu tố mở từ màn Quản lý không còn hiện rồi tự đóng, sheet Sửa từ chỉ đổi độ cao sau khi đã trượt lên xong
-
-- Anh Bửu 2026-11-29: "mở quản lý tiền tố hậu tố -> bấm thêm/sửa -> màn thêm/sửa hiển thị rồi tự tắt".
-- Nguyên nhân (suy từ code, chưa thử máy): màn Thêm / Sửa mở từ màn Quản lý tiền tố, hậu tố là sheet **lớp ba** (Sửa từ của màn duyệt ⇒ Quản lý ⇒ Thêm / Sửa). Từ 1.3.1163 nó dùng nấc vừa khít (`DictEntryEditSheet+FittedDetent`): mở ở nấc tạm 420 rồi đổi bộ nấc + nấc đang chọn ngay lần đo đầu — đúng lúc sheet còn đang trượt lên —, từ 1.3.1169 (nấc theo hai chiều) có khi đổi hai, ba lần liền (khớp rồi hạ khi bố cục ổn định). Sheet lồng sâu bị đổi bộ nấc giữa lúc trình bày thì bị đóng theo.
-- Sửa: số đo trong lúc sheet còn trượt lên chỉ được ghi lại; nấc đổi **một lần** khi sheet trình bày xong — đầu dò `OpeningProbe` (`viewDidAppear` của bộ điều khiển con), dự phòng 0,8 s sau `onAppear` để sheet không kẹt ở nấc lúc mở. Nấc lúc mở = nấc vừa khít lần trước của **cùng kiểu màn** trong phiên app (khoá: danh sách / hàng phụ / badge / thêm mới, `FittedDetent.openingHeights`), chưa có thì 420 ⇒ từ lần mở thứ hai thường không phải đổi nấc, sheet không giật sau khi hiện.
-- Áp cho mọi màn Sửa từ dùng nấc vừa khít (màn duyệt Lọc name local, Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn, bộ chữ của luật). Từ điển VP / Name giữ nửa màn.
-- Log `📐 [DictEdit]` ghi thêm "(sau khi mở xong)" và nấc lúc mở; tối đa 8 dòng mỗi lần mở.
-- `.claude/rules/ui-conventions.md` (Sheet cao vừa nội dung) và `.claude/rules/translation.md`: ghi luật không đổi nấc lúc sheet đang trượt lên.
-- Chưa build (máy Windows); chưa thử trên máy. Thử: màn duyệt Lọc name local ⇒ chạm một name ⇒ nút ⚙ ở dòng Tiền tố ⇒ "+ Thêm" hoặc chạm một chip ⇒ màn Thêm / Sửa phải đứng yên.

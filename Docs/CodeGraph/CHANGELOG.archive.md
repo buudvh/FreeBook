@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1171] - 2026-11-29
+
+### fix: màn Thêm / Sửa tiền tố hậu tố mở từ màn Quản lý không còn hiện rồi tự đóng, sheet Sửa từ chỉ đổi độ cao sau khi đã trượt lên xong
+
+- Anh Bửu 2026-11-29: "mở quản lý tiền tố hậu tố -> bấm thêm/sửa -> màn thêm/sửa hiển thị rồi tự tắt".
+- Nguyên nhân (suy từ code, chưa thử máy): màn Thêm / Sửa mở từ màn Quản lý tiền tố, hậu tố là sheet **lớp ba** (Sửa từ của màn duyệt ⇒ Quản lý ⇒ Thêm / Sửa). Từ 1.3.1163 nó dùng nấc vừa khít (`DictEntryEditSheet+FittedDetent`): mở ở nấc tạm 420 rồi đổi bộ nấc + nấc đang chọn ngay lần đo đầu — đúng lúc sheet còn đang trượt lên —, từ 1.3.1169 (nấc theo hai chiều) có khi đổi hai, ba lần liền (khớp rồi hạ khi bố cục ổn định). Sheet lồng sâu bị đổi bộ nấc giữa lúc trình bày thì bị đóng theo.
+- Sửa: số đo trong lúc sheet còn trượt lên chỉ được ghi lại; nấc đổi **một lần** khi sheet trình bày xong — đầu dò `OpeningProbe` (`viewDidAppear` của bộ điều khiển con), dự phòng 0,8 s sau `onAppear` để sheet không kẹt ở nấc lúc mở. Nấc lúc mở = nấc vừa khít lần trước của **cùng kiểu màn** trong phiên app (khoá: danh sách / hàng phụ / badge / thêm mới, `FittedDetent.openingHeights`), chưa có thì 420 ⇒ từ lần mở thứ hai thường không phải đổi nấc, sheet không giật sau khi hiện.
+- Áp cho mọi màn Sửa từ dùng nấc vừa khít (màn duyệt Lọc name local, Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn, bộ chữ của luật). Từ điển VP / Name giữ nửa màn.
+- Log `📐 [DictEdit]` ghi thêm "(sau khi mở xong)" và nấc lúc mở; tối đa 8 dòng mỗi lần mở.
+- `.claude/rules/ui-conventions.md` (Sheet cao vừa nội dung) và `.claude/rules/translation.md`: ghi luật không đổi nấc lúc sheet đang trượt lên.
+- Chưa build (máy Windows); chưa thử trên máy. Thử: màn duyệt Lọc name local ⇒ chạm một name ⇒ nút ⚙ ở dòng Tiền tố ⇒ "+ Thêm" hoặc chạm một chip ⇒ màn Thêm / Sửa phải đứng yên.
+
 ## [1.3.1170] - 2026-11-29
 
 ### fix: 19 sheet ngắn trong app mở cao vừa nội dung thay vì toàn màn hay nửa màn thừa khoảng trống — Ghi chú, Sửa thông tin truyện, Playlist mới, Thêm token, Bộ lọc tiện ích…

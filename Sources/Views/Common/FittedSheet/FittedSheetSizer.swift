@@ -7,15 +7,17 @@ import UIKit
 /// sheet "+" / "đang đọc chương này", `DictEntryEditSheet.FittedDetent`), mỗi cách một phần luật, và hầu hết **giật ở lần mở
 /// đầu** (mở ở `.medium` / nấc tạm rồi nhảy sang nấc đo).
 ///
-/// Luật (lấy từ bộ của màn Sửa từ — bộ đã qua nhiều lần sửa nhất, 1.3.1114–1189):
-/// - **Nấc lúc mở = chiều cao đã nhớ của chính sheet** (`SheetHeightMemory`, qua các lần mở app) ⇒ chỉ lần mở đầu tiên trên máy
-///   mới mở ở nấc tạm (`fallbackHeight` / `fallbackDetent`) rồi đổi.
-/// - **Không đổi nấc lúc sheet còn trượt lên** (1.3.1171): số đo chỉ ghi lại, áp một lần khi trình bày xong (`ProbeBox` +
-///   `FittedSheetOpeningProbe` — `viewDidAppear`; dự phòng `openingFallback` giây).
-/// - **Theo nội dung cả hai chiều** (1.3.1169): cao lên ⇒ nâng ngay, thấp đi ≥ `lowerThreshold` ⇒ hạ (gõ chữ không làm rung).
-/// - **Giữ nấc suốt lúc bàn phím hiện** (1.3.1172) và **lúc có sheet / hộp thoại con phủ lên** (1.3.1176) — áp khi bàn phím ẩn
-///   / sheet con đóng.
-/// - Người dùng kéo sang nấc khác (`.large`) thì không bị kéo về.
+/// Luật (1.3.1201, ý anh Bửu: "lần đầu hiển thị sheet hãy để nó hiển thị cố định một khoảng vừa, sau đó đo và lưu lại chiều
+/// cao cần thiết (tuyệt đối không điều chỉnh chiều cao lần đầu để khỏi giật), lần thứ 2 trở đi thì dùng chiều cao đã lưu";
+/// anh chọn "giữ nguyên cao" cả khi nội dung đổi do thao tác lúc đang mở):
+/// - **Nấc lúc mở = chiều cao đã nhớ của chính sheet** (`SheetHeightMemory`, qua các lần mở app); chưa nhớ (lần đầu trên máy)
+///   ⇒ nấc cố định `fallbackHeight` / `fallbackDetent` (thường nửa màn).
+/// - **Không bao giờ đổi nấc khi sheet đang hiện** — kể cả lần đầu, kể cả khi nội dung đổi (chọn cụm khác, dòng báo hiện
+///   thêm): số đo sau khi trình bày xong (`ProbeBox` + `FittedSheetOpeningProbe` — `viewDidAppear`; dự phòng `openingFallback`
+///   giây) chỉ **ghi vào bộ nhớ cho lần mở sau**. Số đo lúc bàn phím hiện không ghi (khung bị bàn phím làm lệch).
+/// - Người dùng vẫn tự kéo lên `.large` được (`allowsLarge`).
+/// Trước 1.3.1201: nấc đổi sau khi mở xong theo nội dung cả hai chiều (co giãn mượt) ⇒ lần đầu mỗi sheet và mỗi lần nội dung
+/// khác lần trước đều thấy sheet co / giãn.
 ///
 /// Hai cách cấp số đo: **tổng chiều cao** (`record(total:)` — đầu dò UIKit `FittedScrollSheetProbe` của `.fittedSheet(_:)`,
 /// cách chuẩn cho mọi sheet mới) hoặc **phần đầu + nội dung** (`recordViewport` / `recordContent` — riêng màn Sửa từ, giữ
@@ -156,36 +158,27 @@ struct FittedSheetSizer {
             + (isKeyboardVisible ? " · bàn phím đang hiện" : ""))
     }
 
+    /// Số đo mới (sau khi mở xong) ⇒ **chỉ nhớ cho lần mở sau**, không đổi nấc đang hiện (luật 1.3.1201 ở doc của type).
+    /// `height` / `selection` giữ nguyên suốt lần mở; `isDeferredByCover` không còn bật (không có gì để áp sau).
     private mutating func refit(note: String = "") {
         guard !isOpening, let measured = measuredTotal else { return }
         let target = max(measured.rounded(.up), Self.minimumHeight)
-        let delta = target - (height ?? 0)
-        let shouldApply = height == nil || (hasFitted ? (delta > 0.5 || delta <= -Self.lowerThreshold) : abs(delta) > 0.5)
-        if isKeyboardVisible {
-            if (shouldApply || !hasFitted) && !hasLoggedKeyboardHold {
-                hasLoggedKeyboardHold = true
-                log("Bàn phím đang hiện — giữ nấc, chờ bàn phím ẩn (nội dung cần \(Int(target)))")
-            }
-            return
-        }
-        if (shouldApply || !hasFitted) && probe.isCovered {
-            if !isDeferredByCover {
-                isDeferredByCover = true
-                log("Có sheet con phủ lên — giữ nấc, chờ sheet con đóng (nội dung cần \(Int(target)))")
-            }
-            return
-        }
         isDeferredByCover = false
-        if shouldApply {
-            let detail = header.map { " · phần đầu \(Int($0)) · nội dung \(Int(contentHeight))" } ?? ""
-            log("Nấc vừa khít \(hasFitted ? "đổi" : "lần đầu")\(note): \(height.map { "\(Int($0))" } ?? "tạm") ⇒ "
-                + "\(Int(target))\(detail)")
-            let follows = selection == currentDetent
-            height = target
-            if follows { selection = .height(target) }
+        if isKeyboardVisible {
+            if !hasLoggedKeyboardHold {
+                hasLoggedKeyboardHold = true
+                log("Bàn phím đang hiện — không ghi số đo (nội dung cần \(Int(target)))")
+            }
+            return
+        }
+        let remembered = SheetHeightMemory.height(for: key)
+        if remembered.map({ abs($0 - target) > 0.5 }) ?? true {
+            let shown = height.map { "\(Int($0))" } ?? "nấc tạm"
+            log("Nhớ cho lần mở sau\(note): \(remembered.map { "\(Int($0))" } ?? "chưa có") ⇒ \(Int(target)) "
+                + "(đang hiện \(shown), giữ nguyên)")
+            SheetHeightMemory.remember(target, for: key)
         }
         hasFitted = true
-        if let height { SheetHeightMemory.remember(height, for: key) }
     }
 
     private mutating func log(_ message: String) {
