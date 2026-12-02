@@ -40,7 +40,7 @@ public enum TTSPhoneticSuggestionBuilder {
     ///
     /// `includeEnglish = false` dùng cho **đích VieNeu**: engine đó **không** có nhánh tiếng Anh/IPA (ràng
     /// buộc cứng của tính năng từ điển tiếng Nhật), nên chip EN vừa vô nghĩa vừa tốn một lượt espeak.
-    public static func suggestions(
+    static func suggestions(
         for word: String,
         nghiTTSHit: String?,
         vieNeuHit: String?,
