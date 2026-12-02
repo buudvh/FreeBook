@@ -78,6 +78,38 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
         all(tool: tool)[Self.normalizedKey(word)]
     }
 
+    /// Một mục khớp của chip gợi ý ở màn Thêm từ (1.3.1212).
+    struct Hit: Sendable {
+        let tool: String
+        let name: String
+        let badge: String
+        let reading: String
+    }
+
+    /// Mọi trình đọc có mục cho `word` (theo tên), kể cả trình đọc đang tắt công tắc áp dụng — chip cho người dùng thấy mục
+    /// nằm ở đâu, như chip NGI / VIE / VTT.
+    func hits(for word: String) -> [Hit] {
+        let key = Self.normalizedKey(word)
+        guard !key.isEmpty else { return [] }
+        lock.lock()
+        let found = tables.compactMap { tool, words in words[key].map { (tool, $0) } }
+        lock.unlock()
+        return found
+            .map { Hit(tool: $0.0, name: Self.displayName(forTool: $0.0), badge: Self.badge(forTool: $0.0), reading: $0.1) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// Badge ngắn của chip: "SIR", "GGL", ba chữ / số đầu của tên tiện ích viết hoa (không có ⇒ "TTS").
+    static func badge(forTool tool: String) -> String {
+        switch tool {
+        case TTSJapaneseTransliterationSettings.siriTool: return "SIR"
+        case TTSJapaneseTransliterationSettings.googleTool: return "GGL"
+        default:
+            let letters = displayName(forTool: tool).filter { $0.isLetter || $0.isNumber }
+            return letters.isEmpty ? "TTS" : String(letters.prefix(3)).uppercased()
+        }
+    }
+
     /// Chữ đưa vào trình đọc: từ điển (khi bật) trước, phần còn lại qua "Phiên âm tiếng Nhật" của trình đọc. Không mục nào
     /// khớp ⇒ y như trước 1.3.1211. Không bao giờ trả rỗng cho đầu vào khác rỗng (cách đọc lưu luôn khác rỗng).
     func speakableText(_ text: String, tool: String) -> String {

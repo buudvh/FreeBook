@@ -52,10 +52,14 @@ extension View {
         background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
     }
 
-    /// Nhãn đầu hàng ("Nghĩa", "Rule") của panel Dịch / màn Sửa từ — cùng bề ngang để chip hai hàng thẳng cột.
+    /// Nhãn đầu hàng ("Nghĩa", "Rule") của panel Dịch / màn Sửa từ — cùng bề ngang để chip hai hàng thẳng cột. Luôn **một
+    /// dòng** (1.3.1212, anh Bửu: "chữ từ gốc bị xuống hàng"): nhãn dài hơn 36pt ("Từ gốc") giãn ra theo chữ thay vì xuống
+    /// dòng.
     func definitionRowLabel() -> some View {
         font(.system(size: 11, weight: .semibold))
             .foregroundColor(.secondary)
-            .frame(width: 36, alignment: .leading)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: 36, alignment: .leading)
     }
 }

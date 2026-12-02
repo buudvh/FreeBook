@@ -148,11 +148,9 @@ struct ReaderView: View {
     @State private var pendingTTSReplacementPattern = ""
     @State var selectedDisplayedText = ""
     @State var clearSelectionTrigger: UUID? = nil
-    @State private var wordSynthesizer: AVSpeechSynthesizer? = nil
     @State private var pendingTranslationScope: DictionaryInvalidationScope? = nil
 
     /// Panel copy nội dung gốc và màn check rule — state ở đây, hành vi ở `ReaderView+RuleTools`.
-    @State var showingCopyOriginalSheet = false
     @State var ruleTraces: [QuickTranslationRuleTrace] = []
     /// Lượt chẩn đoán rule đang bay — xem `refreshRuleTraces()`.
     @State var focusedRuleTraceID: String? = nil
@@ -381,12 +379,6 @@ struct ReaderView: View {
                 UIPasteboard.general.string = selectedDisplayedText
                 ToastManager.shared.show(message: "Đã sao chép: \"\(selectedDisplayedText)\"")
             },
-            onCopyOriginal: {
-                openCopyOriginalPanel()
-            },
-            onReadSelected: {
-                readSelectedText()
-            },
             onDeleteJunk: {
                 closeOtherSelectionPanels(except: .junkDelete)
                 showingJunkDeleteSheet = true
@@ -406,7 +398,7 @@ struct ReaderView: View {
         )
     }
 
-    /// Ba panel bôi đen (Dịch, Xoá từ rác, Copy gốc) là sheet gốc gắn ở đây — xem `ReaderView+SelectionSheets`.
+    /// Hai panel bôi đen (Dịch, Xoá từ rác) là sheet gốc gắn ở đây — xem `ReaderView+SelectionSheets`.
     internal var readerSheetLayer: some View {
         withLocalNameFilterSheet(withTTSSameChapterPrompt(withSelectionSheets(readerOverlayStack)))
         .sheet(isPresented: $showingSettings) {
@@ -683,71 +675,6 @@ struct ReaderView: View {
 
     private var activeExtensions: [Extension] {
         ExtensionLibraryRepository.shared.installed
-    }
-
-    @State private var selectionAudioPlayer: AVAudioPlayer? = nil
-
-    private func readSelectedText() {
-        let text = selectedDisplayedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-
-        clearSelectionTrigger = UUID()
-        showingFloatingMenu = false
-
-        if wordSynthesizer?.isSpeaking == true {
-            wordSynthesizer?.stopSpeaking(at: .immediate)
-        }
-        if selectionAudioPlayer?.isPlaying == true {
-            selectionAudioPlayer?.stop()
-            selectionAudioPlayer = nil
-        }
-
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .default, options: [])
-        try? session.setActive(true)
-
-        let googleService = GoogleTTSService.shared
-        if googleService.hasApiKey {
-            let voice = UserDefaults.standard.string(forKey: "googleVoice") ?? "via"
-            Task {
-                do {
-                    let mp3Data = try await RemoteTTSSynthesisCoordinator.shared.synthesize(
-                        key: "selection|\(UUID().uuidString)|google|\(voice)",
-                        engine: "google",
-                        textLength: text.count,
-                        priority: .current
-                    ) {
-                        try await googleService.synthesize(text: text, voice: voice, speed: 1.5, pitch: 1.0)
-                    }
-                    await MainActor.run {
-                        do {
-                            let player = try AVAudioPlayer(data: mp3Data)
-                            player.play()
-                            self.selectionAudioPlayer = player
-                        } catch {
-                            self.fallbackSiriReadSelectedText(text)
-                        }
-                    }
-                } catch {
-                    await MainActor.run {
-                        self.fallbackSiriReadSelectedText(text)
-                    }
-                }
-            }
-        } else {
-            fallbackSiriReadSelectedText(text)
-        }
-    }
-
-    private func fallbackSiriReadSelectedText(_ text: String) {
-        let synthesizer = AVSpeechSynthesizer()
-        let utterance = AVSpeechUtterance(string: text)
-        if let voice = AVSpeechSynthesisVoice(language: "vi-VN") {
-            utterance.voice = voice
-        }
-        utterance.rate = AVSpeechUtteranceMaximumSpeechRate
-        synthesizer.speak(utterance)
-        self.wordSynthesizer = synthesizer
     }
 
     func confirmDeleteJunk(_ pattern: String) {
@@ -1612,7 +1539,7 @@ struct ReaderView: View {
 
     private var isAnySelectionOrOverlayActive: Bool {
         showingFloatingMenu || showingDefinitionSheet || showingAddNghiTTSPhonemeSheet || showingJunkDeleteSheet || showingAddTTSReplacementSheet
-            || showingCopyOriginalSheet || ruleEditorMode != nil || showingManageDefinitionsSheet
+            || ruleEditorMode != nil || showingManageDefinitionsSheet
     }
 
     func checkAndReleaseDeferredTranslationRefresh() {

@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1212] - 2026-12-02
+
+### feat: chip gợi ý từ điển Siri / Google / tiện ích ở màn Thêm từ; bỏ ô "Gốc" (sheet Copy gốc) và ô "Đọc" của menu bôi đen; nhãn "Từ gốc" không xuống dòng
+
+- Anh Bửu 2026-12-02: "thêm chip gợi ý từ điển Siri/Google/tiện ích vào màn Thêm từ", "bỏ bôi đen mở sheet copy từ gốc, xoá sheet copy gốc luôn, xoá, bôi đen đọc luôn", "sheet thêm từ mới, chữ từ gốc bị xuống hàng, đừng cho nó xuống hàng".
+- **Chip gợi ý** của màn Thêm từ (và Sửa từ) có thêm một chip cho mỗi trình đọc Siri / Google / TTS tiện ích có mục cho từ gốc: badge "SIR" / "GGL" / ba chữ đầu tên tiện ích, VoiceOver đọc tên trình đọc; nhấn giữ ⇒ "Xoá khỏi từ điển <trình đọc>" như chip NGI / VIE / VTT (`TTSPhoneticSuggestion.Origin.toolLibrary` + `tool` / `toolName` / `toolBadge`, `TTSToolPhoneticDictionary.hits(for:)`).
+- **Menu bôi đen của Reader**: bỏ ô "Gốc" và xoá hẳn sheet Copy nội dung gốc (`ReaderCopyOriginalOverlayView`, `openCopyOriginalPanel`, `commitCopyOriginal`, cờ `showingCopyOriginalSheet`); bỏ ô "Đọc" (đọc nhanh chữ bôi đen bằng Google / Siri — `readSelectedText`). Lưới còn 2 hàng × 4: Phiên âm · Copy · Ghi chú · Dấu trang / Dịch · Thay thế · Tìm · Xoá, cột "Nghe" giữ nguyên; bong bóng hẹp lại 327 → 275pt. Ô "Copy" (chép chữ đang hiện) vẫn còn.
+- **Nhãn đầu hàng không xuống dòng** (`definitionRowLabel()`): một dòng, nhãn dài hơn 36pt ("Từ gốc") giãn theo chữ — áp cho mọi màn kiểu panel Dịch.
+- Tài liệu: `ui-conventions.md` (mục mới "Menu bôi đen của Reader", bỏ Copy gốc khỏi danh sách panel), `tts.md`, `reader-text-pipeline.md`.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1211] - 2026-12-02
 
 ### feat: từ điển phiên âm riêng cho Siri / Google / từng TTS tiện ích, popup lưu phiên âm chọn nhiều, NghiTTS / VieNeu khớp giữ dấu, gỡ TTS tiện ích xoá sạch dữ liệu của nó
@@ -330,20 +341,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Chưa đo**: bản tham chiếu Python `Docs/Plans/local-name-filter-lac/` (lacpipe.py + 11 truyện) không có trên máy Windows làm bản này ⇒ chưa chạy 11 truyện; lần đo sau phải chép luật vào `lacpipe.py` trước. Đường lùi "chỉ bộ luật" không chạy luật này.
 - `.claude/rules/translation.md`: đoạn "Tách tên".
 - Chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1182] - 2026-12-01
-
-### feat: lọc name — tiền tố ghép cả tên người Hán, gạch bỏ / hoàn tác ở màn duyệt, gạch chân tiền tố hậu tố, công tắc tiền tố hậu tố từng name, nút phiên âm Nhật / Anh và khối Sửa từ gọn; sheet Kệ cao vừa nội dung; chạm ô nhập lúc bàn phím đang mở không còn tắt bàn phím
-
-- Anh Bửu 2026-12-01 (một lô; giao diện duyệt mockup trước, Sửa từ theo **bản gọn** anh duyệt: "thiết kế giao diện sửa từ gọn lại chút" ⇒ "Duyệt bản gọn, làm tiếp đi").
-- **Tiền tố cho nhân danh** ("Tiền tố chưa được áp dụng cho nhân danh của lọc name"): `LocalNameFilterProperNames.prefixed` trước chỉ ghép khi phần sau là tên Latin (老张 ⇒ "Lão Trương" dù chip ● báo đang dùng). Nay tên người có tiền tố Nhân danh ở đầu mà phần sau không ra tên Latin vẫn ghép với tiền tố dài nhất, phần sau được 1 chữ = mục từ điển kiểu tên hoặc âm Hán-Việt (老张 ⇒ "lão Trương", 小鱼 ⇒ "tiểu Ngư"); đường Latin xét trước như cũ; cả từ có trong từ điển vẫn thắng; name không phải người không đổi. `LocalNameFilterMeaningComposer.rulesVersion` 4 ⇒ 5 (gói tạm ghép lại một lần, nghĩa sửa tay giữ). Dấu ● của hàng Tiền tố theo luật mới (tên người còn ≥ 1 chữ). Lời "?" của danh sách Tiền tố sửa theo. Bản Python tham chiếu (`Docs/Plans/local-name-filter-lac/`) không có trên máy Windows ⇒ **chưa** chép sang Python, chưa đo 11 truyện.
-- **Gạch bỏ / hoàn tác ở màn duyệt** ("bỏ khỏi lần này … sửa thành gạch bỏ và hoàn tác như bên AI"): ba mục của thùng rác gạch hàng (`AIExtractedName.localStrike` `skipped` / `blockedBook` / `blockedCommon`, chữ lý do nhỏ cạnh badge), bỏ tích, không lưu / xuất, "Chọn hết" bỏ qua, đầu thẻ "· đã gạch N". "Không phải name" chỉ gạch khi store thêm được (`onBlockName` trả `Bool`); ↶ Hoàn tác gỡ cụm khỏi đúng danh sách (`onUnblockName` ⇒ `remove`) rồi bỏ gạch, tích lại nếu name chưa có trong Name / VP. Gói tạm nhớ gạch; mở lại gói giữ gạch + bỏ tích.
-- **Gạch chân tiền tố / hậu tố đang áp** (màu nhấn): ở chữ Hán + nghĩa của hàng màn duyệt (`LocalNameFilterAffixHighlight`, suy lúc hiện: mục dài nhất của danh sách hiệu lực khớp đầu / cuối chữ Hán mà nghĩa có đúng nghĩa của nó ở đúng chỗ) và ở hàng chữ gốc + hàng token của màn Sửa từ (môi trường `dictEntryAffixUnderline`, `DictEntryEditAffixUnderline`).
-- **Khối Sửa từ gọn** (luồng lọc local): một khối nền nhạt bốn hàng, nhãn cùng hàng — "Loại" + bốn ô; hàng viên thuốc `LocalNameFilterReviewOptionPills` ("✓ Tiền tố, hậu tố" · "Nới Latin" · một `?` chung · "đoán" · ⚙ Quản lý; thay hai hàng công tắc, bỏ `LocalNameFilterReviewLooseRow`); "Tiền" / "Hậu" + chip ("✓ 老 · lão", "● 长老 · trưởng lão", "+ Thêm").
-- **Công tắc "Tiền tố, hậu tố" từng name** ("thay đổi là áp dụng theo công tắc ngay"): ghi đè `LocalNameFilterDraft.AutoMeaning.usesAffixes`; tắt ⇒ bộ ghép dùng danh sách hậu tố / tiền tố rỗng (`LocalNameFilterMeaningComposer.meaning(usesAffixes:)`, 陈长老 ⇒ "Trần Trưởng Lão"), ghép lại ngay qua `changeUsesAffixes` (chung khuôn `changeOverride` với "Nới"), gói tạm tự cập nhật theo ghi đè.
-- **Nút "Nhật" | "Anh"** cuối hàng aa…AA của mọi màn Sửa từ kiểu từ điển (`DictEntryEditPhoneticButtons` + `LocalNameFilterPhonetic`): phiên âm phần đang chọn bằng bảng tên Nhật (kính ngữ, họ + tên, đoán từng chữ) / mô hình đoán tên Latin (tự tải ~155 KB lần đầu) rồi điền ô nghĩa; không phiên được ⇒ toast.
-- **Sheet tuỳ chọn truyện ở Kệ** ("chưa hiển thị height ban đầu … che mất một phần nội dung, làm tự điều chỉnh chiều cao"): `BookActionSheet` bỏ nấc 85% cố định, dùng `.fittedScrollSheet` (cao đúng nội dung, dài hơn màn thì lên nấc cao nhất).
-- **Bàn phím mở rồi đóng ở màn Thêm tiền tố / hậu tố** (lần thứ năm): nguyên nhân tìm được trong code (chưa thử máy) — bàn phím đang mở cho ô chữ gốc, chạm vào phần SwiftUI vẽ quanh ô nghĩa (chữ gợi ý, lề) ⇒ ô nghĩa nhận focus rồi bộ "chạm ngoài ô nhập là tắt bàn phím" `endEditing` vì leo cây cha không gặp ô nhập, và lần tắt đó bị ghi "do người dùng" nên bộ giữ focus không cứu. `KeyboardDismissGesture` nay chờ một nhịp rồi bỏ qua khi first responder là ô nhập có khung (±12pt) chứa điểm chạm (log `⌨️ [KeyboardDismiss]`). Dòng "ô nghĩa mất focus … không do người dùng" của `DictEntryEditSheet+FocusGuard` mang ❌ ⇒ ghi cả khi công tắc log tắt (trước giờ chưa bắt được dòng nào vì công tắc tự tắt mỗi lần mở app).
-- Trả lời anh (không đổi code): lọc name tiếng Nhật lấy từ VP khi **cả tên** có trong Name / VP (3 lớp) và khi học tên rời từ nghĩa "Họ Tên" romaji của từ điển; ghép họ + tên không tra từng nửa trong VP của anh.
-- Tài liệu: `translation.md` (Tiền tố, màn duyệt 1.3.1181), `ui-conventions.md` (sheet vừa nội dung + Kệ, `KeyboardDismissGesture`, nút Nhật / Anh).
-- `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`; `DictEntryEditSheet+Rows.swift` đúng 400 dòng. Chưa build (máy Windows), chưa thử trên máy.

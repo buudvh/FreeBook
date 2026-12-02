@@ -1,42 +1,13 @@
 import SwiftUI
 
-/// Hai công cụ mới của menu bôi đen: **Copy nội dung gốc** và **Check rule**.
+/// Công cụ **Check rule** của panel Dịch (panel Copy nội dung gốc đã bỏ ở 1.3.1212).
 ///
 /// Đặt ở file riêng vì `ReaderView.swift` đã vượt baseline dòng của `check_architecture.py` nên chỉ
 /// được giảm; ở đó chỉ còn phần khai `@State`. Sheet của các panel nằm ở `ReaderView+SelectionSheets`.
 ///
-/// Bất biến của cả hai công cụ: chúng dùng **chung** `originalSentence` + `selectedWordOffset/Length`
-/// với màn Dịch và panel Xoá từ rác, nên mở một cái phải đóng những cái còn lại.
+/// Bất biến: panel Dịch và panel Xoá từ rác dùng **chung** `originalSentence` + `selectedWordOffset/Length`, nên mở một cái
+/// phải đóng cái còn lại.
 extension ReaderView {
-
-    // MARK: - Copy nội dung gốc
-
-    func openCopyOriginalPanel() {
-        closeOtherSelectionPanels(except: .copyOriginal)
-        showingCopyOriginalSheet = true
-        updateEditorFromSelection()
-    }
-
-    /// Copy cụm gốc đang chọn. **Chỉ** gọi từ `onDismiss` của sheet copy gốc
-    /// (`ReaderView+SelectionSheets`): nút Copy, kéo xuống và chạm vùng mờ đều chỉ đóng sheet,
-    /// rồi `onDismiss` copy đúng một lần. Gọi thêm ở chỗ khác là copy hai lần (hai toast).
-    func commitCopyOriginal() {
-        let ns = originalSentence as NSString
-        let range = NSRange(location: selectedWordOffset, length: selectedWordLength)
-
-        guard selectedWordOffset >= 0, selectedWordLength > 0, NSMaxRange(range) <= ns.length else { return }
-        let text = ns.substring(with: range)
-        guard !text.isEmpty else { return }
-
-        UIPasteboard.general.string = text
-        ToastManager.shared.show(message: "Đã copy gốc: \"\(Self.shortened(text))\"")
-    }
-
-    /// Toast không được dài bằng cả đoạn văn.
-    static func shortened(_ text: String, limit: Int = 40) -> String {
-        guard text.count > limit else { return text }
-        return String(text.prefix(limit)) + "…"
-    }
 
     // MARK: - Check rule
 
@@ -174,15 +145,14 @@ extension ReaderView {
 
     // MARK: - Panel bôi đen
 
-    /// Ba panel dùng chung vùng chọn nên chỉ một cái được mở. `nil` = đóng hết (dùng khi mở panel Dịch).
+    /// Hai panel dùng chung vùng chọn nên chỉ một cái được mở. `nil` = đóng hết (dùng khi mở panel Dịch). Panel Copy gốc
+    /// đã bỏ ở 1.3.1212.
     enum SelectionPanel {
-        case copyOriginal
         case junkDelete
     }
 
     func closeOtherSelectionPanels(except panel: SelectionPanel?) {
         if panel != .junkDelete { showingJunkDeleteSheet = false }
-        if panel != .copyOriginal { showingCopyOriginalSheet = false }
         if panel != nil { showingDefinitionSheet = false }
     }
 

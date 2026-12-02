@@ -188,11 +188,11 @@ struct TTSReplacementSuggestionSection: View {
             // Chữ rõ = cách đọc bộ phiên âm sẽ chọn cho từ này; chữ nhạt = cách đọc còn lại.
             chipLabel(suggestion.text, id: suggestion.id, isProminent: suggestion.isPipelineChoice)
                 .overlay(alignment: .topTrailing) {
-                    ChipCornerBadge(text: suggestion.origin.badge, foreground: .black, background: suggestion.origin.tint)
+                    ChipCornerBadge(text: suggestion.badge, foreground: .black, background: suggestion.origin.tint)
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(suggestion.text). \(suggestion.origin.explanation)")
+        .accessibilityLabel("\(suggestion.text). \(suggestion.explanation)")
     }
 
     private func chipLabel(_ text: String, id: String, isProminent: Bool) -> some View {

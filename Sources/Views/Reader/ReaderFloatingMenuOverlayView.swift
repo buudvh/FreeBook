@@ -13,8 +13,6 @@ struct ReaderFloatingMenuOverlayView: View {
     let onSpeak: () -> Void
     let onPhoneme: () -> Void
     let onCopy: () -> Void
-    let onCopyOriginal: () -> Void
-    let onReadSelected: () -> Void
     let onDeleteJunk: () -> Void
     let onAddToTTSReplacement: () -> Void
     let onSearchWeb: () -> Void
@@ -62,14 +60,6 @@ struct ReaderFloatingMenuOverlayView: View {
                         clearSelectionTrigger = UUID()
                         isShowing = false
                         onCopy()
-                    },
-                    onCopyOriginal: {
-                        clearSelectionTrigger = UUID()
-                        isShowing = false
-                        onCopyOriginal()
-                    },
-                    onReadSelected: {
-                        onReadSelected()
                     },
                     onDeleteJunk: {
                         clearSelectionTrigger = UUID()

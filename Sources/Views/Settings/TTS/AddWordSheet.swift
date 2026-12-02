@@ -44,6 +44,8 @@ struct AddWordSheet: View {
         let origin: TTSPhoneticSuggestion.Origin
         let text: String
         let lookupKey: String
+        /// Chỉ với `.toolLibrary`: trình đọc có từ điển chứa mục (1.3.1212).
+        var tool: String? = nil
     }
 
     @Environment(\.dismiss) var dismiss
@@ -124,7 +126,7 @@ struct AddWordSheet: View {
             titleVisibility: .visible
         ) {
             if let pending = pendingDeletion {
-                Button("Xoá \"\(pending.lookupKey)\" khỏi \(dictionaryName(pending.origin))", role: .destructive) {
+                Button("Xoá \"\(pending.lookupKey)\" khỏi \(dictionaryName(pending.origin, tool: pending.tool))", role: .destructive) {
                     deleteEntry(pending)
                 }
             }

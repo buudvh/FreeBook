@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Bong bóng hành động khi bôi đen trong Reader: cột "Nghe" cao full bên trái + lưới **2 hàng × 5 cột** (cột 5 — Ghi chú /
-/// Dấu trang — từ 1.3.1040; bề rộng 275 → 327pt, vẫn vừa máy 375pt với lề 16).
+/// Bong bóng hành động khi bôi đen trong Reader: cột "Nghe" cao full bên trái + lưới **2 hàng × 4 cột** — hàng 1 Phiên âm ·
+/// Copy · Ghi chú · Dấu trang, hàng 2 Dịch · Thay thế · Tìm · Xoá. 1.3.1212 bỏ ô "Gốc" (sheet Copy gốc) và ô "Đọc" (đọc nhanh
+/// chữ bôi đen) theo anh Bửu ⇒ bề rộng 327 → 275pt (1.3.1040–1211 là 2 × 5).
 ///
 /// `menuWidth` phải **suy ra** từ các hằng thành phần, không hard-code: nó vừa là chiều rộng thật của
 /// bong bóng vừa là số dùng để kẹp toạ độ `x` trong `.position(...)`. Hai số lệch nhau là menu bị
@@ -18,8 +19,6 @@ public struct FloatingSelectionMenu: View {
     public let onSpeak: () -> Void
     public let onPhoneme: () -> Void
     public let onCopy: () -> Void
-    public let onCopyOriginal: () -> Void
-    public let onReadSelected: () -> Void
     public let onDeleteJunk: () -> Void
     public let onAddToTTSReplacement: () -> Void
     public let onSearchWeb: () -> Void
@@ -31,7 +30,7 @@ public struct FloatingSelectionMenu: View {
     private let gap: CGFloat = 24
     private let ngheWidth: CGFloat = 62
     private let buttonWidth: CGFloat = 52
-    private let columnCount: CGFloat = 5
+    private let columnCount: CGFloat = 4
     private let dividerWidth: CGFloat = 1
     private let horizontalPadding: CGFloat = 2
     private let row1Height: CGFloat = 46
@@ -53,8 +52,6 @@ public struct FloatingSelectionMenu: View {
         onSpeak: @escaping () -> Void,
         onPhoneme: @escaping () -> Void,
         onCopy: @escaping () -> Void,
-        onCopyOriginal: @escaping () -> Void,
-        onReadSelected: @escaping () -> Void,
         onDeleteJunk: @escaping () -> Void,
         onAddToTTSReplacement: @escaping () -> Void,
         onSearchWeb: @escaping () -> Void,
@@ -71,8 +68,6 @@ public struct FloatingSelectionMenu: View {
         self.onSpeak = onSpeak
         self.onPhoneme = onPhoneme
         self.onCopy = onCopy
-        self.onCopyOriginal = onCopyOriginal
-        self.onReadSelected = onReadSelected
         self.onDeleteJunk = onDeleteJunk
         self.onAddToTTSReplacement = onAddToTTSReplacement
         self.onSearchWeb = onSearchWeb
@@ -93,7 +88,7 @@ public struct FloatingSelectionMenu: View {
 
             // Cột 2-5: 2 hàng, divider ngang chỉ nằm trong khối này
             VStack(spacing: 0) {
-                // Hàng 1: Phiên âm, Copy, Gốc, Đọc
+                // Hàng 1: Phiên âm, Copy, Ghi chú, Dấu trang
                 HStack(spacing: 0) {
                     Button(action: onPhoneme) {
                         menuItemContent(icon: "music.note", label: "Phiên âm")
@@ -105,18 +100,16 @@ public struct FloatingSelectionMenu: View {
                     }
                     .frame(width: buttonWidth, height: row1Height)
 
-                    Button(action: onCopyOriginal) {
-                        menuItemContent(glyph: .originalText, label: "Gốc")
-                    }
-                    .frame(width: buttonWidth, height: row1Height)
-
-                    Button(action: onReadSelected) {
-                        menuItemContent(icon: "speaker.wave.2.fill", label: "Đọc")
-                    }
-                    .frame(width: buttonWidth, height: row1Height)
-
                     Button(action: onAddNote) {
                         menuItemContent(icon: "note.text", label: "Ghi chú")
+                    }
+                    .frame(width: buttonWidth, height: row1Height)
+
+                    Button(action: onToggleBookmark) {
+                        menuItemContent(
+                            icon: isChapterBookmarked ? "bookmark.slash" : "bookmark",
+                            label: isChapterBookmarked ? "Bỏ dấu" : "Dấu trang"
+                        )
                     }
                     .frame(width: buttonWidth, height: row1Height)
                 }
@@ -146,14 +139,6 @@ public struct FloatingSelectionMenu: View {
                     Button(action: onDeleteJunk) {
                         menuItemContent(icon: "trash.fill", label: "Xoá")
                             .foregroundColor(.red)
-                    }
-                    .frame(width: buttonWidth, height: row2Height)
-
-                    Button(action: onToggleBookmark) {
-                        menuItemContent(
-                            icon: isChapterBookmarked ? "bookmark.slash" : "bookmark",
-                            label: isChapterBookmarked ? "Bỏ dấu" : "Dấu trang"
-                        )
                     }
                     .frame(width: buttonWidth, height: row2Height)
                 }

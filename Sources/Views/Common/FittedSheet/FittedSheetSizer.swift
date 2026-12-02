@@ -19,7 +19,7 @@ import UIKit
 /// - Chiều cao lần đầu **tính riêng cho từng sheet** (1.3.1202, anh Bửu: "nên tính toán kỹ khoảng vừa cho từng màn sheet, dùng
 ///   giữa màn hình là quá ẩu" — đếm phần tử của sheet rồi cộng chiều cao): chỗ gắn truyền `fallbackHeight`.
 ///
-/// **Chế độ theo nội dung** (`followsContent`, 1.3.1202 — anh Bửu: panel Dịch / Xoá từ rác / Copy gốc "đang đặt rất ổn rồi
+/// **Chế độ theo nội dung** (`followsContent`, 1.3.1202 — anh Bửu: panel Dịch / Xoá từ rác / Copy gốc (bỏ ở 1.3.1212) "đang đặt rất ổn rồi
 /// (bản cũ)"): luật trước 1.3.1201 — nấc đổi sau khi mở xong theo nội dung cả hai chiều (cao lên nâng ngay, thấp đi
 /// ≥ `lowerThreshold` thì hạ), co giãn mượt, giữ nấc lúc bàn phím hiện / sheet con phủ lên rồi áp sau. Chỉ 4 panel bôi đen
 /// (Reader + truyện tranh) dùng chế độ này.

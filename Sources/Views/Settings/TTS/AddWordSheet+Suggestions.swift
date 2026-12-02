@@ -26,11 +26,11 @@ extension AddWordSheet {
                 )
                 // Badge nguồn ở góc trên phải như chip nghĩa của panel Dịch (1.3.619); trước đây nằm trong chip.
                 .overlay(alignment: .topTrailing) {
-                    ChipCornerBadge(text: suggestion.origin.badge, foreground: .black, background: suggestion.origin.tint)
+                    ChipCornerBadge(text: suggestion.badge, foreground: .black, background: suggestion.origin.tint)
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(suggestion.text). \(suggestion.origin.explanation)")
+        .accessibilityLabel("\(suggestion.text). \(suggestion.explanation)")
 
         // Nhấn giữ chỉ có tác dụng với chip **có trong từ điển**. Chip JP/EN là kết quả phiên âm tự động,
         // không nằm trong từ điển nào nên không có gì để xoá — gắn menu vào chúng chỉ gây hiểu nhầm.
@@ -40,13 +40,14 @@ extension AddWordSheet {
                     pendingDeletion = PendingDeletion(
                         origin: suggestion.origin,
                         text: suggestion.text,
-                        // vtts giữ dấu trong khoá ⇒ khoá của chính từ điển đó, không phải khoá gấp dấu.
-                        lookupKey: suggestion.origin == .vttsLibrary
+                        // vtts / từ điển trình đọc khác giữ cả macron trong khoá ⇒ khoá của chính từ điển đó.
+                        lookupKey: suggestion.origin == .vttsLibrary || suggestion.origin == .toolLibrary
                             ? VttsPhoneticDictionary.normalizedKey(trimmedKey)
-                            : PhoneticDictionaryKey.normalized(trimmedKey)
+                            : PhoneticDictionaryKey.normalized(trimmedKey),
+                        tool: suggestion.tool
                     )
                 } label: {
-                    Label("Xoá khỏi \(dictionaryName(suggestion.origin))", systemImage: "trash")
+                    Label("Xoá khỏi \(dictionaryName(suggestion.origin, tool: suggestion.tool))", systemImage: "trash")
                 }
             }
         } else {
@@ -92,6 +93,7 @@ extension AddWordSheet {
             let nghiTTSHit = hits.nghiTTS
             let vieNeuHit = hits.vieNeu
             let vttsHit = hits.vtts
+            let toolHits = hits.tools
 
             // Đích VieNeu **không** có nhánh tiếng Anh/IPA ⇒ bỏ hẳn chip EN (và bỏ luôn lượt espeak).
             let includeEnglish = target != .vieNeu
@@ -101,6 +103,7 @@ extension AddWordSheet {
                     nghiTTSHit: nghiTTSHit,
                     vieNeuHit: vieNeuHit,
                     vttsHit: vttsHit,
+                    toolHits: toolHits,
                     includeEnglish: includeEnglish
                 )
             }.value
@@ -111,8 +114,9 @@ extension AddWordSheet {
         }
     }
 
-    /// Tra **cả ba** từ điển phiên âm (vtts từ 1.3.1041), **không** phụ thuộc `target`. vtts giữ dấu trong khoá nên tra
-    /// bằng chữ gốc (`rawWord`), hai từ điển kia bằng khoá gấp dấu.
+    /// Tra **mọi** từ điển phiên âm (vtts từ 1.3.1041, Siri / Google / TTS tiện ích từ 1.3.1212 — một chip mỗi trình đọc có
+    /// mục), **không** phụ thuộc `target`. vtts và từ điển trình đọc khác tra bằng chữ gốc (`rawWord`, giữ cả macron), hai
+    /// từ điển kia bằng khoá `PhoneticDictionaryKey`.
     ///
     /// Từ 1.3.462 chip gợi ý hiện cả `NGI` lẫn `VIE` để người dùng thấy mục đã có ở đâu — hai từ điển độc
     /// lập, cùng một cách đọc vẫn là hai chip (chốt 2026-10-01). Trước đây chỉ tra từ điển của đích nên mở
@@ -120,12 +124,13 @@ extension AddWordSheet {
     static func libraryHits(
         for lookupKey: String,
         rawWord: String
-    ) async -> (nghiTTS: String?, vieNeu: String?, vtts: String?) {
-        guard !lookupKey.isEmpty else { return (nil, nil, nil) }
+    ) async -> (nghiTTS: String?, vieNeu: String?, vtts: String?, tools: [TTSToolPhoneticDictionary.Hit]) {
+        guard !lookupKey.isEmpty else { return (nil, nil, nil, []) }
         let nghiTTS = await TextPreprocessor.shared.lookupWord(lookupKey)
         let vieNeu = await VieNeuJapaneseDictionary.shared.lookup(lookupKey)
         let vtts = await VttsPhoneticDictionary.shared.lookup(rawWord)
-        return (nghiTTS, vieNeu, vtts)
+        let tools = TTSToolPhoneticDictionary.shared.hits(for: rawWord)
+        return (nghiTTS, vieNeu, vtts, tools)
     }
 
     /// Xoá mục khỏi **đúng** từ điển mà chip trỏ tới, rồi gỡ chip đó khỏi danh sách.
@@ -144,12 +149,15 @@ extension AddWordSheet {
                     try await VieNeuJapaneseDictionary.shared.delete(key: pending.lookupKey)
                 case .vttsLibrary:
                     try await VttsPhoneticDictionary.shared.delete(key: pending.lookupKey)
+                case .toolLibrary:
+                    guard let tool = pending.tool else { return }
+                    try TTSToolPhoneticDictionary.shared.delete(tool: tool, key: pending.lookupKey)
                 case .japanese, .englishIPA, .englishRule:
                     return
                 }
-                suggestions.removeAll { $0.origin == pending.origin && $0.text == pending.text }
+                suggestions.removeAll { $0.origin == pending.origin && $0.tool == pending.tool && $0.text == pending.text }
                 ToastManager.shared.show(
-                    message: "Đã xoá \"\(pending.lookupKey)\" khỏi \(dictionaryName(pending.origin))",
+                    message: "Đã xoá \"\(pending.lookupKey)\" khỏi \(dictionaryName(pending.origin, tool: pending.tool))",
                     type: .success
                 )
             } catch {
@@ -159,11 +167,12 @@ extension AddWordSheet {
     }
 
     /// Tên hiển thị của từ điển theo nguồn chip — dùng cho nhãn menu xoá và toast.
-    func dictionaryName(_ origin: TTSPhoneticSuggestion.Origin) -> String {
+    func dictionaryName(_ origin: TTSPhoneticSuggestion.Origin, tool: String? = nil) -> String {
         switch origin {
         case .nghiTTSLibrary: return "từ điển NghiTTS"
         case .vieNeuLibrary: return "từ điển VieNeu-TTS"
         case .vttsLibrary: return "từ điển vtts"
+        case .toolLibrary: return "từ điển " + (tool.map(TTSToolPhoneticDictionary.displayName(forTool:)) ?? "trình đọc")
         case .japanese, .englishIPA, .englishRule: return "từ điển"
         }
     }

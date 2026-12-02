@@ -64,10 +64,12 @@ struct TTSPhoneticSuggestionLoadModifier: ViewModifier {
             let vieNeuHit = await VieNeuJapaneseDictionary.shared.lookup(lookupKey)
             // vtts giữ dấu trong khoá (`VttsPhoneticDictionary.normalizedKey`) ⇒ tra bằng chữ gốc, không bằng khoá gấp dấu.
             let vttsHit = await VttsPhoneticDictionary.shared.lookup(trimmed)
+            // Từ điển riêng của Siri / Google / TTS tiện ích (1.3.1212).
+            let toolHits = TTSToolPhoneticDictionary.shared.hits(for: trimmed)
             guard !Task.isCancelled else { return }
             built = await Task.detached(priority: .userInitiated) {
                 TTSPhoneticSuggestionBuilder.suggestions(
-                    for: trimmed, nghiTTSHit: nghiTTSHit, vieNeuHit: vieNeuHit, vttsHit: vttsHit
+                    for: trimmed, nghiTTSHit: nghiTTSHit, vieNeuHit: vieNeuHit, vttsHit: vttsHit, toolHits: toolHits
                 )
             }.value
         }

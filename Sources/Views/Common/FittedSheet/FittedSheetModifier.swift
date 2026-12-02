@@ -159,7 +159,7 @@ extension View {
         ))
     }
 
-    /// Kiểu sheet của các panel bôi đen (Dịch / Xoá từ rác / Copy gốc của Reader, panel Dịch của truyện tranh): thanh kéo,
+    /// Kiểu sheet của các panel bôi đen (Dịch / Xoá từ rác của Reader, panel Dịch của truyện tranh): thanh kéo,
     /// bo 16, nền đặc theo panel — đi cùng `.fittedSheet(_:measuring: .content)` (trước 1.3.1191 là `fittedSheetDetent`).
     func selectionSheetChrome(_ background: Color) -> some View {
         presentationDragIndicator(.visible)

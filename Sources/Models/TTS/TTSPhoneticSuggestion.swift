@@ -21,6 +21,9 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
         case vieNeuLibrary
         /// Lấy từ từ điển phiên âm của **vtts** (`phien-am-vtts.plist`, 1.3.1041).
         case vttsLibrary
+        /// Lấy từ từ điển phiên âm riêng của **Siri / Google / một TTS tiện ích** (`phien-am-trinh-doc.plist`, 1.3.1212) —
+        /// trình đọc nào ở `TTSPhoneticSuggestion.tool`, badge / tên ở `toolBadge` / `toolName`.
+        case toolLibrary
         /// Đường tiếng Nhật (`JapaneseTransliterator`).
         case japanese
         /// Đường tiếng Anh qua espeak IPA (`EnglishPhonemeTransliterator`, nguồn `.espeak`).
@@ -33,6 +36,7 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
             case .nghiTTSLibrary: return "NGI"
             case .vieNeuLibrary: return "VIE"
             case .vttsLibrary: return "VTT"
+            case .toolLibrary: return "TTS"
             case .japanese: return "JP"
             case .englishIPA, .englishRule: return "EN"
             }
@@ -42,7 +46,7 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
         /// Chip JP/EN là kết quả phiên âm tự động, không nằm trong từ điển nào nên không có gì để xoá.
         public var isDictionaryEntry: Bool {
             switch self {
-            case .nghiTTSLibrary, .vieNeuLibrary, .vttsLibrary: return true
+            case .nghiTTSLibrary, .vieNeuLibrary, .vttsLibrary, .toolLibrary: return true
             case .japanese, .englishIPA, .englishRule: return false
             }
         }
@@ -53,6 +57,7 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
             case .nghiTTSLibrary: return "Đã có trong từ điển phiên âm NghiTTS"
             case .vieNeuLibrary: return "Đã có trong từ điển phiên âm VieNeu-TTS"
             case .vttsLibrary: return "Đã có trong từ điển phiên âm vtts"
+            case .toolLibrary: return "Đã có trong từ điển phiên âm của trình đọc"
             case .japanese: return "Đọc theo âm tiết tiếng Nhật"
             case .englishIPA: return "Đọc theo IPA của espeak, giống lúc TTS đọc thật"
             case .englishRule: return "Đọc theo bộ luật chính tả (espeak không cho IPA)"
@@ -64,7 +69,7 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
         /// phân biệt nhau bằng **chữ** `NGI` / `VIE`, đúng yêu cầu người dùng.
         public var tint: Color {
             switch self {
-            case .nghiTTSLibrary, .vieNeuLibrary, .vttsLibrary, .japanese, .englishIPA, .englishRule: return .white
+            case .nghiTTSLibrary, .vieNeuLibrary, .vttsLibrary, .toolLibrary, .japanese, .englishIPA, .englishRule: return .white
             }
         }
     }
@@ -75,12 +80,36 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
     /// dùng chốt 2026-10-01: cả hai đều là "đã có trong từ điển", không phân biệt hơn kém). Chip JP/EN chỉ
     /// `true` khi **không** từ điển nào khớp — vì lúc đó chúng mới là thứ pipeline thật sự chọn.
     public let isPipelineChoice: Bool
+    /// Chỉ với `.toolLibrary`: `tool` của trình đọc (`system` / `google` / `packageId`), tên hiển thị và badge ngắn ("SIR",
+    /// "GGL", ba chữ đầu tên tiện ích) — điền ở tầng service vì model không tra được tên tiện ích.
+    public let tool: String?
+    public let toolName: String?
+    public let toolBadge: String?
 
-    public var id: String { origin.rawValue + "|" + text }
+    public var id: String { origin.rawValue + "|" + (tool ?? "") + "|" + text }
 
-    public init(text: String, origin: Origin, isPipelineChoice: Bool) {
+    /// Badge của chip: badge riêng của trình đọc với `.toolLibrary`, còn lại theo nguồn.
+    public var badge: String { toolBadge ?? origin.badge }
+
+    /// Câu cho VoiceOver: với `.toolLibrary` nói rõ trình đọc nào.
+    public var explanation: String {
+        guard origin == .toolLibrary, let toolName else { return origin.explanation }
+        return "Đã có trong từ điển phiên âm \(toolName)"
+    }
+
+    public init(
+        text: String,
+        origin: Origin,
+        isPipelineChoice: Bool,
+        tool: String? = nil,
+        toolName: String? = nil,
+        toolBadge: String? = nil
+    ) {
         self.text = text
         self.origin = origin
         self.isPipelineChoice = isPipelineChoice
+        self.tool = tool
+        self.toolName = toolName
+        self.toolBadge = toolBadge
     }
 }

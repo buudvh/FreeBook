@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Thẻ **câu gốc + token** của panel bôi đen Xoá từ rác / Copy gốc (1.3.1210, anh Bửu duyệt mockup
+/// Thẻ **câu gốc + token** của panel bôi đen Xoá từ rác (1.3.1210; panel Copy gốc dùng chung tới khi bỏ ở 1.3.1212, anh Bửu duyệt mockup
 /// https://claude.ai/artifact/VpsBse6b3q14qwLQRozuDo: "thẻ câu gốc + token giống hệt Dịch") — cùng khung với thẻ của panel
 /// Dịch (`ReaderDefinitionOverlayView.originalCardView`): viên ‹ › hai đầu (`SelectionChevronPill`), hàng chữ gốc mỗi ô một
 /// chữ trọn (`ComposedTextSelection`, 1.3.1080), vạch ngăn, hàng token bản dịch cao 24. Cao cố định 30 + 5 + 24.

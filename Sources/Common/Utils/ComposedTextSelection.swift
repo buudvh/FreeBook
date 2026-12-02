@@ -1,7 +1,7 @@
 import Foundation
 
 /// Nới / thu vùng chọn và chia ô hàng chữ gốc theo **trọn chữ** (composed character sequence), không theo từng đơn vị
-/// UTF-16 — dùng chung cho panel Dịch / Xoá từ rác / Copy gốc của Reader, sheet Dịch truyện tranh và màn Sửa từ.
+/// UTF-16 — dùng chung cho panel Dịch / Xoá từ rác của Reader, sheet Dịch truyện tranh và màn Sửa từ.
 ///
 /// Vì sao (1.3.1080): chữ Hán ngoài BMP (𫄸 U+2B138 — một chữ, hai đơn vị UTF-16) bị nút ‹ › cắt đôi và hàng chữ gốc
 /// vẽ thành hai ô vỡ. Vùng chọn **vẫn** là `NSRange` UTF-16 trên chuỗi gốc (bất biến của các màn trên); ở đây chỉ chọn mốc

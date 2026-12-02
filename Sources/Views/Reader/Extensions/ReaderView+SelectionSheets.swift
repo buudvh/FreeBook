@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Ba panel bôi đen của Reader — **Dịch**, **Xoá từ rác**, **Copy nội dung gốc** — trình bày bằng
+/// Hai panel bôi đen của Reader — **Dịch**, **Xoá từ rác** (Copy nội dung gốc đã bỏ ở 1.3.1212) — trình bày bằng
 /// `.sheet` gốc. Trước đây là overlay tự dựng trong `ZStack` của `ReaderView` (capsule giả,
 /// `DragGesture` > 50pt thì đóng); nay có thanh kéo hệ thống, kéo bám ngón tay, chạm vùng mờ là đóng.
 ///
@@ -11,8 +11,6 @@ import SwiftUI
 /// - Hậu xử lý khi đóng nằm ở `.onChange(of: showingDefinitionSheet / showingJunkDeleteSheet)` của
 ///   `ReaderView`, áp cho **mọi** đường đóng (kéo xuống, chạm vùng mờ, lưu xong, nút trong panel). Không thêm đường
 ///   đóng nào khác ở đây.
-/// - Copy gốc: `onDismiss` là đường **duy nhất** copy; nút Copy trong panel chỉ hạ cờ ⇒ không
-///   bao giờ copy hai lần.
 /// - Presentation con của panel Dịch (sửa/thêm rule, cấu hình công cụ tìm, tra cứu nhanh) phải gắn
 ///   **trong** sheet Dịch: một view đang trình bày sheet thì không trình bày thêm được sheet thứ hai.
 ///   Tra cứu từ nút "Tìm" của menu bôi đen (lúc chưa có sheet nào) vẫn đi `lookupRoute` ở `ReaderView`.
@@ -33,11 +31,6 @@ extension ReaderView {
             }
             .sheet(isPresented: $showingJunkDeleteSheet) {
                 junkDeleteSheetContent
-            }
-            // `closeOtherSelectionPanels` cũng hạ cờ này nên cũng copy. Chấp nhận được: khi một sheet đang
-            // mở thì menu bôi đen bị che, không mở được panel khác để rơi vào đường đó.
-            .sheet(isPresented: $showingCopyOriginalSheet, onDismiss: { commitCopyOriginal() }) {
-                copyOriginalSheetContent
             }
     }
 
@@ -173,31 +166,6 @@ extension ReaderView {
             onConfirmDelete: { pattern in
                 confirmDeleteJunk(pattern)
             }
-        )
-    }
-
-    // MARK: - Copy nội dung gốc
-
-    private var copyOriginalSheetContent: some View {
-        copyOriginalPanelView
-            .padding([.horizontal, .bottom])
-            .fittedSheet("Panel Copy gốc", followsContent: true, measuring: .content)
-            .selectionSheetChrome(selectionSheetBackground)
-    }
-
-    private var copyOriginalPanelView: ReaderCopyOriginalOverlayView {
-        ReaderCopyOriginalOverlayView(
-            originalSentence: originalSentence,
-            selectedWordOffset: $selectedWordOffset,
-            selectedWordLength: $selectedWordLength,
-            translationTokens: translationTokens,
-            onExpandSelectionLeft: expandSelectionLeft,
-            onShrinkSelectionLeft: shrinkSelectionLeft,
-            onShrinkSelectionRight: shrinkSelectionRight,
-            onExpandSelectionRight: expandSelectionRight,
-            onUpdateEditorFromSelection: updateEditorFromSelection,
-            // Chỉ hạ cờ: việc copy nằm ở `onDismiss` của sheet (đường copy duy nhất).
-            onCommit: { showingCopyOriginalSheet = false }
         )
     }
 }
