@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1198] - 2026-12-02
+
+### fix: Sửa thông tin truyện không còn hiện 2 lần; sheet tuỳ chọn truyện (⋮) đo nội dung trước khi mở — hết giật
+
+- Anh Bửu 2026-12-02 (thử 1.3.1197, log `TangCongCac-log-1400-20261202-1054`): "sửa thông tin truyện hiển thị 2 lần", "context menu truyện bị giật"; duyệt bản diễn đạt + "làm tiếp, commit riêng" các sheet còn lại.
+- **Hiện 2 lần — nguyên nhân** (log): bấm ✎ ở sheet tuỳ chọn truyện ⇒ sheet đó đóng, ngay sau đó sheet đo trước "Sửa thông tin truyện" gọi `present` lúc màn kia còn trượt xuống ⇒ UIKit **hoãn** lượt trình bày (không từ chối) nên `presentingViewController` còn `nil`; `PremeasuredSheetAnchor` tưởng bị từ chối, dựng thêm controller mới mỗi 0,1 s (log 11 lần `đo 492` trong 1,3 s rồi `❌ UIKit chưa nhận trình bày — bỏ, hạ cờ`) ⇒ vài bản được UIKit mở muộn, sheet mồ côi (Lưu / vuốt không còn ai giữ).
+- **Sửa** (`PremeasuredSheetModifier`, chung mọi sheet đo trước): còn màn nào trong chuỗi trình bày đang mở / đóng (`isBeingPresented` / `isBeingDismissed`) ⇒ **chưa** `present`, chờ (thử lại mỗi 0,1 s, nay tối đa 2 s); đã `present` mà UIKit chưa nhận ⇒ giữ đúng controller đó (`pendingSheet`), lần sau thấy nó đã lên (`presentingViewController` / `isBeingPresented`) thì nhận, không dựng bản thứ hai; bỏ cuộc / nơi trình bày đổi mục / hạ cờ ⇒ bỏ lượt chờ, UIKit đã mở muộn thì đóng luôn (log `❌ [PreSheet] … UIKit mở muộn lượt đã bỏ — đóng`).
+- **Giật — sheet tuỳ chọn truyện** (`BookActionSheet`, log `📐 [FitSheet] Tuỳ chọn truyện: … 399 ⇒ 377`): nay là sheet đo trước (`.glassPremeasuredSheet(item:key: "Tuỳ chọn truyện")` ở Kệ, Tìm trên kệ, Bộ sưu tập, kèm `.modelContext` cho hàng bộ sưu tập + "Chuyển sang nguồn") ⇒ trượt lên đúng chiều cao ngay lần đầu dù bìa / số dòng tên / số ô lưới / dải mất nguồn đổi theo truyện. Thân bỏ `ScrollView` riêng + `.fittedSheet`. Thao tác (Sửa thông tin, Đổi nguồn, Tải, Xoá…) phát **sau khi sheet đóng xong**, ngay trước `onDismiss` của chỗ mở (`premeasuredSheetActions.dismissThen` — mới, `PremeasuredSheetController.afterDismiss`) ⇒ sheet / trang kế mở khi không còn gì đang trượt; "Đọc tiếp" xếp hàng reader như cũ (onDismiss mở).
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
+- Chưa build (máy Windows), chưa thử trên máy — kiểm: bấm ✎ ⇒ một sheet Sửa thông tin, log chỉ một dòng `📐 [PreSheet] Sửa thông tin truyện: đo …`; mở ⋮ ⇒ log `📐 [PreSheet] Tuỳ chọn truyện: đo …`, không còn `📐 [FitSheet] Tuỳ chọn truyện`. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1197] - 2026-12-02
 
 ### perf: các sheet có ô nhập (Playlist mới, Ghi chú, Sửa thông tin truyện, token, cặp ngoặc, mục từ điển gốc, nhập nguồn URL) đo nội dung trước khi mở
@@ -336,16 +347,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Log `📐 [DictEdit]` ghi mỗi lần đổi nấc (tối đa 6 dòng mỗi lần mở: nấc cũ ⇒ mới, vùng cuộn, phần đầu đo / mặc định, nội dung) — nếu còn cao, bật log rồi gửi dòng này để soi.
 - Áp cho mọi màn Sửa từ dùng nấc vừa khít: màn duyệt Lọc name local (có hàng Phân loại / Tiền tố / Hậu tố), Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn, bộ chữ của luật. Từ điển VP / Name giữ nửa màn.
 - `.claude/rules/translation.md`: ghi cách đo mới.
-- Chưa build (máy Windows); chưa thử trên máy.
-
-## [1.3.1168] - 2026-11-29
-
-### fix: tên Nhật của lọc name local hiểu kính ngữ 君 thành -kun và học tên rời từ tên đầy đủ trong lượt, như 津一君 ⇒ Tsuichi-kun, 璃奈子 ⇒ Rinako
-
-- Anh Bửu 2026-11-29 gửi file xuất + chữ truyện Hokage (đồng nhân Naruto, bật "Ưu tiên tên Nhật"): "Nhiều âm nhật ko đúng lắm". Python mô phỏng ra đúng như máy; ba chỗ hỏng: tên đứng riêng không có trong bảng thì không ghép (津一 "Tân Nhất", 璃奈子 "Li Nại Tử" dù 夏目津一 ⇒ Natsume Tsuichi, 竹内璃奈子 ⇒ Takeuchi Rinako), kính ngữ 君 không hiểu (津一君 "Tân Nhất Quân", 兜君 "Đâu Quân"), tên 1 chữ bị bỏ qua dù bảng có 兜 = Kabuto.
-- Kính ngữ Nhật ở cuối tên người (君 kun, 酱 chan, 桑 san, 样 / 様 sama, 殿 dono, 前辈 senpai, 老师 sensei) ⇒ "Romaji-kun"; phần trước kính ngữ được phép 1 chữ nếu có trong bảng (`LocalNameFilterJapaneseNames+Learning`, `LocalNameFilterMeaningBuilder.japanesePerson`).
-- Học tên rời trong lượt lọc (`LocalNameFilterJapaneseNames.learn`, chạy ở `LocalNameFilterOutputBuilder` khi đã có đủ tên của lượt): tên đầy đủ có nghĩa từ điển "Họ Tên" romaji mà họ khớp bảng (药师兜 = Yakushi Kabuto ⇒ 兜 = Kabuto) và tên ghép được thành họ + tên (夏目津一 ⇒ 津一 = Tsuichi) ⇒ tên đứng riêng ra cùng cách đọc (cờ đoán theo nửa đó). Bảng gốc vẫn thắng; dựng lại nghĩa chỉ cho name chưa có. Gói tạm ghép lại nghĩa và màn duyệt ghép lại sau khi sửa hậu tố cũng học từ các tên của gói (`LocalNameFilterMeaningComposer.primeJapanese`).
-- Python (`name_meaning.py` + `lacpipe.py`, bản vá `round19_patch_jp_learn.py`, bản cũ `name_meaning_before_jp12.py` / `lacpipe_before_jp12.py`) trên truyện Hokage: đổi đúng 4 hàng — 璃奈子 ⇒ Rinako (đoán), 津一君 ⇒ Tsuichi-kun (đoán), 兜君 ⇒ Kabuto-kun, 津一 ⇒ Tsuichi (đoán); Naruto và truyện Trung bật tên Nhật không đổi hàng nào.
-- Còn Hán-Việt: 巳月 (Mitsuki của Boruto — bảng không có, đoán theo chữ ra "Mizuki" sai nên không đoán), 月柚子, 三途阿玛多; 夏津 là tên Trung của nhân vật chính nên Hán-Việt là đúng.
-- `.claude/rules/translation.md`: ghi đợt 12.
 - Chưa build (máy Windows); chưa thử trên máy.

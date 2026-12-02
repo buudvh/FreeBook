@@ -330,7 +330,7 @@ struct ShelfView: View {
                 }
                 .appGlassSheet()
             }
-            .sheet(item: $actionTarget, onDismiss: {
+            .glassPremeasuredSheet(item: $actionTarget, key: "Tuỳ chọn truyện", onDismiss: {
                 if let book = queuedBrowserBook {
                     queuedBrowserBook = nil
                     browserBook = book
@@ -340,16 +340,14 @@ struct ShelfView: View {
                     readerPresentationRoute = route
                 }
             }) { target in
-                Group {
-                    BookActionSheet(
-                        target: target,
-                        isCheckingNewChapters: newChapters.isChecking,
-                        onAction: { action in
-                            handleBookAction(action, for: target.book, mode: target.mode)
-                        }
-                    )
-                }
-                .appGlassSheet()
+                BookActionSheet(
+                    target: target,
+                    isCheckingNewChapters: newChapters.isChecking,
+                    onAction: { action in
+                        handleBookAction(action, for: target.book, mode: target.mode)
+                    }
+                )
+                .modelContext(modelContext)
             }
             .navigationDestination(isPresented: $navigateToBookDetail) {
                 bookDetailDestinationView

@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1168] - 2026-11-29
+
+### fix: tên Nhật của lọc name local hiểu kính ngữ 君 thành -kun và học tên rời từ tên đầy đủ trong lượt, như 津一君 ⇒ Tsuichi-kun, 璃奈子 ⇒ Rinako
+
+- Anh Bửu 2026-11-29 gửi file xuất + chữ truyện Hokage (đồng nhân Naruto, bật "Ưu tiên tên Nhật"): "Nhiều âm nhật ko đúng lắm". Python mô phỏng ra đúng như máy; ba chỗ hỏng: tên đứng riêng không có trong bảng thì không ghép (津一 "Tân Nhất", 璃奈子 "Li Nại Tử" dù 夏目津一 ⇒ Natsume Tsuichi, 竹内璃奈子 ⇒ Takeuchi Rinako), kính ngữ 君 không hiểu (津一君 "Tân Nhất Quân", 兜君 "Đâu Quân"), tên 1 chữ bị bỏ qua dù bảng có 兜 = Kabuto.
+- Kính ngữ Nhật ở cuối tên người (君 kun, 酱 chan, 桑 san, 样 / 様 sama, 殿 dono, 前辈 senpai, 老师 sensei) ⇒ "Romaji-kun"; phần trước kính ngữ được phép 1 chữ nếu có trong bảng (`LocalNameFilterJapaneseNames+Learning`, `LocalNameFilterMeaningBuilder.japanesePerson`).
+- Học tên rời trong lượt lọc (`LocalNameFilterJapaneseNames.learn`, chạy ở `LocalNameFilterOutputBuilder` khi đã có đủ tên của lượt): tên đầy đủ có nghĩa từ điển "Họ Tên" romaji mà họ khớp bảng (药师兜 = Yakushi Kabuto ⇒ 兜 = Kabuto) và tên ghép được thành họ + tên (夏目津一 ⇒ 津一 = Tsuichi) ⇒ tên đứng riêng ra cùng cách đọc (cờ đoán theo nửa đó). Bảng gốc vẫn thắng; dựng lại nghĩa chỉ cho name chưa có. Gói tạm ghép lại nghĩa và màn duyệt ghép lại sau khi sửa hậu tố cũng học từ các tên của gói (`LocalNameFilterMeaningComposer.primeJapanese`).
+- Python (`name_meaning.py` + `lacpipe.py`, bản vá `round19_patch_jp_learn.py`, bản cũ `name_meaning_before_jp12.py` / `lacpipe_before_jp12.py`) trên truyện Hokage: đổi đúng 4 hàng — 璃奈子 ⇒ Rinako (đoán), 津一君 ⇒ Tsuichi-kun (đoán), 兜君 ⇒ Kabuto-kun, 津一 ⇒ Tsuichi (đoán); Naruto và truyện Trung bật tên Nhật không đổi hàng nào.
+- Còn Hán-Việt: 巳月 (Mitsuki của Boruto — bảng không có, đoán theo chữ ra "Mizuki" sai nên không đoán), 月柚子, 三途阿玛多; 夏津 là tên Trung của nhân vật chính nên Hán-Việt là đúng.
+- `.claude/rules/translation.md`: ghi đợt 12.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1167] - 2026-11-29
 
 ### feat: lọc name local thêm màn Bộ chữ của luật — sửa, xoá, nhập, xuất, khôi phục gốc 35 bộ chữ mà luật lọc dùng như đuôi dò, giới từ trước hậu tố, hư từ

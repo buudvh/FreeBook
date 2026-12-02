@@ -116,7 +116,7 @@ struct CollectionDetailView: View {
         } message: {
             Text("Chỉ bộ sưu tập bị xoá. Các truyện bên trong vẫn ở nguyên trên kệ sách.")
         }
-        .sheet(item: $actionTarget, onDismiss: {
+        .glassPremeasuredSheet(item: $actionTarget, key: "Tuỳ chọn truyện", onDismiss: {
             if let book = queuedBrowserBook {
                 queuedBrowserBook = nil
                 browserBook = book
@@ -126,16 +126,14 @@ struct CollectionDetailView: View {
                 readerRoute = route
             }
         }) { target in
-            Group {
-                BookActionSheet(
-                    target: target,
-                    isCheckingNewChapters: newChapters.isChecking,
-                    onAction: { action in
-                        handle(action, for: target.book)
-                    }
-                )
-            }
-            .appGlassSheet()
+            BookActionSheet(
+                target: target,
+                isCheckingNewChapters: newChapters.isChecking,
+                onAction: { action in
+                    handle(action, for: target.book)
+                }
+            )
+            .modelContext(modelContext)
         }
         .sheet(item: $taskSheetRequest) { request in
             Group {

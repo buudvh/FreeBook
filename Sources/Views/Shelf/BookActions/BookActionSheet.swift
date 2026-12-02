@@ -21,6 +21,11 @@ import SwiftUI
 /// 46×64; ba nút ? · ✎ · 🔖 vẫn ở góc dưới phải phần đầu (lời "?" gộp lời phần đầu + bộ sưu tập); bộ sưu tập là một hàng chip
 /// ("📁 Tên ×", cuối hàng "+ Bộ sưu tập"); "Đổi nguồn" là ô đầu của lưới, nhãn ô rút một dòng (nhãn đủ ở trợ năng).
 ///
+/// **Sheet đo trước** (1.3.1198, đợt 2 "hết giật sheet"): chỗ mở dùng `.glassPremeasuredSheet(item:key: "Tuỳ chọn truyện")` +
+/// `.modelContext(...)` ⇒ trượt lên đúng chiều cao ngay lần đầu (bìa / số dòng tên / số ô lưới / dải "Chuyển sang nguồn" đổi
+/// theo truyện). Thân là `VStack` (khung cuộn do nơi trình bày bọc), thao tác phát **sau khi sheet đóng xong**
+/// (`premeasuredSheetActions.dismissThen`).
+///
 /// Sheet **tự** lo phần bộ sưu tập (`BookCollectionChipsRow`, qua `BookCollectionCoordinator`), còn các hành động khác chỉ phát
 /// `BookSheetAction` cho màn gọi nó xử lý — vì chúng cần navigation/sheet của riêng màn đó.
 struct BookActionSheet: View {
@@ -29,6 +34,7 @@ struct BookActionSheet: View {
     let onAction: (BookSheetAction) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
 
     private var book: Book { target.book }
     /// "truyện" / "video" / "audio" (1.3.1056) — chữ của sheet theo loại, suy như lối mở nội dung.
@@ -42,29 +48,21 @@ struct BookActionSheet: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                header
-                BookContinueReadingStrip(book: book) { emit(.continueReading) }
-                BookCollectionChipsRow(book: book, itemNoun: itemNoun)
-                actionPanel
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 18)
-            .padding(.bottom, 16)
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            BookContinueReadingStrip(book: book) { emit(.continueReading) }
+            BookCollectionChipsRow(book: book, itemNoun: itemNoun)
+            actionPanel
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .padding(.horizontal, 16)
+        .padding(.top, 18)
+        .padding(.bottom, 16)
         .task(id: book.bookId) {
             // Hàng "Xoá bản tải" của phim đọc tóm tắt từ `VideoOfflineLibrary`.
             if ExtensionContentKind.resolve(packageId: book.extensionPackageId) == .video {
                 VideoOfflineLibrary.shared.refresh(bookId: book.bookId)
             }
         }
-        // Cao đúng nội dung (1.3.1181, anh Bửu: nấc 85% cố định "che mất một phần nội dung, làm tự điều chỉnh chiều cao theo
-        // các sheet của lọc name") — dài hơn màn thì hệ thống kẹp ở nấc cao nhất; lần đầu trong phiên mở ở nấc cũ rồi khớp.
-        .fittedSheet("Tuỳ chọn \(itemNoun)", fallbackDetent: .fraction(0.85))
-        // Không còn nút "Xong" nên phải để lộ tay cầm: vuốt xuống là đường đóng duy nhất.
-        .presentationDragIndicator(.visible)
     }
 
     // MARK: - Phần đầu
@@ -228,7 +226,7 @@ struct BookActionSheet: View {
         let isLocalMedia = LocalMediaPackage.isLocalMedia(packageId: book.extensionPackageId)
         VStack(spacing: 8) {
             if !book.isLocalBook {
-                MissingSourceRebindActionRows(book: book) { dismiss() }
+                MissingSourceRebindActionRows(book: book) { close() }
             }
             BookActionTileGrid {
                 if !book.isLocalBook {
@@ -279,19 +277,28 @@ struct BookActionSheet: View {
         }
     }
 
-    /// Đóng sheet **trước**, phát hành động ở turn sau. Nhiều hành động mở tiếp một sheet khác
-    /// (`TaskOptionsSheet`, `BookInfoEditView`) hoặc một navigation; phát ngay trong lúc sheet này còn
-    /// đang đóng làm hai lớp trình bày chọi nhau và lớp mới không hiện — cùng lý do với
-    /// `NotificationInboxView(onOpenBook:)` ở `ShelfView`.
+    /// Đóng sheet **trước**, phát hành động sau. Nhiều hành động mở tiếp một sheet khác (`TaskOptionsSheet`,
+    /// `BookInfoEditView`) hoặc một navigation; phát ngay trong lúc sheet này còn đang đóng làm hai lớp trình bày chọi nhau
+    /// và lớp mới không hiện — cùng lý do với `NotificationInboxView(onOpenBook:)` ở `ShelfView`. Sheet đo trước (UIKit) ⇒
+    /// phát khi đã đóng **xong**, trước `onDismiss` của nơi trình bày (nơi đó mở trình duyệt / reader đã xếp hàng).
     private func emit(_ action: BookSheetAction) {
         if action == .togglePin {
             onAction(action)
             return
         }
-        dismiss()
         let handler = onAction
+        if sheetActions.isPremeasured {
+            sheetActions.dismissThen { handler(action) }
+            return
+        }
+        dismiss()
         DispatchQueue.main.async {
             handler(action)
         }
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng; đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 }

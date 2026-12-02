@@ -35,6 +35,9 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
     var onDismissedByUser: (() -> Void)?
     /// Nội dung xin đóng (`premeasuredSheetActions.dismiss`, 1.3.1196) ⇒ nơi trình bày hạ cờ ⇒ đóng có hiệu ứng + `onDismiss`.
     var requestDismiss: (() -> Void)?
+    /// Việc chạy **sau khi sheet đóng xong**, ngay trước `onDismiss` của nơi trình bày (`premeasuredSheetActions.dismissThen`,
+    /// 1.3.1198) — vd thao tác của sheet Tuỳ chọn truyện mở tiếp sheet / trang khác từ màn gọi.
+    var afterDismiss: (() -> Void)?
 
     /// Chiều cao nấc vừa khít (tham chiếu riêng để bộ tính nấc của UIKit đọc, không chạm actor).
     private let fitted = HeightBox()
@@ -190,6 +193,9 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
             }
         }, dismiss: { [weak self] in
             self?.requestDismiss?()
+        }, dismissThen: { [weak self] after in
+            self?.afterDismiss = after
+            self?.requestDismiss?()
         })
         let layout = RootLayout(fills: isLarge, onNaturalHeight: { [weak self] natural in
             DispatchQueue.main.async {
@@ -244,6 +250,9 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
         /// Đóng sheet đo trước (thay `@Environment(\.dismiss)` — SwiftUI không quản lượt trình bày UIKit này). Ngoài sheet đo
         /// trước không làm gì: nội dung dùng được cả hai đường thì gọi `dismiss()` của SwiftUI khi `isPremeasured == false`.
         var dismiss: () -> Void = {}
+        /// Như `dismiss` rồi chạy việc **sau khi đóng xong** (trước `onDismiss` của nơi trình bày). Trình bày tiếp (sheet,
+        /// trang) từ màn gọi trong lúc sheet UIKit này còn đang đóng là hai lượt chọi nhau ⇒ lượt mới không hiện.
+        var dismissThen: (@escaping () -> Void) -> Void = { _ in }
 
         fileprivate struct Key: EnvironmentKey {
             static let defaultValue = Actions()

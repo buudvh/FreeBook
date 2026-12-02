@@ -106,7 +106,7 @@ struct ShelfSearchView: View {
             .onChange(of: searchHistoryJSON, initial: true) { _, json in
                 displayedHistory = SearchHistoryStore.decode(json)
             }
-            .sheet(item: $actionTarget, onDismiss: {
+            .glassPremeasuredSheet(item: $actionTarget, key: "Tuỳ chọn truyện", onDismiss: {
                 if let book = queuedBrowserBook {
                     queuedBrowserBook = nil
                     browserBook = book
@@ -116,16 +116,14 @@ struct ShelfSearchView: View {
                     readerRoute = route
                 }
             }) { target in
-                Group {
-                    BookActionSheet(
-                        target: target,
-                        isCheckingNewChapters: newChapters.isChecking,
-                        onAction: { action in
-                            handle(action, for: target.book)
-                        }
-                    )
-                }
-                .appGlassSheet()
+                BookActionSheet(
+                    target: target,
+                    isCheckingNewChapters: newChapters.isChecking,
+                    onAction: { action in
+                        handle(action, for: target.book)
+                    }
+                )
+                .modelContext(modelContext)
             }
             .sheet(item: $taskSheetRequest) { request in
                 Group {

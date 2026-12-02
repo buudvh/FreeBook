@@ -52,10 +52,15 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
 
     @MainActor
     final class Coordinator {
-        /// Chưa trình bày được (chỗ giữ chưa vào cửa sổ, UIKit đang bận một lượt trình bày / đóng khác) ⇒ thử lại mỗi
-        /// 0,1 s, tối đa 1 s rồi bỏ: hạ cờ + `onDismiss` — kẻo cờ kẹt "đang mở" mà không có sheet (hub / sheet phủ không mở
-        /// lại được nữa).
-        private static let maxPresentRetries = 10
+        /// Chưa trình bày được (chỗ giữ chưa vào cửa sổ, đang có màn mở / đóng) ⇒ thử lại mỗi 0,1 s, tối đa 2 s rồi bỏ: hạ
+        /// cờ + `onDismiss` — kẻo cờ kẹt "đang mở" mà không có sheet (hub / sheet phủ không mở lại được nữa).
+        ///
+        /// 1.3.1198 (log máy anh Bửu: "Sửa thông tin truyện" hiện **2 lần**, mở ngay sau khi sheet Tuỳ chọn truyện bấm ✎ đang
+        /// đóng): `present` lúc còn màn đang đóng ⇒ UIKit **hoãn** chứ không từ chối (`presentingViewController` còn `nil`),
+        /// bản cũ tưởng bị từ chối nên dựng thêm 11 controller trong 1,3 s ⇒ vài bản được UIKit mở muộn. Nay: còn màn đang
+        /// mở / đóng trong chuỗi trình bày ⇒ **chưa** gọi `present`, chờ; đã gọi mà UIKit chưa nhận ⇒ giữ đúng controller đó
+        /// (`pendingSheet`), lần sau nhận lại chứ không dựng bản mới; bỏ cuộc / đổi mục ⇒ đóng nó nếu UIKit đã mở muộn.
+        private static let maxPresentRetries = 20
         private static let retryDelay: TimeInterval = 0.1
 
         var latest: PremeasuredSheetAnchor?
@@ -67,12 +72,16 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
         private var isRetryScheduled = false
         /// Mục đã bỏ (không trình bày được) — không thử lại tới khi nơi trình bày hạ cờ.
         private var abandonedID: AnyHashable?
+        /// Controller đã gọi `present` mà UIKit chưa nhận ngay (hoãn tới khi màn khác mở / đóng xong) + mục của nó.
+        private var pendingSheet: PremeasuredSheetController?
+        private var pendingID: AnyHashable?
 
         /// Đưa trạng thái UIKit về đúng cờ của nơi trình bày.
         func sync() {
             guard !isDismissing else { return } // đóng xong sẽ gọi lại
             let config = latest
             if config?.presentedID == nil { abandonedID = nil }
+            if pendingSheet != nil, config?.presentedID != pendingID { dropPending() }
             if let controller {
                 if let config, config.presentedID == shownID, let content = config.content {
                     controller.setContent(
@@ -90,8 +99,22 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
 
         private func present(_ config: PremeasuredSheetAnchor) {
             guard let content = config.content else { return }
+            // Lượt trước UIKit hoãn: nay đã nhận ⇒ dùng đúng controller đó; chưa ⇒ chờ tiếp, không dựng bản thứ hai.
+            if let pending = pendingSheet {
+                if Self.isAccepted(pending) {
+                    adopt(pending, config: config)
+                } else {
+                    retryOrAbandon(config, reason: "chờ UIKit nhận lượt trình bày trước")
+                }
+                return
+            }
             guard let window = anchor?.view.window, let root = window.rootViewController else {
                 retryOrAbandon(config, reason: "chỗ giữ chưa vào cửa sổ")
+                return
+            }
+            // Còn màn đang mở / đóng (vd sheet vừa bấm ✎ còn trượt xuống) ⇒ chờ nó xong rồi mới `present`.
+            if Self.isTransitioning(from: root) {
+                retryOrAbandon(config, reason: "đang có màn mở / đóng")
                 return
             }
             var top = root
@@ -120,20 +143,56 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
                 self.latest?.clear()
             }
             top.present(sheet, animated: true)
-            // UIKit từ chối (đang có lượt trình bày / đóng khác) ⇒ `presentingViewController` vẫn `nil`.
-            guard sheet.presentingViewController != nil else {
+            // UIKit chưa nhận ngay ⇒ giữ controller này (có thể được mở muộn), lần thử sau nhận lại nó.
+            guard Self.isAccepted(sheet) else {
+                pendingSheet = sheet
+                pendingID = config.presentedID
                 retryOrAbandon(config, reason: "UIKit chưa nhận trình bày")
                 return
             }
+            adopt(sheet, config: config)
+        }
+
+        private func adopt(_ sheet: PremeasuredSheetController, config: PremeasuredSheetAnchor) {
+            pendingSheet = nil
+            pendingID = nil
             presentRetries = 0
             controller = sheet
             shownID = config.presentedID
+        }
+
+        /// Bỏ lượt đang chờ (bỏ cuộc / nơi trình bày đổi mục / hạ cờ); UIKit đã mở muộn thì đóng luôn, kẻo sheet mồ côi.
+        private func dropPending() {
+            guard let pending = pendingSheet else { return }
+            pendingSheet = nil
+            pendingID = nil
+            pending.onDismissedByUser = nil
+            pending.requestDismiss = nil
+            if let presenter = pending.presentingViewController {
+                AppLogger.shared.log("❌ [PreSheet] \(pending.key): UIKit mở muộn lượt đã bỏ — đóng")
+                presenter.dismiss(animated: false)
+            }
+        }
+
+        private static func isAccepted(_ sheet: UIViewController) -> Bool {
+            sheet.presentingViewController != nil || sheet.isBeingPresented
+        }
+
+        /// Có màn nào trong chuỗi trình bày đang trượt lên / xuống.
+        private static func isTransitioning(from root: UIViewController) -> Bool {
+            var current: UIViewController? = root
+            while let controller = current {
+                if controller.isBeingPresented || controller.isBeingDismissed { return true }
+                current = controller.presentedViewController
+            }
+            return false
         }
 
         private func retryOrAbandon(_ config: PremeasuredSheetAnchor, reason: String) {
             guard presentRetries < Self.maxPresentRetries else {
                 AppLogger.shared.log("❌ [PreSheet] \(config.key): \(reason) — bỏ, hạ cờ")
                 presentRetries = 0
+                dropPending()
                 abandonedID = config.presentedID
                 // Không ghi state giữa lượt cập nhật của SwiftUI.
                 DispatchQueue.main.async {
@@ -163,6 +222,10 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
                 self.controller = nil
                 self.shownID = nil
                 self.isDismissing = false
+                // Việc nội dung hẹn chạy sau khi đóng (`dismissThen`) đi trước `onDismiss` của nơi trình bày.
+                let after = sheet.afterDismiss
+                sheet.afterDismiss = nil
+                after?()
                 onDismiss?()
                 self.sync()
             }
