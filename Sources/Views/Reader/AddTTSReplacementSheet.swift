@@ -13,8 +13,9 @@ import SwiftUI
 /// - Sau chip rule là chip **phiên âm JP / EN** của `pattern` (1.3.974, chỉ hiện khi từ có phiên âm): bấm ⇒ điền
 ///   chuỗi thay thế **và bật** công tắc kích hoạt.
 /// - Bấm **Lưu** ⇒ chọn **Lưu riêng** hoặc **Lưu chung** (đúng 2 lựa chọn, không có "lưu cả hai").
-/// - **Kiểm tra** (1.3.920, `TTSReplacementRuleValidator`): mẫu phải là đúng một token (một từ hoặc một dãy ký hiệu), sai
-///   thì Lưu bị tắt. Không xét trùng mẫu ở đây — chip R/C đã cho thấy luật trùng của cả hai tầng.
+/// - **Kiểm tra** (1.3.920, `TTSReplacementRuleValidator`): mẫu rỗng / có khoảng trắng đầu-cuối thì Lưu bị tắt. Từ 1.3.1213
+///   mẫu được là **cụm** nhiều từ, có khoảng trắng / dấu ở giữa (luật cụm của `TTSReplacementPlan`). Không xét trùng mẫu ở
+///   đây — chip R/C đã cho thấy luật trùng của cả hai tầng.
 ///
 /// **Bố cục thẻ kiểu panel Dịch** (1.3.1210, anh Bửu duyệt mockup https://claude.ai/artifact/BbQo8UaMetKkmf6Thyb3o2 — "Thêm
 /// vẽ lại màn edit", "bấm lưu sẽ hiện option lưu", "hiển thị kiểu popup như nhập file"): trước là `Form` 4 section, `Menu`

@@ -3,7 +3,8 @@ import Foundation
 /// Kiểm tra một luật thay thế TTS theo luật token (1.3.920) — nguồn **duy nhất** cho mục "Kiểm tra" của sheet
 /// Sửa ở Cài đặt, sheet "Thêm thay thế TTS" của Reader và huy hiệu trên hàng danh sách.
 ///
-/// - **Lỗi** (chặn Lưu; luật đã lưu thì `TTSReplacementPlan` bỏ qua): mẫu rỗng; mẫu không phải đúng một token.
+/// - **Lỗi** (chặn Lưu; luật đã lưu thì `TTSReplacementPlan` bỏ qua): mẫu rỗng; mẫu có khoảng trắng ở đầu / cuối. Từ
+///   1.3.1213 mẫu **nhiều token** (cụm có khoảng trắng / dấu ở giữa) là luật hợp lệ — trước đó là lỗi "không phải 1 token".
 /// - **Cảnh báo** (vẫn Lưu được): trùng mẫu với luật khác cùng tầng; chuỗi thay thế giống hệt mẫu.
 ///
 /// Token hiểu theo `TTSReplacementTokenizer` — cùng một hàm với lúc đọc, nên "ở đây xanh" là "lúc đọc có chạy".
@@ -17,13 +18,13 @@ enum TTSReplacementRuleValidator {
 
     enum Code: String, Sendable {
         case emptyPattern = "EMPTY_PATTERN"
-        case notSingleToken = "NOT_SINGLE_TOKEN"
+        case edgeWhitespace = "EDGE_WHITESPACE"
         case duplicatePattern = "DUPLICATE_PATTERN"
         case noOp = "NO_OP"
 
         var severity: Severity {
             switch self {
-            case .emptyPattern, .notSingleToken: return .error
+            case .emptyPattern, .edgeWhitespace: return .error
             case .duplicatePattern, .noOp: return .warning
             }
         }
@@ -32,7 +33,7 @@ enum TTSReplacementRuleValidator {
         var label: String {
             switch self {
             case .emptyPattern: return "MẪU RỖNG"
-            case .notSingleToken: return "KHÔNG PHẢI 1 TOKEN"
+            case .edgeWhitespace: return "KHOẢNG TRẮNG ĐẦU / CUỐI"
             case .duplicatePattern: return "TRÙNG MẪU"
             case .noOp: return "KHÔNG ĐỔI GÌ"
             }
@@ -56,12 +57,15 @@ enum TTSReplacementRuleValidator {
         siblings: [TTSReplacementRule] = [],
         excludingId: UUID? = nil
     ) -> [Issue] {
-        guard !pattern.isEmpty else {
-            return [Issue(code: .emptyPattern, message: "Nhập từ hoặc ký hiệu cần thay.")]
+        guard !pattern.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return [Issue(code: .emptyPattern, message: "Nhập từ, cụm từ hoặc ký hiệu cần thay.")]
         }
         var result: [Issue] = []
-        if TTSReplacementTokenizer.singleToken(pattern) == nil {
-            result.append(Issue(code: .notSingleToken, message: notSingleTokenReason(pattern)))
+        if pattern.first?.isWhitespace == true || pattern.last?.isWhitespace == true {
+            result.append(Issue(
+                code: .edgeWhitespace,
+                message: "Mẫu có khoảng trắng / xuống dòng ở đầu hoặc cuối — bỏ đi thì luật mới chạy."
+            ))
         }
         if siblings.contains(where: { $0.id != excludingId && $0.matchKey == TTSReplacementRule.matchKey(for: pattern) }) {
             result.append(Issue(code: .duplicatePattern, message: "Tầng này đã có luật cùng mẫu — Lưu sẽ đè luật đó."))
@@ -77,24 +81,20 @@ enum TTSReplacementRuleValidator {
         issues(pattern: rule.pattern, replacement: rule.replacement, siblings: layer, excludingId: rule.id)
     }
 
-    /// Câu mô tả cho mẫu hợp lệ (dòng xanh của mục Kiểm tra); `nil` khi mẫu không phải đúng một token.
+    /// Câu mô tả cho mẫu hợp lệ (dòng xanh của mục Kiểm tra); `nil` khi mẫu không chạy được.
     static func validDescription(for pattern: String) -> String? {
-        switch TTSReplacementTokenizer.singleToken(pattern)?.kind {
-        case .word:
-            return "Luật chữ — thay khi cả từ trùng đúng mẫu (không phân biệt hoa thường)."
-        case .symbol:
-            return "Luật ký hiệu — thay trong dãy ký hiệu, chạy sau luật chữ, mẫu dài hơn được ưu tiên."
-        case .space, .none:
-            return nil
+        if let token = TTSReplacementTokenizer.singleToken(pattern) {
+            switch token.kind {
+            case .word:
+                return "Luật chữ — thay khi cả từ trùng đúng mẫu (không phân biệt hoa thường)."
+            case .symbol:
+                return "Luật ký hiệu — thay trong dãy ký hiệu, chạy sau luật chữ, mẫu dài hơn được ưu tiên."
+            case .space:
+                return nil
+            }
         }
-    }
-
-    private static func notSingleTokenReason(_ pattern: String) -> String {
-        let parts = TTSReplacementTokenizer.tokens(in: pattern)
-        let split = parts.map { $0.kind == .space ? "␣" : $0.text }.joined(separator: " / ")
-        if parts.contains(where: { $0.kind == .space }) {
-            return "Mẫu có dấu cách hoặc xuống dòng (tách thành: \(split)). Mỗi luật chỉ là một từ hoặc một dãy ký hiệu."
-        }
-        return "Mẫu có cả chữ lẫn ký hiệu (tách thành: \(split)) — tách thành hai luật. Dấu \"-\" và \".\" chỉ thuộc từ khi kẹp giữa hai chữ."
+        let tokens = TTSReplacementTokenizer.tokens(in: pattern)
+        guard tokens.count > 1, tokens.first?.kind != .space, tokens.last?.kind != .space else { return nil }
+        return "Luật cụm — thay khi các từ / dấu liên tiếp trùng đúng mẫu, trọn từ (không phân biệt hoa thường, nhiều khoảng trắng coi như một). Chạy trước luật chữ và luật ký hiệu; cụm dài hơn được ưu tiên."
     }
 }

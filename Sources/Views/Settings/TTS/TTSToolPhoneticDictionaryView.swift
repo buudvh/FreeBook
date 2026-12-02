@@ -28,7 +28,8 @@ struct TTSToolPhoneticDictionaryView: View {
 
     /// Phần tên file xuất: chữ / số / `-` của `tool`.
     private var fileStem: String {
-        String(tool.map { $0.isLetter || $0.isNumber || $0 == "-" ? $0 : "-" })
+        guard tool != TTSToolPhoneticDictionary.commonTool else { return "chung" }
+        return String(tool.map { $0.isLetter || $0.isNumber || $0 == "-" ? $0 : "-" })
     }
 
     @State private var allWords: [String: String] = [:]

@@ -193,6 +193,11 @@ struct AddWordSheet: View {
     /// Ba từ điển offline + Siri + Google + mỗi TTS tiện ích đã cài (theo tên).
     private static func destinationChoices() -> [SaveChoicePopup.Choice] {
         var choices: [SaveChoicePopup.Choice] = [
+            .init(
+                id: toolPrefix + TTSToolPhoneticDictionary.commonTool,
+                title: "Tất cả trình đọc",
+                detail: "Từ điển chung — mọi trình đọc dùng; từ điển riêng của trình đọc vẫn thắng"
+            ),
             .init(id: "nghiTTS", title: "NghiTTS", detail: "Từ điển phiên âm của giọng NghiTTS"),
             .init(id: "vieNeu", title: "VieNeu-TTS", detail: "Từ điển của giọng VieNeu (cả tên Nhật)"),
             .init(id: "vtts", title: "vtts", detail: "Từ điển của giọng vtts"),

@@ -12,7 +12,13 @@ import Foundation
 /// đúng như người dùng gõ).
 extension TTSReplacementRule {
     static func matchKey(for pattern: String) -> String {
-        pattern.lowercased()
+        // Luật cụm (1.3.1213): mọi khoảng trắng coi như nhau ⇒ "Hàn  Lập" và "Hàn Lập" là một mẫu. Mẫu một token không có
+        // khoảng trắng nên khoá giữ y như trước.
+        guard pattern.contains(where: \.isWhitespace) else { return pattern.lowercased() }
+        return pattern.lowercased()
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     var matchKey: String {

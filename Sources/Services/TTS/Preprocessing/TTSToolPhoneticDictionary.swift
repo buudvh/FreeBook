@@ -16,12 +16,21 @@ import Foundation
 /// `speakableText` — giọng dự phòng nhận chữ gốc. Mục người dùng thắng: cách đọc đi nguyên văn, chỉ phần còn lại mới qua
 /// "Phiên âm tiếng Nhật" của trình đọc (không phiên âm hai lần).
 ///
+/// ## Từ điển chung (1.3.1213)
+/// Nhánh `commonTool` (`*`) của cùng file = **từ điển phiên âm chung** cho **mọi** trình đọc (anh Bửu: "thêm một từ điển chung
+/// khi chọn lưu option tất cả thì lưu vào đó, vẫn ưu tiên từ điển riêng mỗi tts hơn"): Siri / Google / tiện ích tra ở
+/// `speakableText` (riêng trước, chung sau); NghiTTS / VieNeu / vtts tra ở bước 2 của `OfflineTTSTextPipeline` — từ mà từ
+/// điển riêng của trình đọc có mục thì bỏ qua từ điển chung. Công tắc `ttsPhoneticDictionaryEnabled.*` (thiếu = bật). Màn
+/// quản lý ở Cài đặt › Nghe truyện (TTS).
+///
 /// Lớp thường + khoá (không actor): `SiriTTSService.speak` đồng bộ. Ghi file nhỏ, chỉ khi người dùng sửa.
 final class TTSToolPhoneticDictionary: @unchecked Sendable {
     static let shared = TTSToolPhoneticDictionary()
 
     static let fileName = "phien-am-trinh-doc.plist"
     static let enabledKeyPrefix = "ttsPhoneticDictionaryEnabled."
+    /// Nhánh của từ điển chung (không phải `tool` của trình đọc nào).
+    static let commonTool = "*"
 
     private let lock = NSLock()
     private var tables: [String: [String: String]]
@@ -52,9 +61,10 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
         return TTSManager.isExtensionTool(tool) && tool != TTSJapaneseTransliterationSettings.vttsTool
     }
 
-    /// Tên hiển thị: "Siri", "Google", tên tiện ích (chưa cài / đã gỡ ⇒ `packageId`). Gọi được ở mọi thread.
+    /// Tên hiển thị: "Siri", "Google", "chung", tên tiện ích (chưa cài / đã gỡ ⇒ `packageId`). Gọi được ở mọi thread.
     static func displayName(forTool tool: String) -> String {
         switch tool {
+        case commonTool: return "chung"
         case TTSJapaneseTransliterationSettings.siriTool: return "Siri"
         case TTSJapaneseTransliterationSettings.googleTool: return "Google"
         default: return ExtensionLibraryRepository.snapshot(packageId: tool)?.name ?? tool
@@ -102,6 +112,7 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
     /// Badge ngắn của chip: "SIR", "GGL", ba chữ / số đầu của tên tiện ích viết hoa (không có ⇒ "TTS").
     static func badge(forTool tool: String) -> String {
         switch tool {
+        case commonTool: return "CHG"
         case TTSJapaneseTransliterationSettings.siriTool: return "SIR"
         case TTSJapaneseTransliterationSettings.googleTool: return "GGL"
         default:
@@ -110,16 +121,23 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
         }
     }
 
-    /// Chữ đưa vào trình đọc: từ điển (khi bật) trước, phần còn lại qua "Phiên âm tiếng Nhật" của trình đọc. Không mục nào
-    /// khớp ⇒ y như trước 1.3.1211. Không bao giờ trả rỗng cho đầu vào khác rỗng (cách đọc lưu luôn khác rỗng).
+    /// Bảng từ điển chung khi công tắc của nó bật, không thì rỗng.
+    func commonEntriesIfEnabled() -> [String: String] {
+        Self.isEnabled(forTool: Self.commonTool) ? all(tool: Self.commonTool) : [:]
+    }
+
+    /// Chữ đưa vào trình đọc: từ điển riêng (khi bật), rồi từ điển chung (khi bật), phần còn lại qua "Phiên âm tiếng Nhật"
+    /// của trình đọc. Không mục nào khớp ⇒ y như trước 1.3.1211. Không bao giờ trả rỗng cho đầu vào khác rỗng (cách đọc lưu
+    /// luôn khác rỗng).
     func speakableText(_ text: String, tool: String) -> String {
-        let table = Self.isEnabled(forTool: tool) ? all(tool: tool) : [:]
-        guard !table.isEmpty else { return TTSJapaneseTextTransliterator.apply(text, tool: tool) }
+        let own = Self.isEnabled(forTool: tool) ? all(tool: tool) : [:]
+        let common = commonEntriesIfEnabled()
+        guard !own.isEmpty || !common.isEmpty else { return TTSJapaneseTextTransliterator.apply(text, tool: tool) }
         var result = ""
         var pending = ""
         var didMatch = false
         for token in TTSReplacementTokenizer.tokens(in: text) {
-            if token.kind == .word, let reading = table[Self.normalizedKey(token.text)] {
+            if token.kind == .word, let reading = Self.reading(of: token.text, own: own, common: common) {
                 if !pending.isEmpty {
                     result += TTSJapaneseTextTransliterator.apply(pending, tool: tool)
                     pending = ""
@@ -135,6 +153,12 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
             result += TTSJapaneseTextTransliterator.apply(pending, tool: tool)
         }
         return result.isEmpty ? text : result
+    }
+
+    /// Riêng thắng chung.
+    private static func reading(of word: String, own: [String: String], common: [String: String]) -> String? {
+        let key = normalizedKey(word)
+        return own[key] ?? common[key]
     }
 
     // MARK: - Sửa

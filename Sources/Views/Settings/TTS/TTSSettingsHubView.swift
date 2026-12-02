@@ -12,6 +12,8 @@ struct TTSSettingsHubView: View {
                 NavigationLink(destination: TTSReplacementManagerView()) {
                     Label("Quản lý thay thế ký tự", systemImage: "pencil.and.outline")
                 }
+                // Từ điển phiên âm chung cho mọi trình đọc (1.3.1213) — từ điển riêng của trình đọc vẫn thắng.
+                TTSToolPhoneticDictionaryRows.common
             }
             Section(header: Text("NghiTTS")) {
                 // Một lối vào duy nhất: hub gom thông tin model **và** 3 mục quản lý (trước đây 3 nav rời ở đây).

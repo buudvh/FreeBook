@@ -19,11 +19,18 @@ struct TTSToolPhoneticDictionaryRows: View {
 
     static let helpParagraph: LocalizedStringKey = "**Từ điển phiên âm**: từ gốc → cách đọc, riêng cho trình đọc này (không đụng từ điển của trình đọc khác). Khớp cả từ, giữ dấu (\"ban\" không đụng \"bàn\"); áp trước \"Phiên âm tiếng Nhật\" nên mục anh tự thêm luôn thắng. Thêm nhanh: bôi đen một từ trong truyện › **Phiên âm**, tích trình đọc này khi lưu. Gỡ TTS tiện ích là xoá luôn từ điển của nó."
 
+    /// Hai hàng của **từ điển chung** (1.3.1213) ở Cài đặt › Nghe truyện (TTS).
+    static var common: TTSToolPhoneticDictionaryRows {
+        TTSToolPhoneticDictionaryRows(tool: TTSToolPhoneticDictionary.commonTool)
+    }
+
+    private var isCommon: Bool { tool == TTSToolPhoneticDictionary.commonTool }
+
     var body: some View {
         NavigationLink(destination: TTSToolPhoneticDictionaryView(tool: tool)) {
-            Label("Từ điển phiên âm", systemImage: "character.book.closed")
+            Label(isCommon ? "Từ điển phiên âm chung" : "Từ điển phiên âm", systemImage: "character.book.closed")
         }
-        Toggle("Áp dụng từ điển phiên âm", isOn: $isEnabled)
+        Toggle(isCommon ? "Áp dụng từ điển phiên âm chung" : "Áp dụng từ điển phiên âm", isOn: $isEnabled)
             .onChange(of: isEnabled) { _, enabled in
                 TTSToolPhoneticDictionary.setEnabled(enabled, forTool: tool)
             }

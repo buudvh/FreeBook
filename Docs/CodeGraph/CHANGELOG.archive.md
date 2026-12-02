@@ -2,6 +2,22 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1183] - 2026-12-01
+
+### feat: lọc name local tách phần tên 2 chữ của tên người 3–4 chữ (và họ 2 chữ của tên Nhật) thành name riêng khi truyện gọi riêng đủ số lần
+
+- Anh Bửu 2026-12-01: "name nhật 4 chữ hoặc 3 chữ thường là cả họ và tên. lọc name cần chú ý trong đoạn văn có trường hợp gọi chỉ họ và tên không để lấy name các trường hợp đó"; "phần tên trung từ 3-4 chữ cũng thường là họ + tên, nên chú ý trong truyện có dùng tên 1 mình không để lấy tên"; "tất nhiên chỉ quan tâm các tên 2 chữ thôi, nhớ chú ý trường hợp họ đơn và họ kép khác nhau nhé".
+- Trước: phần tên đứng riêng gần như luôn rơi — LAC gắn nó là thực thể thì `fragment_of` coi là mảnh của tên đầy đủ (số lần của nó tính cả các lần nằm trong tên đầy đủ nên tên đầy đủ luôn ≥ 60 %), là từ thường của VP thì `dict_common_word`.
+- Luật mới `LocalNameFilterGivenNames`, chạy cuối `LocalNameFilterOutputBuilder.withLAC` (sau luật rác + học tên Nhật, trước "Không phải name" / "Loại cần tìm" / "Độ dài name"), trên mọi tên người còn lại kể cả name đã có (trừ tên nằm trong "Không phải name"):
+  - tên 3–4 chữ, không danh xưng, không kính ngữ Nhật = họ + tên **đúng 2 chữ**; họ theo Danh sách họ của bộ lọc (`LocalNameFilterDictionaries.surnameLength` — họ kép xét trước họ đơn): 叶凡尘 ⇒ 凡尘, 欧阳明月 ⇒ 明月; 司马懿 = 司马 + 1 chữ ⇒ không tách (không cắt nhầm thành 司 + 马懿); họ đơn + tên 3 chữ ⇒ không tách. Nghĩa Hán-Việt phải một âm một chữ (tên Latin 罗塞尔 = "Russel" không tách);
+  - bật "Ưu tiên tên Nhật" và nghĩa là romaji hai từ ⇒ hai nửa theo bảng tên Nhật (chỗ tách của phép ghép ra đúng nghĩa đó, hoặc họ trong bảng có romaji trùng từ đầu), lấy cả **họ** lẫn tên, nửa nào 2 chữ (山中莉野 ⇒ 山中 = Yamanaka, 莉野 = Rino; 春野樱 ⇒ chỉ 春野);
+  - phần 2 chữ thành hàng tên người khi: chưa có trong danh sách; không phải name đã có; không trong "Không phải name"; phần tên không phải họ / hậu tố Nhân danh; không hư từ phía LAC; LAC (nếu từng gắn thực thể) gắn tên người nhiều nhất; là từ thường của VP (明月 = "minh nguyệt") thì LAC phải gắn tên người nhiều hơn nhãn thường; đứng **ngoài** mọi name của danh sách chứa nó ≥ "Ít nhất N lần". Nghĩa = nửa tương ứng của nghĩa tên đầy đủ ("Diệp Phàm Trần" ⇒ "Phàm Trần"), cờ đoán theo nửa đó, số lần = số lần đứng riêng.
+- `LocalNameFilterTextCounter.standaloneCount(units:outside:)`: đếm không chồng lấn như `count`, bỏ lần nằm trọn trong một lần xuất hiện của cụm chứa nó.
+- Log `🔎 [LọcName] Xong` thêm `tách tên N` (`LocalNameFilterEngine.Report.givenAdded`).
+- **Chưa đo**: bản tham chiếu Python `Docs/Plans/local-name-filter-lac/` (lacpipe.py + 11 truyện) không có trên máy Windows làm bản này ⇒ chưa chạy 11 truyện; lần đo sau phải chép luật vào `lacpipe.py` trước. Đường lùi "chỉ bộ luật" không chạy luật này.
+- `.claude/rules/translation.md`: đoạn "Tách tên".
+- Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1182] - 2026-12-01
 
 ### feat: lọc name — tiền tố ghép cả tên người Hán, gạch bỏ / hoàn tác ở màn duyệt, gạch chân tiền tố hậu tố, công tắc tiền tố hậu tố từng name, nút phiên âm Nhật / Anh và khối Sửa từ gọn; sheet Kệ cao vừa nội dung; chạm ô nhập lúc bàn phím đang mở không còn tắt bàn phím

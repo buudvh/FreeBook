@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1213] - 2026-12-02
+
+### feat: thay thế TTS khớp cụm nhiều từ (có khoảng trắng, dấu ở giữa); thêm từ điển phiên âm chung cho mọi trình đọc — ô "Tất cả trình đọc" ở popup lưu, từ điển riêng vẫn thắng
+
+- Anh Bửu 2026-12-02: "cho thay thế tts áp dụng khoảng rộng hơn thay vì chỉ token … có thể thay thế với nhiều từ, có khoảng trắng, dấu ở giữa", "thêm một từ điển chung khi chọn lưu option tất cả thì lưu vào đó, vẫn ưu tiên từ điển riêng mỗi tts hơn", lý do "thay thế tts đang bị trùng bởi từ điển phiên âm"; duyệt bản diễn đạt, màn từ điển chung đặt "trong nghe truyện (TTS)", có công tắc mặc định bật.
+- **Thay thế TTS khớp cụm** (`TTSReplacementPlan`, lượt 0 mới trước hai lượt từ / ký hiệu): mẫu nhiều từ, có khoảng trắng, có dấu câu ở giữa ("Hàn Lập", "Mr. Smith", "Taj,") thay cả chuỗi khi các từ / dấu liên tiếp trùng mẫu — không phân biệt hoa thường, nhiều khoảng trắng coi như một, chỉ khớp trọn từ ("Kamar" vẫn không khớp trong "Kamar-Taj"), cụm dài hơn thắng, chữ vừa thay không bị luật khác thay tiếp. Luật một từ / một ký hiệu giữ như cũ. Kiểm tra mẫu (`TTSReplacementRuleValidator`) bỏ lỗi "Không phải 1 token", chỉ còn lỗi mẫu rỗng / có khoảng trắng đầu-cuối; dòng xanh mô tả "Luật cụm". `matchKey` gộp khoảng trắng ⇒ "Hàn  Lập" và "Hàn Lập" là một mẫu.
+- **Từ điển phiên âm chung** (nhánh `*` của `TTSToolPhoneticDictionary`): áp cho NghiTTS, VieNeu, vtts, Siri, Google và mọi TTS tiện ích; khớp mọi từ, giữ dấu; từ nào từ điển riêng của trình đọc có mục thì dùng mục riêng. Cài đặt › Nghe truyện (TTS) › Chung có hai hàng mới: "Từ điển phiên âm chung ›" (tìm, thêm, sửa, xoá, nhập, xuất) và công tắc "Áp dụng từ điển phiên âm chung" (mặc định bật). Popup "Lưu từ phiên âm" có ô **"Tất cả trình đọc"** đầu danh sách; chip gợi ý badge "CHG". Có trong Sao lưu (cùng file).
+- Tài liệu: `tts.md` (luật cụm, từ điển chung).
+- Chưa build (máy Windows), chưa thử trên máy. Luật thay thế một từ cũ không tự chuyển sang từ điển chung. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1212] - 2026-12-02
 
 ### feat: chip gợi ý từ điển Siri / Google / tiện ích ở màn Thêm từ; bỏ ô "Gốc" (sheet Copy gốc) và ô "Đọc" của menu bôi đen; nhãn "Từ gốc" không xuống dòng
@@ -325,19 +335,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Truyện Hokage đầy đủ không có trên máy này (chỉ có chương 1 ở `D:\AudioData`) ⇒ chưa đo trên truyện.
 - `.claude/rules/translation.md` (Ưu tiên tên Nhật): lớp A2.
 - Chưa build (máy Windows), chưa thử trên máy — chỉ đổi dữ liệu, cùng định dạng 1 (đã đọc lại: format 1, maxPartLength 3).
-
-## [1.3.1183] - 2026-12-01
-
-### feat: lọc name local tách phần tên 2 chữ của tên người 3–4 chữ (và họ 2 chữ của tên Nhật) thành name riêng khi truyện gọi riêng đủ số lần
-
-- Anh Bửu 2026-12-01: "name nhật 4 chữ hoặc 3 chữ thường là cả họ và tên. lọc name cần chú ý trong đoạn văn có trường hợp gọi chỉ họ và tên không để lấy name các trường hợp đó"; "phần tên trung từ 3-4 chữ cũng thường là họ + tên, nên chú ý trong truyện có dùng tên 1 mình không để lấy tên"; "tất nhiên chỉ quan tâm các tên 2 chữ thôi, nhớ chú ý trường hợp họ đơn và họ kép khác nhau nhé".
-- Trước: phần tên đứng riêng gần như luôn rơi — LAC gắn nó là thực thể thì `fragment_of` coi là mảnh của tên đầy đủ (số lần của nó tính cả các lần nằm trong tên đầy đủ nên tên đầy đủ luôn ≥ 60 %), là từ thường của VP thì `dict_common_word`.
-- Luật mới `LocalNameFilterGivenNames`, chạy cuối `LocalNameFilterOutputBuilder.withLAC` (sau luật rác + học tên Nhật, trước "Không phải name" / "Loại cần tìm" / "Độ dài name"), trên mọi tên người còn lại kể cả name đã có (trừ tên nằm trong "Không phải name"):
-  - tên 3–4 chữ, không danh xưng, không kính ngữ Nhật = họ + tên **đúng 2 chữ**; họ theo Danh sách họ của bộ lọc (`LocalNameFilterDictionaries.surnameLength` — họ kép xét trước họ đơn): 叶凡尘 ⇒ 凡尘, 欧阳明月 ⇒ 明月; 司马懿 = 司马 + 1 chữ ⇒ không tách (không cắt nhầm thành 司 + 马懿); họ đơn + tên 3 chữ ⇒ không tách. Nghĩa Hán-Việt phải một âm một chữ (tên Latin 罗塞尔 = "Russel" không tách);
-  - bật "Ưu tiên tên Nhật" và nghĩa là romaji hai từ ⇒ hai nửa theo bảng tên Nhật (chỗ tách của phép ghép ra đúng nghĩa đó, hoặc họ trong bảng có romaji trùng từ đầu), lấy cả **họ** lẫn tên, nửa nào 2 chữ (山中莉野 ⇒ 山中 = Yamanaka, 莉野 = Rino; 春野樱 ⇒ chỉ 春野);
-  - phần 2 chữ thành hàng tên người khi: chưa có trong danh sách; không phải name đã có; không trong "Không phải name"; phần tên không phải họ / hậu tố Nhân danh; không hư từ phía LAC; LAC (nếu từng gắn thực thể) gắn tên người nhiều nhất; là từ thường của VP (明月 = "minh nguyệt") thì LAC phải gắn tên người nhiều hơn nhãn thường; đứng **ngoài** mọi name của danh sách chứa nó ≥ "Ít nhất N lần". Nghĩa = nửa tương ứng của nghĩa tên đầy đủ ("Diệp Phàm Trần" ⇒ "Phàm Trần"), cờ đoán theo nửa đó, số lần = số lần đứng riêng.
-- `LocalNameFilterTextCounter.standaloneCount(units:outside:)`: đếm không chồng lấn như `count`, bỏ lần nằm trọn trong một lần xuất hiện của cụm chứa nó.
-- Log `🔎 [LọcName] Xong` thêm `tách tên N` (`LocalNameFilterEngine.Report.givenAdded`).
-- **Chưa đo**: bản tham chiếu Python `Docs/Plans/local-name-filter-lac/` (lacpipe.py + 11 truyện) không có trên máy Windows làm bản này ⇒ chưa chạy 11 truyện; lần đo sau phải chép luật vào `lacpipe.py` trước. Đường lùi "chỉ bộ luật" không chạy luật này.
-- `.claude/rules/translation.md`: đoạn "Tách tên".
-- Chưa build (máy Windows), chưa thử trên máy.

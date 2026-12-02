@@ -82,7 +82,9 @@ enum OfflineTTSTextPipeline {
             lexicon = await profile.dictionary.kind.snapshot()
         }
         let table = lexicon?.entries ?? [:]
-        let split = dictionaryPieces(of: text, profile: profile, lexicon: lexicon)
+        // Từ điển phiên âm chung (1.3.1213) — sau từ điển riêng, xem `dictionaryPieces`.
+        let common = TTSToolPhoneticDictionary.shared.commonEntriesIfEnabled()
+        let split = dictionaryPieces(of: text, profile: profile, lexicon: lexicon, common: common)
 
         var outputs: [String] = []
         outputs.reserveCapacity(split.pieces.count)
@@ -103,7 +105,7 @@ enum OfflineTTSTextPipeline {
         }
         return Prepared(
             text: assembled.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : assembled,
-            dictionaryHits: lexicon == nil ? nil : split.hits,
+            dictionaryHits: lexicon == nil && common.isEmpty ? nil : split.hits,
             japaneseEnabled: settings.japaneseEnabled,
             japaneseChanges: japaneseChanges,
             dictionaryReadings: split.pieces.compactMap(\.reading),
