@@ -24,11 +24,8 @@ struct PlaylistAddBookActionRow: View {
             load()
         }
         .disabled(isLoading)
-        .sheet(item: $request) { request in
-            Group {
-                PlaylistAddSheet(request: request)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $request, key: "Thêm vào playlist") { request in
+            PlaylistAddSheet(request: request)
         }
         .onDisappear {
             loadTask?.cancel()

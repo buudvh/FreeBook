@@ -145,11 +145,8 @@ struct VideoWatchSuggestCard: View {
             .contentShape(Rectangle())
         }
         .accessibilityLabel("Tuỳ chọn phim đề xuất")
-        .sheet(item: $playlistRequest) { request in
-            Group {
-                PlaylistAddSheet(request: request)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { request in
+            PlaylistAddSheet(request: request)
         }
         .onDisappear {
             playlistTask?.cancel()

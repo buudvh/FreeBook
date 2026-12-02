@@ -100,7 +100,7 @@ struct AudioPlayerScreen: View {
             }
             .appGlassSheet()
         }
-        .sheet(item: $playlistRequest) { presentedItem in PlaylistAddSheet(request: presentedItem).appGlassSheet() }
+        .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
         // Bài lỗi ⇒ "Mở link lỗi": đóng trình duyệt ⇒ chép cookie ⇒ thử lại bài.
         .errorLinkBrowser(link: $openingErrorLink, packageId: session.packageId) {
             AudioPlaybackSession.shared.retry()

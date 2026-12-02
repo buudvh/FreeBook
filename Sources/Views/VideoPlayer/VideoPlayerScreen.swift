@@ -113,7 +113,7 @@ struct VideoPlayerScreen: View {
             .appGlassSheet()
         }
         .modifier(VideoBookDictionarySheetModifier(isPresented: $controller.showsBookDictionarySheet, session: session))
-        .sheet(item: $controller.playlistAddRequest) { presentedItem in PlaylistAddSheet(request: presentedItem).appGlassSheet() }
+        .glassPremeasuredSheet(item: $controller.playlistAddRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
         // Lớp phủ lỗi ⇒ "Mở link lỗi": đóng trình duyệt ⇒ chép cookie ⇒ đúng hành động "Thử lại" của lớp phủ.
         // Màn xem chưa phát (bìa): link lỗi là của mục lục ⇒ thử lại bằng `VideoWatchModel`, không phải phiên phát.
         .errorLinkBrowser(link: $controller.openingErrorLink, packageId: errorLinkPackageId) { retryAfterErrorLink() }

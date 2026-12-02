@@ -61,7 +61,7 @@ struct VideoWatchEpisodeStrip: View {
             }
             .appGlassSheet()
         }
-        .sheet(item: $playlistRequest) { presentedItem in PlaylistAddSheet(request: presentedItem).appGlassSheet() }
+        .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
     }
 
     private var header: some View {

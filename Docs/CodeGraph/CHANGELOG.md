@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1196] - 2026-12-02
+
+### perf: sheet Thêm vào playlist, Chọn / Thêm vào bộ sưu tập đo nội dung trước khi mở — trượt lên đúng chiều cao ngay lần đầu
+
+- Anh Bửu 2026-12-02: "tiếp tục fix giật sheet" — đợt 2 của kế hoạch 4 đợt (anh duyệt 2026-12-01: đổi sheet `Form` sang hàng thường để đo trước được). Làm trước ba sheet chọn danh sách; sheet có ô nhập (Playlist mới, Ghi chú, các màn thêm / sửa một mục) để đợt sau, khi anh thử xong đợt này trên máy.
+- **Hạ tầng** (`Views/Common/FittedSheet/`): `.glassPremeasuredSheet(item:key:onDismiss:)` / `(isPresented:key:onDismiss:)` (`GlassPremeasuredSheetChrome`) = `.premeasuredSheet` + nền kính `DrawerGlassSheetBackground` + kiểu kính cho nội dung (nền ô ẩn, `isGlassSheet`, màu nhấn `.appAccentTint()`, tông tối) + `scrollsWhenTall` (danh sách dài hơn màn tự cuộn). `GlassSheetTitleBar` (tiêu đề 22pt đậm trái + nút phải, thay `.pageTitle` + `.toolbar` — sheet đo trước không dùng `NavigationStack`), `GlassSheetSection` (thay `Section`) + `.glassSheetCell()` (ô bo 12 nền mờ như hàng sheet hub). Đóng từ trong sheet: `premeasuredSheetActions.dismiss()` (mới — hạ cờ ở nơi trình bày ⇒ đóng có hiệu ứng rồi `onDismiss`); `PremeasuredSheetController.viewDidDisappear` coi sheet bị đóng bằng đường khác (vd `dismiss` của SwiftUI) như vuốt đóng ⇒ cờ không kẹt "đang mở".
+- **`PlaylistAddSheet`, `CollectionPickerSheet`, `CollectionBatchAddSheet`**: bỏ `NavigationStack` + `List` ⇒ `VStack` các ô (cùng nội dung, cùng thứ tự; "Xong" của Chọn bộ sưu tập ở thanh tiêu đề), đóng bằng `close()` (đo trước ⇒ `sheetActions.dismiss()`, đường `.sheet` cũ ⇒ `dismiss()`). Mọi chỗ mở (17) đổi sang `.glassPremeasuredSheet`: màn nghe (`AudioPlayerScreen`, trang Danh sách, nút phụ), màn xem phim (`VideoPlayerScreen`, dải tập, sheet Tất cả tập, thẻ đề xuất), `PlaylistAlbumAddButton`, `PlaylistListItemMenu`, `PlaylistAddBookActionRow`, thanh chọn nhiều của Kệ (`ShelfSelectionActionBar`), Chi tiết truyện, Kệ, Tìm trên kệ, nút kệ trong Reader / mục lục comic (`ShelfToggleFlowModifier`), hàng nút màn xem phim. Sheet đo trước là `UIHostingController` riêng ⇒ chỗ mở sheet bộ sưu tập truyền `.modelContext(modelContext)` cho `@Query`.
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
+- Chưa build (máy Windows), chưa thử trên máy — kiểm bằng log `📐 [PreSheet] Thêm vào playlist / Chọn bộ sưu tập: đo N` (không còn `📐 [FitSheet]` cho ba sheet này). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1195] - 2026-12-02
 
 ### feat: sheet tuỳ chọn truyện ở Kệ gọn lại — bìa nhỏ, bộ sưu tập thành chip, Đổi nguồn vào lưới; sheet Quản lý tiền tố, hậu tố cao vừa nội dung
@@ -339,16 +349,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Màn: hàng "Bộ chữ của luật ›" (35 bộ · N đã sửa) ở mục Danh sách của Lọc name local ⇒ trang nhóm (số mục, nhãn "đã sửa"; ngăn kéo Nhập tất cả / Xuất tất cả / Khôi phục mặc định tất cả) ⇒ màn từng bộ kiểu màn Không phải name (ô tìm, 🗑, + nổi, nút "?" giải thích luật kèm ví dụ; ngăn kéo Nhập file / Xuất file / Khôi phục mặc định / Xoá hết; đuôi dò có chip lọc loại) ⇒ thêm / sửa bằng màn Sửa từ chế độ danh sách (đuôi dò có thêm khối Loại).
 - Bản tham chiếu Python đọc file "Xuất tất cả" qua env `CHARSETS` (`charsets_env.py`, bản vá `round18_patch_charsets.py`): 11 truyện không đặt env và đặt env bằng file bản gốc đều ra y hệt bản trước; env sửa thử (bỏ 宗门 khỏi "Cụm chung", Giới từ đứng trước hậu tố chỉ còn 朝) ⇒ đúng các hàng 宗门 và "giới từ + hậu tố" (驻岛, 多城市, 众村…) hiện lại, không hàng nào khác đổi.
 - `.claude/rules/translation.md`: ghi màn + kho + cách thêm bộ mới.
-- Chưa build (máy Windows); chưa thử trên máy.
-
-## [1.3.1166] - 2026-11-29
-
-### feat: lọc name local mở toàn màn hình như màn AI, thêm Tiếp nối lần lọc trước, Lưu xong về chọn chương tiếp theo và bỏ name mở đầu / kết thúc bằng 宗门
-
-- Anh Bửu 2026-11-29: "làm thêm option chương trước kia lọc như AI nhé", "sửa lại sheet lọc name local thành full màn hình luôn, kiểu như AI", "thêm vp/name xong thì trở về lọc name local và chọn chương tiếp theo", "mấy name bắt đầu bằng chữ tông môn thường đều là rác, hơn nữa địa điểm cũng không có cái gì tên tông môn, sửa cái này luôn".
-- Toàn màn hình: Reader › "…" › "Lọc name local" mở bằng `fullScreenCover` thay cho sheet kính (`ReaderView+LocalNameFilter`). Nút ⌄ đứng trước tiêu đề "Lọc name local" như màn Trợ lý AI (`pageTitle(_:leadingIcon:)` + `HeaderLeadingIconButton`), bỏ vạch kéo; đóng vẫn đi `onDisappear` → `closeSheet` nên huỷ lượt lọc / giữ gói tạm như cũ.
-- Tiếp nối lần lọc trước: kho mới `LocalNameFilterResumeStore` (khoá `localNameFilterResumeByBook`, riêng của Lọc name local, không dùng chung điểm tiếp nối của quét tên AI; Đổi nguồn chép, xoá truyện xoá) giữ chỉ số chương cuối đã đọc của lượt gần nhất ra màn duyệt hoặc không ra name — kể cả bấm Dừng; lượt lỗi / huỷ không ghi (`LocalNameFilterSession.endHistory`). Phạm vi lọc tách sang `LocalNameFilterSheet+Scope` (file `+Setup` từ 386 xuống 247 dòng), thêm hàng "Tiếp nối lần lọc trước" ngay dưới "Chương đang đọc" — chỉ hiện khi truyện đã có điểm tiếp nối, ghi tên chương (không "ch.N"), hết chương thì mờ "Đã lọc hết chương đã tải". Mặc định như AI: còn chương sau điểm tiếp nối ⇒ Tiếp nối, không thì chương đang đọc, không còn ⇒ chương đầu tiên.
-- Lưu xong về chọn chương tiếp: màn duyệt luồng local không tự `dismiss()` sau khi Lưu nữa (gọi là đóng cả màn toàn màn; luồng AI giữ nguyên). `LocalNameFilterSheet.save` đưa phiên về bước chọn ngay (`leaveReview`, gói tạm do lượt lưu xoá / ghi lại như cũ), phạm vi về mặc định ⇒ chọn sẵn "Tiếp nối lần lọc trước", không mở lại trang Lịch sử lọc dù gói mở từ đó.
-- Luật rác R6 `sect_generic` (đợt 11, `LocalNameFilterJunkRules`, ngay sau R1, chỉ name chưa có): ≥ 3 chữ mở đầu hoặc kết thúc bằng 宗门 ⇒ bỏ — tông môn thật kết thúc bằng 宗 / 门 / 派. Python 11 truyện (bản tham chiếu `lacpipe.py`, bản cũ `lacpipe_before_r6.py`, bản vá `round17_patch_sect.py`): bỏ đúng 5 hàng 州城大宗门, 强势宗门, 宗门藏器阁, 麾下宗门, 邪魂师宗门 (4 cụm đầu anh đã có trong "Không phải name"), không mất name nào; truyện thứ 12 không đổi.
-- `.claude/rules/translation.md`: ghi toàn màn hình, Tiếp nối, Lưu xong về bước chọn, đợt 11.
 - Chưa build (máy Windows); chưa thử trên máy.

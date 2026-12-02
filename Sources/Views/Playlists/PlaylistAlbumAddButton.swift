@@ -38,11 +38,8 @@ struct PlaylistAlbumAddButton: View {
         .buttonStyle(.plain)
         .disabled(isLoading)
         .accessibilityLabel(kind == .audio ? "Thêm album vào playlist" : "Thêm phim vào playlist")
-        .sheet(item: $request) { request in
-            Group {
-                PlaylistAddSheet(request: request)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $request, key: "Thêm vào playlist") { request in
+            PlaylistAddSheet(request: request)
         }
         .onDisappear {
             loadTask?.cancel()

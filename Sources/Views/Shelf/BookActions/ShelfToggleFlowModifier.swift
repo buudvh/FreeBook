@@ -11,14 +11,14 @@ import SwiftData
 /// - Icon dùng lại cặp của công tắc kệ ở `BookActionSheet`: `bookmark.fill` / `bookmark.slash.fill` (đỏ).
 struct ShelfToggleFlowModifier: ViewModifier {
     @Binding var collectionPickerBook: Book?
+    /// Sheet đo trước (1.3.1196) không thừa hưởng environment ⇒ truyền context cho `@Query` của sheet.
+    @Environment(\.modelContext) private var modelContext
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $collectionPickerBook) { book in
-                Group {
-                    CollectionPickerSheet(bookId: book.bookId)
-                }
-                .appGlassSheet()
+            .glassPremeasuredSheet(item: $collectionPickerBook, key: "Chọn bộ sưu tập") { book in
+                CollectionPickerSheet(bookId: book.bookId)
+                    .modelContext(modelContext)
             }
     }
 

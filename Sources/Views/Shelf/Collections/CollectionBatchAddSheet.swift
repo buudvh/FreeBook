@@ -7,7 +7,8 @@ import SwiftData
 /// Khác `CollectionPickerSheet` (một truyện, đặt lại **toàn bộ** bộ của truyện qua `setMemberships`): ở đây **chỉ thêm** —
 /// chạm một bộ ⇒ `BookCollectionCoordinator.addBooks` (một lần lưu), đóng sheet, toast; không gỡ truyện khỏi bộ nào.
 /// "Tạo bộ sưu tập mới" tạo xong thêm luôn. Truyện ở Lịch sử vào bộ là lên kệ (bất biến của coordinator) — dòng đầu báo số
-/// đó. Cùng khuôn với `PlaylistAddSheet`: không có nút chỉ để đóng (vuốt xuống), nơi trình bày gắn `.appGlassSheet()`.
+/// đó. Cùng khuôn với `PlaylistAddSheet`: không có nút chỉ để đóng (vuốt xuống); **sheet đo trước** (1.3.1196) — nơi trình bày
+/// dùng `.glassPremeasuredSheet(isPresented:key: "Thêm vào bộ sưu tập (nhiều truyện)")` và truyền `.modelContext(...)`.
 struct CollectionBatchAddSheet: View {
     let books: [Book]
     /// Đã thêm xong (sheet tự đóng) — nơi trình bày thoát chế độ chọn khi sheet đóng hẳn.
@@ -15,6 +16,7 @@ struct CollectionBatchAddSheet: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
 
     @Query(sort: [SortDescriptor(\BookCollection.sortOrder), SortDescriptor(\BookCollection.createdAt)])
     private var collections: [BookCollection]
@@ -23,31 +25,28 @@ struct CollectionBatchAddSheet: View {
     @State private var newName = ""
 
     var body: some View {
-        NavigationStack {
-            List { Group {
-                Section {
-                    summaryRow
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Thêm vào bộ sưu tập")
+            summaryRow
+                .glassSheetCell()
+            GlassSheetSection("Bộ sưu tập") {
+                Button {
+                    newName = ""
+                    showingCreateAlert = true
+                } label: {
+                    Label("Tạo bộ sưu tập mới", systemImage: "folder.badge.plus")
+                        .foregroundColor(.accentColor)
+                        .glassSheetCell()
                 }
-                Section {
-                    Button {
-                        newName = ""
-                        showingCreateAlert = true
-                    } label: {
-                        Label("Tạo bộ sưu tập mới", systemImage: "folder.badge.plus")
-                    }
-                    ForEach(collections) { collection in
-                        collectionRow(collection)
-                    }
-                } header: {
-                    Text("Bộ sưu tập")
+                .buttonStyle(.plain)
+                ForEach(collections) { collection in
+                    collectionRow(collection)
                 }
-            }.glassSheetRows() }
-            .listStyle(.insetGrouped)
-            .pageTitle("Thêm vào bộ sưu tập")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Thêm vào bộ sưu tập", fallbackDetent: .medium)
+            }
         }
-        .presentationDragIndicator(.visible)
+        .padding(.horizontal, HeaderMetrics.horizontalMargin)
+        .padding(.top, 14)
+        .padding(.bottom, 16)
         .alert("Bộ sưu tập mới", isPresented: $showingCreateAlert) {
             TextField("Tên bộ sưu tập", text: $newName)
                 .textInputAutocapitalization(.sentences)
@@ -106,7 +105,7 @@ struct CollectionBatchAddSheet: View {
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
-            .contentShape(Rectangle())
+            .glassSheetCell()
         }
         .buttonStyle(.plain)
     }
@@ -128,7 +127,7 @@ struct CollectionBatchAddSheet: View {
         let bookIds = books.map(\.bookId)
         switch BookCollectionCoordinator.shared.addBooks(bookIds: bookIds, toCollection: collectionId, in: modelContext) {
         case .success(let added):
-            dismiss()
+            close()
             if added > 0 {
                 ToastManager.shared.show(message: "Đã thêm \(added) truyện vào \(name)", type: .success)
             } else {
@@ -139,5 +138,10 @@ struct CollectionBatchAddSheet: View {
             AppLogger.shared.log("❌ [CollectionBatchAdd] Lỗi thêm \(bookIds.count) truyện vào bộ sưu tập: \(error.localizedDescription)")
             ToastManager.shared.show(message: "Không thể thêm vào bộ sưu tập: \(error.localizedDescription)", type: .error)
         }
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 }

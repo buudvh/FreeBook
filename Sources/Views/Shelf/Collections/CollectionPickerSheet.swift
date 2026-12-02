@@ -5,12 +5,17 @@ import SwiftData
 /// truyện trên kệ không nhất thiết thuộc bộ nào.
 ///
 /// Không cần nạp `Book`: một bộ có chứa truyện hay không đọc được từ `collection.books`.
+///
+/// **Sheet đo trước** (1.3.1196, đợt 2 "hết giật sheet"): mọi chỗ mở dùng `.glassPremeasuredSheet(…, key: "Chọn bộ sưu tập")`
+/// và truyền `.modelContext(...)` (sheet là `UIHostingController` riêng, không thừa hưởng environment) ⇒ thân là `VStack` các ô,
+/// tiêu đề + "Xong" ở `GlassSheetTitleBar`, đóng bằng `close()`.
 struct CollectionPickerSheet: View {
     let bookId: String
     var title: String = "Thêm vào bộ sưu tập"
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
 
     @Query(sort: [SortDescriptor(\BookCollection.sortOrder), SortDescriptor(\BookCollection.createdAt)])
     private var collections: [BookCollection]
@@ -21,60 +26,38 @@ struct CollectionPickerSheet: View {
     @State private var newName = ""
 
     var body: some View {
-        NavigationStack {
-            List { Group {
-                if collections.isEmpty {
-                    Section {
-                        Text("Chưa có bộ sưu tập nào. Tạo một bộ để nhóm các truyện theo ý bạn.")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar(title) {
+                Button("Xong") { commit() }
+                    .headerTextButton()
+            }
+            if collections.isEmpty {
+                Text("Chưa có bộ sưu tập nào. Tạo một bộ để nhóm các truyện theo ý bạn.")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .glassSheetCell()
+            } else {
+                GlassSheetSection {
+                    ForEach(collections) { collection in
+                        collectionRow(collection)
                     }
-                } else {
-                    Section {
-                        ForEach(collections) { collection in
-                            Button {
-                                toggle(collection.collectionId)
-                            } label: {
-                                HStack {
-                                    Image(systemName: "folder")
-                                        .foregroundColor(.white)
-                                    Text(collection.name)
-                                        .foregroundColor(.primary)
-                                        .lineLimit(1)
-                                    Spacer()
-                                    if selected.contains(collection.collectionId) {
-                                        Image(systemName: "checkmark")
-                                            .foregroundColor(.white)
-                                    }
-                                }
-                            }
-                        }
-                    } header: {
-                        SectionHelpHeader("Bộ sưu tập", paragraphs: ["Bỏ trống cũng được — truyện vẫn nằm trên kệ sách."])
-                    }
-                }
-
-                Section {
-                    Button {
-                        newName = ""
-                        showingCreateAlert = true
-                    } label: {
-                        Label("Tạo bộ sưu tập mới", systemImage: "folder.badge.plus")
-                    }
-                }
-            }.glassSheetRows() }
-            .listStyle(.insetGrouped)
-            .pageTitle(title)
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Chọn bộ sưu tập", fallbackDetent: .medium)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Xong") { commit() }
-                        .headerTextButton()
+                } header: {
+                    SectionHelpHeader("Bộ sưu tập", paragraphs: ["Bỏ trống cũng được — truyện vẫn nằm trên kệ sách."])
                 }
             }
+            Button {
+                newName = ""
+                showingCreateAlert = true
+            } label: {
+                Label("Tạo bộ sưu tập mới", systemImage: "folder.badge.plus")
+                    .foregroundColor(.accentColor)
+                    .glassSheetCell()
+            }
+            .buttonStyle(.plain)
         }
-        .presentationDragIndicator(.visible)
+        .padding(.horizontal, HeaderMetrics.horizontalMargin)
+        .padding(.top, 14)
+        .padding(.bottom, 16)
         .onAppear(perform: preloadSelection)
         .alert("Bộ sưu tập mới", isPresented: $showingCreateAlert) {
             TextField("Tên bộ sưu tập", text: $newName)
@@ -82,6 +65,28 @@ struct CollectionPickerSheet: View {
             Button("Tạo") { createCollection() }
             Button("Hủy", role: .cancel) { newName = "" }
         }
+    }
+
+    private func collectionRow(_ collection: BookCollection) -> some View {
+        Button {
+            toggle(collection.collectionId)
+        } label: {
+            HStack {
+                Image(systemName: "folder")
+                    .foregroundColor(.white)
+                Text(collection.name)
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+                Spacer()
+                if selected.contains(collection.collectionId) {
+                    Image(systemName: "checkmark")
+                        .foregroundColor(.white)
+                }
+            }
+            .glassSheetCell()
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected.contains(collection.collectionId) ? .isSelected : [])
     }
 
     private func preloadSelection() {
@@ -117,9 +122,14 @@ struct CollectionPickerSheet: View {
         let res = BookCollectionCoordinator.shared.setMemberships(bookId: bookId, collectionIds: selected, in: modelContext)
         switch res {
         case .success:
-            dismiss()
+            close()
         case .failure(let err):
             ToastManager.shared.show(message: err.localizedDescription, type: .error)
         }
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng; đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 }

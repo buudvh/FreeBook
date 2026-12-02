@@ -10,6 +10,8 @@ import UIKit
 /// - Hạ cờ (code) ⇒ đóng có hiệu ứng, `onDismiss` chạy **sau khi đóng xong**. Vuốt đóng ⇒ hạ cờ rồi `onDismiss` (mọi đường
 ///   đóng đều hạ cờ, như `.sheet`). Đổi sang mục khác lúc đang mở ⇒ đóng xong mới mở mục mới.
 /// - Đang mở mà nơi trình bày vẽ lại ⇒ thay nội dung tại chỗ (giữ trạng thái SwiftUI của sheet).
+/// - Nội dung tự đóng bằng `premeasuredSheetActions.dismiss` (1.3.1196) ⇒ như hạ cờ; bị đóng bằng đường khác (`dismiss` của
+///   SwiftUI…) ⇒ như vuốt đóng (`viewDidDisappear` của controller).
 /// - `scrollsWhenTall`: nội dung cao hơn màn thì cuộn (sheet hub có mục "Đang chạy" không giới hạn số ô). `startsLarge`:
 ///   mở thẳng trang lớn (hub mở thẳng trang Thông báo).
 struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
@@ -104,6 +106,11 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
                 self.latest?.clear()
                 self.latest?.onDismiss()
             }
+            // Nội dung xin đóng ⇒ hạ cờ ⇒ `updateUIViewController` ⇒ `sync()` đóng có hiệu ứng rồi `onDismiss`.
+            sheet.requestDismiss = { [weak self, weak sheet] in
+                guard let self, let sheet, self.controller === sheet else { return }
+                self.latest?.clear()
+            }
             top.present(sheet, animated: true)
             // UIKit từ chối (đang có lượt trình bày / đóng khác) ⇒ `presentingViewController` vẫn `nil`.
             guard sheet.presentingViewController != nil else {
@@ -142,6 +149,7 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
 
         private func dismiss(_ sheet: PremeasuredSheetController, onDismiss: (() -> Void)?) {
             sheet.onDismissedByUser = nil
+            sheet.requestDismiss = nil
             let finish: () -> Void = { [weak self] in
                 guard let self else { return }
                 self.controller = nil

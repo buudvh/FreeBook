@@ -41,6 +41,8 @@ struct ShelfSelectionActionBar: View {
 
     @State private var showingDeleteDialog = false
     @State private var showingCollectionSheet = false
+    /// Sheet đo trước không thừa hưởng environment ⇒ truyền context cho `@Query` của `CollectionBatchAddSheet`.
+    @Environment(\.modelContext) private var modelContext
     @State private var playlistKindChoice: PlaylistKindChoice? = nil
     @State private var playlistTask: Task<Void, Never>? = nil
     @State private var playlistLoaded = 0
@@ -86,17 +88,14 @@ struct ShelfSelectionActionBar: View {
             }
             Button("Hủy", role: .cancel) {}
         }
-        .sheet(isPresented: $showingCollectionSheet, onDismiss: finishIfAdded) {
-            Group {
-                CollectionBatchAddSheet(books: books) { didAdd = true }
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(
+            isPresented: $showingCollectionSheet, key: "Thêm vào bộ sưu tập (nhiều truyện)", onDismiss: finishIfAdded
+        ) {
+            CollectionBatchAddSheet(books: books) { didAdd = true }
+                .modelContext(modelContext)
         }
-        .sheet(item: $playlistRequest, onDismiss: finishIfAdded) { request in
-            Group {
-                PlaylistAddSheet(request: request) { didAdd = true }
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist", onDismiss: finishIfAdded) { request in
+            PlaylistAddSheet(request: request) { didAdd = true }
         }
         .onDisappear {
             playlistTask?.cancel()

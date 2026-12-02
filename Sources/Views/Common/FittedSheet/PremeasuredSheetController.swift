@@ -30,6 +30,8 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
     let key: String
     /// Người dùng vuốt đóng (UIKit báo) — nơi trình bày hạ cờ + chạy việc sau khi đóng.
     var onDismissedByUser: (() -> Void)?
+    /// Nội dung xin đóng (`premeasuredSheetActions.dismiss`, 1.3.1196) ⇒ nơi trình bày hạ cờ ⇒ đóng có hiệu ứng + `onDismiss`.
+    var requestDismiss: (() -> Void)?
 
     /// Chiều cao nấc vừa khít (tham chiếu riêng để bộ tính nấc của UIKit đọc, không chạm actor).
     private let fitted = HeightBox()
@@ -57,6 +59,15 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .clear
+    }
+
+    /// Sheet bị đóng bằng đường **khác** nơi trình bày (vd `@Environment(\.dismiss)` của SwiftUI trong nội dung) ⇒ báo như
+    /// người dùng vuốt đóng (hạ cờ + `onDismiss`) — kẻo cờ kẹt "đang mở". Nơi trình bày tự đóng thì đã gỡ `onDismissedByUser`.
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard isBeingDismissed || presentingViewController == nil, let callback = onDismissedByUser else { return }
+        onDismissedByUser = nil
+        callback()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -124,7 +135,9 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
     // MARK: - UISheetPresentationControllerDelegate
 
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-        onDismissedByUser?()
+        let callback = onDismissedByUser
+        onDismissedByUser = nil
+        callback?()
     }
 
     // MARK: - Nội bộ
@@ -170,6 +183,8 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { self?.setLarge(large) }
             }
+        }, dismiss: { [weak self] in
+            self?.requestDismiss?()
         })
         let layout = RootLayout(fills: isLarge, onNaturalHeight: { [weak self] natural in
             DispatchQueue.main.async {
@@ -216,6 +231,9 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
     struct Actions {
         var isPremeasured = false
         var setLarge: (Bool) -> Void = { _ in }
+        /// Đóng sheet đo trước (thay `@Environment(\.dismiss)` — SwiftUI không quản lượt trình bày UIKit này). Ngoài sheet đo
+        /// trước không làm gì: nội dung dùng được cả hai đường thì gọi `dismiss()` của SwiftUI khi `isPremeasured == false`.
+        var dismiss: () -> Void = {}
 
         fileprivate struct Key: EnvironmentKey {
             static let defaultValue = Actions()

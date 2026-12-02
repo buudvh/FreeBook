@@ -24,11 +24,8 @@ struct AudioPlaylistPage: View {
                 albumPage
             }
         }
-        .sheet(item: $playlistRequest) { request in
-            Group {
-                PlaylistAddSheet(request: request)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { request in
+            PlaylistAddSheet(request: request)
         }
     }
 

@@ -145,11 +145,9 @@ struct ShelfSearchView: View {
                 }
                 .appGlassSheet()
             }
-            .sheet(item: $collectionPickerBook) { book in
-                Group {
-                    CollectionPickerSheet(bookId: book.bookId)
-                }
-                .appGlassSheet()
+            .glassPremeasuredSheet(item: $collectionPickerBook, key: "Chọn bộ sưu tập") { book in
+                CollectionPickerSheet(bookId: book.bookId)
+                    .modelContext(modelContext)
             }
             .navigationDestination(isPresented: $navigateToBookDetail) {
                 bookDetailDestinationView

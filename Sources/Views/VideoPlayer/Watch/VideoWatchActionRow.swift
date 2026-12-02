@@ -23,6 +23,8 @@ struct VideoWatchActionRow: View {
 
     @State private var collectionPickerBookId = ""
     @State private var showingCollectionPicker = false
+    /// Sheet đo trước (1.3.1196) không thừa hưởng environment ⇒ truyền context cho `@Query` của sheet chọn bộ sưu tập.
+    @Environment(\.modelContext) private var modelContext
     @State private var downloadBook: Book? = nil
     @State private var showingChangeSource = false
     @State private var didChangeSource = false
@@ -56,11 +58,9 @@ struct VideoWatchActionRow: View {
             }
             .padding(.horizontal, 16)
         }
-        .sheet(isPresented: $showingCollectionPicker) {
-            Group {
-                CollectionPickerSheet(bookId: collectionPickerBookId)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(isPresented: $showingCollectionPicker, key: "Chọn bộ sưu tập") {
+            CollectionPickerSheet(bookId: collectionPickerBookId)
+                .modelContext(modelContext)
         }
         .sheet(item: $downloadBook) { book in
             Group {

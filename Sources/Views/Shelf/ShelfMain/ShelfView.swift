@@ -443,11 +443,9 @@ struct ShelfView: View {
                 }
                 .appGlassSheet()
             }
-            .sheet(item: $collectionPickerBook) { book in
-                Group {
-                    CollectionPickerSheet(bookId: book.bookId)
-                }
-                .appGlassSheet()
+            .glassPremeasuredSheet(item: $collectionPickerBook, key: "Chọn bộ sưu tập") { book in
+                CollectionPickerSheet(bookId: book.bookId)
+                    .modelContext(modelContext)
             }
             .bookBrowserPresentation($browserBook)
             // Trình duyệt nhập truyện: trang chủ, hoặc link của bước "Từ URL" khi chưa tiện ích nào nhận

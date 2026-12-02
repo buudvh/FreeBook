@@ -68,11 +68,8 @@ struct PlaylistListItemMenu: View {
         // Thẻ hẹp: vùng chạm vẫn 32 × 36 nhưng chỉ chiếm 20 × 16 trong bố cục (tràn sang khe giữa các thẻ) ⇒ tên dưới
         // bìa không bị ép hẹp, ⋮ ngang dòng tên đầu.
         .padding(style == .card ? EdgeInsets(top: -10, leading: -6, bottom: -10, trailing: -6) : EdgeInsets())
-        .sheet(item: $request) { request in
-            Group {
-                PlaylistAddSheet(request: request)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $request, key: "Thêm vào playlist") { request in
+            PlaylistAddSheet(request: request)
         }
         .onDisappear {
             loadTask?.cancel()

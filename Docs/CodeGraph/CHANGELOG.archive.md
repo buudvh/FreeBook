@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1166] - 2026-11-29
+
+### feat: lọc name local mở toàn màn hình như màn AI, thêm Tiếp nối lần lọc trước, Lưu xong về chọn chương tiếp theo và bỏ name mở đầu / kết thúc bằng 宗门
+
+- Anh Bửu 2026-11-29: "làm thêm option chương trước kia lọc như AI nhé", "sửa lại sheet lọc name local thành full màn hình luôn, kiểu như AI", "thêm vp/name xong thì trở về lọc name local và chọn chương tiếp theo", "mấy name bắt đầu bằng chữ tông môn thường đều là rác, hơn nữa địa điểm cũng không có cái gì tên tông môn, sửa cái này luôn".
+- Toàn màn hình: Reader › "…" › "Lọc name local" mở bằng `fullScreenCover` thay cho sheet kính (`ReaderView+LocalNameFilter`). Nút ⌄ đứng trước tiêu đề "Lọc name local" như màn Trợ lý AI (`pageTitle(_:leadingIcon:)` + `HeaderLeadingIconButton`), bỏ vạch kéo; đóng vẫn đi `onDisappear` → `closeSheet` nên huỷ lượt lọc / giữ gói tạm như cũ.
+- Tiếp nối lần lọc trước: kho mới `LocalNameFilterResumeStore` (khoá `localNameFilterResumeByBook`, riêng của Lọc name local, không dùng chung điểm tiếp nối của quét tên AI; Đổi nguồn chép, xoá truyện xoá) giữ chỉ số chương cuối đã đọc của lượt gần nhất ra màn duyệt hoặc không ra name — kể cả bấm Dừng; lượt lỗi / huỷ không ghi (`LocalNameFilterSession.endHistory`). Phạm vi lọc tách sang `LocalNameFilterSheet+Scope` (file `+Setup` từ 386 xuống 247 dòng), thêm hàng "Tiếp nối lần lọc trước" ngay dưới "Chương đang đọc" — chỉ hiện khi truyện đã có điểm tiếp nối, ghi tên chương (không "ch.N"), hết chương thì mờ "Đã lọc hết chương đã tải". Mặc định như AI: còn chương sau điểm tiếp nối ⇒ Tiếp nối, không thì chương đang đọc, không còn ⇒ chương đầu tiên.
+- Lưu xong về chọn chương tiếp: màn duyệt luồng local không tự `dismiss()` sau khi Lưu nữa (gọi là đóng cả màn toàn màn; luồng AI giữ nguyên). `LocalNameFilterSheet.save` đưa phiên về bước chọn ngay (`leaveReview`, gói tạm do lượt lưu xoá / ghi lại như cũ), phạm vi về mặc định ⇒ chọn sẵn "Tiếp nối lần lọc trước", không mở lại trang Lịch sử lọc dù gói mở từ đó.
+- Luật rác R6 `sect_generic` (đợt 11, `LocalNameFilterJunkRules`, ngay sau R1, chỉ name chưa có): ≥ 3 chữ mở đầu hoặc kết thúc bằng 宗门 ⇒ bỏ — tông môn thật kết thúc bằng 宗 / 门 / 派. Python 11 truyện (bản tham chiếu `lacpipe.py`, bản cũ `lacpipe_before_r6.py`, bản vá `round17_patch_sect.py`): bỏ đúng 5 hàng 州城大宗门, 强势宗门, 宗门藏器阁, 麾下宗门, 邪魂师宗门 (4 cụm đầu anh đã có trong "Không phải name"), không mất name nào; truyện thứ 12 không đổi.
+- `.claude/rules/translation.md`: ghi toàn màn hình, Tiếp nối, Lưu xong về bước chọn, đợt 11.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1165] - 2026-11-29
 
 ### feat: lọc name local thêm công tắc Ưu tiên tên Nhật, tên người chưa có trong từ điển ghép thành romaji như 山中莉野 ⇒ Yamanaka Rino

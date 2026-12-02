@@ -340,11 +340,9 @@ struct BookDetailView: View {
                 }
             }
         }
-        .sheet(item: $collectionPickerBook) { book in
-            Group {
-                CollectionPickerSheet(bookId: book.bookId)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $collectionPickerBook, key: "Chọn bộ sưu tập") { book in
+            CollectionPickerSheet(bookId: book.bookId)
+                .modelContext(modelContext)
         }
         // Lỗi chi tiết thường kéo theo lỗi mục lục (cùng trang chặn) ⇒ thử lại cả mục lục nếu nó cũng đang lỗi.
         .errorLinkBrowser(link: $openingDetailErrorLink, packageId: extensionPackageId) {
