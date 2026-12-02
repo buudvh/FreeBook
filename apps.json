@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1198",
+          "buildVersion": "1401",
+          "date": "2026-12-02T04:12:03Z",
+          "localizedDescription": "- fix: Sửa thông tin truyện không còn hiện 2 lần; sheet tuỳ chọn truyện (⋮) đo nội dung trước khi mở — hết giật",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1401/TangCongCac-1.3.1198-1401.ipa",
+          "size": 49346935,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1197",
           "buildVersion": "1400",
           "date": "2026-12-02T03:28:29Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1397/TangCongCac-1.3.1194-1397.ipa",
           "size": 49326646,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1193",
-          "buildVersion": "1396",
-          "date": "2026-12-01T10:11:41Z",
-          "localizedDescription": "- perf: sheet hub, đĩa nghe nhạc / truyện, sheet \"+\" và \"đang đọc chương này\" đo nội dung trước khi mở — trượt lên đúng chiều cao ngay lần đầu",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1396/TangCongCac-1.3.1193-1396.ipa",
-          "size": 49335965,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1197",
-      "versionDate": "2026-12-02T03:28:29Z",
-      "versionDescription": "- perf: các sheet có ô nhập (Playlist mới, Ghi chú, Sửa thông tin truyện, token, cặp ngoặc, mục từ điển gốc, nhập nguồn URL) đo nội dung trước khi mở",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1400/TangCongCac-1.3.1197-1400.ipa",
-      "size": 49345061,
+      "version": "1.3.1198",
+      "versionDate": "2026-12-02T04:12:03Z",
+      "versionDescription": "- fix: Sửa thông tin truyện không còn hiện 2 lần; sheet tuỳ chọn truyện (⋮) đo nội dung trước khi mở — hết giật",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1401/TangCongCac-1.3.1198-1401.ipa",
+      "size": 49346935,
       "appPermissions": {}
     }
   ],
