@@ -79,13 +79,10 @@ struct TTSDictionaryEditView: View {
                     showingDeleteAllConfirmation = true
                 }
             }
-            .sheet(isPresented: $showingAddSheet) {
-                Group {
-                    AddWordSheet(initialKey: searchText, target: .nghiTTS) { key, val, destination in
-                        saveWord(key: key, value: val, destination: destination)
-                    }
+            .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Thêm từ TTS") {
+                AddWordSheet(initialKey: searchText, target: .nghiTTS) { key, val, destination in
+                    saveWord(key: key, value: val, destination: destination)
                 }
-                .appGlassSheet()
             }
             .dataImportFilePicker(
                 isPresented: $showingFileImporter,
@@ -113,16 +110,13 @@ struct TTSDictionaryEditView: View {
             }
             // Banner tiến độ "Phiên âm lại" — cùng nội dung với card ở màn Thông báo, nhưng ngay tại đây.
             .rephoneticizeProgress(task: RephoneticizeTask.nghiTTS) { Task { await loadDictionary() } }
-            .sheet(item: Binding(
+            .glassPremeasuredSheet(item: Binding(
                 get: { editingKey.map { EditingEntry(key: $0, value: editingValue) } },
                 set: { editingKey = $0?.key; editingValue = $0?.value ?? "" }
-            )) { entry in
-                Group {
-                    EditWordSheet(key: entry.key, value: entry.value) { newVal in
-                        updateWord(key: entry.key, value: newVal)
-                    }
+            ), key: "Sửa từ TTS") { entry in
+                EditWordSheet(key: entry.key, value: entry.value) { newVal in
+                    updateWord(key: entry.key, value: newVal)
                 }
-                .appGlassSheet()
             }
             .task {
                 await loadDictionary()

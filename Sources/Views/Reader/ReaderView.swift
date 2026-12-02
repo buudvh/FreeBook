@@ -570,18 +570,15 @@ struct ReaderView: View {
 
     private var readerPresentationNavigationLayer: some View {
         readerObserverLayer
-        .sheet(isPresented: $showingAddNghiTTSPhonemeSheet) {
-            Group {
-                // Nút Lưu là `Menu` 4 mục (NghiTTS / VieNeu-TTS / vtts / tất cả) — xem `PhoneticDictionaryWriter`.
-                AddWordSheet(initialKey: selectedDisplayedText, showSuggestions: true, target: .chooseAtSave) { key, val, destination in
-                    Task {
-                        let result = await PhoneticDictionaryWriter.write(key: key, value: val, destination: destination)
-                        if result.wroteNghiTTS { await TextPreprocessor.shared.loadResources() }
-                        ToastManager.shared.show(message: result.message(for: key), type: result.isSuccess ? .success : .error)
-                    }
+        .glassPremeasuredSheet(isPresented: $showingAddNghiTTSPhonemeSheet, key: "Thêm từ TTS") {
+            // Nút Lưu là `Menu` 4 mục (NghiTTS / VieNeu-TTS / vtts / tất cả) — xem `PhoneticDictionaryWriter`.
+            AddWordSheet(initialKey: selectedDisplayedText, showSuggestions: true, target: .chooseAtSave) { key, val, destination in
+                Task {
+                    let result = await PhoneticDictionaryWriter.write(key: key, value: val, destination: destination)
+                    if result.wroteNghiTTS { await TextPreprocessor.shared.loadResources() }
+                    ToastManager.shared.show(message: result.message(for: key), type: result.isSuccess ? .success : .error)
                 }
             }
-            .appGlassSheet()
         }
         .sheet(isPresented: $showingAddTTSReplacementSheet) {
             Group {

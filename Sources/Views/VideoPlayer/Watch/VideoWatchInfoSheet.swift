@@ -2,43 +2,37 @@ import SwiftUI
 
 /// Sheet **Thông tin** của màn xem ("…thêm" / chạm khối Giới thiệu): bìa, tên, tác giả, nguồn, số tập, đủ chip thể loại
 /// và giới thiệu đầy đủ (mô tả + phần `detail` của chi tiết). Bấm chip thể loại có script ⇒ `onSelectGenre` (màn cha đóng
-/// sheet rồi mới thu nhỏ phim, mở danh sách thể loại). Vuốt xuống để đóng.
+/// sheet rồi mới thu nhỏ phim, mở danh sách thể loại). Vuốt xuống để đóng. **Sheet đo trước** (1.3.1199): chỗ mở dùng
+/// `.premeasuredSheet` nền đen ⇒ trượt lên đúng chiều cao ngay lần đầu; giới thiệu dài hơn màn thì cuộn trong sheet.
 struct VideoWatchInfoSheet: View {
     let model: VideoWatchModel
     let episodeCount: Int
     let onSelectGenre: (CategoryResult) -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                header
-                if !model.genres.isEmpty {
-                    section("Thể loại") {
-                        FlowLayout(spacing: 8) {
-                            ForEach(model.genres) { genre in
-                                genreChip(genre)
-                            }
+        VStack(alignment: .leading, spacing: 18) {
+            header
+            if !model.genres.isEmpty {
+                section("Thể loại") {
+                    FlowLayout(spacing: 8) {
+                        ForEach(model.genres) { genre in
+                            genreChip(genre)
                         }
                     }
                 }
-                if !fullDescription.isEmpty {
-                    section("Giới thiệu") {
-                        Text(model.meta(fullDescription))
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.85))
-                            .textSelection(.enabled)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+            }
+            if !fullDescription.isEmpty {
+                section("Giới thiệu") {
+                    Text(model.meta(fullDescription))
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(16)
-            .padding(.top, 8)
         }
-        // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-        .fittedSheet("Thông tin phim", fallbackDetent: .medium)
-        .background(Color.black.ignoresSafeArea())
-        .preferredColorScheme(.dark)
-        .presentationDragIndicator(.visible)
+        .padding(16)
+        .padding(.top, 8)
     }
 
     // MARK: - Đầu sheet

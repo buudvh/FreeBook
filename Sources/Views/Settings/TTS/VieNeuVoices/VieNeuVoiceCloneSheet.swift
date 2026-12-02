@@ -7,9 +7,11 @@ import SwiftUI
 /// "Dùng cho" (chip Nano | Turbo | Cả hai, "Khử nhiễu mẫu (Turbo)", số liệu "Cần tải") → tiến trình từng bước khi Lưu.
 /// Giải thích chỉ nằm sau nút "?" của hai section. Nút chữ "Lưu" bên phải; vuốt xuống đóng — có mẫu (kể cả lúc đang lưu)
 /// ⇒ hỏi "Bỏ thay đổi?"; bỏ lúc đang lưu ⇒ huỷ lượt lưu (chỉ các lượt tải nó khởi tạo), mẫu tạm xoá sau khi lượt dở dừng
-/// hẳn (`VieNeuVoiceCloneFlow.cleanUp`). Logic ở `VieNeuVoiceCloneFlow`.
+/// hẳn (`VieNeuVoiceCloneFlow.cleanUp`). Logic ở `VieNeuVoiceCloneFlow`. **Sheet đo trước** (1.3.1199,
+/// `.glassPremeasuredSheet`): thân là `VStack` các ô; lúc Lưu khối tiến trình hiện thêm ⇒ sheet giãn mượt.
 struct VieNeuVoiceCloneSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     @ObservedObject private var downloads = ModelDownloadCenter.shared
     @State private var flow: VieNeuVoiceCloneFlow
     @State private var isPickingFile = false
@@ -21,73 +23,73 @@ struct VieNeuVoiceCloneSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Group {
-                    Section {
-                        Picker("Nguồn mẫu", selection: Bindable(flow).source) {
-                            ForEach(VieNeuVoiceCloneFlow.Source.allCases) { option in
-                                Text(option.rawValue).tag(option)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .disabled(flow.isRecording || flow.isSaving)
-                    }
-                    sampleSection
-                    targetSection
-                    if flow.isSaving || !flow.completedSteps.isEmpty || !flow.statusMessage.isEmpty || showsBlockReason {
-                        progressSection
-                    }
-                }
-                .glassSheetRows()
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Nhân bản giọng") {
+                Button("Lưu") { flow.save() }
+                    .headerTextButton()
+                    .disabled(!flow.canSave)
             }
-            .pageTitle("Nhân bản giọng")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Nhân bản giọng", fallbackDetent: .large)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") { flow.save() }
-                        .headerTextButton()
-                        .disabled(!flow.canSave)
+            Picker("Nguồn mẫu", selection: Bindable(flow).source) {
+                ForEach(VieNeuVoiceCloneFlow.Source.allCases) { option in
+                    Text(option.rawValue).tag(option)
                 }
             }
-            // Gắn ở gốc màn (cách đã chạy được trong LiveContainer); `.fileImporter` không trả kết quả ở đó.
-            .background(
-                DocumentPickerPresenter(
-                    isPresented: $isPickingFile,
-                    allowedContentTypes: [.audio],
-                    allowsMultipleSelection: false,
-                    onPick: { urls in
-                        if let url = urls.first { flow.acceptPickedFile(url) }
-                    },
-                    onCancel: nil
-                )
-            )
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .disabled(flow.isRecording || flow.isSaving)
+            .glassSheetCell()
+            sampleSection
+            targetSection
+            if flow.isSaving || !flow.completedSteps.isEmpty || !flow.statusMessage.isEmpty || showsBlockReason {
+                progressSection
+            }
         }
+        .glassSheetContentPadding()
+        // Gắn ở gốc màn (cách đã chạy được trong LiveContainer); `.fileImporter` không trả kết quả ở đó.
+        .background(
+            DocumentPickerPresenter(
+                isPresented: $isPickingFile,
+                allowedContentTypes: [.audio],
+                allowsMultipleSelection: false,
+                onPick: { urls in
+                    if let url = urls.first { flow.acceptPickedFile(url) }
+                },
+                onCancel: nil
+            )
+        )
         // Một cơ chế chặn vuốt duy nhất: có mẫu (kể cả lúc đang lưu) ⇒ hỏi "Bỏ thay đổi?"; bỏ ⇒ huỷ lượt lưu + xoá mẫu tạm.
         .confirmDiscardOnSwipe(isDirty: flow.hasUnsavedWork) { flow.cleanUp() }
         .onAppear { flow.refreshMissingBytes() }
         .onReceive(ticker) { _ in flow.tick() }
         .onChange(of: flow.target) { _, _ in flow.refreshMissingBytes() }
-        .onChange(of: flow.finishToken) { _, _ in dismiss() }
+        .onChange(of: flow.finishToken) { _, _ in close() }
         .onDisappear { flow.cleanUp() }
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 
     // MARK: - Mẫu giọng
 
     private var sampleSection: some View {
-        Section {
+        GlassSheetSection {
             if flow.source == .record {
                 recordBlock
+                    .glassSheetCell()
             } else {
                 Button {
                     isPickingFile = true
                 } label: {
                     Label(flow.sampleURL == nil ? "Chọn file âm thanh" : "Chọn file khác", systemImage: "folder")
+                        .glassSheetCell()
                 }
+                .buttonStyle(.borderless)
                 .disabled(flow.isSaving || flow.isProbing)
                 if flow.isProbing {
                     ProgressView()
+                        .glassSheetCell()
                 }
             }
             Button {
@@ -103,15 +105,19 @@ struct VieNeuVoiceCloneSheet: View {
                             .monospacedDigit()
                     }
                 }
+                .glassSheetCell()
             }
+            .buttonStyle(.borderless)
             .disabled(flow.sampleURL == nil || flow.isRecording || flow.isSaving)
             if let original = flow.originalSampleSeconds, let kept = flow.sampleSeconds {
                 LabeledContent("Đã cắt", value: "\(Self.number(kept)) / \(Self.seconds(original))")
                     .monospacedDigit()
+                    .glassSheetCell()
             }
             TextField("Tên giọng", text: Bindable(flow).name)
                 .textInputAutocapitalization(.words)
                 .disabled(flow.isSaving)
+                .glassSheetCell()
         } header: {
             SectionHelpHeader("Mẫu giọng", paragraphs: [
                 "Đọc tự nhiên ở chỗ yên tĩnh, 5–15 giây là đủ; bấm dừng khi xong. Mẫu dài bao nhiêu cũng được.",
@@ -153,7 +159,7 @@ struct VieNeuVoiceCloneSheet: View {
     // MARK: - Dùng cho
 
     private var targetSection: some View {
-        Section {
+        GlassSheetSection {
             VieNeuChipBar(
                 options: [
                     (value: VieNeuVoiceCloneFlow.Target.nano, title: "Nano"),
@@ -163,12 +169,15 @@ struct VieNeuVoiceCloneSheet: View {
                 selection: Bindable(flow).target
             )
             .disabled(flow.isSaving)
+            .glassSheetCell()
             if flow.target.includesTurbo {
                 Toggle("Khử nhiễu mẫu (Turbo)", isOn: Bindable(flow).denoise)
                     .disabled(flow.isSaving)
+                    .glassSheetCell()
             }
             if flow.missingBytes > 0 {
                 LabeledContent("Cần tải", value: VieNeuSizeFormatter.megabytes(flow.missingBytes))
+                    .glassSheetCell()
             }
         } header: {
             SectionHelpHeader("Dùng cho", paragraphs: [
@@ -180,16 +189,19 @@ struct VieNeuVoiceCloneSheet: View {
     // MARK: - Tiến trình
 
     private var progressSection: some View {
-        Section {
+        GlassSheetSection {
             if flow.isSaving || !flow.completedSteps.isEmpty {
                 if flow.downloadTotal > 0 || flow.completedSteps.contains(.downloading) {
                     stepRow(.downloading, title: downloadTitle)
+                        .glassSheetCell()
                 }
                 if flow.target.includesNano {
                     stepRow(.nano, title: flow.step == .nano ? (VieNeuCloneStageText.nano(flow.nanoStage) ?? "Đang tạo giọng Nano…") : "Giọng Nano")
+                        .glassSheetCell()
                 }
                 if flow.target.includesTurbo {
                     stepRow(.turbo, title: flow.step == .turbo ? VieNeuCloneStageText.turbo(VieNeuTurboVoiceCloneCoordinator.shared.stage) : "Giọng Turbo")
+                        .glassSheetCell()
                 }
             }
             if flow.isSaving, flow.step == .downloading {
@@ -197,16 +209,20 @@ struct VieNeuVoiceCloneSheet: View {
                     flow.cancelSave()
                 } label: {
                     Label("Huỷ tải", systemImage: "stop.fill")
+                        .glassSheetCell()
                 }
+                .buttonStyle(.borderless)
             }
             if !flow.statusMessage.isEmpty {
                 Text(flow.statusMessage)
                     .font(.footnote)
                     .foregroundColor(flow.isError ? .red : .secondary)
+                    .glassSheetCell()
             } else if showsBlockReason, let reason = flow.saveBlockReason {
                 Text(reason)
                     .font(.footnote)
                     .foregroundColor(.secondary)
+                    .glassSheetCell()
             }
         }
     }

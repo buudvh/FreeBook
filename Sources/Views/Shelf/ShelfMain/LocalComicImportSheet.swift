@@ -4,13 +4,14 @@ import SwiftUI
 /// con và danh sách "Chương N · X ảnh" theo thứ tự sẽ nhập.
 ///
 /// Không có nút "Huỷ": vuốt xuống là bỏ. Sheet tự gọi `onDiscard` khi biến mất mà chưa bấm "Nhập", nên thư mục giải nén
-/// luôn được dọn dù đóng bằng cách nào.
+/// luôn được dọn dù đóng bằng cách nào. **Sheet đo trước** (1.3.1199, `.glassPremeasuredSheet`): thân là `VStack` các ô.
 struct LocalComicImportSheet: View {
     let plan: LocalComicImportPlan
     let onConfirm: (String) -> Void
     let onDiscard: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     @State private var title: String
     @State private var didConfirm = false
 
@@ -30,48 +31,45 @@ struct LocalComicImportSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List { Group {
-                Section {
-                    TextField("Tên truyện", text: $title)
-                        .textInputAutocapitalization(.sentences)
-                    LabeledContent("File", value: plan.fileName)
-                    LabeledContent("Thư mục con", value: folderSummary)
-                    LabeledContent("Tổng", value: "\(plan.chapters.count) chương · \(plan.pageCount) ảnh")
-                } header: {
-                    Text("Truyện tranh")
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Nhập truyện tranh") {
+                Button("Nhập") {
+                    didConfirm = true
+                    onConfirm(trimmedTitle)
+                    close()
                 }
-
-                Section {
-                    ForEach(plan.chapters) { chapter in
-                        chapterRow(chapter)
-                    }
-                } header: {
-                    Text("Chương (xếp theo tên thư mục)")
-                }
-            }.glassSheetRows() }
-            .listStyle(.insetGrouped)
-            .pageTitle("Nhập truyện tranh")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Nhập truyện tranh", fallbackDetent: .large)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Nhập") {
-                        didConfirm = true
-                        onConfirm(trimmedTitle)
-                        dismiss()
-                    }
-                    .headerTextButton()
-                    .disabled(trimmedTitle.isEmpty)
+                .headerTextButton()
+                .disabled(trimmedTitle.isEmpty)
+            }
+            GlassSheetSection("Truyện tranh") {
+                TextField("Tên truyện", text: $title)
+                    .textInputAutocapitalization(.sentences)
+                    .glassSheetCell()
+                LabeledContent("File", value: plan.fileName)
+                    .glassSheetCell()
+                LabeledContent("Thư mục con", value: folderSummary)
+                    .glassSheetCell()
+                LabeledContent("Tổng", value: "\(plan.chapters.count) chương · \(plan.pageCount) ảnh")
+                    .glassSheetCell()
+            }
+            GlassSheetSection("Chương (xếp theo tên thư mục)") {
+                ForEach(plan.chapters) { chapter in
+                    chapterRow(chapter)
+                        .glassSheetCell()
                 }
             }
         }
-        .presentationDragIndicator(.visible)
+        .glassSheetContentPadding()
         .onDisappear {
             if !didConfirm {
                 onDiscard()
             }
         }
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 
     private func chapterRow(_ chapter: LocalComicImportPlan.Chapter) -> some View {

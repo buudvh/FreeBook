@@ -16,6 +16,9 @@ import SwiftUI
 ///
 /// Tách khỏi `TTSDictionaryEditView.swift` cùng lượt: file đó đang **vượt** baseline dòng của
 /// `check_architecture.py` và baseline chỉ được phép giảm.
+///
+/// **Sheet đo trước** (1.3.1199, `.glassPremeasuredSheet`): thân là `VStack` các ô, nút Lưu (`Menu`) ở `GlassSheetTitleBar`;
+/// hàng "Gợi ý phiên âm" **cao cố định** (đang dựng / chưa có / dải chip) ⇒ gợi ý nạp sau khi mở không làm sheet đổi cao.
 struct AddWordSheet: View {
     /// Chế độ mở sheet — quyết định **cách dựng gợi ý phiên âm**, KHÔNG còn quyết định nút Lưu.
     ///
@@ -41,6 +44,7 @@ struct AddWordSheet: View {
     }
 
     @Environment(\.dismiss) var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     @State private var key = ""
     @State private var value = ""
     @State private var validationError: String? = nil
@@ -76,104 +80,99 @@ struct AddWordSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form { Group {
-                Section("Thông tin từ mới") {
-                    TextField("Từ gốc (tiếng Anh/Nhật, e.g. apple)", text: $key)
-                        .textInputAutocapitalization(.never)
-                        .onChange(of: key) { _, newValue in
-                            validateKey(newValue)
-                            scheduleSuggestionLoad()
-                        }
-
-                    TextField("Phiên âm tiếng Việt (e.g. ép pô)", text: $value)
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Thêm từ mới") {
+                // 4 mục ở **mọi** chế độ mở sheet: đích cố định của màn gọi chỉ là gợi ý, không phải ràng buộc — người
+                // dùng vẫn có thể lưu sang từ điển của engine khác, hoặc cả ba (1.3.1041: + vtts).
+                Menu("Lưu") {
+                    Button("Lưu vào NghiTTS") { save(.nghiTTS) }
+                    Button("Lưu vào VieNeu-TTS") { save(.vieNeu) }
+                    Button("Lưu vào vtts") { save(.vtts) }
+                    Button("Lưu tất cả") { save(.all) }
                 }
-
-                if showSuggestions {
-                    suggestionSection
-                }
-
-                if let validationError = validationError {
-                    Section {
-                        Text(validationError)
-                            .foregroundColor(.red)
-                            .font(.caption)
-                    }
-                }
-            }.glassSheetRows() }
-            .pageTitle("Thêm từ mới")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Thêm từ TTS", fallbackDetent: .medium)
-            .onAppear {
-                // Lượt đầu **không** chờ debounce: khoá đã có sẵn từ cụm bôi đen ở Reader.
-                scheduleSuggestionLoad(immediately: true)
+                .headerTextButton()
+                .disabled(!canSave)
             }
-            .onDisappear {
-                suggestionLoadTask?.cancel()
-                suggestionLoadTask = nil
-            }
-            .confirmationDialog(
-                "Xoá khỏi từ điển phiên âm?",
-                isPresented: Binding(
-                    get: { pendingDeletion != nil },
-                    set: { if !$0 { pendingDeletion = nil } }
-                ),
-                titleVisibility: .visible
-            ) {
-                if let pending = pendingDeletion {
-                    Button("Xoá \"\(pending.lookupKey)\" khỏi \(dictionaryName(pending.origin))", role: .destructive) {
-                        deleteEntry(pending)
+            GlassSheetSection("Thông tin từ mới") {
+                TextField("Từ gốc (tiếng Anh/Nhật, e.g. apple)", text: $key)
+                    .textInputAutocapitalization(.never)
+                    .onChange(of: key) { _, newValue in
+                        validateKey(newValue)
+                        scheduleSuggestionLoad()
                     }
-                }
-                Button("Huỷ", role: .cancel) { pendingDeletion = nil }
-            } message: {
-                Text("Mục sẽ bị xoá khỏi từ điển phiên âm và **không** khôi phục được.")
+                    .glassSheetCell()
+                TextField("Phiên âm tiếng Việt (e.g. ép pô)", text: $value)
+                    .glassSheetCell()
             }
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    // 4 mục ở **mọi** chế độ mở sheet: đích cố định của màn gọi chỉ là gợi ý, không phải
-                    // ràng buộc — người dùng vẫn có thể lưu sang từ điển của engine khác, hoặc cả ba (1.3.1041: + vtts).
-                    Menu("Lưu") {
-                        Button("Lưu vào NghiTTS") { save(.nghiTTS) }
-                        Button("Lưu vào VieNeu-TTS") { save(.vieNeu) }
-                        Button("Lưu vào vtts") { save(.vtts) }
-                        Button("Lưu tất cả") { save(.all) }
-                    }
-                    .headerTextButton()
-                    .disabled(!canSave)
-                }
+            if showSuggestions {
+                suggestionSection
+            }
+            if let validationError = validationError {
+                Text(validationError)
+                    .foregroundColor(.red)
+                    .font(.caption)
+                    .glassSheetCell()
             }
         }
-        // Mở nửa màn, vuốt lên được toàn màn (1.3.610) — `Form` tự cuộn khi bàn phím hiện.
-        // Không còn nút Huỷ (cả khi mở từ Reader): vuốt xuống để đóng, thanh kéo là gợi ý.
-        .presentationDragIndicator(.visible)
+        .glassSheetContentPadding()
+        .onAppear {
+            // Lượt đầu **không** chờ debounce: khoá đã có sẵn từ cụm bôi đen ở Reader.
+            scheduleSuggestionLoad(immediately: true)
+        }
+        .onDisappear {
+            suggestionLoadTask?.cancel()
+            suggestionLoadTask = nil
+        }
+        .confirmationDialog(
+            "Xoá khỏi từ điển phiên âm?",
+            isPresented: Binding(
+                get: { pendingDeletion != nil },
+                set: { if !$0 { pendingDeletion = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let pending = pendingDeletion {
+                Button("Xoá \"\(pending.lookupKey)\" khỏi \(dictionaryName(pending.origin))", role: .destructive) {
+                    deleteEntry(pending)
+                }
+            }
+            Button("Huỷ", role: .cancel) { pendingDeletion = nil }
+        } message: {
+            Text("Mục sẽ bị xoá khỏi từ điển phiên âm và **không** khôi phục được.")
+        }
     }
 
-    @ViewBuilder
+    /// Chiều cao hàng gợi ý — cố định cho mọi trạng thái (chip subheadline + lề 6 + chỗ badge nhô lên).
+    private static let suggestionRowHeight: CGFloat = 40
+
     private var suggestionSection: some View {
-        if isBuildingSuggestions && suggestions.isEmpty {
-            Section("Gợi ý phiên âm") {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("Đang dựng gợi ý…")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-        } else if !suggestions.isEmpty {
-            Section("Gợi ý phiên âm") {
-                ScrollView(.horizontal, showsIndicators: false) {
+        GlassSheetSection("Gợi ý phiên âm") {
+            Group {
+                if suggestions.isEmpty {
                     HStack(spacing: 8) {
-                        ForEach(suggestions) { suggestion in
-                            suggestionChip(suggestion)
+                        if isBuildingSuggestions {
+                            ProgressView()
+                                .controlSize(.small)
                         }
+                        Text(isBuildingSuggestions ? "Đang dựng gợi ý…" : "Chưa có gợi ý")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
-                    // Chừa chỗ cho badge nhô ra góc trên phải chip — ScrollView cắt theo khung của nó.
-                    .padding(.top, ChipCornerBadge.inset)
-                    .padding(.trailing, ChipCornerBadge.inset)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(suggestions) { suggestion in
+                                suggestionChip(suggestion)
+                            }
+                        }
+                        // Chừa chỗ cho badge nhô ra góc trên phải chip — ScrollView cắt theo khung của nó.
+                        .padding(.top, ChipCornerBadge.inset)
+                        .padding(.trailing, ChipCornerBadge.inset)
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, minHeight: Self.suggestionRowHeight, maxHeight: Self.suggestionRowHeight, alignment: .leading)
+            .glassSheetCell()
         }
     }
 
@@ -287,7 +286,7 @@ struct AddWordSheet: View {
 
     private func save(_ destination: PhoneticDictionaryWriter.Destination) {
         onAdd(key, value, destination)
-        dismiss()
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 
     /// Tra **cả ba** từ điển phiên âm (vtts từ 1.3.1041), **không** phụ thuộc `target`. vtts giữ dấu trong khoá nên tra

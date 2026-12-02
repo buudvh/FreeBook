@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1199] - 2026-12-02
+
+### perf: Thêm / Sửa từ TTS, Nhân bản giọng, Nhập phim / truyện tranh, Thông tin phim đo nội dung trước khi mở; Bộ lọc tiện ích nhớ chiều cao theo tab
+
+- Anh Bửu 2026-12-02: "tiếp tục đợt 2, làm phần còn lại", rồi duyệt "làm tiếp, commit riêng" sau bản sửa 1.3.1198.
+- **Đo trước** (`.glassPremeasuredSheet`, thân `VStack` các ô — `GlassSheetTitleBar` / `GlassSheetSection` / `.glassSheetCell()`, đóng bằng `premeasuredSheetActions.dismiss()`): `AddWordSheet` (Reader + ba màn từ điển phiên âm NghiTTS / VieNeu / vtts; nút Lưu `Menu` 4 đích ở thanh tiêu đề), `EditWordSheet` (ba màn từ điển), `VieNeuVoiceCloneSheet` (sheet chọn giọng VieNeu; khối tiến trình lúc Lưu hiện thêm ⇒ sheet giãn mượt), `LocalComicImportSheet` / `LocalVideoImportSheet` (Kệ › Nhập từ file; vẫn dọn thư mục tạm ở `onDisappear` khi chưa bấm Nhập), `VideoWatchInfoSheet` (màn xem phim — `.premeasuredSheet` nền đen, giới thiệu dài thì cuộn trong sheet).
+- **Chip nạp sau khi mở không làm sheet đổi cao**: hàng "Gợi ý phiên âm" của Thêm từ và hàng "Gợi ý" của Sửa từ luôn hiện, **cao cố định** (đang dựng / "Chưa có gợi ý" / dải chip cuộn ngang) — `TTSReplacementSuggestionSection` thêm kiểu `.singleRow` (mặc định `.section` giữ nguyên cho các sheet thay thế TTS còn dùng `Form`).
+- **Bộ lọc tiện ích** (`ExtensionFilterSheet`): mục lọc đọc **sau** khi mở (quét script) nên không đo trước được ⇒ giữ `.fittedSheet` nhưng nhớ chiều cao **theo từng tab** (khoá có `packageId` + tab) thay vì một số chung cho mọi tiện ích ⇒ từ lần mở thứ hai của mỗi tab mở đúng cao.
+- Không chuyển (ghi lý do): Dịch QT của trình duyệt (bản dịch tính sau khi mở, sheet dùng chung chỗ trình bày với Tra từ điển), Thứ tự ưu tiên rule (kéo đổi thứ tự cần `List`), "Sửa mục" của từ điển gốc (chung chỗ trình bày với màn Sửa từ Pronouns — đợt 3).
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung"), `tts.md` (chip gợi ý `.singleRow`).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1198] - 2026-12-02
 
 ### fix: Sửa thông tin truyện không còn hiện 2 lần; sheet tuỳ chọn truyện (⋮) đo nội dung trước khi mở — hết giật
@@ -336,15 +348,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Áp cho: mục Phiên âm (form hai ô), Sửa từ + Thêm từ mới của từ điển TTS, token tùy chọn, cặp ngoặc, Ghi chú, Sửa thông tin truyện, Nhập phim / Nhập truyện tranh, Nhân bản giọng, Thứ tự ưu tiên rule, Nhập nguồn từ URL, Playlist mới, Bộ lọc tiện ích, Dịch QT của trình duyệt (trước chỉ nửa màn, nay kéo lên toàn màn được), Thông tin phim, chọn / thêm bộ sưu tập, thêm vào playlist. Sheet cố ý toàn màn (Tuỳ chọn tải), danh sách dài, trình sửa rule giữ nguyên.
 - `.claude/rules/ui-conventions.md`: luật "Sheet cao vừa nội dung" (ba bộ đo dùng chung, ba điều bắt buộc, cấm kiểu "chỉ nâng").
 - Chưa build (máy Windows); chưa thử trên máy — đầu dò UIKit mới, nếu sheet nào đo sai thì bật Ghi log và gửi dòng `📐 [FitSheet]`.
-
-## [1.3.1169] - 2026-11-29
-
-### fix: sheet Sửa từ, Thêm từ của lọc name local và các danh sách co lại vừa nội dung, không còn khoảng trống lớn phía dưới
-
-- Anh Bửu 2026-11-29 gửi ảnh màn Sửa từ (黑夜女神教会) và Thêm từ hậu tố chồng lên: "Sheet sửa từ, thêm từ còn quá cao, yêu cầu mấy lần cũng ko cải thiện được" — dưới hàng Google / Copilot / Hanzii còn trống ~150pt.
-- Nguyên nhân (`DictEntryEditSheet+FittedDetent`): nấc vừa khít khớp ở lần đo đầu rồi **chỉ nâng, không hạ**. Lần đo đầu rơi vào lúc sheet vừa mở, bố cục chưa ổn định (khung còn hẹp nên chữ xuống nhiều dòng, dòng thông báo / ô gõ chữ gốc còn hiện) ⇒ nấc chốt cao hơn nội dung thật rồi không bao giờ co lại.
-- Sửa: số đo nội dung lúc khung hẹp hơn 240pt bị bỏ (`dictEntryEditMeasuredHeight(minWidth:)`); nấc theo nội dung cả hai chiều — cao lên thì nâng ngay, thấp đi ≥ 8pt thì hạ (lệch nhỏ bỏ qua để gõ chữ không làm sheet rung; bàn phím không đổi chiều cao tự nhiên của nội dung). Trần "phần đầu" (thanh tiêu đề + lề dưới) đo được hạ 140 → 110 để số đo nhầm không cộng thêm tới ~80pt.
-- Log `📐 [DictEdit]` ghi mỗi lần đổi nấc (tối đa 6 dòng mỗi lần mở: nấc cũ ⇒ mới, vùng cuộn, phần đầu đo / mặc định, nội dung) — nếu còn cao, bật log rồi gửi dòng này để soi.
-- Áp cho mọi màn Sửa từ dùng nấc vừa khít: màn duyệt Lọc name local (có hàng Phân loại / Tiền tố / Hậu tố), Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn, bộ chữ của luật. Từ điển VP / Name giữ nửa màn.
-- `.claude/rules/translation.md`: ghi cách đo mới.
-- Chưa build (máy Windows); chưa thử trên máy.

@@ -4,13 +4,14 @@ import SwiftUI
 /// sách "Tập N · tên file" theo thứ tự sẽ nhập.
 ///
 /// Không có nút "Huỷ": vuốt xuống là bỏ. Sheet tự gọi `onDiscard` khi biến mất mà chưa bấm "Nhập", nên các file đã nhận
-/// luôn được dọn dù đóng bằng cách nào.
+/// luôn được dọn dù đóng bằng cách nào. **Sheet đo trước** (1.3.1199, `.glassPremeasuredSheet`): thân là `VStack` các ô.
 struct LocalVideoImportSheet: View {
     let plan: LocalVideoImportPlan
     let onConfirm: (String) -> Void
     let onDiscard: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     @State private var title: String
     @State private var didConfirm = false
 
@@ -26,51 +27,49 @@ struct LocalVideoImportSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List { Group {
-                Section {
-                    TextField("Tên phim", text: $title)
-                        .textInputAutocapitalization(.sentences)
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Nhập phim") {
+                Button("Nhập") {
+                    didConfirm = true
+                    onConfirm(trimmedTitle)
+                    close()
+                }
+                .headerTextButton()
+                .disabled(trimmedTitle.isEmpty)
+            }
+            GlassSheetSection("Phim") {
+                TextField("Tên phim", text: $title)
+                    .textInputAutocapitalization(.sentences)
+                    .glassSheetCell()
+                VStack(alignment: .leading, spacing: 4) {
                     Text("\(plan.episodes.count) file → 1 phim, xếp theo tên file")
                     if plan.skippedCount > 0 {
                         Text("Bỏ qua \(plan.skippedCount) file không hỗ trợ (chỉ MP4/MOV/M4V)")
                             .foregroundStyle(.secondary)
                     }
-                    LabeledContent("Dung lượng", value: ByteCountFormatter.string(fromByteCount: plan.totalBytes, countStyle: .file))
-                } header: {
-                    Text("Phim")
                 }
-
-                Section {
-                    ForEach(plan.episodes) { episode in
-                        episodeRow(episode)
-                    }
-                } header: {
-                    Text("Tập")
-                }
-            }.glassSheetRows() }
-            .listStyle(.insetGrouped)
-            .pageTitle("Nhập phim")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Nhập phim", fallbackDetent: .large)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Nhập") {
-                        didConfirm = true
-                        onConfirm(trimmedTitle)
-                        dismiss()
-                    }
-                    .headerTextButton()
-                    .disabled(trimmedTitle.isEmpty)
+                .glassSheetCell()
+                LabeledContent("Dung lượng", value: ByteCountFormatter.string(fromByteCount: plan.totalBytes, countStyle: .file))
+                    .glassSheetCell()
+            }
+            GlassSheetSection("Tập") {
+                ForEach(plan.episodes) { episode in
+                    episodeRow(episode)
+                        .glassSheetCell()
                 }
             }
         }
-        .presentationDragIndicator(.visible)
+        .glassSheetContentPadding()
         .onDisappear {
             if !didConfirm {
                 onDiscard()
             }
         }
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 
     private func episodeRow(_ episode: LocalVideoImportPlan.Episode) -> some View {

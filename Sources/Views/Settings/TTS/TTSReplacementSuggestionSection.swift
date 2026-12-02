@@ -29,6 +29,17 @@ struct TTSReplacementSuggestionSection: View {
     let rules: [RuleChip]
     let phonetic: [TTSPhoneticSuggestion]
     let onSelect: (String, Bool) -> Void
+    /// `.section` (mặc định) = `Section` của `Form` / `List`, chip xuống dòng, ẩn khi chưa có chip. `.singleRow` (1.3.1199,
+    /// sheet kính đo trước): một hàng cuộn ngang **cao cố định**, luôn hiện (chip nạp sau khi mở không làm sheet đổi cao).
+    let style: Style
+
+    enum Style {
+        case section
+        case singleRow
+    }
+
+    /// Chiều cao hàng chip của `.singleRow` (chip chữ footnote + lề 6 + chỗ badge nhô lên).
+    private static let singleRowHeight: CGFloat = 38
 
     /// Chip vừa bấm — chỉ để vẽ viền đậm, không ảnh hưởng dữ liệu lưu.
     @State private var selectedID: String?
@@ -37,8 +48,10 @@ struct TTSReplacementSuggestionSection: View {
         mode: TTSPhoneticSuggestionLoadModifier.Mode,
         rules: [RuleChip] = [],
         phonetic: [TTSPhoneticSuggestion],
+        style: Style = .section,
         onSelect: @escaping (String, Bool) -> Void
     ) {
+        self.style = style
         self.mode = mode
         self.rules = rules
         self.phonetic = phonetic
@@ -70,6 +83,46 @@ struct TTSReplacementSuggestionSection: View {
     }
 
     var body: some View {
+        switch style {
+        case .section:
+            sectionBody
+        case .singleRow:
+            singleRowBody
+        }
+    }
+
+    private var singleRowBody: some View {
+        GlassSheetSection {
+            Group {
+                if rules.isEmpty && phonetic.isEmpty {
+                    Text("Chưa có gợi ý")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(rules) { chip in
+                                ruleButton(chip)
+                            }
+                            ForEach(phonetic) { suggestion in
+                                phoneticButton(suggestion)
+                            }
+                        }
+                        // Chừa chỗ cho badge nhô ra góc trên phải chip — `ScrollView` cắt theo khung của nó.
+                        .padding(.top, ChipCornerBadge.inset)
+                        .padding(.trailing, ChipCornerBadge.inset)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: Self.singleRowHeight, maxHeight: Self.singleRowHeight, alignment: .leading)
+            .glassSheetCell()
+        } header: {
+            SectionHelpHeader("Gợi ý", paragraphs: helpParagraphs)
+        }
+    }
+
+    @ViewBuilder
+    private var sectionBody: some View {
         if !rules.isEmpty || !phonetic.isEmpty {
             Section {
                 FlowLayout(spacing: 8) {

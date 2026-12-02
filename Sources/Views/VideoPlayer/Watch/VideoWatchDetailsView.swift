@@ -41,8 +41,14 @@ struct VideoWatchDetailsView: View {
                     withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(Self.topAnchor, anchor: .top) }
                 }
         }
-        .sheet(isPresented: $showingInfo, onDismiss: openPendingGenre) {
-            Group {
+        // Sheet đo trước nền đen (1.3.1199) — trượt lên đúng chiều cao ngay lần đầu.
+        .premeasuredSheet(
+            isPresented: $showingInfo,
+            key: "Thông tin phim",
+            alwaysScrolls: true,
+            onDismiss: openPendingGenre,
+            background: { Color.black },
+            content: {
                 VideoWatchInfoSheet(
                     model: model,
                     episodeCount: episodes.filter { !$0.isSection }.count,
@@ -51,9 +57,9 @@ struct VideoWatchDetailsView: View {
                         showingInfo = false
                     }
                 )
+                .modifier(GlassPremeasuredSheetChrome())
             }
-            .appGlassSheet()
-        }
+        )
         .onAppear { VideoOfflineLibrary.shared.refresh(bookId: model.bookId) }
     }
 

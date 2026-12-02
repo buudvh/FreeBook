@@ -80,12 +80,8 @@ struct VieNeuVoicePickerSheet: View {
         .onChange(of: preview.failureToken) { _, _ in
             ToastManager.shared.show(message: preview.failureMessage, type: .error)
         }
-        .sheet(isPresented: $isClonePresented, onDismiss: { model = VieNeuModelChoice.current }) {
-            Group {
-                VieNeuVoiceCloneSheet(target: Self.defaultCloneTarget)
-                    .presentationDragIndicator(.visible)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(isPresented: $isClonePresented, key: "Nhân bản giọng", onDismiss: { model = VieNeuModelChoice.current }) {
+            VieNeuVoiceCloneSheet(target: Self.defaultCloneTarget)
         }
         .alert("Đổi tên giọng", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Tên giọng", text: $renameText)

@@ -78,27 +78,21 @@ extension ShelfView {
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .sheet(item: $pendingComicImport) { plan in
-                Group {
-                    LocalComicImportSheet(
-                        plan: plan,
-                        onConfirm: { title in performComicImport(plan, title: title) },
-                        onDiscard: { LocalMediaImportWorkspace.discard(plan.workDirectory) }
-                    )
-                    .onAppear { isParsingImport = false }
-                }
-                .appGlassSheet()
+            .glassPremeasuredSheet(item: $pendingComicImport, key: "Nhập truyện tranh") { plan in
+                LocalComicImportSheet(
+                    plan: plan,
+                    onConfirm: { title in performComicImport(plan, title: title) },
+                    onDiscard: { LocalMediaImportWorkspace.discard(plan.workDirectory) }
+                )
+                .onAppear { isParsingImport = false }
             }
-            .sheet(item: $pendingVideoImport) { plan in
-                Group {
-                    LocalVideoImportSheet(
-                        plan: plan,
-                        onConfirm: { title in performVideoImport(plan, title: title) },
-                        onDiscard: { LocalMediaImportWorkspace.discard(plan.workDirectory) }
-                    )
-                    .onAppear { isParsingImport = false }
-                }
-                .appGlassSheet()
+            .glassPremeasuredSheet(item: $pendingVideoImport, key: "Nhập phim") { plan in
+                LocalVideoImportSheet(
+                    plan: plan,
+                    onConfirm: { title in performVideoImport(plan, title: title) },
+                    onDiscard: { LocalMediaImportWorkspace.discard(plan.workDirectory) }
+                )
+                .onAppear { isParsingImport = false }
             }
     }
 

@@ -9,8 +9,12 @@ import SwiftUI
 /// điển, kể cả mục đang sửa: bấm là trả ô về giá trị đã lưu) + **JP** / **EN** (phiên âm tự động). Bấm chip ⇒ điền
 /// cách đọc. Khác sheet Thêm từ ở hai chỗ có chủ ý: không nhấn-giữ-để-xoá (đang sửa chính mục đó), và màn VieNeu vẫn
 /// có chip EN (người dùng tự chọn cách đọc, không phải thứ bộ phiên âm sẽ tự chọn).
+///
+/// **Sheet đo trước** (1.3.1199, `.glassPremeasuredSheet`): thân là `VStack` các ô; dải chip là hàng cuộn ngang cao cố
+/// định (`TTSReplacementSuggestionSection` kiểu `.singleRow`) ⇒ chip nạp sau khi mở không làm sheet đổi cao.
 struct EditWordSheet: View {
     @Environment(\.dismiss) var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     let key: String
     @State private var value: String
     /// Chip phiên âm của `key` — nạp ngoài main thread bởi `phoneticSuggestions(for:mode:into:)`.
@@ -24,35 +28,32 @@ struct EditWordSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form { Group {
-                Section("Sửa phiên âm") {
-                    LabeledContent("Từ gốc", value: key)
-                        .foregroundStyle(.secondary)
-
-                    TextField("Phiên âm tiếng Việt", text: $value)
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Sửa từ") {
+                Button("Lưu") {
+                    onSave(value)
+                    close()
                 }
-
-                TTSReplacementSuggestionSection(mode: .phoneticDictionary, phonetic: suggestions) { text, _ in
-                    value = text
-                }
-            }.glassSheetRows() }
-            .phoneticSuggestions(for: key, mode: .phoneticDictionary, into: $suggestions)
-            .pageTitle("Sửa từ")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Sửa từ TTS", fallbackDetent: .large)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") {
-                        onSave(value)
-                        dismiss()
-                    }
-                    .headerTextButton()
-                    .disabled(value.trimmed.isEmpty)
-                }
+                .headerTextButton()
+                .disabled(value.trimmed.isEmpty)
+            }
+            GlassSheetSection("Sửa phiên âm") {
+                LabeledContent("Từ gốc", value: key)
+                    .foregroundStyle(.secondary)
+                    .glassSheetCell()
+                TextField("Phiên âm tiếng Việt", text: $value)
+                    .glassSheetCell()
+            }
+            TTSReplacementSuggestionSection(mode: .phoneticDictionary, phonetic: suggestions, style: .singleRow) { text, _ in
+                value = text
             }
         }
-        // Mở từ hai màn từ điển phiên âm (NghiTTS, VieNeu): vuốt xuống để đóng, không còn nút Hủy.
-        .presentationDragIndicator(.visible)
+        .glassSheetContentPadding()
+        .phoneticSuggestions(for: key, mode: .phoneticDictionary, into: $suggestions)
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 }

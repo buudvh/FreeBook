@@ -81,13 +81,10 @@ struct VieNeuJapaneseDictionaryView: View {
             SideDrawerDivider()
             SideDrawerActionRow("Xoá tất cả phiên âm", systemImage: "trash", role: .destructive) { showingDeleteAllConfirmation = true }
         }
-        .sheet(isPresented: $showingAddSheet) {
-            Group {
-                AddWordSheet(initialKey: searchText, showSuggestions: true, target: .vieNeu) { key, val, destination in
-                    saveWord(key: key, value: val, destination: destination)
-                }
+        .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Thêm từ TTS") {
+            AddWordSheet(initialKey: searchText, showSuggestions: true, target: .vieNeu) { key, val, destination in
+                saveWord(key: key, value: val, destination: destination)
             }
-            .appGlassSheet()
         }
         .dataImportFilePicker(
             isPresented: $showingFileImporter,
@@ -102,16 +99,13 @@ struct VieNeuJapaneseDictionaryView: View {
             let hasAccess = selectedURL.startAccessingSecurityScopedResource()
             importDictionary(from: selectedURL, hasAccess: hasAccess, mode: mode)
         }
-        .sheet(item: Binding(
+        .glassPremeasuredSheet(item: Binding(
             get: { editingKey.map { EditableEntry(key: $0, value: editingValue) } },
             set: { editingKey = $0?.key; editingValue = $0?.value ?? "" }
-        )) { entry in
-            Group {
-                EditWordSheet(key: entry.key, value: entry.value) { newValue in
-                    addWord(key: entry.key, value: newValue)
-                }
+        ), key: "Sửa từ TTS") { entry in
+            EditWordSheet(key: entry.key, value: entry.value) { newValue in
+                addWord(key: entry.key, value: newValue)
             }
-            .appGlassSheet()
         }
         .sheet(item: $exportDocumentToShare) { doc in
             ShareSheet(activityItems: [doc.url]) { _, completed, _, error in

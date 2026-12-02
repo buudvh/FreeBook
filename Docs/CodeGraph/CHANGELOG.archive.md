@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1169] - 2026-11-29
+
+### fix: sheet Sửa từ, Thêm từ của lọc name local và các danh sách co lại vừa nội dung, không còn khoảng trống lớn phía dưới
+
+- Anh Bửu 2026-11-29 gửi ảnh màn Sửa từ (黑夜女神教会) và Thêm từ hậu tố chồng lên: "Sheet sửa từ, thêm từ còn quá cao, yêu cầu mấy lần cũng ko cải thiện được" — dưới hàng Google / Copilot / Hanzii còn trống ~150pt.
+- Nguyên nhân (`DictEntryEditSheet+FittedDetent`): nấc vừa khít khớp ở lần đo đầu rồi **chỉ nâng, không hạ**. Lần đo đầu rơi vào lúc sheet vừa mở, bố cục chưa ổn định (khung còn hẹp nên chữ xuống nhiều dòng, dòng thông báo / ô gõ chữ gốc còn hiện) ⇒ nấc chốt cao hơn nội dung thật rồi không bao giờ co lại.
+- Sửa: số đo nội dung lúc khung hẹp hơn 240pt bị bỏ (`dictEntryEditMeasuredHeight(minWidth:)`); nấc theo nội dung cả hai chiều — cao lên thì nâng ngay, thấp đi ≥ 8pt thì hạ (lệch nhỏ bỏ qua để gõ chữ không làm sheet rung; bàn phím không đổi chiều cao tự nhiên của nội dung). Trần "phần đầu" (thanh tiêu đề + lề dưới) đo được hạ 140 → 110 để số đo nhầm không cộng thêm tới ~80pt.
+- Log `📐 [DictEdit]` ghi mỗi lần đổi nấc (tối đa 6 dòng mỗi lần mở: nấc cũ ⇒ mới, vùng cuộn, phần đầu đo / mặc định, nội dung) — nếu còn cao, bật log rồi gửi dòng này để soi.
+- Áp cho mọi màn Sửa từ dùng nấc vừa khít: màn duyệt Lọc name local (có hàng Phân loại / Tiền tố / Hậu tố), Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn, bộ chữ của luật. Từ điển VP / Name giữ nửa màn.
+- `.claude/rules/translation.md`: ghi cách đo mới.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1168] - 2026-11-29
 
 ### fix: tên Nhật của lọc name local hiểu kính ngữ 君 thành -kun và học tên rời từ tên đầy đủ trong lượt, như 津一君 ⇒ Tsuichi-kun, 璃奈子 ⇒ Rinako

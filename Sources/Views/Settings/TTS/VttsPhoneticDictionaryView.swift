@@ -76,13 +76,10 @@ struct VttsPhoneticDictionaryView: View {
                 showingDeleteAllConfirmation = true
             }
         }
-        .sheet(isPresented: $showingAddSheet) {
-            Group {
-                AddWordSheet(initialKey: searchText, showSuggestions: true, target: .vtts) { key, value, destination in
-                    saveWord(key: key, value: value, destination: destination)
-                }
+        .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Thêm từ TTS") {
+            AddWordSheet(initialKey: searchText, showSuggestions: true, target: .vtts) { key, value, destination in
+                saveWord(key: key, value: value, destination: destination)
             }
-            .appGlassSheet()
         }
         .dataImportFilePicker(
             isPresented: $showingFileImporter,
@@ -97,16 +94,13 @@ struct VttsPhoneticDictionaryView: View {
             let hasAccess = selectedURL.startAccessingSecurityScopedResource()
             importDictionary(from: selectedURL, hasAccess: hasAccess, mode: mode)
         }
-        .sheet(item: Binding(
+        .glassPremeasuredSheet(item: Binding(
             get: { editingKey.map { EditableEntry(key: $0, value: editingValue) } },
             set: { editingKey = $0?.key; editingValue = $0?.value ?? "" }
-        )) { entry in
-            Group {
-                EditWordSheet(key: entry.key, value: entry.value) { newValue in
-                    updateWord(key: entry.key, value: newValue)
-                }
+        ), key: "Sửa từ TTS") { entry in
+            EditWordSheet(key: entry.key, value: entry.value) { newValue in
+                updateWord(key: entry.key, value: newValue)
             }
-            .appGlassSheet()
         }
         .sheet(item: $exportDocumentToShare) { document in
             ShareSheet(activityItems: [document.url]) { _, completed, _, error in
