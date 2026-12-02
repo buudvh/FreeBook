@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1207] - 2026-12-02
+
+### fix: nút Lưu / Cập nhật của panel Dịch và màn Sửa từ gọn, cao bằng cụm NE|VP|PN · R|C
+
+- Anh Bửu 2026-12-02: "nút lưu phình quá so với nút ne/vp r/c nhìn khá khó chịu".
+- `AppFilledButtonStyle` thêm `isCompact` (mặc định `false` — mọi nút đặc khác giữ nguyên): cao 32, chữ 14pt nửa đậm, lề ngang 12. Hàng cuối của panel Dịch (`ReaderDefinitionOverlayView+Rows`) và màn Sửa từ / Thêm từ (`DictEntryEditSheet+Layout`) dùng `AppFilledButtonStyle(fullWidth: false, cornerRadius: 8, isCompact: true)` (trước cao 44, chữ 17, bo 10); hàng cuối cao 44 ⇒ 36.
+- Tài liệu: `ui-conventions.md` (mục "Panel Dịch & màn Sửa từ").
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1206] - 2026-12-02
 
 ### fix: panel Dịch bớt lề, badge màn Thêm / Sửa từ không còn thành "…", Quản lý nghĩa từ cao vừa nội dung
@@ -330,13 +339,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Mô phỏng Python trên bảng thật: không giá trị nào còn "-"; Byakugan "bi a ku gan", Kyōto "ki ô tô", Konnyaku "kôn ni a ku", Matcha "mat cha", pati "pa ti", Hyakki "hi ac ki", Sapporo "xap pô rô"; Sasuke, Hokkaido, Konnichiwa không đổi.
 - `.claude/rules/tts.md`: ghi luật bảng âm chung + không gạch nối.
 - Chưa build (máy Windows), chưa nghe thử trên máy.
-
-## [1.3.1177] - 2026-11-29
-
-### fix: màn Sửa từ không tự focus lại ô nghĩa lúc đang đóng sau Lưu hay vuốt xuống, Sửa từ không vẽ lại giữa lúc chuyển Quản lý ⇄ Thêm / Sửa, lưu lại gói đã lưu cộng dồn số đã lưu
-
-- Gia cố cho 1.3.1176 (rà lại trước khi đẩy, chưa thử máy, chưa build — máy Windows).
-- Bộ giữ focus ô nghĩa (`DictEntryEditSheet+FocusGuard`): `isClosing` trước chỉ bật ở `onDisappear` — tới sau lượt focus lại 0,15 s ⇒ ô nghĩa mất focus vì sheet đang đóng (vuốt xuống trong 1 s sau khi chạm ô nghĩa; Lưu khi tắt "chạm ngoài là tắt bàn phím" nên không có lần chạm nào được ghi; `dismiss()` riêng của `LocalNameFilterSuffixEditorSheet` — hỏi ghi đè, "Về bản gốc") có thể bị coi là "không do người dùng" rồi bàn phím bật lên lại lúc sheet đang trượt xuống. Nay: `ProbeBox.isDismissing` (gốc cây bộ điều khiển `isBeingDismissed`) chặn cả lúc quyết định lẫn trong lượt focus lại; Lưu của màn Sửa từ (từ điển + danh sách) đi qua `closeAfterSave()` — bật `isClosing` rồi mới `dismiss()`.
-- `LocalNameFilterReviewAffixRows`: `onDismiss` của màn Quản lý (khi đang chuyển sang màn Thêm / Sửa) và của màn Thêm / Sửa (mở lại màn Quản lý) không tăng `revision` nữa — mọi lần ghi đã tăng qua `changed()`; tăng ở đó làm màn Sửa từ vẽ lại đúng lúc trình bày sheet kế tiếp. Màn Quản lý đóng hẳn vẫn tăng như cũ.
-- `LocalNameFilterHistoryStore.markSaved`: lượt đã lưu rồi (gói đã lưu mở lại được từ 1.3.1176) lưu thêm ⇒ cộng dồn, trần = số name lọc được — "Đã lưu 50 / 80" lưu thêm 3 ⇒ "53 / 80" thay vì tụt về "3 / 80" (lưu lại chính các name cũ bằng Gộp có thể làm số này cao hơn thực tế, không quá số lọc được).
-- `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

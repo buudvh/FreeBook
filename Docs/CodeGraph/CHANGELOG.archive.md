@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1177] - 2026-11-29
+
+### fix: màn Sửa từ không tự focus lại ô nghĩa lúc đang đóng sau Lưu hay vuốt xuống, Sửa từ không vẽ lại giữa lúc chuyển Quản lý ⇄ Thêm / Sửa, lưu lại gói đã lưu cộng dồn số đã lưu
+
+- Gia cố cho 1.3.1176 (rà lại trước khi đẩy, chưa thử máy, chưa build — máy Windows).
+- Bộ giữ focus ô nghĩa (`DictEntryEditSheet+FocusGuard`): `isClosing` trước chỉ bật ở `onDisappear` — tới sau lượt focus lại 0,15 s ⇒ ô nghĩa mất focus vì sheet đang đóng (vuốt xuống trong 1 s sau khi chạm ô nghĩa; Lưu khi tắt "chạm ngoài là tắt bàn phím" nên không có lần chạm nào được ghi; `dismiss()` riêng của `LocalNameFilterSuffixEditorSheet` — hỏi ghi đè, "Về bản gốc") có thể bị coi là "không do người dùng" rồi bàn phím bật lên lại lúc sheet đang trượt xuống. Nay: `ProbeBox.isDismissing` (gốc cây bộ điều khiển `isBeingDismissed`) chặn cả lúc quyết định lẫn trong lượt focus lại; Lưu của màn Sửa từ (từ điển + danh sách) đi qua `closeAfterSave()` — bật `isClosing` rồi mới `dismiss()`.
+- `LocalNameFilterReviewAffixRows`: `onDismiss` của màn Quản lý (khi đang chuyển sang màn Thêm / Sửa) và của màn Thêm / Sửa (mở lại màn Quản lý) không tăng `revision` nữa — mọi lần ghi đã tăng qua `changed()`; tăng ở đó làm màn Sửa từ vẽ lại đúng lúc trình bày sheet kế tiếp. Màn Quản lý đóng hẳn vẫn tăng như cũ.
+- `LocalNameFilterHistoryStore.markSaved`: lượt đã lưu rồi (gói đã lưu mở lại được từ 1.3.1176) lưu thêm ⇒ cộng dồn, trần = số name lọc được — "Đã lưu 50 / 80" lưu thêm 3 ⇒ "53 / 80" thay vì tụt về "3 / 80" (lưu lại chính các name cũ bằng Gộp có thể làm số này cao hơn thực tế, không quá số lọc được).
+- `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1176] - 2026-11-29
 
 ### fix: màn Thêm / Sửa tiền tố hậu tố chọn từ màn Quản lý không còn là sheet lớp ba (Quản lý đóng rồi mở lại), ô nghĩa tự focus lại khi mất bàn phím ngay sau lần chạm đầu, Lưu ở lọc name local vẫn giữ gói tạm

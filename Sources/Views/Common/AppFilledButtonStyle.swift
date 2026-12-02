@@ -20,9 +20,14 @@ struct AppFilledButtonStyle: ButtonStyle {
     /// `true`: giãn hết bề ngang (nút chính cuối form). `false`: ôm nội dung (nút trên một hàng).
     var fullWidth = true
     var cornerRadius: CGFloat = 10
+    /// Nút **gọn** đứng cùng hàng với cụm nút nhỏ (1.3.1207 — nút Lưu cạnh NE | VP | PN · R | C của panel Dịch / màn Sửa
+    /// từ, anh Bửu: "nút lưu phình quá so với nút ne/vp r/c"): cao 32, chữ 14pt nửa đậm, lề 12 — bằng chiều cao cụm đó.
+    var isCompact = false
 
     func makeBody(configuration: Configuration) -> some View {
-        FilledLabel(configuration: configuration, color: color, fullWidth: fullWidth, cornerRadius: cornerRadius)
+        FilledLabel(
+            configuration: configuration, color: color, fullWidth: fullWidth, cornerRadius: cornerRadius, isCompact: isCompact
+        )
     }
 
     /// Tách view riêng để đọc `isEnabled` (ButtonStyle không đọc được Environment trực tiếp).
@@ -31,14 +36,15 @@ struct AppFilledButtonStyle: ButtonStyle {
         let color: Color
         let fullWidth: Bool
         let cornerRadius: CGFloat
+        let isCompact: Bool
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
             configuration.label
-                .font(.body.weight(.semibold))
+                .font(isCompact ? Font.system(size: 14, weight: .semibold) : Font.body.weight(.semibold))
                 .foregroundColor(.white)
-                .padding(.horizontal, 16)
-                .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 44)
+                .padding(.horizontal, isCompact ? 12 : 16)
+                .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: isCompact ? 32 : 44)
                 .background(color.opacity(configuration.isPressed ? 0.75 : 1), in: RoundedRectangle(cornerRadius: cornerRadius))
                 .opacity(isEnabled ? 1 : 0.45)
                 .contentShape(RoundedRectangle(cornerRadius: cornerRadius))

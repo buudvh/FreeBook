@@ -63,10 +63,10 @@ extension ReaderDefinitionOverlayView {
             Button(action: onSaveDefinition) {
                 Label("Lưu", systemImage: "checkmark")
             }
-            .buttonStyle(AppFilledButtonStyle(fullWidth: false))
+            .buttonStyle(AppFilledButtonStyle(fullWidth: false, cornerRadius: 8, isCompact: true))
             .disabled(isSaving || customMeaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
-        .frame(height: 44)
+        .frame(height: 36)
     }
 
     /// `onPin == nil` ⇒ nút không ghim được (PN): tắt riêng cử chỉ nhấn giữ — `including: .subviews` giữ cú chạm của

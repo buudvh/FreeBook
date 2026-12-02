@@ -209,9 +209,9 @@ extension DictEntryEditSheet {
             Button(action: handleSave) {
                 Label(isAddingListEntry ? "Thêm" : "Cập nhật", systemImage: "checkmark")
             }
-            .buttonStyle(AppFilledButtonStyle(fullWidth: false))
+            .buttonStyle(AppFilledButtonStyle(fullWidth: false, cornerRadius: 8, isCompact: true))
             .disabled(isSaveDisabled)
         }
-        .frame(height: 44)
+        .frame(height: 36)
     }
 }
