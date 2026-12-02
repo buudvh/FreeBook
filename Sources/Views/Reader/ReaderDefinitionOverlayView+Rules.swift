@@ -2,8 +2,8 @@ import SwiftUI
 
 /// **Thẻ Rule** của panel Dịch (Check rule gộp vào panel ở 1.3.334; một thẻ cao cố định từ 1.3.1205, mockup
 /// https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb): hàng trên "Rule" + dải chip rule (mỗi chip "#dòng mẫu" — anh Bửu
-/// chọn kiểu "#12 nhỏ") + nút "+ Rule"; hàng dưới **dòng nghĩa rule chỉ đọc** của chip đang chọn ("dòng 12 · chung ·
-/// đang áp dụng" + chữ rule sinh ra) — luôn có mặt, chỉ thay chữ tại chỗ.
+/// chọn kiểu "#12 nhỏ") + nút "+ Rule"; hàng dưới **dòng nghĩa rule chỉ đọc** của chip đang chọn (kiểu A, 1.3.1208: chữ
+/// rule sinh ra đầu dòng, cuối dòng ô phạm vi R / C / T + "áp dụng" / "thua #N" / "tắt") — luôn có mặt, chỉ thay chữ tại chỗ.
 ///
 /// Vì sao nghĩa rule là một dòng riêng chứ không dùng ô nghĩa dịch: hai thứ trả lời hai câu hỏi khác nhau — ô nghĩa dịch
 /// là chỗ người dùng **gõ** định nghĩa để lưu, dòng nghĩa rule chỉ **hiện** chuỗi mà rule sinh ra. Nhồi vào cùng một ô là
@@ -114,24 +114,40 @@ extension ReaderDefinitionOverlayView {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if let trace = focusedRuleTrace {
+            // Kiểu A (1.3.1208, anh Bửu chọn ở mockup https://claude.ai/artifact/82tQJqqezsjdkgkodFJ3mW — "mockup lại hàng
+            // hiện nghĩa của rule cho gọn"): nghĩa rule đầu dòng, to nhất; cuối dòng ô phạm vi R / C / T + trạng thái ngắn
+            // (áp dụng / thua #N / tắt). Số dòng đã có trên chip ("#496") nên không nhắc lại; trước đó đầu dòng là chuỗi dài
+            // "dòng 496 · chung · đang áp dụng" đẩy nghĩa rule sang phải.
             HStack(spacing: 6) {
-                Text("dòng \(trace.sourceLine) · \(trace.scope.label.lowercased()) · \(ReaderRuleChipStyle.label(for: trace.status))")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-
                 // Nghĩa rule dài ⇒ kéo ngang để xem phần bị khuất; vẫn bôi chọn được.
                 ScrollView(.horizontal, showsIndicators: false) {
                     Text(trace.rendered.isEmpty ? "(rule này không sinh chữ nào ở đây)" : trace.rendered)
                         .font(.subheadline)
-                        .foregroundColor(trace.status.isDisabled ? .secondary : .primary)
+                        .foregroundColor(trace.status == .applied ? .primary : .secondary)
+                        .strikethrough(trace.status.isDisabled, color: .secondary)
                         .textSelection(.enabled)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(ReaderRuleChipStyle.scopeLetter(trace.scope))
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundColor(.white)
+                    .frame(width: 16, height: 16)
+                    .background(ReaderRuleChipStyle.scopeColor(trace.scope), in: RoundedRectangle(cornerRadius: 5))
+
+                Text(ReaderRuleChipStyle.shortLabel(for: trace.status))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(ReaderRuleChipStyle.statusColor(for: trace.status))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(
+                "Nghĩa rule \(trace.rendered), \(trace.scope.longLabel.lowercased()), \(ReaderRuleChipStyle.label(for: trace.status))"
+            )
         } else {
             Text("Nghĩa rule hiện ở đây khi có rule")
                 .font(.caption)

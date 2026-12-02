@@ -55,7 +55,47 @@ enum ReaderRuleChipStyle {
         self == .winner ? "✓" : nil
     }
 
-    /// Nhãn trạng thái ngắn hiện dưới mẫu, để không phải đoán màu.
+    // MARK: - Dòng nghĩa rule kiểu A (1.3.1208): ô phạm vi + trạng thái ngắn cuối dòng
+
+    /// Chữ trong ô phạm vi: R riêng truyện · C chung · T tên chương.
+    static func scopeLetter(_ scope: QuickTranslationRuleScope) -> String {
+        switch scope {
+        case .book: return "R"
+        case .global: return "C"
+        case .chapterTitle: return "T"
+        }
+    }
+
+    /// Màu ô phạm vi — R / C trùng badge của chip nghĩa (`SuggestionChip.Scope`), T tím.
+    static func scopeColor(_ scope: QuickTranslationRuleScope) -> Color {
+        switch scope {
+        case .book: return SuggestionChip.Scope.book.badgeBackground
+        case .global: return Color(white: 0.32)
+        case .chapterTitle: return Color(red: 0.5, green: 0.47, blue: 0.87)
+        }
+    }
+
+    /// Trạng thái thật ngắn cuối dòng nghĩa rule ("thua #496" — số dòng của rule thắng).
+    static func shortLabel(for status: QuickTranslationRuleTrace.Status) -> String {
+        switch status {
+        case .applied: return "áp dụng"
+        case .lostOverlap(let line): return "thua #\(line)"
+        case .disabledGlobally, .disabledForChapterTitles, .disabledForBook: return "tắt"
+        case .tokenDisabled: return "token tắt"
+        case .tooComplex: return "quá phức tạp"
+        }
+    }
+
+    /// Màu trạng thái ngắn: áp dụng = màu nhấn, thua / quá phức tạp = cam, tắt = xám.
+    static func statusColor(for status: QuickTranslationRuleTrace.Status) -> Color {
+        switch status {
+        case .applied: return .accentColor
+        case .lostOverlap, .tooComplex: return .orange
+        case .disabledGlobally, .disabledForChapterTitles, .disabledForBook, .tokenDisabled: return .secondary
+        }
+    }
+
+    /// Nhãn trạng thái đầy đủ (dòng nghĩa rule cũ, trợ năng, hộp thao tác).
     static func label(for status: QuickTranslationRuleTrace.Status) -> String {
         switch status {
         case .applied: return "đang áp dụng"

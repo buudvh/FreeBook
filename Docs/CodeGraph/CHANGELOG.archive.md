@@ -2,6 +2,19 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1178] - 2026-11-29
+
+### fix: phiên âm tiếng Nhật bỏ hết dấu gạch nối, ティ đọc ti, Matcha đọc mat cha, VieNeu tách âm kép hàng a như các trình đọc khác
+
+- Anh Bửu 2026-11-29, sau khi xem bảng phiên âm đầy đủ: "Sửa luôn, và đảm bảo đừng có dấu gạch nối làm gì nhé. Áp dụng chung tất cả tts và mục dùng đến phiên âm nhật nhé" (hai chỗ lệch Javis báo: ティ đọc "chi", chữ "tch" không phiên âm).
+- **Không còn dấu gạch nối**: bảng `JapaneseTransliterator.romajiToViSyllable` viết âm kép bằng dấu cách ("ki a", "ki ô"), `appendingFinal` tách bằng dấu cách ("ki un"), `transliterateRomaji` ghép âm tiết bằng dấu cách. Từ nối có phần đọc kiểu Nhật ghép bằng dấu cách: `TTSJapaneseTextTransliterator` (vtts / Siri / Google / tiện ích) và `transliterateToken` của NghiTTS — "Sasuke-kun" → "xa xu kê kun"; gạch nối giữa hai phần không phải tiếng Nhật ở NghiTTS giữ như cũ. Chip gợi ý và Phiên âm lại vốn đã bỏ gạch (`stripSyllableDashes`), VieNeu vốn ghép bằng dấu cách.
+- **ティ / トゥ** (`ti` / `tu`) đọc "ti" / "tu" thay vì "chi" / "chu" (trùng ち / ちゅ): パーティ "pa ti".
+- **"tch" là âm ngắt** như phụ âm đôi: `transliterateRomaji` và `ForeignScriptClassifier.simplifySokuon` nhận "tch" ⇒ Matcha "mat cha", kotchi "kôt chi", Itchō "it chô" (trước giữ nguyên chữ vì "t" đứng một mình không cắt được). Kana っ trước ち viết "t" theo Hepburn (マッチャ → "matcha"); cách viết "cch" cũng ra âm cuối "t".
+- **VieNeu theo cùng luật âm kép**: hàng a của âm ghép (`VieNeuRomajiSyllabifier.phonemes`) từ `kˈiə` (nguyên âm đôi, nghe "ki ơ") thành hai âm tiết `kˈi ˈaː` như hàng o; hàng u giữ `kˈiw`. VieNeu vốn đọc "ti" và "tch" đúng. Bản chép Python `Scripts/gen_vieneu_romaji_english_lookalikes.py` sửa theo + thêm ca Byakuya, Hyakki, `--selftest` ĐẠT 51 ca; danh sách loại trừ không cần sinh lại (luật cắt âm tiết không đổi).
+- Mô phỏng Python trên bảng thật: không giá trị nào còn "-"; Byakugan "bi a ku gan", Kyōto "ki ô tô", Konnyaku "kôn ni a ku", Matcha "mat cha", pati "pa ti", Hyakki "hi ac ki", Sapporo "xap pô rô"; Sasuke, Hokkaido, Konnichiwa không đổi.
+- `.claude/rules/tts.md`: ghi luật bảng âm chung + không gạch nối.
+- Chưa build (máy Windows), chưa nghe thử trên máy.
+
 ## [1.3.1177] - 2026-11-29
 
 ### fix: màn Sửa từ không tự focus lại ô nghĩa lúc đang đóng sau Lưu hay vuốt xuống, Sửa từ không vẽ lại giữa lúc chuyển Quản lý ⇄ Thêm / Sửa, lưu lại gói đã lưu cộng dồn số đã lưu

@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1208] - 2026-12-02
+
+### feat: dòng nghĩa rule của panel Dịch gọn — nghĩa rule đầu dòng, ô phạm vi R / C / T + trạng thái ngắn cuối dòng
+
+- Anh Bửu 2026-12-02: "mockup lại hàng hiện nghĩa của rule cho gọn", chọn **kiểu A** ở mockup https://claude.ai/artifact/82tQJqqezsjdkgkodFJ3mW (so với bản hiện tại, kiểu B nhãn đầu dòng, kiểu C chỉ chữ).
+- Thẻ Rule (`ReaderDefinitionOverlayView+Rules`, dùng chung Reader + truyện tranh): dòng dưới chip giờ là chữ rule sinh ra ở đầu dòng (cuộn ngang, bôi chọn được; rule thua ⇒ chữ mờ, rule tắt ⇒ gạch ngang), cuối dòng ô vuông phạm vi **R** riêng (đỏ) · **C** chung (xám) · **T** tên chương (tím) + trạng thái ngắn "áp dụng" (màu nhấn) / "thua #N" (cam) / "tắt" (xám) / "token tắt" / "quá phức tạp". Bỏ chuỗi đầu dòng "dòng 496 · chung · đang áp dụng" — số dòng đã có trên chip "#496". Trợ năng đọc đủ "nghĩa rule, bộ, trạng thái".
+- `ReaderRuleChipStyle` thêm `scopeLetter` / `scopeColor` / `shortLabel` / `statusColor`.
+- Tài liệu: `ui-conventions.md` (mục "Panel Dịch & màn Sửa từ").
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1207] - 2026-12-02
 
 ### fix: nút Lưu / Cập nhật của panel Dịch và màn Sửa từ gọn, cao bằng cụm NE|VP|PN · R|C
@@ -326,16 +336,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 
 - Bản 1.3.1178 (phiên âm tiếng Nhật bỏ gạch nối, ティ, tch, VieNeu hàng a) được viết khi đầu CHANGELOG còn là 1.3.1175; hai commit của phiên khác chen vào nên số bản thật là 1.3.1178. Chú thích trong code, `.claude/rules/tts.md` và `Scripts/gen_vieneu_romaji_english_lookalikes.py` sửa "1.3.1176" thành "1.3.1178". Không đổi hành vi.
 - `--selftest` của script VieNeu vẫn ĐẠT 51 ca.
-
-## [1.3.1178] - 2026-11-29
-
-### fix: phiên âm tiếng Nhật bỏ hết dấu gạch nối, ティ đọc ti, Matcha đọc mat cha, VieNeu tách âm kép hàng a như các trình đọc khác
-
-- Anh Bửu 2026-11-29, sau khi xem bảng phiên âm đầy đủ: "Sửa luôn, và đảm bảo đừng có dấu gạch nối làm gì nhé. Áp dụng chung tất cả tts và mục dùng đến phiên âm nhật nhé" (hai chỗ lệch Javis báo: ティ đọc "chi", chữ "tch" không phiên âm).
-- **Không còn dấu gạch nối**: bảng `JapaneseTransliterator.romajiToViSyllable` viết âm kép bằng dấu cách ("ki a", "ki ô"), `appendingFinal` tách bằng dấu cách ("ki un"), `transliterateRomaji` ghép âm tiết bằng dấu cách. Từ nối có phần đọc kiểu Nhật ghép bằng dấu cách: `TTSJapaneseTextTransliterator` (vtts / Siri / Google / tiện ích) và `transliterateToken` của NghiTTS — "Sasuke-kun" → "xa xu kê kun"; gạch nối giữa hai phần không phải tiếng Nhật ở NghiTTS giữ như cũ. Chip gợi ý và Phiên âm lại vốn đã bỏ gạch (`stripSyllableDashes`), VieNeu vốn ghép bằng dấu cách.
-- **ティ / トゥ** (`ti` / `tu`) đọc "ti" / "tu" thay vì "chi" / "chu" (trùng ち / ちゅ): パーティ "pa ti".
-- **"tch" là âm ngắt** như phụ âm đôi: `transliterateRomaji` và `ForeignScriptClassifier.simplifySokuon` nhận "tch" ⇒ Matcha "mat cha", kotchi "kôt chi", Itchō "it chô" (trước giữ nguyên chữ vì "t" đứng một mình không cắt được). Kana っ trước ち viết "t" theo Hepburn (マッチャ → "matcha"); cách viết "cch" cũng ra âm cuối "t".
-- **VieNeu theo cùng luật âm kép**: hàng a của âm ghép (`VieNeuRomajiSyllabifier.phonemes`) từ `kˈiə` (nguyên âm đôi, nghe "ki ơ") thành hai âm tiết `kˈi ˈaː` như hàng o; hàng u giữ `kˈiw`. VieNeu vốn đọc "ti" và "tch" đúng. Bản chép Python `Scripts/gen_vieneu_romaji_english_lookalikes.py` sửa theo + thêm ca Byakuya, Hyakki, `--selftest` ĐẠT 51 ca; danh sách loại trừ không cần sinh lại (luật cắt âm tiết không đổi).
-- Mô phỏng Python trên bảng thật: không giá trị nào còn "-"; Byakugan "bi a ku gan", Kyōto "ki ô tô", Konnyaku "kôn ni a ku", Matcha "mat cha", pati "pa ti", Hyakki "hi ac ki", Sapporo "xap pô rô"; Sasuke, Hokkaido, Konnichiwa không đổi.
-- `.claude/rules/tts.md`: ghi luật bảng âm chung + không gạch nối.
-- Chưa build (máy Windows), chưa nghe thử trên máy.
