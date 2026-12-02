@@ -6,7 +6,8 @@ import SwiftUI
 /// dòng phụ cao hơn), ô khác được đề xuất đúng chiều cao đó để nền ô đều nhau.
 struct BookActionTileGrid: Layout {
     var columns = 4
-    var spacing: CGFloat = 8
+    /// 6 từ bản gọn 1.3.1195 (trước 8).
+    var spacing: CGFloat = 6
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.replacingUnspecifiedDimensions().width

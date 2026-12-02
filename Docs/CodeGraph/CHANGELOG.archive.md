@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1165] - 2026-11-29
+
+### feat: lọc name local thêm công tắc Ưu tiên tên Nhật, tên người chưa có trong từ điển ghép thành romaji như 山中莉野 ⇒ Yamanaka Rino
+
+- Anh Bửu 2026-11-28 duyệt plan tên Nhật phương án A + B, 2026-11-29: "Làm tiếp phiên âm tên Nhật đi". Hàng "Ưu tiên tên Nhật" ở mục Tuỳ chọn của sheet Lọc name local, dưới hai hàng Latin; theo truyện, mặc định tắt (`LocalNameFilterLatinPreferenceStore.japanese`, khoá `localNameFilterJapaneseByBook`; Đổi nguồn chép, xoá truyện xoá).
+- Bảng đóng trong app `Sources/Resources/Translation/NameFilterJapaneseNames.json` (định dạng 1, 0,9 MB: 16.278 họ · 21.416 tên · 2.068 chữ, sha256 91005bfe…), sinh bằng `Tools/lac-export/export_jp_names.py`: lớp A học từ VietPhrase của anh (mục "Họ Tên" romaji), lớp B mecab-ipadic (NAIST, giấy phép ở `Docs/ThirdParty/mecab-ipadic-COPYING.txt`; khoá chữ Nhật đổi sang giản thể bằng bảng OpenCC), lớp C cách đọc theo từng chữ để đoán nửa còn thiếu. Công cụ đã siết: âm tiết Hepburn chặt, mọi từ phải viết hoa, bỏ kính ngữ (san, chan, kun…), khoá một chữ học từ VP phải trùng cách đọc của chữ đó hoặc mecab-ipadic — bỏ được 绯 = "Phi", 石 = "Stone", 桑 = "san".
+- Lõi `LocalNameFilterJapaneseNames` (`NameFilter/Japanese/`) chép đúng `jp_compose` của bản tham chiếu: cả từ ⇒ họ + tên đều có trong bảng (ưu tiên họ 2 chữ, ít nửa từ mecab-ipadic) ⇒ họ + tên đoán theo chữ ⇒ tên + họ đoán theo chữ. `LocalNameFilterMeaningBuilder.person` gọi ngay sau bước tên kiểu Latin có tiền / hậu tố, trước bước Hán-Việt; danh xưng giữ như cũ. Nửa lấy từ mecab-ipadic hoặc đoán theo chữ ⇒ nhãn "đoán". Bảng đọc lười một lần, thiếu / hỏng ⇒ log ❌ và như tắt.
+- Dấu gói tạm chỉ thêm dòng `jp=1` khi bật ⇒ gói cũ và truyện không bật giữ nguyên dấu, không ghép lại. Bật công tắc ⇒ gói tạm của truyện ghép lại tên người một lần (nghĩa đã sửa tay giữ). Log cuối lượt lọc thêm "Nhật bật" / "Nhật bật nhưng thiếu bảng", số "đoán" gộp cả Latin.
+- Đo bản tham chiếu Python (`name_meaning.py` + `lacpipe.py`, env `JP=1`): đánh giá trên 10 % mục "Họ Tên" của VP giữ lại không cho học — ghép được 75 %, đúng 64 % (phần không đoán đúng 88 %). Naruto: 漩涡鸣人 Uzumaki Naruto, 宇智波佐助 Uchiha Sasuke, 日向雏田 Hyuga Hinata, 奈良鹿丸 Nara Shikamaru; 2 name mới đổi: 山中莉野 ⇒ Yamanaka Rino, 山中三丰 ⇒ Yamanaka Mitoyo (đều "đoán"). Truyện Trung (sumuoi) bật nhầm: 6 / 279 hàng thành romaji (司正 ⇒ Tsukasa Tadashi, 宝华仙子 ⇒ Takara Hana tiên tử) ⇒ lời "?" dặn chỉ bật cho truyện bối cảnh Nhật.
+- `.claude/rules/translation.md`: ghi công tắc + bảng + cách đo.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1164] - 2026-11-29
 
 ### feat: lọc name local bỏ dòng chữ lỗi mã hoá và mảnh cắt ra từ tên kỹ năng, pháp bảo trong ngoặc 【】

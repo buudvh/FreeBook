@@ -16,8 +16,9 @@ struct PlaylistAddBookActionRow: View {
 
     var body: some View {
         BookActionTile(
-            title: kind == .audio ? "Thêm cả album vào playlist" : "Thêm cả phim vào playlist",
+            title: "Playlist",
             systemImage: "text.badge.plus",
+            accessibilityTitle: kind == .audio ? "Thêm cả album vào playlist" : "Thêm cả phim vào playlist",
             isLoading: isLoading
         ) {
             load()

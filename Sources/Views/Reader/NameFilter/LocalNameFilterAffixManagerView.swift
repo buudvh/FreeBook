@@ -95,6 +95,9 @@ struct LocalNameFilterAffixManagerView: View {
                 .padding(.bottom, 24)
             }
             .pageTitle("Tiền tố · Hậu tố")
+            // Cao vừa nội dung (1.3.1195, anh Bửu: "cao quá, dư một mảng lớn ở dưới") — trước đó không đặt nấc nên mở gần
+            // kín màn.
+            .fittedSheet("Quản lý tiền tố, hậu tố")
             .presentationDragIndicator(.visible)
         }
         .onAppear { reload() }

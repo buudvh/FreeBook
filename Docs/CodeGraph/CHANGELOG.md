@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1195] - 2026-12-02
+
+### feat: sheet tuỳ chọn truyện ở Kệ gọn lại — bìa nhỏ, bộ sưu tập thành chip, Đổi nguồn vào lưới; sheet Quản lý tiền tố, hậu tố cao vừa nội dung
+
+- Anh Bửu 2026-12-02: "sheet quản lý tiền tố hậu tố cao quá, dư một mảng lớn ở dưới", "thiết kế lại phần context menu ở kệ sách cho gọn hơn" (duyệt mockup bản gọn, chọn nhãn ô một dòng + "Đổi nguồn" thành ô trong lưới), "mấy icon để phía góc dưới header như cũ".
+- **Sheet Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`): trước không đặt nấc nên mở gần kín màn ⇒ `.fittedSheet("Quản lý tiền tố, hậu tố")` (cơ chế chuẩn, nhớ chiều cao qua các lần mở app).
+- **Sheet tuỳ chọn truyện** (`BookActionSheet`, mở bằng ⋮ ở Kệ / Lịch sử, nhấn giữ ở Bộ sưu tập / Tìm trên kệ): bỏ `List` chia mục (tiêu đề "Truyện" / "Bộ sưu tập" / "Thao tác" + khoảng hở) ⇒ `ScrollView` + `VStack`; bìa 46×64 (trước 86×120), tên 2 dòng, tác giả 1 dòng; ba nút ? · ✎ · 🔖 ở góc dưới phải phần đầu như cũ (lời "?" gộp lời phần đầu + bộ sưu tập). Bộ sưu tập thành một hàng chip cuộn ngang (`BookCollectionChipsRow`, mới — tách khỏi sheet cho file dưới 400 dòng): "📁 Tên ×" (× = bỏ khỏi bộ), cuối hàng "+ Bộ sưu tập" (chọn bộ có sẵn / tạo bộ mới như cũ). "Đổi nguồn" là ô đầu của lưới (trước là dải riêng; dải "Chuyển sang nguồn …" của truyện mất nguồn giữ). Ô lưới thấp hơn (`BookActionTile`: icon 18, nhãn **một dòng** — Trình duyệt, Tải truyện / video / ảnh, Xuất ebook / video / chương, Dịch tên, Gắn / Bỏ NSFW, Bỏ khỏi bộ, Playlist; nhãn đủ ở trợ năng qua `accessibilityTitle`), lưới cách 6.
+- Tài liệu: `ui-conventions.md` (mục Kệ Sách / Lịch Sử).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1194] - 2026-12-02
 
 ### fix: màn Thêm / Sửa tiền tố, hậu tố hết mất chữ khi bấm AA và hết tắt bàn phím ở lần chạm đầu — mở từ gốc màn Sửa từ
@@ -341,16 +351,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Lưu xong về chọn chương tiếp: màn duyệt luồng local không tự `dismiss()` sau khi Lưu nữa (gọi là đóng cả màn toàn màn; luồng AI giữ nguyên). `LocalNameFilterSheet.save` đưa phiên về bước chọn ngay (`leaveReview`, gói tạm do lượt lưu xoá / ghi lại như cũ), phạm vi về mặc định ⇒ chọn sẵn "Tiếp nối lần lọc trước", không mở lại trang Lịch sử lọc dù gói mở từ đó.
 - Luật rác R6 `sect_generic` (đợt 11, `LocalNameFilterJunkRules`, ngay sau R1, chỉ name chưa có): ≥ 3 chữ mở đầu hoặc kết thúc bằng 宗门 ⇒ bỏ — tông môn thật kết thúc bằng 宗 / 门 / 派. Python 11 truyện (bản tham chiếu `lacpipe.py`, bản cũ `lacpipe_before_r6.py`, bản vá `round17_patch_sect.py`): bỏ đúng 5 hàng 州城大宗门, 强势宗门, 宗门藏器阁, 麾下宗门, 邪魂师宗门 (4 cụm đầu anh đã có trong "Không phải name"), không mất name nào; truyện thứ 12 không đổi.
 - `.claude/rules/translation.md`: ghi toàn màn hình, Tiếp nối, Lưu xong về bước chọn, đợt 11.
-- Chưa build (máy Windows); chưa thử trên máy.
-
-## [1.3.1165] - 2026-11-29
-
-### feat: lọc name local thêm công tắc Ưu tiên tên Nhật, tên người chưa có trong từ điển ghép thành romaji như 山中莉野 ⇒ Yamanaka Rino
-
-- Anh Bửu 2026-11-28 duyệt plan tên Nhật phương án A + B, 2026-11-29: "Làm tiếp phiên âm tên Nhật đi". Hàng "Ưu tiên tên Nhật" ở mục Tuỳ chọn của sheet Lọc name local, dưới hai hàng Latin; theo truyện, mặc định tắt (`LocalNameFilterLatinPreferenceStore.japanese`, khoá `localNameFilterJapaneseByBook`; Đổi nguồn chép, xoá truyện xoá).
-- Bảng đóng trong app `Sources/Resources/Translation/NameFilterJapaneseNames.json` (định dạng 1, 0,9 MB: 16.278 họ · 21.416 tên · 2.068 chữ, sha256 91005bfe…), sinh bằng `Tools/lac-export/export_jp_names.py`: lớp A học từ VietPhrase của anh (mục "Họ Tên" romaji), lớp B mecab-ipadic (NAIST, giấy phép ở `Docs/ThirdParty/mecab-ipadic-COPYING.txt`; khoá chữ Nhật đổi sang giản thể bằng bảng OpenCC), lớp C cách đọc theo từng chữ để đoán nửa còn thiếu. Công cụ đã siết: âm tiết Hepburn chặt, mọi từ phải viết hoa, bỏ kính ngữ (san, chan, kun…), khoá một chữ học từ VP phải trùng cách đọc của chữ đó hoặc mecab-ipadic — bỏ được 绯 = "Phi", 石 = "Stone", 桑 = "san".
-- Lõi `LocalNameFilterJapaneseNames` (`NameFilter/Japanese/`) chép đúng `jp_compose` của bản tham chiếu: cả từ ⇒ họ + tên đều có trong bảng (ưu tiên họ 2 chữ, ít nửa từ mecab-ipadic) ⇒ họ + tên đoán theo chữ ⇒ tên + họ đoán theo chữ. `LocalNameFilterMeaningBuilder.person` gọi ngay sau bước tên kiểu Latin có tiền / hậu tố, trước bước Hán-Việt; danh xưng giữ như cũ. Nửa lấy từ mecab-ipadic hoặc đoán theo chữ ⇒ nhãn "đoán". Bảng đọc lười một lần, thiếu / hỏng ⇒ log ❌ và như tắt.
-- Dấu gói tạm chỉ thêm dòng `jp=1` khi bật ⇒ gói cũ và truyện không bật giữ nguyên dấu, không ghép lại. Bật công tắc ⇒ gói tạm của truyện ghép lại tên người một lần (nghĩa đã sửa tay giữ). Log cuối lượt lọc thêm "Nhật bật" / "Nhật bật nhưng thiếu bảng", số "đoán" gộp cả Latin.
-- Đo bản tham chiếu Python (`name_meaning.py` + `lacpipe.py`, env `JP=1`): đánh giá trên 10 % mục "Họ Tên" của VP giữ lại không cho học — ghép được 75 %, đúng 64 % (phần không đoán đúng 88 %). Naruto: 漩涡鸣人 Uzumaki Naruto, 宇智波佐助 Uchiha Sasuke, 日向雏田 Hyuga Hinata, 奈良鹿丸 Nara Shikamaru; 2 name mới đổi: 山中莉野 ⇒ Yamanaka Rino, 山中三丰 ⇒ Yamanaka Mitoyo (đều "đoán"). Truyện Trung (sumuoi) bật nhầm: 6 / 279 hàng thành romaji (司正 ⇒ Tsukasa Tadashi, 宝华仙子 ⇒ Takara Hana tiên tử) ⇒ lời "?" dặn chỉ bật cho truyện bối cảnh Nhật.
-- `.claude/rules/translation.md`: ghi công tắc + bảng + cách đo.
 - Chưa build (máy Windows); chưa thử trên máy.

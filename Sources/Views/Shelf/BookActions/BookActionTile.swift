@@ -13,6 +13,8 @@ struct BookActionTile: View {
     let title: String
     let systemImage: String
     var subtitle: String? = nil
+    /// Nhãn đủ cho trợ năng khi `title` là nhãn rút gọn (1.3.1195 — ô một dòng); `nil` ⇒ `title`.
+    var accessibilityTitle: String? = nil
     var isDestructive = false
     var isLoading = false
     let action: () -> Void
@@ -26,17 +28,18 @@ struct BookActionTile: View {
                             .controlSize(.small)
                     } else {
                         Image(systemName: systemImage)
-                            .font(.system(size: 22, weight: .semibold))
+                            .font(.system(size: 18, weight: .semibold))
                     }
                 }
-                .frame(height: 26)
+                .frame(height: 22)
                 .foregroundStyle(isDestructive ? Color.red : Color.accentColor)
 
                 Text(title)
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(isDestructive ? Color.red : Color.primary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2, reservesSpace: true)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
 
                 if let subtitle {
                     Text(subtitle)
@@ -46,13 +49,13 @@ struct BookActionTile: View {
                         .minimumScaleFactor(0.8)
                 }
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, 7)
             .padding(.horizontal, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(AppGlassSheetModifier.rowFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(subtitle.map { "\(title), \($0)" } ?? title)
+        .accessibilityLabel(subtitle.map { "\(accessibilityTitle ?? title), \($0)" } ?? (accessibilityTitle ?? title))
     }
 }
