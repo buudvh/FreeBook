@@ -82,24 +82,18 @@ struct LocalNameFilterAffixManagerView: View {
         _groups = State(initialValue: Self.loadGroups(name: trimmed, bookId: bookId))
     }
 
+    /// Sheet đo trước (1.3.1200, mở qua chỗ trình bày ở gốc màn Sửa từ — `DictEntryEditChildSheet`): `VStack` có chiều cao
+    /// tự nhiên, không `NavigationStack`. 1.3.1195 cho cao vừa nội dung bằng `.fittedSheet` (anh Bửu: "cao quá, dư một mảng
+    /// lớn ở dưới"); đường `.sheet` cũ (không có chỗ trình bày) vẫn dùng cách đó.
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    wordHeader
-                    groupsCard
-                    statusLine
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 24)
-            }
-            .pageTitle("Tiền tố · Hậu tố")
-            // Cao vừa nội dung (1.3.1195, anh Bửu: "cao quá, dư một mảng lớn ở dưới") — trước đó không đặt nấc nên mở gần
-            // kín màn.
-            .fittedSheet("Quản lý tiền tố, hậu tố")
-            .presentationDragIndicator(.visible)
+        VStack(alignment: .leading, spacing: 14) {
+            GlassSheetTitleBar("Tiền tố · Hậu tố")
+            wordHeader
+            groupsCard
+            statusLine
         }
+        .glassSheetContentPadding()
+        .premeasuredFallbackFitted("Quản lý tiền tố, hậu tố")
         .onAppear { reload() }
         .alert(
             deleteTitle,

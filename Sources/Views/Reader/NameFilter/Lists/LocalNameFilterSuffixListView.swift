@@ -167,20 +167,17 @@ struct LocalNameFilterSuffixListView: View {
         .sheet(item: $exportedFile) { file in
             ShareSheet(activityItems: [file.url])
         }
-        .sheet(item: $editorTarget) { target in
-            Group {
-                LocalNameFilterSuffixEditorSheet(
-                    flavor: flavor,
-                    original: target.entry,
-                    originalScope: activeScope,
-                    initialKind: activeKind,
-                    bookId: bookId,
-                    initialScope: activeScope,
-                    onSave: { request in save(request) },
-                    onRestoreBundled: { restoreBundled(target.entry) }
-                )
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $editorTarget, key: "Sửa từ · tiền tố, hậu tố") { target in
+            LocalNameFilterSuffixEditorSheet(
+                flavor: flavor,
+                original: target.entry,
+                originalScope: activeScope,
+                initialKind: activeKind,
+                bookId: bookId,
+                initialScope: activeScope,
+                onSave: { request in save(request) },
+                onRestoreBundled: { restoreBundled(target.entry) }
+            )
         }
         .dataImportFilePicker(
             isPresented: $showingFilePicker,

@@ -118,7 +118,7 @@ extension DictEntryEditSheet {
     /// "chạm ngoài là tắt bàn phím" — không có lần chạm nào được ghi).
     func closeAfterSave() {
         focusGuard.isClosing = true
-        dismiss()
+        sheetActions.close(fallback: dismiss)
     }
 
     private func focusLog(_ message: String) {

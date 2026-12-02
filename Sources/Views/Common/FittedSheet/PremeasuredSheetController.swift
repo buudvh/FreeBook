@@ -286,6 +286,15 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
     }
 }
 
+extension PremeasuredSheetController.Actions {
+    /// Đóng sheet đang chứa nội dung: sheet đo trước ⇒ nơi trình bày (`dismiss`); sheet SwiftUI thường ⇒ `fallback` (thường là
+    /// `@Environment(\.dismiss)`). Dùng cho view mở được cả hai đường (1.3.1200).
+    @MainActor
+    func close(fallback: DismissAction) {
+        if isPremeasured { dismiss() } else { fallback() }
+    }
+}
+
 extension EnvironmentValues {
     var premeasuredSheetActions: PremeasuredSheetController.Actions {
         get { self[PremeasuredSheetController.Actions.Key.self] }

@@ -42,8 +42,10 @@ struct DictEntryEditChildSheet: Identifiable {
         var action: (() -> Void)?
     }
 
-    /// Chỗ trình bày ở gốc màn Sửa từ. Môi trường gắn **trước** `.sheet` ⇒ không lan vào sheet con (màn con là một màn Sửa
-    /// từ khác, tự có chỗ trình bày của nó).
+    /// Chỗ trình bày ở gốc màn Sửa từ. Môi trường gắn **trước** chỗ trình bày ⇒ không lan vào sheet con (màn con là một màn
+    /// Sửa từ khác, tự có chỗ trình bày của nó). Từ 1.3.1200 sheet con là **sheet đo trước** (`.glassPremeasuredSheet` — màn
+    /// Thêm / Sửa tiền tố, hậu tố và màn Quản lý trượt lên đúng chiều cao ngay lần đầu; `UIHostingController` riêng ⇒ cũng
+    /// không dính lỗi dựng lại của iOS 26).
     struct Host: ViewModifier {
         @State private var current: DictEntryEditChildSheet? = nil
         @State private var pending = PendingDismiss()
@@ -51,7 +53,7 @@ struct DictEntryEditChildSheet: Identifiable {
         func body(content: Content) -> some View {
             content
                 .environment(\.dictEntryChildSheetPresenter, Presenter(present: present, dismiss: dismiss))
-                .sheet(item: $current, onDismiss: didDismiss) { sheet in
+                .glassPremeasuredSheet(item: $current, key: "Sheet con của Sửa từ", onDismiss: didDismiss) { sheet in
                     sheet.content
                 }
         }

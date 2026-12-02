@@ -137,16 +137,13 @@ struct QuickTranslationSurnameListView: View {
             }
             .disabled(!isCustomized)
         }
-        .sheet(item: $editorTarget) { target in
-            Group {
-                QuickTranslationSurnameEditorSheet(
-                    original: target.entry,
-                    store: store,
-                    onSave: { key, reading, replacing in save(key: key, reading: reading, replacing: replacing) },
-                    onRestoreBundledReading: { restoreBundledReading(of: target.entry) }
-                )
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $editorTarget, key: "Sửa từ · danh sách họ") { target in
+            QuickTranslationSurnameEditorSheet(
+                original: target.entry,
+                store: store,
+                onSave: { key, reading, replacing in save(key: key, reading: reading, replacing: replacing) },
+                onRestoreBundledReading: { restoreBundledReading(of: target.entry) }
+            )
         }
         .sheet(item: $sharedExport, onDismiss: { cleanUpExport() }) { export in
             ShareSheet(activityItems: [export.url]) { _, completed, _, error in

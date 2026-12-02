@@ -89,6 +89,8 @@ struct LocalNameFilterSuffixEditorSheet: View {
     let onRestoreBundled: () -> Void
 
     @Environment(\.dismiss) var dismiss
+    /// Sheet đo trước (1.3.1200) ⇒ đóng qua nơi trình bày (`sheetActions.close(fallback: dismiss)`).
+    @Environment(\.premeasuredSheetActions) var sheetActions
     @State var kind: Kind
     @State var position: Position
     @State private var scope: Scope
@@ -271,7 +273,7 @@ struct LocalNameFilterSuffixEditorSheet: View {
         if let error = onSave(request) {
             ToastManager.shared.show(message: error, type: .error)
         } else {
-            dismiss()
+            sheetActions.close(fallback: dismiss)
         }
     }
 
@@ -313,7 +315,7 @@ struct LocalNameFilterSuffixEditorSheet: View {
             if let restoreLabel {
                 Button {
                     onRestoreBundled()
-                    dismiss()
+                    sheetActions.close(fallback: dismiss)
                 } label: {
                     Label(restoreLabel, systemImage: "arrow.uturn.backward")
                         .font(.footnote)

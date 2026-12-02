@@ -22,6 +22,7 @@ struct QuickTranslationSurnameEditorSheet: View {
     let onRestoreBundledReading: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
 
     init(
         original: Entry?,
@@ -68,7 +69,7 @@ struct QuickTranslationSurnameEditorSheet: View {
         return AnyView(
             Button {
                 onRestoreBundledReading()
-                dismiss()
+                sheetActions.close(fallback: dismiss)
             } label: {
                 Label("Về âm gốc: \(bundled)", systemImage: "arrow.uturn.backward")
                     .font(.footnote)

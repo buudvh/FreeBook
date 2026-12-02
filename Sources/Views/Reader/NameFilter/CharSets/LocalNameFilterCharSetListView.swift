@@ -112,13 +112,10 @@ struct LocalNameFilterCharSetListView: View {
             }
             .disabled(items.isEmpty)
         }
-        .sheet(item: $editorTarget) { target in
-            Group {
-                LocalNameFilterCharSetEditorSheet(id: charSet, original: target.entry) { entry, replacing in
-                    save(entry, replacing: replacing)
-                }
+        .glassPremeasuredSheet(item: $editorTarget, key: "Sửa từ · bộ chữ của luật") { target in
+            LocalNameFilterCharSetEditorSheet(id: charSet, original: target.entry) { entry, replacing in
+                save(entry, replacing: replacing)
             }
-            .appGlassSheet()
         }
         .sheet(item: $exportedFile) { file in
             ShareSheet(activityItems: [file.url])

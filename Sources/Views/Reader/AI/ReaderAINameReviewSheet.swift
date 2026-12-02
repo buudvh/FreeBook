@@ -258,12 +258,10 @@ public struct ReaderAINameReviewSheet: View {
             ) { mode in
                 executeSave(isName: pendingIsName, mode: mode)
             }
-            .sheet(item: $editingName) { item in
-                Group {
-                    editSheet(for: item)
-                }
-                .appGlassSheet()
-                .environment(\.sheetPageBack, inheritedSheetPageBack)
+            // Sheet đo trước (1.3.1200) — màn Sửa từ trượt lên đúng chiều cao ngay lần đầu, có hay không có hàng phụ.
+            .glassPremeasuredSheet(item: $editingName, key: "Sửa từ · duyệt tên") { item in
+                editSheet(for: item)
+                    .environment(\.sheetPageBack, inheritedSheetPageBack)
             }
             // Bảng chia sẻ hệ thống — không gắn `.appGlassSheet()`.
             .sheet(item: $exportedFile) { file in exportShareSheet(for: file) }

@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1170] - 2026-11-29
+
+### fix: 19 sheet ngắn trong app mở cao vừa nội dung thay vì toàn màn hay nửa màn thừa khoảng trống — Ghi chú, Sửa thông tin truyện, Playlist mới, Thêm token, Bộ lọc tiện ích…
+
+- Anh Bửu 2026-11-29 sau khi xác nhận cách đo sheet Sửa từ (1.3.1169): "Đúng rồi, nhớ cách này để lần sau làm sheet cũng ko bị sai nữa", "Dò lại các sheet khác trong app xem cái nào cần sửa lại k".
+- Khảo sát ~45 chỗ mở sheet (agent đọc code, ước lượng chiều cao): không sheet nào bị cắt; 18 nhóm sheet ngắn mở toàn màn hoặc nửa màn, thừa 150–560pt. Phần lớn dựng bằng `Form` / `List` — `GeometryReader` không đo được (bảng UIKit).
+- Bộ đo dùng chung mới `.fittedScrollSheet("nhãn", fallback:)` (`Views/Common/FittedSheet/`): đầu dò UIKit tìm khung cuộn chính (bảng của `Form` / `List`, scroll view của `ScrollView`) trong bộ điều khiển chứa nó, theo dõi `contentSize` (KVO), cộng phần ngoài khung (gốc sheet − khung + `adjustedContentInset`). Luật như màn Sửa từ: bỏ số đo khung hẹp < 240pt, theo nội dung cả hai chiều (hạ khi thấp đi ≥ 8pt), không tính phần ngoài khung lúc bàn phím đang hiện (theo thông báo bàn phím); chưa đo được ⇒ giữ nấc cũ của sheet. Nấc = vừa khít + `.large`; log `📐 [FitSheet]`.
+- Áp cho: mục Phiên âm (form hai ô), Sửa từ + Thêm từ mới của từ điển TTS, token tùy chọn, cặp ngoặc, Ghi chú, Sửa thông tin truyện, Nhập phim / Nhập truyện tranh, Nhân bản giọng, Thứ tự ưu tiên rule, Nhập nguồn từ URL, Playlist mới, Bộ lọc tiện ích, Dịch QT của trình duyệt (trước chỉ nửa màn, nay kéo lên toàn màn được), Thông tin phim, chọn / thêm bộ sưu tập, thêm vào playlist. Sheet cố ý toàn màn (Tuỳ chọn tải), danh sách dài, trình sửa rule giữ nguyên.
+- `.claude/rules/ui-conventions.md`: luật "Sheet cao vừa nội dung" (ba bộ đo dùng chung, ba điều bắt buộc, cấm kiểu "chỉ nâng").
+- Chưa build (máy Windows); chưa thử trên máy — đầu dò UIKit mới, nếu sheet nào đo sai thì bật Ghi log và gửi dòng `📐 [FitSheet]`.
+
 ## [1.3.1169] - 2026-11-29
 
 ### fix: sheet Sửa từ, Thêm từ của lọc name local và các danh sách co lại vừa nội dung, không còn khoảng trống lớn phía dưới

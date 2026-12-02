@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1200] - 2026-12-02
+
+### perf: màn Sửa từ / Thêm từ đo nội dung trước khi mở ở mọi chỗ — trượt lên đúng chiều cao ngay lần đầu
+
+- Anh Bửu 2026-12-02: "tiếp tục đợt 3, làm màn Sửa từ" (đợt 3 của kế hoạch 4 đợt; anh đã gạt cách "tra xong rồi mới mở" — "làm vậy chậm lắm").
+- **Khảo sát**: các hàng nạp sau khi mở của `DictEntryEditSheet` (dải token, ô nghĩa, dải chip nghĩa) **vốn đã cao cố định** (32 / 52–56 / 36) ⇒ không cần thêm hàng giữ chỗ. Màn vẫn co / giãn lúc mở vì `FittedSheetSizer` nhớ **một** chiều cao cho cả một kiểu màn (`Sửa từ|list|…|new/source/edit`) trong khi hàng phụ (lọc name), phần riêng của từng danh sách, dòng báo khác nhau theo màn.
+- **Màn Sửa từ** (`DictEntryEditSheet`): bỏ `NavigationStack` (chiếm hết khung, không đo trước được) — tiêu đề "Sửa từ" / "Thêm từ" + badge + bút chì ở `GlassSheetTitleBar`; bỏ hai bộ đo chiều cao (`GeometryReader` + `PreferenceKey`) và nấc vừa khít riêng; `+FittedDetent` chỉ còn `PresentationChrome`: sheet đo trước ⇒ gắn đầu dò (`FittedSheetOpeningProbe` — bộ giữ focus ô nghĩa vẫn biết sheet con phủ lên / sheet đang đóng / mở xong để focus ô chữ gốc của màn Thêm), đường `.sheet` cũ ⇒ nửa màn + lớn. Đóng sau khi lưu: `premeasuredSheetActions.close(fallback: dismiss)` (mới — gọn cho view mở được cả hai đường).
+- **Mọi chỗ mở** đổi sang `.glassPremeasuredSheet`: danh sách VP / Name riêng + chung (`DictionaryListView`, `GlobalBaseDictionaryListView` — cả "Thêm từ mới" nhiều dòng của `DictEntrySheet`, nay `VStack` + ô nhập cao 180), Pronouns / Phiên âm (`BaseDictionaryListView` — "Sửa mục"), màn duyệt tên riêng AI / Lọc name local (`ReaderAINameReviewSheet`), Hậu tố / Tiền tố, Không phải name, Bộ chữ của luật, token tùy chọn, Danh sách họ. Sheet con của màn Sửa từ (`DictEntryEditChildSheet.Host` — Thêm / Sửa tiền tố, hậu tố từ hàng Tiền / Hậu, màn Quản lý tiền tố, hậu tố) cũng là sheet đo trước; màn Quản lý (`LocalNameFilterAffixManagerView`) bỏ `NavigationStack` ⇒ `VStack` + `GlassSheetTitleBar`. Vỏ bọc đóng sheet bằng `close(fallback:)`: `LocalNameFilterSuffixEditorSheet` (+ hộp Lưu riêng / chung), `QuickTranslationSurnameEditorSheet`.
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung"), `translation.md` (đoạn nấc của màn Sửa từ).
+- Chưa build (máy Windows), chưa thử trên máy — kiểm: log `📐 [PreSheet] Sửa từ · …: đo N` thay cho `📐 [FitSheet] Sửa từ|…`; màn Thêm (ô chữ gốc mở sẵn) vẫn tự focus sau khi trượt lên xong; gõ ô nghĩa / AA ở màn Thêm hậu tố không mất chữ, không tắt bàn phím. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1199] - 2026-12-02
 
 ### perf: Thêm / Sửa từ TTS, Nhân bản giọng, Nhập phim / truyện tranh, Thông tin phim đo nội dung trước khi mở; Bộ lọc tiện ích nhớ chiều cao theo tab
@@ -337,14 +348,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Log `📐 [DictEdit]` ghi thêm "(sau khi mở xong)" và nấc lúc mở; tối đa 8 dòng mỗi lần mở.
 - `.claude/rules/ui-conventions.md` (Sheet cao vừa nội dung) và `.claude/rules/translation.md`: ghi luật không đổi nấc lúc sheet đang trượt lên.
 - Chưa build (máy Windows); chưa thử trên máy. Thử: màn duyệt Lọc name local ⇒ chạm một name ⇒ nút ⚙ ở dòng Tiền tố ⇒ "+ Thêm" hoặc chạm một chip ⇒ màn Thêm / Sửa phải đứng yên.
-
-## [1.3.1170] - 2026-11-29
-
-### fix: 19 sheet ngắn trong app mở cao vừa nội dung thay vì toàn màn hay nửa màn thừa khoảng trống — Ghi chú, Sửa thông tin truyện, Playlist mới, Thêm token, Bộ lọc tiện ích…
-
-- Anh Bửu 2026-11-29 sau khi xác nhận cách đo sheet Sửa từ (1.3.1169): "Đúng rồi, nhớ cách này để lần sau làm sheet cũng ko bị sai nữa", "Dò lại các sheet khác trong app xem cái nào cần sửa lại k".
-- Khảo sát ~45 chỗ mở sheet (agent đọc code, ước lượng chiều cao): không sheet nào bị cắt; 18 nhóm sheet ngắn mở toàn màn hoặc nửa màn, thừa 150–560pt. Phần lớn dựng bằng `Form` / `List` — `GeometryReader` không đo được (bảng UIKit).
-- Bộ đo dùng chung mới `.fittedScrollSheet("nhãn", fallback:)` (`Views/Common/FittedSheet/`): đầu dò UIKit tìm khung cuộn chính (bảng của `Form` / `List`, scroll view của `ScrollView`) trong bộ điều khiển chứa nó, theo dõi `contentSize` (KVO), cộng phần ngoài khung (gốc sheet − khung + `adjustedContentInset`). Luật như màn Sửa từ: bỏ số đo khung hẹp < 240pt, theo nội dung cả hai chiều (hạ khi thấp đi ≥ 8pt), không tính phần ngoài khung lúc bàn phím đang hiện (theo thông báo bàn phím); chưa đo được ⇒ giữ nấc cũ của sheet. Nấc = vừa khít + `.large`; log `📐 [FitSheet]`.
-- Áp cho: mục Phiên âm (form hai ô), Sửa từ + Thêm từ mới của từ điển TTS, token tùy chọn, cặp ngoặc, Ghi chú, Sửa thông tin truyện, Nhập phim / Nhập truyện tranh, Nhân bản giọng, Thứ tự ưu tiên rule, Nhập nguồn từ URL, Playlist mới, Bộ lọc tiện ích, Dịch QT của trình duyệt (trước chỉ nửa màn, nay kéo lên toàn màn được), Thông tin phim, chọn / thêm bộ sưu tập, thêm vào playlist. Sheet cố ý toàn màn (Tuỳ chọn tải), danh sách dài, trình sửa rule giữ nguyên.
-- `.claude/rules/ui-conventions.md`: luật "Sheet cao vừa nội dung" (ba bộ đo dùng chung, ba điều bắt buộc, cấm kiểu "chỉ nâng").
-- Chưa build (máy Windows); chưa thử trên máy — đầu dò UIKit mới, nếu sheet nào đo sai thì bật Ghi log và gửi dòng `📐 [FitSheet]`.

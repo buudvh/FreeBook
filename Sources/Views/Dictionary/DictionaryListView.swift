@@ -164,34 +164,28 @@ struct DictionaryListView: View {
                 Text("Bạn có chắc chắn muốn xóa toàn bộ từ điển riêng của truyện này không?\nHành động này không thể hoàn tác.")
             }
         }
-        .sheet(isPresented: $showingAddSheet) {
-            Group {
-                DictEntrySheet(mode: .add, onSaveBatch: { entries in
-                    upsertBatchEntries(entries: entries)
-                })
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Thêm từ điển (nhiều dòng)") {
+            DictEntrySheet(mode: .add, onSaveBatch: { entries in
+                upsertBatchEntries(entries: entries)
+            })
         }
-        .sheet(item: $editingEntry) { entry in
-            Group {
-                DictEntrySheet(
-                    mode: .edit(key: entry.key, value: entry.value), chipBookId: bookId ?? contextBookId,
-                    dictType: type, scopeBookId: bookId,
-                    existingValue: { key in allEntries.first { $0.key == key }?.value },
-                    onSaveSingle: { newKey, newValue in
-                        if newKey == entry.key {
-                            upsertEntry(key: newKey, value: newValue)
-                        } else {
-                            updateKey(oldKey: entry.key, newKey: newKey, newValue: newValue)
-                        }
-                    },
-                    // Lưu một phần từ gốc: thêm mục mới, mục đang sửa giữ nguyên ("Giữ từ cũ").
-                    onAddEntry: { newKey, newValue in upsertEntry(key: newKey, value: newValue) },
-                    // Danh sách Chung tự làm mới qua `DictionaryCache.refreshIfLoaded`; Riêng phải đọc lại file.
-                    onDefinitionsChanged: { if !isGlobal { Task { bookEntries = await loadBookEntries() } } }
-                )
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $editingEntry, key: "Sửa từ VP / Name") { entry in
+            DictEntrySheet(
+                mode: .edit(key: entry.key, value: entry.value), chipBookId: bookId ?? contextBookId,
+                dictType: type, scopeBookId: bookId,
+                existingValue: { key in allEntries.first { $0.key == key }?.value },
+                onSaveSingle: { newKey, newValue in
+                    if newKey == entry.key {
+                        upsertEntry(key: newKey, value: newValue)
+                    } else {
+                        updateKey(oldKey: entry.key, newKey: newKey, newValue: newValue)
+                    }
+                },
+                // Lưu một phần từ gốc: thêm mục mới, mục đang sửa giữ nguyên ("Giữ từ cũ").
+                onAddEntry: { newKey, newValue in upsertEntry(key: newKey, value: newValue) },
+                // Danh sách Chung tự làm mới qua `DictionaryCache.refreshIfLoaded`; Riêng phải đọc lại file.
+                onDefinitionsChanged: { if !isGlobal { Task { bookEntries = await loadBookEntries() } } }
+            )
         }
         .sheet(item: $exportDocumentToShare) { doc in
             ShareSheet(activityItems: [doc.url]) { _, completed, _, error in

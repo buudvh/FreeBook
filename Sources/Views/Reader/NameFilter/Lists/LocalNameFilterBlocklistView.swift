@@ -133,13 +133,10 @@ struct LocalNameFilterBlocklistView: View {
             }
             .disabled(items.isEmpty)
         }
-        .sheet(item: $editorTarget) { target in
-            Group {
-                LocalNameFilterBlocklistEditorSheet(original: target.term, scope: activeScope, bookId: bookId) { term, replacing in
-                    save(term, replacing: replacing)
-                }
+        .glassPremeasuredSheet(item: $editorTarget, key: "Sửa từ · Không phải name") { target in
+            LocalNameFilterBlocklistEditorSheet(original: target.term, scope: activeScope, bookId: bookId) { term, replacing in
+                save(term, replacing: replacing)
             }
-            .appGlassSheet()
         }
         .sheet(item: $exportedFile) { file in
             ShareSheet(activityItems: [file.url])

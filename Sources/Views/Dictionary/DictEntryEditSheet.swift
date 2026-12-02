@@ -22,6 +22,8 @@ struct DictEntryEditSheet: View {
 
     // `internal`: chế độ danh sách (`+List`) chỉ đóng sheet khi store lưu được.
     @Environment(\.dismiss) var dismiss
+    /// Sheet đo trước (1.3.1200, đợt 3 "hết giật sheet") ⇒ nấc + đóng do nơi trình bày (`+FittedDetent`).
+    @Environment(\.premeasuredSheetActions) var sheetActions
 
     let originalKey: String
     let originalValue: String
@@ -137,22 +139,7 @@ struct DictEntryEditSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                content
-                    .padding(.horizontal, 16)
-                    .padding(.top, 4)
-                    .padding(.bottom, 16)
-                    .dictEntryEditMeasuredHeight(FittedContentHeightKey.self, minWidth: FittedDetent.minContentWidth) {
-                        fittedContentHeightDidChange($0)
-                    }
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .dictEntryEditMeasuredHeight(FittedViewportHeightKey.self) { fittedViewportHeightDidChange($0) }
-            .pageTitle(isAddingListEntry ? "Thêm từ" : "Sửa từ")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { headerTrailingView }
-            }
+        sheetLayout
             .onAppear(perform: handleAppear)
             .onDisappear(perform: focusGuardDidDisappear)
             .onChange(of: isMeaningFocused) { _, focused in meaningFocusDidChange(focused) }
@@ -170,15 +157,34 @@ struct DictEntryEditSheet: View {
             .fullScreenCover(item: $lookupRoute) { route in
                 BypassWebView(urlString: route.urlString)
             }
+            // Sheet con của hàng phụ (Thêm / Sửa tiền tố, hậu tố, màn Quản lý) trình bày từ đây, không từ trong hàng — iOS 26
+            // dựng lại sheet mở từ sâu trong cây view, mất `@State` (`DictEntryEditChildSheet`, 1.3.1194).
+            .dictEntryChildSheetHost()
+            .confirmDiscardOnSwipe(isDirty: isDirty)
+            // Sheet đo trước (mọi chỗ mở, 1.3.1200): nấc do nơi trình bày — chỉ gắn đầu dò; đường `.sheet` cũ: nửa màn + lớn.
+            .modifier(PresentationChrome(fitting: $fitting, isPremeasured: sheetActions.isPremeasured))
+    }
+
+    /// Không `NavigationStack` (chiếm hết khung, không đo trước được): tiêu đề + badge / bút chì ở `GlassSheetTitleBar`.
+    /// Sheet đo trước tự bọc khung cuộn; đường `.sheet` cũ thì bọc ở đây.
+    @ViewBuilder
+    private var sheetLayout: some View {
+        if sheetActions.isPremeasured {
+            page
+        } else {
+            ScrollView { page }
+                .scrollDismissesKeyboard(.interactively)
         }
-        // Sheet con của hàng phụ (Thêm / Sửa tiền tố, hậu tố, màn Quản lý) trình bày từ đây, không từ trong hàng — iOS 26 dựng
-        // lại sheet mở từ sâu trong cây view, mất `@State` (`DictEntryEditChildSheet`, 1.3.1194).
-        .dictEntryChildSheetHost()
-        .confirmDiscardOnSwipe(isDirty: isDirty)
-        // Có hàng phụ (lọc local) hoặc chế độ danh sách ⇒ nấc vừa khít nội dung (cả lúc Thêm); còn lại `.medium` + `.large`
-        // — `+FittedDetent`.
-        .dictEntryEditDetents(fits: usesFittedDetent, isListMode: listMode != nil, fitting: $fitting)
-        .presentationDragIndicator(.visible)
+    }
+
+    private var page: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            GlassSheetTitleBar(isAddingListEntry ? "Thêm từ" : "Sửa từ") { headerTrailingView }
+            content
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 16)
     }
 
     private var content: some View {

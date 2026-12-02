@@ -113,13 +113,10 @@ struct QuickTranslationCustomTokenEntryListView: View {
                 .disabled(entries.isEmpty)
             SideDrawerActionRow("Xoá token", systemImage: "trash", role: .destructive) { pendingDeletion = token }
         }
-        .sheet(item: $editorTarget) { target in
-            Group {
-                QuickTranslationCustomTokenEntryEditorSheet(tokenName: tokenName, original: target.entry) { key, meaning, replacing in
-                    save(key: key, meaning: meaning, replacing: replacing)
-                }
+        .glassPremeasuredSheet(item: $editorTarget, key: "Sửa từ · token tùy chọn") { target in
+            QuickTranslationCustomTokenEntryEditorSheet(tokenName: tokenName, original: target.entry) { key, meaning, replacing in
+                save(key: key, meaning: meaning, replacing: replacing)
             }
-            .appGlassSheet()
         }
         .glassPremeasuredSheet(item: $editingToken, key: "Token tùy chọn", onDismiss: reload) { token in
             QuickTranslationCustomTokenEditorSheet(original: token)

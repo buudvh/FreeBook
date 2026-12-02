@@ -114,26 +114,20 @@ struct GlobalBaseDictionaryListView: View {
         .navigationDestination(isPresented: $showingCustomList) {
             DictionaryListView(type: type, bookId: nil)
         }
-        .sheet(item: $editingEntry) { entry in
-            Group {
-                DictEntrySheet(
-                    mode: .edit(key: entry.key, value: entry.value),
-                    dictType: type,
-                    existingValue: { key in effectiveMeaning(of: key, customValues: currentCustomValues()) },
-                    onSaveSingle: { newKey, newValue in
-                        // Đổi từ gốc: như danh sách Chung — giữ mục cũ, thêm mục mới (`DictionaryCache.updateKey`).
-                        save(key: newKey, value: newValue)
-                    },
-                    onAddEntry: { newKey, newValue in save(key: newKey, value: newValue) }
-                )
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $editingEntry, key: "Sửa từ VP / Name") { entry in
+            DictEntrySheet(
+                mode: .edit(key: entry.key, value: entry.value),
+                dictType: type,
+                existingValue: { key in effectiveMeaning(of: key, customValues: currentCustomValues()) },
+                onSaveSingle: { newKey, newValue in
+                    // Đổi từ gốc: như danh sách Chung — giữ mục cũ, thêm mục mới (`DictionaryCache.updateKey`).
+                    save(key: newKey, value: newValue)
+                },
+                onAddEntry: { newKey, newValue in save(key: newKey, value: newValue) }
+            )
         }
-        .sheet(isPresented: $showingAddSheet) {
-            Group {
-                DictEntrySheet(mode: .add, dictType: type, onSaveBatch: { entries in saveBatch(entries) })
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Thêm từ điển (nhiều dòng)") {
+            DictEntrySheet(mode: .add, dictType: type, onSaveBatch: { entries in saveBatch(entries) })
         }
         .overlay {
             if let overlayTitle {

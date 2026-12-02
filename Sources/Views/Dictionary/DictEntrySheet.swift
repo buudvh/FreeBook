@@ -17,6 +17,7 @@ public struct DictEntrySheet: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
 
     public let mode: Mode
     /// Truyện dùng cho chip nghĩa "(Riêng)" của chế độ sửa: từ điển riêng ⇒ chính truyện đó; từ điển chung ⇒ truyện
@@ -84,12 +85,20 @@ public struct DictEntrySheet: View {
         }
     }
 
+    /// Sheet đo trước (1.3.1200 — chỗ mở dùng `.glassPremeasuredSheet` cho cả hai chế độ): `VStack` các ô, không `Form` /
+    /// `NavigationStack`; ô nhập cao cố định 180 (khung cuộn do nơi trình bày bọc khi bàn phím che).
     private var addSheet: some View {
-        NavigationStack {
-            Form { Group {
-                Section {
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Thêm từ mới") {
+                Button("Lưu") {
+                    handleSave()
+                }
+                .headerTextButton()
+                .disabled(parsedBatchEntries.isEmpty)
+            }
+            GlassSheetSection {
+                VStack(alignment: .leading, spacing: 8) {
                     clipboardToolbar(for: $rawText)
-
                     ZStack(alignment: .topLeading) {
                         if rawText.isEmpty {
                             Text("Từ gốc 1=nghĩa 1\nTừ gốc 2=nghĩa 2")
@@ -99,27 +108,18 @@ public struct DictEntrySheet: View {
                                 .padding(.vertical, 8)
                         }
                         TextEditor(text: $rawText)
-                            .frame(minHeight: 180)
+                            .scrollContentBackground(.hidden)
+                            .frame(height: 180)
                             .font(.system(size: 14))
                     }
-                } header: {
-                    SectionHelpHeader("Nhập danh sách từ", paragraphs: ["Mỗi dòng một từ theo format: Từ gốc=Nghĩa dịch.\nDòng trống hoặc không chứa dấu '=' sẽ tự động được bỏ qua."])
                 }
-            }.glassSheetRows() }
-            .pageTitle("Thêm từ mới")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") {
-                        handleSave()
-                    }
-                    .headerTextButton()
-                    .disabled(parsedBatchEntries.isEmpty)
-                }
+                .glassSheetCell()
+            } header: {
+                SectionHelpHeader("Nhập danh sách từ", paragraphs: ["Mỗi dòng một từ theo format: Từ gốc=Nghĩa dịch.\nDòng trống hoặc không chứa dấu '=' sẽ tự động được bỏ qua."])
             }
         }
-        // Mở nửa màn, vuốt lên được toàn màn — như sheet phiên âm và thay thế TTS; `Form` tự cuộn khi bàn phím hiện.
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .glassSheetContentPadding()
+        .premeasuredFallbackFitted("Thêm từ điển (nhiều dòng)")
     }
 
     // MARK: - Actions & Parser
@@ -129,7 +129,7 @@ public struct DictEntrySheet: View {
         let entries = parsedBatchEntries
         guard !entries.isEmpty else { return }
         onSaveBatch(entries)
-        dismiss()
+        sheetActions.close(fallback: dismiss)
     }
 
     private func parseEntries(from text: String) -> [(key: String, value: String)] {

@@ -1,100 +1,60 @@
 import SwiftUI
 import UIKit
 
-/// Màn Sửa từ có **hàng phụ** (`accessoryRows` ở chế độ từ điển — hai hàng "Tiền tố" / "Hậu tố" khi mở từ màn duyệt Lọc
-/// name local; mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2, mục C10) và màn Sửa từ **chế độ danh sách**
-/// (Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn — cả lúc Sửa lẫn Thêm; 2026-11-29, anh Bửu: "Tôi yêu cầu
-/// sheet sửa từ hiển thị vừa đủ sao bạn làm full") mở ở nấc **cao đúng nội dung** — từ tiêu đề tới nút Cập nhật / Thêm + hàng
-/// tra cứu ngoài —, tối đa toàn màn, vẫn kéo lên `.large` được. Luồng AI và từ điển giữ nấc cũ (`.medium`/`.large`).
-///
-/// **Luật chọn nấc là cơ chế chuẩn chung của app** (1.3.1191, `FittedSheetSizer` + `.fittedSheetDetents` — trước đó là bộ
-/// `FittedDetent` riêng ở file này, chính là bộ được lấy làm chuẩn): nhớ chiều cao qua các lần mở app, chỉ đổi nấc khi sheet
-/// đã trình bày xong, theo nội dung cả hai chiều, giữ nấc lúc bàn phím hiện / có sheet con phủ lên, đổi nấc co giãn mượt. Lịch
-/// sử từng luật: 1.3.1114 (vừa khít), 1.3.1169 (hai chiều), 1.3.1171 (chờ trình bày xong), 1.3.1172 (bàn phím), 1.3.1176
-/// (sheet con), 1.3.1189 (nhớ qua lần mở app — "nháy như tải lại" của màn Thêm hậu tố).
-///
-/// Chỉ **cách đo** là riêng của màn này (iOS 17: `GeometryReader` + `PreferenceKey`): phần đầu sheet ngoài vùng cuộn = nấc lúc
-/// mở (đã biết số: chiều cao đã nhớ hoặc 420) − số đo vùng cuộn **đầu tiên**, một lần rồi giữ (ra ngoài 44–110 ⇒ 56); cộng
-/// chiều cao tự nhiên của nội dung trong `ScrollView` (số đo lúc khung hẹp hơn 240 bỏ — lượt bố cục tạm). Không dùng đầu dò
-/// UIKit của `.fittedSheet` vì nó tính thêm vùng vạch home (~34 pt) — anh Bửu từng chê màn này cao.
+/// Cách màn Sửa từ lên màn. Lịch sử: 1.3.1114 nấc vừa khít riêng (`FittedDetent`) cho màn có hàng phụ / chế độ danh sách →
+/// 1.3.1191 thành cơ chế chuẩn `FittedSheetSizer` (nhớ chiều cao theo kiểu màn, đổi nấc sau khi mở xong) → **1.3.1200 sheet
+/// đo trước** ở mọi chỗ mở (xem `PresentationChrome`): nhớ theo kiểu màn là nhớ chung một số cho nhiều màn khác hàng phụ /
+/// khác danh sách ⇒ lần đầu mở mỗi màn vẫn co / giãn.
 extension DictEntryEditSheet {
-    /// Tên cũ — trạng thái nấc là `FittedSheetSizer` chung.
     typealias FittedDetent = FittedSheetSizer
 
-    /// `true` ⇒ mở nấc vừa khít (chế độ từ điển có hàng phụ, hoặc chế độ danh sách). `accessoryRows` / `listMode` là `let` ⇒
-    /// nhánh cố định suốt đời sheet.
+    /// Có hàng phụ (lọc local) hoặc chế độ danh sách — bộ giữ focus ô nghĩa chỉ tự focus lại ở các màn này.
     var usesFittedDetent: Bool { accessoryRows != nil || listMode != nil }
 
-    /// Chỉ số đo đầu tiên được dùng ⇒ sau đó thôi ghi `@State` (khung co / giãn theo bàn phím không làm sheet vẽ lại thừa).
-    func fittedViewportHeightDidChange(_ height: CGFloat) {
-        guard usesFittedDetent, fitting.needsViewport else { return }
-        withAnimation(FittedSheetSizer.fitAnimation) { fitting.recordViewport(height) }
-    }
+    /// Từ 1.3.1200 (đợt 3 "hết giật sheet", anh Bửu: "tiếp tục đợt 3, làm màn Sửa từ") màn Sửa từ mở bằng **sheet đo trước**
+    /// ở mọi chỗ (`.glassPremeasuredSheet`) ⇒ đo nội dung **trước** khi trình bày, trượt lên đúng chiều cao ngay lần đầu dù
+    /// hàng phụ / phần riêng của danh sách / dòng báo khác nhau theo màn. Các hàng nạp sau khi mở (token, chip, nghĩa gợi ý)
+    /// vốn đã cao cố định (32 / 36 / 52–56). Không còn đo + nhớ nấc riêng (`FittedSheetSizer` chỉ còn giữ **đầu dò**:
+    /// sheet con phủ lên / sheet đang đóng / mở xong — `+FocusGuard`). Đường `.sheet` cũ (không còn chỗ nào dùng) ⇒ nửa màn
+    /// + lớn.
+    struct PresentationChrome: ViewModifier {
+        @Binding var fitting: FittedSheetSizer
+        let isPremeasured: Bool
 
-    func fittedContentHeightDidChange(_ height: CGFloat) {
-        guard usesFittedDetent else { return }
-        withAnimation(FittedSheetSizer.fitAnimation) { fitting.recordContent(height) }
-    }
-
-    /// Chiều cao tự nhiên của nội dung trong `ScrollView`.
-    struct FittedContentHeightKey: PreferenceKey {
-        static let defaultValue: CGFloat = 0
-        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-            value = max(value, nextValue())
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            let probed = content.background(
+                FittedSheetOpeningProbe(box: fitting.probe, onAppeared: opened)
+                    .frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
+            )
+            if isPremeasured {
+                probed
+            } else {
+                probed
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
         }
-    }
 
-    /// Chiều cao vùng cuộn (khung của `ScrollView`). Key riêng: con của `ScrollView` cũng phát `FittedContentHeightKey`
-    /// lên tới đó, dùng chung một key thì `onPreferenceChange` của vùng cuộn nhận lẫn số của nội dung.
-    struct FittedViewportHeightKey: PreferenceKey {
-        static let defaultValue: CGFloat = 0
-        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-            value = max(value, nextValue())
+        /// Sheet đã trình bày xong ⇒ chạy việc chờ mở xong (focus ô chữ gốc của màn Thêm). Chạy lại khi sheet con đóng — bỏ qua.
+        private func opened() {
+            guard fitting.isOpening else { return }
+            fitting.finishOpening()
+            if let action = fitting.probe.afterOpening {
+                fitting.probe.afterOpening = nil
+                action(false)
+            }
         }
     }
 }
 
 extension FittedSheetSizer {
-    /// Nấc lúc mở khi kiểu màn chưa từng đo trên máy (≈ nửa màn, nhỏ hơn nấc toàn màn của mọi iPhone dọc).
     static let dictEntryEditInitialHeight: CGFloat = 420
 
-    /// Trạng thái nấc của màn Sửa từ. Khoá nhớ chiều cao theo kiểu màn: `list` / `accessory` / `badge` / kiểu mở — thêm với ô
-    /// chữ gốc trống (`new`), **thêm từ một name** (`source`), sửa mục có sẵn (`edit`) — cùng kiểu ⇒ chiều cao gần như nhau.
     init(list: DictEntryEditListMode?, accessory: Bool, badge: String?, isNew: Bool) {
         let mode = isNew ? "new" : (list?.addsFromSource == true ? "source" : "edit")
         let key = "Sửa từ|\(list != nil ? "list" : "dict")|\(accessory ? "accessory" : "-")|\(badge ?? "")|\(mode)"
         self.init(key: key, fallbackHeight: Self.dictEntryEditInitialHeight)
-    }
-}
-
-extension View {
-    /// Đo chiều cao của view này (`GeometryReader` nền + `PreferenceKey`) — dùng cho nấc vừa khít của màn Sửa từ. `minWidth`
-    /// > 0 ⇒ lúc khung hẹp hơn thì báo 0 (bên nhận bỏ qua) — lượt bố cục tạm khi sheet vừa mở cho chiều cao sai.
-    func dictEntryEditMeasuredHeight<Key: PreferenceKey>(
-        _ key: Key.Type,
-        minWidth: CGFloat = 0,
-        perform action: @escaping (CGFloat) -> Void
-    ) -> some View where Key.Value == CGFloat {
-        background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: key, value: proxy.size.width >= minWidth ? proxy.size.height : 0)
-            }
-        )
-        .onPreferenceChange(key) { value in action(value) }
-    }
-
-    /// Bộ nấc của màn Sửa từ: có hàng phụ hoặc chế độ danh sách ⇒ cơ chế chuẩn (`fittedSheetDetents`); từ điển `.medium` +
-    /// `.large`. `isListMode` chỉ còn dùng khi `fits == false` (không xảy ra với danh sách).
-    @ViewBuilder
-    func dictEntryEditDetents(
-        fits: Bool,
-        isListMode: Bool,
-        fitting: Binding<FittedSheetSizer>
-    ) -> some View {
-        if fits {
-            fittedSheetDetents(fitting)
-        } else {
-            presentationDetents(isListMode ? [.large] : Set<PresentationDetent>([.medium, .large]))
-        }
     }
 }

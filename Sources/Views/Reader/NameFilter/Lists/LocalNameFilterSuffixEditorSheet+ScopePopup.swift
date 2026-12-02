@@ -46,7 +46,7 @@ extension LocalNameFilterSuffixEditorSheet {
         if let error = onSave(request) {
             ToastManager.shared.show(message: error, type: .error)
         } else {
-            dismiss()
+            sheetActions.close(fallback: dismiss)
         }
     }
 }

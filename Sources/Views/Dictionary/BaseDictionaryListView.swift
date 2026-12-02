@@ -98,9 +98,9 @@ struct BaseDictionaryListView: View {
             SideDrawerActionRow("Xuất file (\(kind.title))", systemImage: "square.and.arrow.up") { exportFile() }
                 .disabled(entries.isEmpty)
         }
-        .sheet(item: $editingEntry) { entry in
-            Group { editSheet(for: entry) }
-                .appGlassSheet()
+        // Sheet đo trước (1.3.1200): cả hai nhánh (`DictEntryEditSheet` của Pronouns, `BaseDictionaryEntrySheet` của Phiên âm).
+        .glassPremeasuredSheet(item: $editingEntry, key: "Sửa mục từ điển gốc") { entry in
+            editSheet(for: entry)
         }
         .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Mục từ điển gốc") {
             BaseDictionaryEntrySheet(title: "Thêm mục") { key, value in
