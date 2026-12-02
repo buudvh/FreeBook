@@ -52,7 +52,7 @@ extension ReaderView {
     private var definitionSheetContent: some View {
         definitionPanelView
             .padding([.horizontal, .bottom])
-            .fittedSheet("Panel Dịch", measuring: .content)
+            .fittedSheet("Panel Dịch", followsContent: true, measuring: .content)
             .selectionSheetChrome(selectionSheetBackground)
             .sheet(item: $ruleEditorMode) { mode in
                 Group {
@@ -153,7 +153,7 @@ extension ReaderView {
     private var junkDeleteSheetContent: some View {
         junkDeletePanelView
             .padding([.horizontal, .bottom])
-            .fittedSheet("Panel Xoá từ rác", measuring: .content)
+            .fittedSheet("Panel Xoá từ rác", followsContent: true, measuring: .content)
             .selectionSheetChrome(selectionSheetBackground)
     }
 
@@ -185,7 +185,7 @@ extension ReaderView {
     private var copyOriginalSheetContent: some View {
         copyOriginalPanelView
             .padding([.horizontal, .bottom])
-            .fittedSheet("Panel Copy gốc", measuring: .content)
+            .fittedSheet("Panel Copy gốc", followsContent: true, measuring: .content)
             .selectionSheetChrome(selectionSheetBackground)
     }
 

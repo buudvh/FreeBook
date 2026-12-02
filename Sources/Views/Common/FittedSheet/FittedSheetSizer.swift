@@ -16,8 +16,13 @@ import UIKit
 ///   thêm): số đo sau khi trình bày xong (`ProbeBox` + `FittedSheetOpeningProbe` — `viewDidAppear`; dự phòng `openingFallback`
 ///   giây) chỉ **ghi vào bộ nhớ cho lần mở sau**. Số đo lúc bàn phím hiện không ghi (khung bị bàn phím làm lệch).
 /// - Người dùng vẫn tự kéo lên `.large` được (`allowsLarge`).
-/// Trước 1.3.1201: nấc đổi sau khi mở xong theo nội dung cả hai chiều (co giãn mượt) ⇒ lần đầu mỗi sheet và mỗi lần nội dung
-/// khác lần trước đều thấy sheet co / giãn.
+/// - Chiều cao lần đầu **tính riêng cho từng sheet** (1.3.1202, anh Bửu: "nên tính toán kỹ khoảng vừa cho từng màn sheet, dùng
+///   giữa màn hình là quá ẩu" — đếm phần tử của sheet rồi cộng chiều cao): chỗ gắn truyền `fallbackHeight`.
+///
+/// **Chế độ theo nội dung** (`followsContent`, 1.3.1202 — anh Bửu: panel Dịch / Xoá từ rác / Copy gốc "đang đặt rất ổn rồi
+/// (bản cũ)"): luật trước 1.3.1201 — nấc đổi sau khi mở xong theo nội dung cả hai chiều (cao lên nâng ngay, thấp đi
+/// ≥ `lowerThreshold` thì hạ), co giãn mượt, giữ nấc lúc bàn phím hiện / sheet con phủ lên rồi áp sau. Chỉ 4 panel bôi đen
+/// (Reader + truyện tranh) dùng chế độ này.
 ///
 /// Hai cách cấp số đo: **tổng chiều cao** (`record(total:)` — đầu dò UIKit `FittedScrollSheetProbe` của `.fittedSheet(_:)`,
 /// cách chuẩn cho mọi sheet mới) hoặc **phần đầu + nội dung** (`recordViewport` / `recordContent` — riêng màn Sửa từ, giữ
@@ -47,6 +52,8 @@ struct FittedSheetSizer {
 
     /// Khoá nhớ chiều cao + nhãn log.
     let key: String
+    /// `true` ⇒ chế độ theo nội dung (luật cũ — xem doc của type); `false` ⇒ không đổi nấc khi đang hiện.
+    let followsContent: Bool
     private let allowsLarge: Bool
     private let fallbackDetent: PresentationDetent
     /// Nấc lúc mở khi biết số (đã nhớ, hoặc `fallbackHeight`) — cách phần đầu + nội dung cần số này.
@@ -73,8 +80,15 @@ struct FittedSheetSizer {
     let probe = ProbeBox()
 
     /// `fallbackHeight` (số) ưu tiên hơn `fallbackDetent` khi chưa có chiều cao đã nhớ. `allowsLarge` ⇒ kèm nấc `.large`.
-    init(key: String, fallbackHeight: CGFloat? = nil, fallbackDetent: PresentationDetent = .medium, allowsLarge: Bool = true) {
+    init(
+        key: String,
+        fallbackHeight: CGFloat? = nil,
+        fallbackDetent: PresentationDetent = .medium,
+        allowsLarge: Bool = true,
+        followsContent: Bool = false
+    ) {
         self.key = key
+        self.followsContent = followsContent
         self.allowsLarge = allowsLarge
         self.fallbackDetent = fallbackDetent
         let start = SheetHeightMemory.height(for: key) ?? fallbackHeight
@@ -163,6 +177,10 @@ struct FittedSheetSizer {
     private mutating func refit(note: String = "") {
         guard !isOpening, let measured = measuredTotal else { return }
         let target = max(measured.rounded(.up), Self.minimumHeight)
+        if followsContent {
+            fitToContent(target, note: note)
+            return
+        }
         isDeferredByCover = false
         if isKeyboardVisible {
             if !hasLoggedKeyboardHold {
@@ -179,6 +197,37 @@ struct FittedSheetSizer {
             SheetHeightMemory.remember(target, for: key)
         }
         hasFitted = true
+    }
+
+    /// Chế độ theo nội dung — luật trước 1.3.1201, giữ nguyên văn.
+    private mutating func fitToContent(_ target: CGFloat, note: String) {
+        let delta = target - (height ?? 0)
+        let shouldApply = height == nil || (hasFitted ? (delta > 0.5 || delta <= -Self.lowerThreshold) : abs(delta) > 0.5)
+        if isKeyboardVisible {
+            if (shouldApply || !hasFitted) && !hasLoggedKeyboardHold {
+                hasLoggedKeyboardHold = true
+                log("Bàn phím đang hiện — giữ nấc, chờ bàn phím ẩn (nội dung cần \(Int(target)))")
+            }
+            return
+        }
+        if (shouldApply || !hasFitted) && probe.isCovered {
+            if !isDeferredByCover {
+                isDeferredByCover = true
+                log("Có sheet con phủ lên — giữ nấc, chờ sheet con đóng (nội dung cần \(Int(target)))")
+            }
+            return
+        }
+        isDeferredByCover = false
+        if shouldApply {
+            let detail = header.map { " · phần đầu \(Int($0)) · nội dung \(Int(contentHeight))" } ?? ""
+            log("Nấc vừa khít \(hasFitted ? "đổi" : "lần đầu")\(note): \(height.map { "\(Int($0))" } ?? "tạm") ⇒ "
+                + "\(Int(target))\(detail)")
+            let follows = selection == currentDetent
+            height = target
+            if follows { selection = .height(target) }
+        }
+        hasFitted = true
+        if let height { SheetHeightMemory.remember(height, for: key) }
     }
 
     private mutating func log(_ message: String) {

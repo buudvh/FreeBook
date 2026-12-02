@@ -32,8 +32,14 @@ struct ReaderBookRulePriorityView: View {
             }
         }.glassSheetRows() }
         .pageTitle("Thứ tự ưu tiên rule") // gốc sheet mở từ Cài đặt đọc (không phải trang đẩy vào)
-        // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-        .fittedSheet("Thứ tự ưu tiên rule", fallbackDetent: .large)
+        // Lần đầu (1.3.1202, tính theo phần tử): chưa "Đặt riêng" ⇒ 230 (tiêu đề 56 · nhóm 40 · hàng công tắc 44 · vạch home
+        // 34); đã đặt riêng ⇒ danh sách tiêu chí dài ⇒ toàn màn. Nhớ riêng theo hai trạng thái lúc mở (bộ nấc dựng một lần ở
+        // lượt vẽ đầu, nên chỉ trạng thái lúc mở có tác dụng).
+        .fittedSheet(
+            "Thứ tự ưu tiên rule · \(isUsingBookConfiguration ? "riêng" : "chung")",
+            fallbackDetent: .large,
+            fallbackHeight: isUsingBookConfiguration ? nil : 230
+        )
         .toolbar { if isUsingBookConfiguration { EditButton().headerTextButton() } }
         .onChange(of: isUsingBookConfiguration) { _, isOn in
             save(isOn ? configuration : nil)

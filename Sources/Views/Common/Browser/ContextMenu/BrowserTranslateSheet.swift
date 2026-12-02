@@ -46,8 +46,9 @@ struct BrowserTranslateSheet: View {
                 .padding(.bottom, 24)
             }
             .pageTitle("Dịch QT")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Dịch QT trình duyệt", fallbackDetent: .medium)
+            // Lần đầu 400 (1.3.1202, tính theo phần tử): tiêu đề 56 · "Bản gốc" 2 dòng 91 · "Bản dịch" 3 dòng 131 · hàng nút 36
+            // · khoảng cách 28 · lề dưới 24 · vạch home 34. Từ lần sau: số đã nhớ; không đổi nấc khi đang mở (1.3.1201).
+            .fittedSheet("Dịch QT trình duyệt", fallbackHeight: 400)
         }
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.dark)

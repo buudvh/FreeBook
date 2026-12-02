@@ -44,7 +44,9 @@ struct ExtensionFilterSheet: View {
                 // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191). Mục lọc đọc **sau** khi mở (quét script)
                 // nên không đo trước được; từ 1.3.1199 nhớ chiều cao **theo từng tab** (tiện ích + tab) — mỗi tab một số mục
                 // lọc khác nhau, nhớ chung một số thì lần nào cũng co / giãn; nay từ lần mở thứ hai của tab đó mở đúng cao.
-                .fittedSheet("Bộ lọc tiện ích · \(packageId) · \(scope)", fallbackDetent: .medium)
+                // Lần đầu của mỗi tab 320 (1.3.1202, tính theo phần tử): tiêu đề 56 · khung nhóm 35 · ~3 mục lọc × 60 · vạch
+                // home 34.
+                .fittedSheet("Bộ lọc tiện ích · \(packageId) · \(scope)", fallbackHeight: 320)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button(action: apply) {

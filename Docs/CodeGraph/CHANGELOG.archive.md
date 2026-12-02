@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1172] - 2026-11-29
+
+### fix: màn Thêm / Sửa mở từ màn Sửa từ không còn tắt bàn phím ở lần chạm đầu vào ô nghĩa, sheet giữ độ cao suốt lúc bàn phím hiện
+
+- Anh Bửu 2026-11-29: "mở thêm sửa từ màn sửa từ thì lần đầu bấm vào ô nhập nghĩa bàn phím hiển lên rồi bị tắt".
+- Nguyên nhân (suy từ code, chưa thử máy): nấc vừa khít của màn Sửa từ (`DictEntryEditSheet+FittedDetent`) theo nội dung cả hai chiều, cao lên > 0,5pt là nâng ngay. Ô nghĩa (`TextField` dọc, khung 52–56pt) nhận focus có thể cao thêm vài pt ⇒ bộ nấc + nấc đang chọn đổi đúng lúc bàn phím đang trượt lên; sheet Thêm / Sửa lồng trên màn Sửa từ thì ô nghĩa mất focus, bàn phím tắt. Lần chạm sau nấc đã nâng xong (hạ cần thấp đi ≥ 8pt) nên không đổi nữa — đúng triệu chứng "lần đầu". Thêm nữa: mỗi lần khung vùng cuộn co / giãn theo bàn phím, sheet vẫn ghi lại `@State` của bộ đo (dù số đo đó đã bỏ qua) ⇒ cả sheet vẽ lại thừa giữa lúc bàn phím trượt.
+- Sửa: từ `keyboardWillShow` tới `keyboardWillHide` (mọi bàn phím — kể cả của sheet lồng phía trên) bộ đo chỉ ghi số đo, **giữ nguyên nấc**; bàn phím ẩn mới áp. Số đo vùng cuộn sau lần đầu không còn ghi `@State` (`FittedDetent.needsViewport`); trạng thái bàn phím chỉ ghi khi thật sự đổi.
+- Log `📐 [DictEdit]`: "Bàn phím đang hiện — giữ nấc …" (một dòng mỗi lượt bàn phím), "(sau khi bàn phím ẩn)" khi áp, và "Nấc đang chọn đổi từ ngoài (kéo tay / hệ thống)" khi nấc đang chọn bị đổi không do bộ đo — nếu bàn phím còn tắt thì bật Ghi log và gửi các dòng này.
+- Màn Thêm của danh sách (ô chữ gốc tự focus ngay khi mở) nay mở ở nấc lần trước của cùng kiểu màn (1.3.1171), chưa có thì 420, và chỉ co / giãn vừa nội dung khi bàn phím ẩn.
+- `.claude/rules/ui-conventions.md` (Sheet cao vừa nội dung, điều 3) và `.claude/rules/translation.md`: ghi luật giữ nấc lúc bàn phím hiện.
+- Chưa build (máy Windows); chưa thử trên máy. Thử: màn duyệt Lọc name local ⇒ chạm một name ⇒ chạm chip "+ X" hoặc "+ Thêm hậu tố" ⇒ chạm ô nghĩa lần đầu, bàn phím phải ở lại.
+
 ## [1.3.1171] - 2026-11-29
 
 ### fix: màn Thêm / Sửa tiền tố hậu tố mở từ màn Quản lý không còn hiện rồi tự đóng, sheet Sửa từ chỉ đổi độ cao sau khi đã trượt lên xong

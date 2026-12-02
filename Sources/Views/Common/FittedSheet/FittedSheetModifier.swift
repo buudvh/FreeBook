@@ -27,8 +27,21 @@ struct FittedSheetModifier: ViewModifier {
     @State private var sizer: FittedSheetSizer
     private let measure: Measure
 
-    init(key: String, fallbackDetent: PresentationDetent, allowsLarge: Bool, measure: Measure) {
-        _sizer = State(initialValue: FittedSheetSizer(key: key, fallbackDetent: fallbackDetent, allowsLarge: allowsLarge))
+    init(
+        key: String,
+        fallbackDetent: PresentationDetent,
+        fallbackHeight: CGFloat?,
+        allowsLarge: Bool,
+        followsContent: Bool,
+        measure: Measure
+    ) {
+        _sizer = State(initialValue: FittedSheetSizer(
+            key: key,
+            fallbackHeight: fallbackHeight,
+            fallbackDetent: fallbackDetent,
+            allowsLarge: allowsLarge,
+            followsContent: followsContent
+        ))
         self.measure = measure
     }
 
@@ -126,13 +139,24 @@ struct FittedSheetModifier: ViewModifier {
 
 extension View {
     /// Sheet cao vừa nội dung — cách chuẩn, xem `FittedSheetModifier`.
+    /// `fallbackHeight`: chiều cao lần đầu trên máy (chưa có số đã nhớ) — tính riêng cho từng sheet (1.3.1202); `nil` ⇒
+    /// `fallbackDetent`. `followsContent`: chế độ theo nội dung (luật cũ, chỉ panel bôi đen) — xem `FittedSheetSizer`.
     func fittedSheet(
         _ key: String,
         fallbackDetent: PresentationDetent = .medium,
+        fallbackHeight: CGFloat? = nil,
         allowsLarge: Bool = true,
+        followsContent: Bool = false,
         measuring measure: FittedSheetModifier.Measure = .scrollView
     ) -> some View {
-        modifier(FittedSheetModifier(key: key, fallbackDetent: fallbackDetent, allowsLarge: allowsLarge, measure: measure))
+        modifier(FittedSheetModifier(
+            key: key,
+            fallbackDetent: fallbackDetent,
+            fallbackHeight: fallbackHeight,
+            allowsLarge: allowsLarge,
+            followsContent: followsContent,
+            measure: measure
+        ))
     }
 
     /// Kiểu sheet của các panel bôi đen (Dịch / Xoá từ rác / Copy gốc của Reader, panel Dịch của truyện tranh): thanh kéo,

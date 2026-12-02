@@ -66,7 +66,7 @@ struct ComicDefinitionSheet: View {
     var body: some View {
         overlay
             .padding([.horizontal, .bottom])
-            .fittedSheet("Panel Dịch truyện tranh", measuring: .content)
+            .fittedSheet("Panel Dịch truyện tranh", followsContent: true, measuring: .content)
             .selectionSheetChrome(Self.background)
             .preferredColorScheme(.dark)
             // Presentation con gắn **trong** sheet này (một view đang trình bày sheet thì không trình bày thêm được).

@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1202] - 2026-12-02
+
+### perf: chiều cao lần đầu tính riêng cho từng sheet (Dịch QT 400, Bộ lọc 320, Thứ tự rule 230); panel bôi đen về như cũ — khớp theo nội dung
+
+- Anh Bửu 2026-12-02: "nên tính toán kỹ 'Khoảng vừa' cho từng màn sheet, dùng giữa màn hình là quá ẩu", "ý tôi là claude tự tính xem với chừng đó phần tử trong sheet thì cho con số cố định ban đầu mỗi sheet bao nhiêu", rồi "panel Dịch, Copy gốc … đang đặt rất ổn rồi (bản cũ)"; duyệt bản chốt.
+- **Chiều cao lần đầu cố định, tính theo phần tử** (`.fittedSheet(_:fallbackHeight:)` — mới; luật 1.3.1201 giữ: từ lần sau số đã nhớ, không đổi nấc khi đang mở): Dịch QT trình duyệt **400** (tiêu đề 56 · "Bản gốc" 2 dòng 91 · "Bản dịch" 3 dòng 131 · hàng nút 36 · khoảng cách 28 · lề dưới 24 · vạch home 34); Bộ lọc tiện ích **320** cho lần đầu của mỗi tab (tiêu đề 56 · khung nhóm 35 · ~3 mục lọc × 60 · vạch home 34); Thứ tự ưu tiên rule **230** khi mở lúc truyện chưa "Đặt riêng" (tiêu đề 56 · nhóm 40 · hàng công tắc 44 · vạch home 34), đã đặt riêng ⇒ toàn màn (danh sách tiêu chí dài) — nhớ riêng theo hai trạng thái.
+- **Panel Dịch / Xoá từ rác / Copy gốc của Reader + panel Dịch truyện tranh về đúng như trước 1.3.1201**: `FittedSheetSizer` có thêm **chế độ theo nội dung** (`followsContent`, luật cũ giữ nguyên văn — mở ở số đã nhớ, mở xong khớp theo nội dung cả hai chiều, co giãn mượt, giữ nấc lúc bàn phím / sheet con rồi áp sau); chỉ 4 panel này dùng.
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
+- Chưa build (máy Windows), chưa thử trên máy. Máy đã mở các sheet này trước đây ⇒ đã có số nhớ, con số mới chỉ thấy ở lần đầu trên máy mới / tab Bộ lọc chưa mở bao giờ. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1201] - 2026-12-02
 
 ### perf: sheet cao vừa nội dung không bao giờ đổi chiều cao khi đang mở — lần đầu nấc cố định, đo rồi nhớ cho lần sau
@@ -334,15 +344,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Nguyên nhân: màn Tìm trong Kệ sách & Lịch sử (`ShelfSearchView`) mở reader bằng `fullScreenCover` (`readerRoute`) ngay khi chạm hàng / thẻ lưới mà không ẩn bàn phím của ô tìm. Việc tắt bàn phím chỉ trông vào bộ "chạm ra ngoài là tắt" toàn cửa sổ (`KeyboardDismissGesture`) — bộ này không có khi chọn "Không tắt bàn phím" ở Cài đặt › Bàn phím & ô nhập, và rời màn thì đúng ra phải luôn tắt.
 - Sửa: `openReader` gọi `hideKeyboard()` trước khi đặt `readerRoute` ⇒ chạm hàng (kiểu Danh sách), chạm thẻ (kiểu Lưới) và "Đọc tiếp" của sheet nhấn giữ đều mở màn đọc không kèm bàn phím; `BookContentDestination` chọn reader / truyện tranh / màn xem phim / màn nghe nên cả bốn loại cùng được sửa. Nhấn giữ một kết quả (`showActions`) cũng ẩn bàn phím trước khi hiện sheet hành động ⇒ Chi tiết, Đổi nguồn, trình duyệt… mở từ sheet không mang bàn phím theo.
 - Chưa build (máy Windows); chưa thử trên máy. Thử: Kệ ⇒ 🔍 ⇒ gõ tên ⇒ chạm một truyện (bàn phím phải ẩn khi reader hiện); thêm: nhấn giữ một kết quả ⇒ Đọc tiếp.
-
-## [1.3.1172] - 2026-11-29
-
-### fix: màn Thêm / Sửa mở từ màn Sửa từ không còn tắt bàn phím ở lần chạm đầu vào ô nghĩa, sheet giữ độ cao suốt lúc bàn phím hiện
-
-- Anh Bửu 2026-11-29: "mở thêm sửa từ màn sửa từ thì lần đầu bấm vào ô nhập nghĩa bàn phím hiển lên rồi bị tắt".
-- Nguyên nhân (suy từ code, chưa thử máy): nấc vừa khít của màn Sửa từ (`DictEntryEditSheet+FittedDetent`) theo nội dung cả hai chiều, cao lên > 0,5pt là nâng ngay. Ô nghĩa (`TextField` dọc, khung 52–56pt) nhận focus có thể cao thêm vài pt ⇒ bộ nấc + nấc đang chọn đổi đúng lúc bàn phím đang trượt lên; sheet Thêm / Sửa lồng trên màn Sửa từ thì ô nghĩa mất focus, bàn phím tắt. Lần chạm sau nấc đã nâng xong (hạ cần thấp đi ≥ 8pt) nên không đổi nữa — đúng triệu chứng "lần đầu". Thêm nữa: mỗi lần khung vùng cuộn co / giãn theo bàn phím, sheet vẫn ghi lại `@State` của bộ đo (dù số đo đó đã bỏ qua) ⇒ cả sheet vẽ lại thừa giữa lúc bàn phím trượt.
-- Sửa: từ `keyboardWillShow` tới `keyboardWillHide` (mọi bàn phím — kể cả của sheet lồng phía trên) bộ đo chỉ ghi số đo, **giữ nguyên nấc**; bàn phím ẩn mới áp. Số đo vùng cuộn sau lần đầu không còn ghi `@State` (`FittedDetent.needsViewport`); trạng thái bàn phím chỉ ghi khi thật sự đổi.
-- Log `📐 [DictEdit]`: "Bàn phím đang hiện — giữ nấc …" (một dòng mỗi lượt bàn phím), "(sau khi bàn phím ẩn)" khi áp, và "Nấc đang chọn đổi từ ngoài (kéo tay / hệ thống)" khi nấc đang chọn bị đổi không do bộ đo — nếu bàn phím còn tắt thì bật Ghi log và gửi các dòng này.
-- Màn Thêm của danh sách (ô chữ gốc tự focus ngay khi mở) nay mở ở nấc lần trước của cùng kiểu màn (1.3.1171), chưa có thì 420, và chỉ co / giãn vừa nội dung khi bàn phím ẩn.
-- `.claude/rules/ui-conventions.md` (Sheet cao vừa nội dung, điều 3) và `.claude/rules/translation.md`: ghi luật giữ nấc lúc bàn phím hiện.
-- Chưa build (máy Windows); chưa thử trên máy. Thử: màn duyệt Lọc name local ⇒ chạm một name ⇒ chạm chip "+ X" hoặc "+ Thêm hậu tố" ⇒ chạm ô nghĩa lần đầu, bàn phím phải ở lại.
