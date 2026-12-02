@@ -6,16 +6,17 @@ import SwiftUI
 /// sai (lệch ngoặc, `{2}` vượt số token, không có literal làm neo…) sẽ bị từ chối kèm lý do — đóng
 /// sheet lúc đó là bắt người dùng gõ lại từ đầu. Đóng chỉ khi ghi file thành công.
 ///
-/// Phạm vi chọn **lúc bấm Lưu**: ở chế độ **thêm** và biết truyện đang mở, nút Lưu là `Menu` ba mục
-/// "Lưu vào bộ riêng truyện" / "Lưu vào bộ rule tên chương" / "Lưu vào bộ chung" — giống sheet "Thêm từ mới" của
-/// phiên âm (`AddWordSheet`). Thêm mà không có truyện: chạm Lưu vẫn lưu thẳng vào `defaultScope` như trước 1.3.683
-/// (bộ chung, hoặc bộ tên chương khi mở từ danh sách đó), nhấn giữ Lưu để chọn bộ còn lại.
-/// Ở chế độ sửa, Lưu giữ phạm vi của rule đang sửa — đổi phạm vi lúc sửa là *copy sang bộ khác*, không phải sửa — việc
-/// đó đã có nút Chuyển ở danh sách. Sửa mà **đổi mẫu** (1.3.705) thì chạm Lưu mở `Menu` hai mục: "Thay rule cũ" (mẫu mới
-/// nằm đúng dòng cũ, mẫu cũ mất) / "Lưu thêm rule mới" (giữ rule cũ — hành vi trước 1.3.705). Mẫu không đổi thì chỉ có
-/// một kết quả (file khoá theo mẫu, không giữ được hai dòng cùng mẫu) nên Lưu vẫn là nút thường, đè bản dịch tại chỗ.
+/// Phạm vi chọn **lúc bấm Lưu**: ở chế độ **thêm**, nút "Lưu" (hàng cuối) mở **popup giữa màn** ba bộ — riêng truyện
+/// (mờ khi không biết truyện) / rule tên chương / chung —, chọn sẵn `defaultScope` (1.3.1210, anh Bửu: "bấm lưu sẽ hiện
+/// option lưu", "hiển thị kiểu popup như nhập file"; trước là `Menu` ở header, thêm mà không có truyện thì chạm Lưu lưu
+/// thẳng). Ở chế độ sửa, Lưu giữ phạm vi của rule đang sửa — đổi phạm vi lúc sửa là *copy sang bộ khác*, không phải sửa —
+/// việc đó đã có nút Chuyển ở danh sách. Sửa mà **đổi mẫu** (1.3.705) thì popup hai mục: "Thay rule cũ" (mẫu mới nằm đúng
+/// dòng cũ, mẫu cũ mất) / "Lưu thêm rule mới" (giữ rule cũ). Mẫu không đổi thì chỉ có một kết quả (file khoá theo mẫu,
+/// không giữ được hai dòng cùng mẫu) nên Lưu ghi thẳng, đè bản dịch tại chỗ.
 ///
-/// Sheet mở toàn màn (không có nấc nửa màn — đã thử ở 1.3.613, bỏ ở 1.3.615 theo yêu cầu người dùng).
+/// Sheet mở toàn màn (không có nấc nửa màn — đã thử ở 1.3.613, bỏ ở 1.3.615 theo yêu cầu người dùng). Thân là các thẻ kiểu
+/// panel Dịch (`+Cards`, 1.3.1210) trong `ScrollView` — `NavigationStack` giữ lại cho trang Hướng dẫn và các trang quản lý
+/// token của bảng token.
 ///
 /// Không có nút Hủy (1.3.641): đóng bằng vuốt xuống. Nội dung đã khác giá trị điền sẵn (`isDirty`) thì vuốt xuống hỏi
 /// "Bỏ thay đổi?" — đồng ý là lối **duy nhất** xoá bản nháp ngoài lưu thành công. Vẫn không xoá nháp ở `onDisappear`.
@@ -101,6 +102,8 @@ struct QuickTranslationRuleEditorSheet: View {
     @State var focusedField: QuickTranslationRuleDraftStore.Field?
     /// Menu nhấn giữ / chip `+` của bảng token (1.3.1063): `internal` vì bảng token dựng ở `+Editing`.
     @State var tokenPalette = QuickTranslationRuleTokenPaletteModel()
+    /// Popup chọn nơi lưu / cách lưu (bấm "Lưu" ở hàng cuối).
+    @State private var askingSave = false
 
     /// Ô đang gõ lúc bản nháp được lưu. Khôi phục ở `onAppear` để một lượt dựng lại không làm tụt
     /// bàn phím giữa lúc gõ.
@@ -200,25 +203,33 @@ struct QuickTranslationRuleEditorSheet: View {
         let analysis = QuickTranslationRuleDraftAnalyzer.analyze(pattern: pattern, replacement: replacement)
 
         return NavigationStack {
-            Form { Group {
-                patternSection(segments: segments)
-                replacementSection(analysis: analysis)
-                editInfoSection
-
-                if !pattern.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Section {
-                        QuickTranslationRuleDraftIssuesView(analysis: analysis, storeError: errorText)
-                    } header: {
-                        Text("Kiểm tra")
-                    }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    patternCard(segments: segments)
+                    replacementCard(analysis: analysis)
+                    issuesCard(analysis: analysis, storeError: errorText)
+                    DefinitionFooterBar(title: "Lưu", isEnabled: canSave && !isSaving, action: handleSaveTap)
                 }
-            }.glassSheetRows() }
+                .padding(.horizontal, HeaderMetrics.horizontalMargin)
+                .padding(.top, 4)
+                .padding(.bottom, 16)
+            }
             .pageTitle(isEditing ? "Sửa rule" : "Thêm rule")
             .tokenPaletteManagement(tokenPalette)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    saveControl
-                        .headerTextButton()
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: HeaderButtonMetrics.pairSpacing) {
+                        DefinitionCopyButton(text: pattern, accessibilityLabel: "Chép mẫu")
+                        // Đẩy trang trong `NavigationStack` của sheet (trước là hàng "Hướng dẫn đầy đủ" trong section Mẫu).
+                        NavigationLink {
+                            QuickTranslationRuleGuideView()
+                        } label: {
+                            Image(systemName: "text.book.closed")
+                                .font(.system(size: HeaderMetrics.iconFontSize, weight: .semibold))
+                                .frame(width: HeaderButtonMetrics.pairIconWidth, height: 36, alignment: .trailing)
+                        }
+                        .accessibilityLabel("Hướng dẫn viết rule")
+                    }
                 }
             }
             .onAppear {
@@ -238,6 +249,14 @@ struct QuickTranslationRuleEditorSheet: View {
                 reconcileReplacementSelection(after: newValue)
             }
         }
+        .saveChoicePopup(
+            isPresented: $askingSave,
+            title: isEditing ? "Lưu rule đã đổi mẫu" : "Lưu rule vào bộ",
+            message: "\(pattern.trimmed) ⇒ \(replacement)",
+            choices: saveChoices,
+            initialID: initialSaveChoiceID,
+            onConfirm: handleSaveChoice
+        )
         .confirmDiscardOnSwipe(isDirty: isDirty) {
             QuickTranslationRuleDraftStore.shared.clear(id: mode.id)
         }
@@ -246,51 +265,61 @@ struct QuickTranslationRuleEditorSheet: View {
 
     // MARK: - Lưu
 
-    /// Sửa ⇒ nút thường, hoặc `Menu` Thay / Lưu thêm khi đã đổi mẫu. Thêm có truyện mở ⇒ chạm Lưu mở `Menu` ba mục,
-    /// chọn phạm vi lúc đã viết xong rule. Thêm không có truyện ⇒ chạm Lưu lưu thẳng vào phạm vi mặc định (như cũ),
-    /// nhấn giữ mở menu hai mục.
-    @ViewBuilder
-    private var saveControl: some View {
-        if case .edit(let originalPattern, _, let sourceLine, _) = mode {
-            if pattern.trimmingCharacters(in: .whitespacesAndNewlines) != originalPattern {
-                Menu("Lưu") {
-                    Button { performSubmit(scope: effectiveScope, replacing: originalPattern) } label: {
-                        Text("Thay rule cũ")
-                        Text("Sửa đúng dòng \(sourceLine), mẫu cũ mất")
-                    }
-                    Button { performSubmit(scope: effectiveScope, replacing: nil) } label: {
-                        Text("Lưu thêm rule mới")
-                        Text("Giữ nguyên rule cũ")
-                    }
-                }
-                .disabled(!canSave || isSaving)
-            } else {
-                Button("Lưu") { performSubmit(scope: effectiveScope, replacing: originalPattern) }
-                    .disabled(!canSave || isSaving)
-            }
-        } else if let contextBookId, !contextBookId.isEmpty {
-            Menu("Lưu") { saveMenuItems(bookId: contextBookId) }
-                .disabled(!canSave || isSaving)
-        } else {
-            Menu {
-                saveMenuItems(bookId: nil)
-            } label: {
-                Text("Lưu")
-            } primaryAction: {
-                performSubmit(scope: effectiveScope, replacing: nil)
-            }
-            .disabled(!canSave || isSaving)
+    /// Sửa mà mẫu không đổi ⇒ ghi thẳng (đè bản dịch tại chỗ); mọi trường hợp khác ⇒ popup chọn.
+    private func handleSaveTap() {
+        guard canSave, !isSaving else { return }
+        if case .edit(let originalPattern, _, _, _) = mode, pattern.trimmed == originalPattern {
+            performSubmit(scope: effectiveScope, replacing: originalPattern)
+            return
+        }
+        askingSave = true
+    }
+
+    /// Sửa (đã đổi mẫu) ⇒ Thay / Lưu thêm; thêm ⇒ ba bộ theo thứ tự ưu tiên riêng → tên chương → chung.
+    private var saveChoices: [SaveChoicePopup.Choice] {
+        if case .edit(_, _, let sourceLine, _) = mode {
+            return [
+                .init(id: "replace", title: "Thay rule cũ", detail: "Sửa đúng dòng \(sourceLine), mẫu cũ mất"),
+                .init(id: "addNew", title: "Lưu thêm rule mới", detail: "Giữ nguyên rule cũ")
+            ]
+        }
+        let hasBook = !(contextBookId ?? "").isEmpty
+        return [
+            .init(
+                id: "book",
+                title: "Bộ riêng truyện",
+                detail: hasBook ? "Chỉ áp cho truyện đang mở" : "Chưa rõ truyện đang mở",
+                isEnabled: hasBook
+            ),
+            .init(id: "chapterTitle", title: "Bộ rule tên chương", detail: "Áp khi dịch tên chương"),
+            .init(id: "global", title: "Bộ chung", detail: "Áp cho mọi truyện")
+        ]
+    }
+
+    private var initialSaveChoiceID: String {
+        if case .edit = mode { return "replace" }
+        switch saveScope {
+        case .book: return (contextBookId ?? "").isEmpty ? "global" : "book"
+        case .chapterTitle: return "chapterTitle"
+        case .global: return "global"
         }
     }
 
-    /// Các mục của menu Lưu, theo thứ tự ưu tiên riêng → tên chương → chung.
-    @ViewBuilder
-    private func saveMenuItems(bookId: String?) -> some View {
-        if let bookId {
-            Button("Lưu vào bộ riêng truyện") { submit(to: .book(bookId)) }
+    /// Chạy sau khi popup đóng hẳn (`saveChoicePopup`) — lưu thành công thì `performSubmit` đóng sheet.
+    private func handleSaveChoice(_ id: String) {
+        if case .edit(let originalPattern, _, _, _) = mode {
+            performSubmit(scope: effectiveScope, replacing: id == "replace" ? originalPattern : nil)
+            return
         }
-        Button("Lưu vào bộ rule tên chương") { submit(to: .chapterTitle) }
-        Button("Lưu vào bộ chung") { submit(to: .global) }
+        switch id {
+        case "book":
+            guard let contextBookId, !contextBookId.isEmpty else { return }
+            submit(to: .book(contextBookId))
+        case "chapterTitle":
+            submit(to: .chapterTitle)
+        default:
+            submit(to: .global)
+        }
     }
 
     private func submit(to scope: QuickTranslationRuleScope) {

@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1180] - 2026-11-29
+
+### fix: màn Thêm của các danh sách chữ Hán chỉ bật bàn phím ô chữ gốc sau khi sheet mở xong và co vừa nội dung, không còn đứng ở nửa màn suốt lúc gõ
+
+- Anh Bửu 2026-11-29 duyệt ("Làm luôn") việc nối tiếp 1.3.1171–1172: từ hai bản đó màn Sửa từ vừa khít không đổi độ cao lúc sheet còn trượt lên và lúc bàn phím đang hiện. Màn **Thêm** của danh sách (Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn, bộ chữ của luật — khoá rỗng, ô chữ gốc mở sẵn) focus ô chữ gốc ngay lúc mở ⇒ bàn phím bật giữa lúc sheet còn trượt lên ⇒ độ cao bị giữ ở nấc lúc mở suốt lúc gõ; nấc chỉ được nhớ khi đã khớp, nên lần Thêm đầu của mỗi phiên app luôn đứng ở 420.
+- Sửa: `handleAppear` gọi `focusKeyFieldWhenOpened()` (`DictEntryEditSheet+FocusGuard`) thay cho focus ngay. Việc focus chờ trong `ProbeBox.afterOpening`, chạy khi sheet trình bày xong và đã áp nấc vừa khít (`FittedDetent.finishOpening`, đầu dò `viewDidAppear` hoặc hẹn giờ dự phòng 0,8 s); nấc vừa đổi lúc đó thì chờ thêm 0,35 s cho sheet co / giãn xong rồi mới bật bàn phím. Bỏ qua khi sheet đang đóng / bị sheet con phủ, hoặc người dùng đã tự chạm ô chữ gốc / ô nghĩa. Màn không dùng nấc vừa khít giữ cách cũ (focus ở lượt sau).
+- Log `⌨️ [DictEdit] #mã focus ô chữ gốc (sheet đã mở xong)`.
+- `.claude/rules/translation.md` (Danh sách vế trái chữ Hán): ghi thời điểm focus mới.
+- Chưa build (máy Windows); chưa thử trên máy. Thử: Lọc name local ⇒ Danh sách ⇒ Hậu tố ⇒ nút "+" ⇒ sheet Thêm từ co vừa nội dung trước rồi bàn phím mới bật, ô chữ gốc có con trỏ.
+
 ## [1.3.1179] - 2026-11-29
 
 ### docs: chú thích phiên âm tiếng Nhật ghi đúng số bản 1.3.1178 thay vì 1.3.1176

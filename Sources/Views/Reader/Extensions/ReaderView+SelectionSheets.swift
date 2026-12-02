@@ -160,7 +160,6 @@ extension ReaderView {
     private var junkDeletePanelView: ReaderJunkDeleteOverlayView {
         ReaderJunkDeleteOverlayView(
             isPresented: $showingJunkDeleteSheet,
-            selectedTheme: selectedTheme,
             originalSentence: originalSentence,
             selectedWordOffset: $selectedWordOffset,
             selectedWordLength: $selectedWordLength,
@@ -173,9 +172,6 @@ extension ReaderView {
             onUpdateEditorFromSelection: updateEditorFromSelection,
             onConfirmDelete: { pattern in
                 confirmDeleteJunk(pattern)
-            },
-            onCancel: {
-                showingJunkDeleteSheet = false
             }
         )
     }

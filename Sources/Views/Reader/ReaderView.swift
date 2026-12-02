@@ -577,17 +577,15 @@ struct ReaderView: View {
                 }
             }
         }
-        .sheet(isPresented: $showingAddTTSReplacementSheet) {
-            Group {
-                AddTTSReplacementSheet(
-                    initialPattern: pendingTTSReplacementPattern,
-                    existingRules: TTSReplacementManager.shared.rules,
-                    bookRules: TTSReplacementManager.shared.rules(bookId: bookId),
-                    bookId: bookId,
-                    onSave: handleAddTTSReplacement
-                )
-            }
-            .appGlassSheet()
+        // Sheet đo trước (1.3.1210 — bố cục thẻ cao cố định kiểu panel Dịch, nút Lưu ⇒ popup Riêng / Chung).
+        .glassPremeasuredSheet(isPresented: $showingAddTTSReplacementSheet, key: "Thêm thay thế TTS") {
+            AddTTSReplacementSheet(
+                initialPattern: pendingTTSReplacementPattern,
+                existingRules: TTSReplacementManager.shared.rules,
+                bookRules: TTSReplacementManager.shared.rules(bookId: bookId),
+                bookId: bookId,
+                onSave: handleAddTTSReplacement
+            )
         }
         .fullScreenCover(isPresented: $showingBypassBrowser) {
             let browserUrl: String = {

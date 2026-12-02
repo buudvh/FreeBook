@@ -17,8 +17,9 @@ import SwiftUI
 /// Tách khỏi `TTSDictionaryEditView.swift` cùng lượt: file đó đang **vượt** baseline dòng của
 /// `check_architecture.py` và baseline chỉ được phép giảm.
 ///
-/// **Sheet đo trước** (1.3.1199, `.glassPremeasuredSheet`): thân là `VStack` các ô, nút Lưu (`Menu`) ở `GlassSheetTitleBar`;
-/// hàng "Gợi ý phiên âm" **cao cố định** (đang dựng / chưa có / dải chip) ⇒ gợi ý nạp sau khi mở không làm sheet đổi cao.
+/// **Sheet đo trước** (1.3.1199, `.glassPremeasuredSheet`): thân là `VStack` các thẻ; hàng "Gợi ý" **cao cố định** (đang
+/// dựng / chưa có / dải chip) ⇒ gợi ý nạp sau khi mở không làm sheet đổi cao. Từ 1.3.1210 bố cục thẻ kiểu panel Dịch, nút
+/// "Lưu" ở hàng cuối mở popup chọn từ điển (xem `body`).
 struct AddWordSheet: View {
     /// Chế độ mở sheet — quyết định **cách dựng gợi ý phiên âm**, KHÔNG còn quyết định nút Lưu.
     ///
@@ -37,7 +38,7 @@ struct AddWordSheet: View {
     ///
     /// Giữ cả `text` (cách đọc) để gỡ **đúng** chip khỏi danh sách sau khi xoá, và `lookupKey` để gọi đúng
     /// API xoá của store (khoá **đã chuẩn hoá**, không phải chuỗi người dùng gõ).
-    private struct PendingDeletion: Equatable {
+    struct PendingDeletion: Equatable {
         let origin: TTSPhoneticSuggestion.Origin
         let text: String
         let lookupKey: String
@@ -45,14 +46,16 @@ struct AddWordSheet: View {
 
     @Environment(\.dismiss) var dismiss
     @Environment(\.premeasuredSheetActions) private var sheetActions
-    @State private var key = ""
-    @State private var value = ""
-    @State private var validationError: String? = nil
+    @State var key = ""
+    @State var value = ""
+    @State var validationError: String? = nil
     /// Kết quả dựng gợi ý gần nhất. `body` **chỉ** đọc biến này, không tự tính lại.
-    @State private var suggestions: [TTSPhoneticSuggestion] = []
-    @State private var isBuildingSuggestions = false
-    @State private var suggestionLoadTask: Task<Void, Never>? = nil
-    @State private var pendingDeletion: PendingDeletion? = nil
+    @State var suggestions: [TTSPhoneticSuggestion] = []
+    @State var isBuildingSuggestions = false
+    @State var suggestionLoadTask: Task<Void, Never>? = nil
+    @State var pendingDeletion: PendingDeletion? = nil
+    /// Popup chọn từ điển lưu (bấm "Lưu" ở hàng cuối).
+    @State private var askingDestination = false
 
     let onAdd: (String, String, PhoneticDictionaryWriter.Destination) -> Void
     let showSuggestions: Bool
@@ -71,7 +74,7 @@ struct AddWordSheet: View {
         _value = State(initialValue: "")
     }
 
-    private var trimmedKey: String {
+    var trimmedKey: String {
         key.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -79,40 +82,27 @@ struct AddWordSheet: View {
         !trimmedKey.isEmpty && !value.trimmed.isEmpty && validationError == nil
     }
 
+    /// Bố cục thẻ theo panel Dịch (1.3.1210, anh Bửu duyệt mockup https://claude.ai/artifact/BbQo8UaMetKkmf6Thyb3o2): thẻ
+    /// "Từ gốc", thẻ phiên âm 2 dòng (dán / xoá luôn có mặt), hàng "Gợi ý" cao cố định, **dòng trạng thái giữ chỗ** (lỗi
+    /// khoá / nhắc), hàng cuối nút "Lưu" gọn ⇒ popup chọn từ điển kiểu popup nhập file (`saveChoicePopup` — thay `Menu`
+    /// "Lưu" 4 mục ở header; anh: "bấm lưu sẽ hiện option lưu", "hiển thị kiểu popup như nhập file"). Không hàng nào chèn
+    /// thêm khi thao tác.
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             GlassSheetTitleBar("Thêm từ mới") {
-                // 4 mục ở **mọi** chế độ mở sheet: đích cố định của màn gọi chỉ là gợi ý, không phải ràng buộc — người
-                // dùng vẫn có thể lưu sang từ điển của engine khác, hoặc cả ba (1.3.1041: + vtts).
-                Menu("Lưu") {
-                    Button("Lưu vào NghiTTS") { save(.nghiTTS) }
-                    Button("Lưu vào VieNeu-TTS") { save(.vieNeu) }
-                    Button("Lưu vào vtts") { save(.vtts) }
-                    Button("Lưu tất cả") { save(.all) }
-                }
-                .headerTextButton()
-                .disabled(!canSave)
+                DefinitionCopyButton(text: key, accessibilityLabel: "Chép từ gốc")
             }
-            GlassSheetSection("Thông tin từ mới") {
-                TextField("Từ gốc (tiếng Anh/Nhật, e.g. apple)", text: $key)
-                    .textInputAutocapitalization(.never)
-                    .onChange(of: key) { _, newValue in
-                        validateKey(newValue)
-                        scheduleSuggestionLoad()
-                    }
-                    .glassSheetCell()
-                TextField("Phiên âm tiếng Việt (e.g. ép pô)", text: $value)
-                    .glassSheetCell()
-            }
+            keyCard
+            DefinitionTextCard(placeholder: "Phiên âm tiếng Việt (vd ép pô)", text: $value)
             if showSuggestions {
-                suggestionSection
+                suggestionRow
             }
-            if let validationError = validationError {
-                Text(validationError)
-                    .foregroundColor(.red)
-                    .font(.caption)
-                    .glassSheetCell()
-            }
+            DefinitionStatusLine(
+                text: statusText,
+                tone: validationError != nil ? .error : .info,
+                systemImage: validationError != nil ? nil : ""
+            )
+            DefinitionFooterBar(title: "Lưu", isEnabled: canSave) { askingDestination = true }
         }
         .glassSheetContentPadding()
         .onAppear {
@@ -140,13 +130,92 @@ struct AddWordSheet: View {
         } message: {
             Text("Mục sẽ bị xoá khỏi từ điển phiên âm và **không** khôi phục được.")
         }
+        // 4 nơi lưu ở **mọi** chế độ mở sheet: đích cố định của màn gọi chỉ là lựa chọn sẵn, không phải ràng buộc (người
+        // dùng vẫn lưu sang từ điển của engine khác, hoặc cả ba — 1.3.1041 thêm vtts).
+        .saveChoicePopup(
+            isPresented: $askingDestination,
+            title: "Lưu từ phiên âm",
+            message: "\(trimmedKey) ⇒ \(value.trimmed)",
+            choices: Self.destinationChoices,
+            initialID: defaultDestinationID
+        ) { id in
+            save(Self.destination(for: id))
+        }
+    }
+
+    // MARK: - Thẻ
+
+    private var keyCard: some View {
+        HStack(spacing: 2) {
+            Text("Từ gốc")
+                .definitionRowLabel()
+            TextField("apple, Tanaka…", text: $key)
+                .font(.system(size: 17))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .onChange(of: key) { _, newValue in
+                    validateKey(newValue)
+                    scheduleSuggestionLoad()
+                }
+            Button { key = "" } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundColor(.secondary)
+                    .frame(width: 32, height: 30)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(key.isEmpty)
+            .opacity(key.isEmpty ? 0.35 : 1)
+            .accessibilityLabel("Xoá từ gốc")
+        }
+        .padding(.leading, 11)
+        .padding(.trailing, 4)
+        .frame(height: 44)
+        .definitionCard()
+    }
+
+    /// Một câu, giữ chỗ cố định: lỗi khoá (đỏ) > nhắc nhập > tóm tắt "Đọc X thành …".
+    private var statusText: String {
+        if let validationError { return validationError }
+        if trimmedKey.isEmpty { return "Nhập từ gốc (tiếng Anh / Nhật)" }
+        if value.trimmed.isEmpty { return showSuggestions ? "Nhập phiên âm, hoặc chạm chip gợi ý" : "Nhập phiên âm tiếng Việt" }
+        return "Đọc \(trimmedKey) thành “\(value.trimmed)”"
+    }
+
+    // MARK: - Nơi lưu
+
+    private static let destinationChoices: [SaveChoicePopup.Choice] = [
+        .init(id: "nghiTTS", title: "NghiTTS", detail: "Từ điển phiên âm của giọng NghiTTS"),
+        .init(id: "vieNeu", title: "VieNeu-TTS", detail: "Từ điển của giọng VieNeu (cả tên Nhật)"),
+        .init(id: "vtts", title: "vtts", detail: "Từ điển của giọng vtts (giữ dấu)"),
+        .init(id: "all", title: "Tất cả", detail: "Ghi vào cả ba từ điển")
+    ]
+
+    private static func destination(for id: String) -> PhoneticDictionaryWriter.Destination {
+        switch id {
+        case "vieNeu": return .vieNeu
+        case "vtts": return .vtts
+        case "all": return .all
+        default: return .nghiTTS
+        }
+    }
+
+    /// Chọn sẵn từ điển của màn gọi; mở từ Reader ⇒ NghiTTS.
+    private var defaultDestinationID: String {
+        switch target {
+        case .vieNeu: return "vieNeu"
+        case .vtts: return "vtts"
+        case .nghiTTS, .chooseAtSave: return "nghiTTS"
+        }
     }
 
     /// Chiều cao hàng gợi ý — cố định cho mọi trạng thái (chip subheadline + lề 6 + chỗ badge nhô lên).
     private static let suggestionRowHeight: CGFloat = 40
 
-    private var suggestionSection: some View {
-        GlassSheetSection("Gợi ý phiên âm") {
+    private var suggestionRow: some View {
+        HStack(spacing: 8) {
+            Text("Gợi ý")
+                .definitionRowLabel()
             Group {
                 if suggestions.isEmpty {
                     HStack(spacing: 8) {
@@ -172,177 +241,11 @@ struct AddWordSheet: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: Self.suggestionRowHeight, maxHeight: Self.suggestionRowHeight, alignment: .leading)
-            .glassSheetCell()
-        }
-    }
-
-    @ViewBuilder
-    private func suggestionChip(_ suggestion: TTSPhoneticSuggestion) -> some View {
-        let chip = Button(action: {
-            value = suggestion.text
-        }) {
-            Text(suggestion.text)
-                .font(.subheadline)
-                .foregroundColor(suggestion.isPipelineChoice ? .primary : .secondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(Color.secondary.opacity(0.1))
-                .clipShape(Capsule())
-                .overlay(
-                    Capsule().stroke(
-                        suggestion.isPipelineChoice
-                            ? suggestion.origin.tint.opacity(0.5)
-                            : Color.gray.opacity(0.3),
-                        lineWidth: suggestion.isPipelineChoice ? 1.5 : 1
-                    )
-                )
-                // Badge nguồn ở góc trên phải như chip nghĩa của panel Dịch (1.3.619); trước đây nằm trong chip.
-                .overlay(alignment: .topTrailing) {
-                    ChipCornerBadge(text: suggestion.origin.badge, foreground: .black, background: suggestion.origin.tint)
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(suggestion.text). \(suggestion.origin.explanation)")
-
-        // Nhấn giữ chỉ có tác dụng với chip **có trong từ điển**. Chip JP/EN là kết quả phiên âm tự động,
-        // không nằm trong từ điển nào nên không có gì để xoá — gắn menu vào chúng chỉ gây hiểu nhầm.
-        if suggestion.origin.isDictionaryEntry {
-            chip.contextMenu {
-                Button(role: .destructive) {
-                    pendingDeletion = PendingDeletion(
-                        origin: suggestion.origin,
-                        text: suggestion.text,
-                        // vtts giữ dấu trong khoá ⇒ khoá của chính từ điển đó, không phải khoá gấp dấu.
-                        lookupKey: suggestion.origin == .vttsLibrary
-                            ? VttsPhoneticDictionary.normalizedKey(trimmedKey)
-                            : TTSPhoneticSuggestionBuilder.normalizedKey(trimmedKey)
-                    )
-                } label: {
-                    Label("Xoá khỏi \(dictionaryName(suggestion.origin))", systemImage: "trash")
-                }
-            }
-        } else {
-            chip
-        }
-    }
-
-    private func validateKey(_ text: String) {
-        // `-` / `.` kẹp giữa hai chữ / số được nhận (`Kamar-Taj`, `S.H.I.E.L.D`) — cùng bộ tách token với lúc đọc.
-        validationError = TTSPhoneticKeyValidator.error(for: text)
-    }
-
-    /// Một task cho một lượt: tra từ điển (actor) rồi dựng gợi ý (espeak, đồng bộ) — **cả hai** đều nằm
-    /// ngoài main thread. `Task.detached` chứ không phải `Task`: `Task` thừa hưởng actor của chỗ tạo
-    /// (`@MainActor`) nên vẫn chạy espeak trên main thread, đúng thứ đang phải chữa.
-    private func scheduleSuggestionLoad(immediately: Bool = false) {
-        guard showSuggestions else { return }
-        suggestionLoadTask?.cancel()
-
-        // Tra bằng khoá **đã gấp dấu phụ**, giống `transliterateToken` lúc đọc; hạ chữ thường một mình
-        // là chưa đủ nên trước đây khoá có dấu không bao giờ khớp.
-        let word = trimmedKey
-        guard !word.isEmpty else {
-            suggestions = []
-            isBuildingSuggestions = false
-            suggestionLoadTask = nil
-            return
-        }
-
-        isBuildingSuggestions = true
-        suggestionLoadTask = Task { @MainActor in
-            if !immediately {
-                try? await Task.sleep(nanoseconds: 300_000_000)
-            }
-            guard !Task.isCancelled else { return }
-
-            let lookupKey = TTSPhoneticSuggestionBuilder.normalizedKey(word)
-            let hits = await Self.libraryHits(for: lookupKey, rawWord: word)
-            guard !Task.isCancelled else { return }
-
-            // Tách thành hai `String?` rời thay vì truyền cả tuple: closure của `Task.detached` là
-            // `@Sendable`, và hai `String?` là kiểu Sendable chắc chắn — không phụ thuộc việc compiler có
-            // chấp nhận tuple ở vị trí capture hay không.
-            let nghiTTSHit = hits.nghiTTS
-            let vieNeuHit = hits.vieNeu
-            let vttsHit = hits.vtts
-
-            // Đích VieNeu **không** có nhánh tiếng Anh/IPA ⇒ bỏ hẳn chip EN (và bỏ luôn lượt espeak).
-            let includeEnglish = target != .vieNeu
-            let built = await Task.detached(priority: .userInitiated) {
-                TTSPhoneticSuggestionBuilder.suggestions(
-                    for: word,
-                    nghiTTSHit: nghiTTSHit,
-                    vieNeuHit: vieNeuHit,
-                    vttsHit: vttsHit,
-                    includeEnglish: includeEnglish
-                )
-            }.value
-            guard !Task.isCancelled else { return }
-
-            suggestions = built
-            isBuildingSuggestions = false
         }
     }
 
     private func save(_ destination: PhoneticDictionaryWriter.Destination) {
         onAdd(key, value, destination)
         if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
-    }
-
-    /// Tra **cả ba** từ điển phiên âm (vtts từ 1.3.1041), **không** phụ thuộc `target`. vtts giữ dấu trong khoá nên tra
-    /// bằng chữ gốc (`rawWord`), hai từ điển kia bằng khoá gấp dấu.
-    ///
-    /// Từ 1.3.462 chip gợi ý hiện cả `NGI` lẫn `VIE` để người dùng thấy mục đã có ở đâu — hai từ điển độc
-    /// lập, cùng một cách đọc vẫn là hai chip (chốt 2026-10-01). Trước đây chỉ tra từ điển của đích nên mở
-    /// từ màn NghiTTS thì không bao giờ thấy mục đã có bên VieNeu (và ngược lại).
-    private static func libraryHits(
-        for lookupKey: String,
-        rawWord: String
-    ) async -> (nghiTTS: String?, vieNeu: String?, vtts: String?) {
-        guard !lookupKey.isEmpty else { return (nil, nil, nil) }
-        let nghiTTS = await TextPreprocessor.shared.lookupWord(lookupKey)
-        let vieNeu = await VieNeuJapaneseDictionary.shared.lookup(lookupKey)
-        let vtts = await VttsPhoneticDictionary.shared.lookup(rawWord)
-        return (nghiTTS, vieNeu, vtts)
-    }
-
-    /// Xoá mục khỏi **đúng** từ điển mà chip trỏ tới, rồi gỡ chip đó khỏi danh sách.
-    ///
-    /// Gỡ chip **sau khi** xoá thành công: xoá lỗi mà chip đã biến mất thì người dùng tưởng đã xong.
-    /// Không dựng lại cả danh sách gợi ý sau khi xoá — phần còn lại không đổi, dựng lại chỉ tốn thêm một
-    /// lượt `EspeakPhonemizer` (hàm C giữ `NSLock` dùng chung với đường tổng hợp).
-    private func deleteEntry(_ pending: PendingDeletion) {
-        pendingDeletion = nil
-        Task {
-            do {
-                switch pending.origin {
-                case .nghiTTSLibrary:
-                    try await TextPreprocessor.shared.deleteWord(key: pending.lookupKey)
-                case .vieNeuLibrary:
-                    try await VieNeuJapaneseDictionary.shared.delete(key: pending.lookupKey)
-                case .vttsLibrary:
-                    try await VttsPhoneticDictionary.shared.delete(key: pending.lookupKey)
-                case .japanese, .englishIPA, .englishRule:
-                    return
-                }
-                suggestions.removeAll { $0.origin == pending.origin && $0.text == pending.text }
-                ToastManager.shared.show(
-                    message: "Đã xoá \"\(pending.lookupKey)\" khỏi \(dictionaryName(pending.origin))",
-                    type: .success
-                )
-            } catch {
-                ToastManager.shared.show(message: "Xoá thất bại: \(error.localizedDescription)", type: .error)
-            }
-        }
-    }
-
-    /// Tên hiển thị của từ điển theo nguồn chip — dùng cho nhãn menu xoá và toast.
-    private func dictionaryName(_ origin: TTSPhoneticSuggestion.Origin) -> String {
-        switch origin {
-        case .nghiTTSLibrary: return "từ điển NghiTTS"
-        case .vieNeuLibrary: return "từ điển VieNeu-TTS"
-        case .vttsLibrary: return "từ điển vtts"
-        case .japanese, .englishIPA, .englishRule: return "từ điển"
-        }
     }
 }

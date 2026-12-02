@@ -12,8 +12,13 @@ extension ReaderDefinitionOverlayView {
     /// 30 pt") — hai cụm cứng đặt trước, nút Lưu ôm chữ, khoảng trống còn lại ở giữa.
     private static let segmentButtonWidth: CGFloat = 30
 
+    /// Hàng cuối dùng chung `DefinitionFooterBar` (1.3.1210): nút Lưu cỡ thường, mép trên bằng mép trên hai cụm.
     internal var footerView: some View {
-        HStack(spacing: 6) {
+        DefinitionFooterBar(
+            title: "Lưu",
+            isEnabled: !isSaving && !customMeaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            action: onSaveDefinition
+        ) {
             // Loại (NE / VP / PN). PN (Pronouns) không ghim được — ghim mặc định chỉ NE hoặc VP.
             HStack(spacing: 0) {
                 dictSegmentButton(title: "NE", isSelected: saveTarget == .name, isPinned: pinnedSaveAsNameType == true) {
@@ -57,16 +62,7 @@ extension ReaderDefinitionOverlayView {
             .opacity(saveTarget.hasBookScope ? 1 : 0.35)
             .disabled(!saveTarget.hasBookScope)
             .allowsHitTesting(saveTarget.hasBookScope) // chặn cả cử chỉ nhấn giữ ghim, không chỉ nút
-
-            Spacer(minLength: 4)
-
-            Button(action: onSaveDefinition) {
-                Label("Lưu", systemImage: "checkmark")
-            }
-            .buttonStyle(AppFilledButtonStyle(fullWidth: false, cornerRadius: 8, isCompact: true))
-            .disabled(isSaving || customMeaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
-        .frame(height: 36)
     }
 
     /// `onPin == nil` ⇒ nút không ghim được (PN): tắt riêng cử chỉ nhấn giữ — `including: .subviews` giữ cú chạm của

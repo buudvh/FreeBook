@@ -2,6 +2,23 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1210] - 2026-12-02
+
+### feat: màn Thêm / Sửa phiên âm, Thêm thay thế TTS, Thêm / Sửa rule dịch, panel Xoá từ rác và Copy gốc theo khuôn thẻ panel Dịch — Lưu mở popup chọn nơi lưu; nút Lưu cỡ thường canh mép trên
+
+- Anh Bửu 2026-12-02 duyệt mockup https://claude.ai/artifact/BbQo8UaMetKkmf6Thyb3o2 ("Thêm vẽ lại màn edit", "mình vẫn muốn kiểu bấm lưu sẽ hiện option lưu hơn", "hiển thị kiểu popup như nhập file đi", "Duyệt, code đi") và https://claude.ai/artifact/VpsBse6b3q14qwLQRozuDo cho Xoá từ rác + Copy gốc ("duyệt"); rồi "nút lưu ở màn dịch nhỏ quá, cứ để to như thường, chỉ cần phần cạnh trên bằng với NE/VP R/C được rồi — sửa đồng bộ cho các sheet khác".
+- **Popup chọn nơi lưu** `SaveChoicePopup` + `.saveChoicePopup(…)` (`Views/Common/SaveChoicePopup/`, mới): cùng cơ chế popup nhập file — giữa màn, radio + mô tả, nút "Lưu", chạm ngoài là huỷ, `onConfirm` chạy sau khi popup đóng hẳn; lựa chọn không dùng được thì mờ.
+- **Mảnh dùng chung** (`Views/Common/DefinitionPanel/`): `DefinitionTextCard` (ô 2 dòng, dán / xoá luôn có mặt), `DefinitionStatusLine` (dòng trạng thái giữ chỗ), `DefinitionFooterBar` (hàng cuối + nút đặc), `DefinitionCopyButton` (⧉ ở header, panel Dịch dùng lại), `SelectionSentenceCard` (thẻ câu gốc + token của hai panel bôi đen).
+- **Nút Lưu / Cập nhật cỡ thường, canh mép trên** (panel Dịch Reader + truyện tranh, màn Sửa từ, mọi màn mới ở dưới): cao 44 ôm chữ, mép trên bằng mép trên cụm NE|VP|PN · R|C, phần dư thò xuống — thay nút gọn 32 của 1.3.1207 (`AppFilledButtonStyle.isCompact` bỏ).
+- **Thêm từ phiên âm** (`AddWordSheet`): thẻ "Từ gốc", thẻ phiên âm 2 dòng, hàng "Gợi ý" cao cố định, dòng trạng thái (lỗi khoá đỏ / nhắc / "Đọc X thành …"), ⧉ chép từ gốc; "Lưu" ở hàng cuối ⇒ popup NghiTTS / VieNeu-TTS / vtts / Tất cả, chọn sẵn từ điển của màn gọi (thay `Menu` 4 mục ở header). Chip gợi ý + nhấn giữ xoá tách sang `AddWordSheet+Suggestions` (file chính vượt 400 dòng).
+- **Sửa từ phiên âm** (`EditWordSheet`): cùng khung, thẻ "Từ gốc" chỉ đọc, "Lưu" ở hàng cuối lưu thẳng (một nơi lưu). `TTSReplacementSuggestionSection` có kiểu `.labeledRow` thay `.singleRow`.
+- **Thêm thay thế TTS** (Reader, `AddTTSReplacementSheet`): bỏ `Form` 4 section ⇒ thẻ "Gốc" (viền đỏ khi mẫu sai), thẻ "Đọc thành" 2 dòng + công tắc "Kích hoạt thay thế", hàng "Gợi ý", dòng trạng thái (lỗi / cảnh báo đầu tiên của `TTSReplacementRuleValidator`, hết lỗi thì tóm tắt); "Lưu" ⇒ popup Riêng truyện này / Chung. Nay là **sheet đo trước** (`.glassPremeasuredSheet`, trước `.fittedSheet` 500).
+- **Thêm / Sửa rule dịch** (`QuickTranslationRuleEditorSheet`, vẫn toàn màn): `Form` ⇒ `ScrollView` các thẻ (`+Cards`): thẻ "Mẫu" (dòng / bộ khi sửa, dán / xoá, ô nhập, dải chip token, bảng token, **ô giữ chỗ cao cố định** cho thanh min–max của token đang chọn — chạm token không đẩy thẻ dưới), thẻ "Dịch" (ô nhập, hàng "Chèn" `{i}`, aa…AA), thẻ Kiểm tra **2 dòng cố định** (lỗi lưu > lỗi cú pháp > cảnh báo, thừa "+N"); header ⧉ chép mẫu + 📖 Hướng dẫn. "Lưu" ⇒ popup ba bộ (riêng truyện / tên chương / chung — thêm không có truyện thì "riêng" mờ; trước đó chạm Lưu lưu thẳng), sửa mà đổi mẫu ⇒ popup Thay rule cũ / Lưu thêm rule mới, sửa không đổi mẫu ⇒ lưu thẳng. Bảng token **giữ xuống dòng** (mockup vẽ một hàng cho gọn; 1.3.339 bỏ cuộn ngang vì token bị khuất). `QuickTranslationRuleDraftIssuesView` bỏ.
+- **Panel Xoá từ rác**: header + ⧉, thẻ câu gốc + token như Dịch (chữ khớp mẫu **gạch đỏ** ngay trong câu), thẻ "Mẫu xoá" (dán / xoá + hàng "Còn lại" = câu sau khi xoá + "N chỗ khớp"), dòng trạng thái, nút "Xoá" đỏ; bỏ phụ đề và nút "Huỷ" (vuốt xuống / chạm ngoài là đóng).
+- **Panel Copy gốc**: thẻ câu gốc + token, thẻ xem trước (chữ sẽ copy 2 dòng chữ to + hàng "Dịch" của cụm + số ký tự), dòng nhắc "Vuốt xuống / chạm ra ngoài cũng copy đúng cụm này", nút "Copy"; mọi đường đóng vẫn copy như cũ. Hai panel bỏ lề ngang riêng (nơi trình bày đã đệm 16 — trước cộng đôi).
+- Tài liệu: `ui-conventions.md` (mục mới "Màn thêm / sửa khác theo khuôn panel Dịch", panel Dịch), `tts.md`, `translation.md`.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1209] - 2026-12-02
 
 ### perf: mọi sheet không mở toàn màn theo luật nhớ chiều cao — lần đầu cao cố định tính theo phần tử, lần sau mở đúng chiều cao đã đo
@@ -329,13 +346,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Nút chương trước / kế của sheet nghe và chạm bìa ở đầu sheet Mục lục giữ hành vi cũ.
 - `.claude/rules/floating-pills.md`: ghi hai lối mới của sheet nghe.
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1180] - 2026-11-29
-
-### fix: màn Thêm của các danh sách chữ Hán chỉ bật bàn phím ô chữ gốc sau khi sheet mở xong và co vừa nội dung, không còn đứng ở nửa màn suốt lúc gõ
-
-- Anh Bửu 2026-11-29 duyệt ("Làm luôn") việc nối tiếp 1.3.1171–1172: từ hai bản đó màn Sửa từ vừa khít không đổi độ cao lúc sheet còn trượt lên và lúc bàn phím đang hiện. Màn **Thêm** của danh sách (Hậu tố, Tiền tố, Không phải name, Danh sách họ, token tùy chọn, bộ chữ của luật — khoá rỗng, ô chữ gốc mở sẵn) focus ô chữ gốc ngay lúc mở ⇒ bàn phím bật giữa lúc sheet còn trượt lên ⇒ độ cao bị giữ ở nấc lúc mở suốt lúc gõ; nấc chỉ được nhớ khi đã khớp, nên lần Thêm đầu của mỗi phiên app luôn đứng ở 420.
-- Sửa: `handleAppear` gọi `focusKeyFieldWhenOpened()` (`DictEntryEditSheet+FocusGuard`) thay cho focus ngay. Việc focus chờ trong `ProbeBox.afterOpening`, chạy khi sheet trình bày xong và đã áp nấc vừa khít (`FittedDetent.finishOpening`, đầu dò `viewDidAppear` hoặc hẹn giờ dự phòng 0,8 s); nấc vừa đổi lúc đó thì chờ thêm 0,35 s cho sheet co / giãn xong rồi mới bật bàn phím. Bỏ qua khi sheet đang đóng / bị sheet con phủ, hoặc người dùng đã tự chạm ô chữ gốc / ô nghĩa. Màn không dùng nấc vừa khít giữ cách cũ (focus ở lượt sau).
-- Log `⌨️ [DictEdit] #mã focus ô chữ gốc (sheet đã mở xong)`.
-- `.claude/rules/translation.md` (Danh sách vế trái chữ Hán): ghi thời điểm focus mới.
-- Chưa build (máy Windows); chưa thử trên máy. Thử: Lọc name local ⇒ Danh sách ⇒ Hậu tố ⇒ nút "+" ⇒ sheet Thêm từ co vừa nội dung trước rồi bàn phím mới bật, ô chữ gốc có con trỏ.

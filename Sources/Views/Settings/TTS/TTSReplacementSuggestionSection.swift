@@ -29,16 +29,19 @@ struct TTSReplacementSuggestionSection: View {
     let rules: [RuleChip]
     let phonetic: [TTSPhoneticSuggestion]
     let onSelect: (String, Bool) -> Void
-    /// `.section` (mặc định) = `Section` của `Form` / `List`, chip xuống dòng, ẩn khi chưa có chip. `.singleRow` (1.3.1199,
-    /// sheet kính đo trước): một hàng cuộn ngang **cao cố định**, luôn hiện (chip nạp sau khi mở không làm sheet đổi cao).
+    /// `.section` (mặc định) = `Section` của `Form` / `List`, chip xuống dòng, ẩn khi chưa có chip. `.labeledRow` (1.3.1210,
+    /// thay `.singleRow` của 1.3.1199): hàng "Gợi ý" + chip cuộn ngang **cao cố định**, luôn hiện (chip nạp sau khi mở không
+    /// làm sheet đổi cao).
     let style: Style
 
     enum Style {
         case section
-        case singleRow
+        /// Hàng "Gợi ý" kiểu panel Dịch (1.3.1210 — màn thêm / sửa vẽ lại theo khuôn thẻ): nhãn trái + chip cuộn ngang, cao
+        /// cố định, luôn hiện, không khung section.
+        case labeledRow
     }
 
-    /// Chiều cao hàng chip của `.singleRow` (chip chữ footnote + lề 6 + chỗ badge nhô lên).
+    /// Chiều cao hàng chip của `.labeledRow` (chip chữ footnote + lề 6 + chỗ badge nhô lên).
     private static let singleRowHeight: CGFloat = 38
 
     /// Chip vừa bấm — chỉ để vẽ viền đậm, không ảnh hưởng dữ liệu lưu.
@@ -86,39 +89,39 @@ struct TTSReplacementSuggestionSection: View {
         switch style {
         case .section:
             sectionBody
-        case .singleRow:
-            singleRowBody
+        case .labeledRow:
+            HStack(spacing: 8) {
+                Text("Gợi ý")
+                    .definitionRowLabel()
+                chipStrip
+            }
         }
     }
 
-    private var singleRowBody: some View {
-        GlassSheetSection {
-            Group {
-                if rules.isEmpty && phonetic.isEmpty {
-                    Text("Chưa có gợi ý")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(rules) { chip in
-                                ruleButton(chip)
-                            }
-                            ForEach(phonetic) { suggestion in
-                                phoneticButton(suggestion)
-                            }
+    /// Một hàng chip cuộn ngang cao cố định ("Chưa có gợi ý" khi rỗng) của `.labeledRow`.
+    private var chipStrip: some View {
+        Group {
+            if rules.isEmpty && phonetic.isEmpty {
+                Text("Chưa có gợi ý")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(rules) { chip in
+                            ruleButton(chip)
                         }
-                        // Chừa chỗ cho badge nhô ra góc trên phải chip — `ScrollView` cắt theo khung của nó.
-                        .padding(.top, ChipCornerBadge.inset)
-                        .padding(.trailing, ChipCornerBadge.inset)
+                        ForEach(phonetic) { suggestion in
+                            phoneticButton(suggestion)
+                        }
                     }
+                    // Chừa chỗ cho badge nhô ra góc trên phải chip — `ScrollView` cắt theo khung của nó.
+                    .padding(.top, ChipCornerBadge.inset)
+                    .padding(.trailing, ChipCornerBadge.inset)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: Self.singleRowHeight, maxHeight: Self.singleRowHeight, alignment: .leading)
-            .glassSheetCell()
-        } header: {
-            SectionHelpHeader("Gợi ý", paragraphs: helpParagraphs)
         }
+        .frame(maxWidth: .infinity, minHeight: Self.singleRowHeight, maxHeight: Self.singleRowHeight, alignment: .leading)
     }
 
     @ViewBuilder

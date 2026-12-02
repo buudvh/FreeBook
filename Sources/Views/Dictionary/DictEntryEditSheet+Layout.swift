@@ -199,19 +199,17 @@ extension DictEntryEditSheet {
 
     // MARK: - Hàng cuối
 
-    /// Cụm R | C của danh sách (`DictEntryEditListMode.caseRowTrailing` — hậu tố / tiền tố riêng truyện) + nút lưu ôm chữ.
+    /// Cụm R | C của danh sách (`DictEntryEditListMode.caseRowTrailing` — hậu tố / tiền tố riêng truyện) + nút lưu cỡ thường
+    /// ôm chữ, mép trên bằng mép trên cụm (`DefinitionFooterBar`, 1.3.1210).
     var footerView: some View {
-        HStack(spacing: 6) {
+        DefinitionFooterBar(
+            title: isAddingListEntry ? "Thêm" : "Cập nhật",
+            isEnabled: !isSaveDisabled,
+            action: handleSave
+        ) {
             if let trailing = listMode?.caseRowTrailing {
                 trailing
             }
-            Spacer(minLength: 4)
-            Button(action: handleSave) {
-                Label(isAddingListEntry ? "Thêm" : "Cập nhật", systemImage: "checkmark")
-            }
-            .buttonStyle(AppFilledButtonStyle(fullWidth: false, cornerRadius: 8, isCompact: true))
-            .disabled(isSaveDisabled)
         }
-        .frame(height: 36)
     }
 }

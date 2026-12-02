@@ -17,14 +17,7 @@ struct DefinitionHeaderActions: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Button(action: copySelection) {
-                AppGlyph.copy.image(size: 17)
-                    .foregroundColor(.primary)
-                    .frame(width: 32, height: 30)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Chép chữ gốc đang chọn")
+            DefinitionCopyButton(text: copyText)
 
             Menu {
                 ForEach(engines) { engine in
@@ -50,12 +43,6 @@ struct DefinitionHeaderActions: View {
             .menuOrder(.fixed)
             .accessibilityLabel("Tra cứu chữ gốc đang chọn")
         }
-    }
-
-    private func copySelection() {
-        let text = copyText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        ClipboardCopier.copy(text, message: "Đã chép \(text)")
     }
 }
 
