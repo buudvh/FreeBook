@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1206] - 2026-12-02
+
+### fix: panel Dịch bớt lề, badge màn Thêm / Sửa từ không còn thành "…", Quản lý nghĩa từ cao vừa nội dung
+
+- Anh Bửu 2026-12-02 (ảnh máy bản 1.3.1205): "Màn dịch padding lớn quá", "Màn quản lý nghĩa phần dưới dư quá nhiều", "Thêm tiền tố hậu tố có dấu ... gì rất lạ".
+- **Panel Dịch** (`ReaderDefinitionOverlayView`): bỏ lề ngang 20 của riêng panel — nơi trình bày (Reader, truyện tranh) đã đệm 16, cộng lại thành 36 mỗi bên; khoảng trên 25 ⇒ 14 (chỉ chừa thanh kéo), bỏ lề dưới 8 thừa.
+- **Badge ở header màn Sửa từ / Thêm từ** (`DictEntryEditSheet+Rows`): 1.3.1205 đặt `layoutPriority(-1)` để badge co trước khi chật, nhưng `Spacer` của `GlassSheetTitleBar` (ưu tiên 0) lấy hết chỗ trước ⇒ badge chỉ còn "…" kể cả khi đủ chỗ. Bỏ ưu tiên âm; tiêu đề `GlassSheetTitleBar` ưu tiên 1 để khi thật sự chật thì badge cắt đuôi, tiêu đề giữ đủ.
+- **Quản lý nghĩa từ** (`ManageDefinitionsView`): `.fittedSheet("Quản lý nghĩa từ", fallbackHeight: 480)` — trước mở toàn màn, dư mảng lớn dưới thẻ. Lần đầu 480 (tiêu đề 56 · chữ + Hán Việt 34 · 5 nhóm × 56 · dòng trạng thái 18 · khoảng cách 28 · lề 28 · vạch home 34), từ lần sau số đã đo; kéo lên toàn màn được.
+- Tài liệu: `ui-conventions.md`.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1205] - 2026-12-02
 
 ### feat: panel Dịch và màn Sửa từ / Thêm từ bố cục thẻ cao cố định — Tra ở góc trên, nút chép chữ gốc, chip rule "#dòng", Lưu cùng hàng nơi lưu
@@ -329,17 +340,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `LocalNameFilterReviewAffixRows`: `onDismiss` của màn Quản lý (khi đang chuyển sang màn Thêm / Sửa) và của màn Thêm / Sửa (mở lại màn Quản lý) không tăng `revision` nữa — mọi lần ghi đã tăng qua `changed()`; tăng ở đó làm màn Sửa từ vẽ lại đúng lúc trình bày sheet kế tiếp. Màn Quản lý đóng hẳn vẫn tăng như cũ.
 - `LocalNameFilterHistoryStore.markSaved`: lượt đã lưu rồi (gói đã lưu mở lại được từ 1.3.1176) lưu thêm ⇒ cộng dồn, trần = số name lọc được — "Đã lưu 50 / 80" lưu thêm 3 ⇒ "53 / 80" thay vì tụt về "3 / 80" (lưu lại chính các name cũ bằng Gộp có thể làm số này cao hơn thực tế, không quá số lọc được).
 - `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1176] - 2026-11-29
-
-### fix: màn Thêm / Sửa tiền tố hậu tố chọn từ màn Quản lý không còn là sheet lớp ba (Quản lý đóng rồi mở lại), ô nghĩa tự focus lại khi mất bàn phím ngay sau lần chạm đầu, Lưu ở lọc name local vẫn giữ gói tạm
-
-- Anh Bửu 2026-11-29: hai bản 1.3.1171 (màn Thêm / Sửa mở từ màn Quản lý "hiện rồi tự đóng") và 1.3.1172 (màn Thêm / Sửa mở từ màn Sửa từ "lần đầu bấm vào ô nhập nghĩa bàn phím hiện lên rồi bị tắt") "hoàn toàn chưa fix được"; thêm: "dù lưu hay không vẫn giữ lại danh sách name, tối đa vẫn 5 bộ". Hai bản trước đều sửa theo suy đoán từ code; lần này không đoán thêm một nguyên nhân nữa mà đổi cấu trúc + chữa triệu chứng + ghi log. Chưa có log phiên lúc lỗi (máy anh chưa gửi), chưa build (máy Windows), chưa thử máy.
-- **Bỏ sheet lớp ba** (Sửa từ ⇒ Quản lý ⇒ Thêm / Sửa): cùng màn Thêm / Sửa mở từ chip ✓ ở hàng Tiền tố / Hậu tố (lớp hai) thì không tự đóng ⇒ chênh nhau ở độ sâu. `LocalNameFilterAffixManagerView` không tự trình bày màn sửa nữa: chạm chip / "+ Thêm" ⇒ `onEdit(EditRequest)`; `LocalNameFilterReviewAffixRows` đóng màn Quản lý, trong `onDismiss` của nó (sau khi đóng xong, không trong cùng lượt với lệnh đóng) mở `LocalNameFilterAffixManagerEditor` (file mới — phần dựng màn sửa + lưu + về bản gốc chuyển từ màn Quản lý) ở lớp hai, gắn trên một view khác với sheet Quản lý; đóng màn sửa (lưu hay vuốt) ⇒ mở lại màn Quản lý với danh sách mới. Đổi trải nghiệm: màn Quản lý trượt xuống lúc sửa rồi trượt lên lại. Log `🧩 [LọcName]` mỗi bước (mở Quản lý, yêu cầu sửa, Quản lý đóng ⇒ mở màn sửa, màn sửa đóng ⇒ mở lại Quản lý; chip của hàng Tiền tố / Hậu tố).
-- **Sheet bị phủ thì đứng yên** (`DictEntryEditSheet+FittedDetent`): `ProbeBox` giữ bộ điều khiển của `OpeningProbe`, `isCovered` = gốc cây bộ điều khiển có `presentedViewController` (sheet con, alert). Bị phủ ⇒ màn Sửa từ bỏ qua `keyboardWillShow` (bàn phím của sheet con — từ 1.3.1172 màn bên dưới ghi `@State` và vẽ lại ngay giữa lúc bàn phím của sheet con trượt lên) và giữ nấc; số đo áp khi sheet con đóng (`waitUntilUncovered` hỏi lại mỗi 0,4 s). `keyboardWillHide` vẫn nhận để trạng thái không kẹt "đang hiện".
-- **Bỏ nền tự tắt bàn phím của màn Sửa từ** (`.background(Color.clear…onTapGesture { dismissOnTapOutsideIfEnabled })` trên nội dung `ScrollView`): nó gửi `resignFirstResponder` mà không lọc chạm vào ô nhập; chạm ngoài ô nhập đã có bộ chung `KeyboardDismissGesture` ở tầng cửa sổ (cùng tuỳ chọn "Không tắt bàn phím", bỏ qua chạm vào ô nhập).
-- **Bộ giữ focus ô nghĩa** (`DictEntryEditSheet+FocusGuard`, file mới; ô nghĩa gắn `@FocusState isMeaningFocused`): chỉ màn Sửa từ vừa khít (có hàng phụ / chế độ danh sách). Ô nghĩa mất focus ≤ 1 s sau khi nhận mà không do người dùng (chạm ngoài ô nhập hay nút đóng bàn phím của thanh công cụ trong 0,5 s trước — `KeyboardDismissGesture.noteUserDismiss` / `recentUserDismiss`, mới), không chuyển sang ô chữ gốc, sheet không đang đóng, không bị sheet con phủ ⇒ focus lại sau 0,15 s, tối đa 2 lần mỗi lần mở. Log `⌨️ [DictEdit] #mã` (mã ngắn mỗi lần mở): mở / đóng sheet, ô nghĩa nhận / mất focus kèm số ms + lý do ("do chạm ngoài ô nhập (lớp view)", "không do người dùng"…), "⇒ tự focus lại". Nghi vấn còn chưa đụng: thanh công cụ bàn phím tạo `UIHostingController` lười rồi `reloadInputViews()` ở lần focus đầu (`KeyboardTextToolbarInstaller`).
-- Hàng chip Tiền tố / Hậu tố và nút ⚙ thả bàn phím của màn Sửa từ (`hideKeyboard()`) trước khi phủ sheet lên, như Kệ 1.3.1173.
-- **Lưu xong vẫn giữ gói tạm**: `LocalNameFilterSheet.save` thành công ⇒ `LocalNameFilterDraftStore.upsert` gói của màn duyệt (trước: `delete`), Lịch sử lọc vẫn "✓ Đã lưu X / Y". `LocalNameFilterHistorySnapshot.Status.saved(count:draft:)` mang gói nếu còn, `openableDraft` (chưa lưu hoặc đã lưu còn gói) ⇒ hàng có ›, chạm mở lại màn duyệt (ô tích đặt lại theo Name / VP hiện tại như 1.3.1142 — name vừa lưu tự bỏ tích). Không tính vào "M chưa lưu". Kho vẫn tối đa 5 gói / truyện, tính cả gói đã lưu (gói đã lưu đẩy được gói chưa lưu cũ hơn ra). Xoá dòng đã lưu còn gói ⇒ hỏi lại có nói gói cũng bị xoá. Lời "?" của Lịch sử lọc sửa theo.
-- Tài liệu: `ui-conventions.md` + `translation.md` + chú thích `+FittedDetent` ghi rõ nguyên nhân nêu ở 1.3.1171 / 1.3.1172 **chưa xác nhận** (hai bản không ăn trên máy); thêm luật "không trình bày sheet lớp ba" (khuôn `LocalNameFilterReviewAffixRows`).
-- `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`; `DictEntryEditSheet.swift` đúng 400 dòng.

@@ -62,6 +62,11 @@ struct ManageDefinitionsView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .pageTitle("Quản lý nghĩa từ")
+            // Cao vừa nội dung (1.3.1206, anh Bửu: "Màn quản lý nghĩa phần dưới dư quá nhiều" — trước mở toàn màn). Lần đầu
+            // 480, tính theo phần tử: tiêu đề 56 · chữ + Hán Việt 34 · thẻ 5 nhóm × 56 · dòng trạng thái 18 · khoảng cách
+            // 28 · lề 28 · vạch home 34 ≈ 478. Từ lần sau mở đúng số đã đo; không đổi nấc khi đang mở (ô sửa hiện dưới nhóm
+            // ⇒ cuộn), kéo lên toàn màn được (`.fittedSheet`).
+            .fittedSheet("Quản lý nghĩa từ", fallbackHeight: 480)
             .presentationDragIndicator(.visible)
             .onDisappear {
                 saveAllChangesToDisk()

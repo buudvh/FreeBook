@@ -122,11 +122,10 @@ struct ReaderDefinitionOverlayView: View {
         }
         // Nền panel luôn xám đậm (`ReaderView+SelectionSheets`; truyện tranh nền tối) ⇒ màu hệ thống theo tông tối.
         .environment(\.colorScheme, .dark)
-        .padding(.horizontal, HeaderMetrics.horizontalMargin)
-        // Thanh kéo là của sheet gốc (`ReaderView+SelectionSheets`). Khoảng trên = chỗ capsule giả cũ
-        // (4 + 13 + 8) để sheet cao đúng như panel trước. Nấc sheet do `.fittedSheet` đo, không khai ở đây.
-        .padding(.top, 25)
-        .padding(.bottom, 8)
+        // Lề ngang do nơi trình bày (`ReaderView+SelectionSheets` / `ComicDefinitionSheet` đệm 16 như màn Sửa từ) — 1.3.1206
+        // bỏ lề 20 của riêng panel (anh Bửu: "Màn dịch padding lớn quá" — cộng lại 36 mỗi bên). Khoảng trên chỉ chừa thanh
+        // kéo của sheet (trước 25 = chỗ capsule giả cũ). Nấc sheet do `.fittedSheet` đo, không khai ở đây.
+        .padding(.top, 14)
         // Nền trong suốt (màu là của sheet — `ReaderView+SelectionSheets`) nhưng vẫn nhận chạm để tắt bàn phím.
         .background(Color.clear.contentShape(Rectangle()).onTapGesture { KeyboardDismissPreference.dismissOnTapOutsideIfEnabled() })
         .confirmationDialog(

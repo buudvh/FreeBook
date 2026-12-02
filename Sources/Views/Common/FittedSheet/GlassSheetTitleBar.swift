@@ -18,6 +18,8 @@ struct GlassSheetTitleBar<Trailing: View>: View {
                 .font(.system(size: HeaderMetrics.rowTitleFontSize, weight: .bold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
+                // Hàng chật (màn Sửa từ: badge + bút chì + ⧉ + Tra) ⇒ phần bên phải co trước, tiêu đề giữ đủ (1.3.1206).
+                .layoutPriority(1)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             trailing

@@ -18,7 +18,9 @@ extension DictEntryEditSheet {
     }
 
     /// Badge loại · phạm vi (chỉ đọc) + bút chì gõ lại từ gốc + ⧉ chép chữ gốc đang chọn + menu Tra (1.3.1205 — thay dải
-    /// công cụ tra cứu cuối màn). Badge co trước (cắt đuôi) khi hàng chật.
+    /// công cụ tra cứu cuối màn). Hàng chật ⇒ badge cắt đuôi (tiêu đề ưu tiên hơn — `GlassSheetTitleBar`). **Đừng** hạ
+    /// `layoutPriority` của badge xuống dưới 0: `Spacer` của thanh tiêu đề (ưu tiên 0) sẽ lấy hết chỗ trước, badge chỉ còn
+    /// "…" (1.3.1205 bị đúng lỗi này, anh Bửu: "có dấu ... gì rất lạ").
     var headerTrailingView: some View {
         HStack(spacing: 4) {
             Text(dictBadgeText)
@@ -28,7 +30,6 @@ extension DictEntryEditSheet {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(Color.secondary.opacity(0.15), in: Capsule())
-                .layoutPriority(-1)
                 .accessibilityLabel(badgeText ?? "Từ điển \(dictType.displayName), \(scopeBookId == nil ? "chung" : "riêng của truyện")")
 
             Button(action: toggleKeyEditing) {
