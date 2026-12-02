@@ -19,8 +19,12 @@ struct BrowserDictionarySheet: View {
                     .padding(.bottom, 24)
             }
             .pageTitle(title)
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước là nửa
+            // màn). Lần đầu 440 (tính theo phần tử): tiêu đề 56 · "Câu" 15 + 6 + token 2 hàng × 28 + 5 = 82 · 14 · "Hán
+            // Việt" 15 + 6 + chip 35 = 56 · 14 · "VietPhrase" 15 + 6 + chip 2 hàng 72 = 93 · 14 · "Names" 56 · lề dưới 24 ·
+            // vạch home 34 ≈ 443. Kết quả tra về sau khi mở ⇒ từ lần sau mới đúng số đã đo; không đổi nấc khi đang mở.
+            .fittedSheet("Tra từ điển trình duyệt", fallbackHeight: 440)
         }
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .preferredColorScheme(.dark)
         .task { await resolve() }

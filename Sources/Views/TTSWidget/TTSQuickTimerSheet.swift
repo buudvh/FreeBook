@@ -55,7 +55,11 @@ struct TTSQuickTimerSheet: View {
         // Cài đặt TTS mở **đè lên** sheet này (1.3.713): một lần trượt lên, không chờ sheet Hẹn giờ đóng; vuốt đóng
         // Cài đặt là về lại Hẹn giờ. Trước đây: `dismiss()` → chờ cứng 0,3 s → mở từ widget ⇒ chậm thấy rõ.
         .modifier(TTSSettingsSheetHost())
-        .presentationDetents([.fraction(0.88), .large])
+        // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước 88% màn).
+        // Lần đầu 710 (tính theo phần tử, tab Hẹn giờ): dải thanh kéo 36 · header bìa 120 + 10 · hàng chương đang phát
+        // 34 + 10 · tab con 36 + 10 · lưới mốc 2 hàng + khối tuỳ chỉnh 416 · vạch home 34 ≈ 706. Tab Danh sách chương cuộn
+        // trong cùng khung; từ lần sau mở đúng số đã nhớ, không đổi nấc khi đang mở.
+        .fittedSheet("Hẹn giờ · mục lục TTS", fallbackHeight: 710)
         .presentationDragIndicator(.visible)
         // Sheet của widget TTS (cửa sổ riêng): gắn lại màu nhấn người dùng chọn cho nút / thanh / ô đang chọn.
         .appAccentTint()

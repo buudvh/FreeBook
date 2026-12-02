@@ -243,6 +243,10 @@ struct JunkFilterManagementView: View {
                 }
             }.glassSheetRows() }
             .pageTitle(selectedRule == nil ? "Thêm từ lọc rác" : "Sửa từ lọc rác")
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước cố
+            // định 320). Lần đầu 320 (tính theo phần tử): tiêu đề 56 · khoảng trên 20 · tiêu đề nhóm 35 · 2 ô nhập + 2
+            // công tắc × 44 · vạch home 34 ≈ 321. Từ lần sau: số đã nhớ; không đổi nấc khi đang mở.
+            .fittedSheet("Thêm / Sửa từ lọc rác", fallbackHeight: 320)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lưu") {
@@ -253,7 +257,6 @@ struct JunkFilterManagementView: View {
                 }
             }
         }
-        .presentationDetents([.height(320)])
         .presentationDragIndicator(.visible)
     }
 

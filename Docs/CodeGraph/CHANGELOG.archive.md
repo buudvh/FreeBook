@@ -2,6 +2,13 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1179] - 2026-11-29
+
+### docs: chú thích phiên âm tiếng Nhật ghi đúng số bản 1.3.1178 thay vì 1.3.1176
+
+- Bản 1.3.1178 (phiên âm tiếng Nhật bỏ gạch nối, ティ, tch, VieNeu hàng a) được viết khi đầu CHANGELOG còn là 1.3.1175; hai commit của phiên khác chen vào nên số bản thật là 1.3.1178. Chú thích trong code, `.claude/rules/tts.md` và `Scripts/gen_vieneu_romaji_english_lookalikes.py` sửa "1.3.1176" thành "1.3.1178". Không đổi hành vi.
+- `--selftest` của script VieNeu vẫn ĐẠT 51 ca.
+
 ## [1.3.1178] - 2026-11-29
 
 ### fix: phiên âm tiếng Nhật bỏ hết dấu gạch nối, ティ đọc ti, Matcha đọc mat cha, VieNeu tách âm kép hàng a như các trình đọc khác

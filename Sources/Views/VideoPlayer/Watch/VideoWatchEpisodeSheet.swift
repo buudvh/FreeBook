@@ -49,9 +49,45 @@ struct VideoWatchEpisodeSheet: View {
             .onAppear { VideoOfflineLibrary.shared.refresh(bookId: bookId) }
             .background(Color.black.ignoresSafeArea())
             .preferredColorScheme(.dark)
-            .presentationDetents([.medium, .large])
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước mở nửa
+            // màn) — khoá + chiều cao lần đầu ở `sheetHeight`; phim nhiều tập (dài hơn màn) giữ nửa màn như cũ.
+            .modifier(SheetHeight(key: sheetHeight.key, fallback: sheetHeight.fallback))
             .presentationDragIndicator(.visible)
             .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
+    }
+
+    /// Khoá nhớ chiều cao + chiều cao lần đầu (1.3.1209, tính theo phần tử; N tính trên mọi tập — có nhóm thì chỉ hiện một
+    /// nhóm, phần dư bù cho hàng chip nhóm). Khoá theo số hàng / số tập để phim ít tập và phim nhiều tập không dùng chung
+    /// một số đã nhớ (kiểu đang chọn lúc mở; bộ nấc dựng một lần ở lượt vẽ đầu).
+    /// - Lưới: lề 20 · hàng tiêu đề 38 · cách 14 · N hàng × 46 + (N − 1) × 7 (6 cột) · lề 20 · vạch home 34.
+    /// - Danh sách: lề 16 · đầu panel mục lục 104 · N tập × 36 · lề dưới 16 · vạch home 34.
+    /// Quá 12 hàng lưới / 16 tập ⇒ dài hơn màn ⇒ `fallback == nil` ⇒ giữ nửa màn như trước (`.fittedSheet` sẽ nhớ số đo dài
+    /// hơn màn ⇒ toàn màn mãi, trái ý anh Bửu "chỉ làm các sheet không hiển thị full màn hình").
+    private var sheetHeight: (key: String, fallback: CGFloat?) {
+        switch layout {
+        case .grid:
+            let rows = (playableCount + 5) / 6
+            guard rows <= 12 else { return ("Tất cả tập phim · lưới · nhiều tập", nil) }
+            return ("Tất cả tập phim · lưới · \(rows) hàng", CGFloat(126 + rows * 46 + max(rows - 1, 0) * 7))
+        case .list:
+            guard playableCount <= 16 else { return ("Tất cả tập phim · danh sách · nhiều tập", nil) }
+            return ("Tất cả tập phim · danh sách · \(playableCount) tập", CGFloat(170 + playableCount * 36))
+        }
+    }
+
+    /// Cao vừa nội dung khi biết chiều cao lần đầu; không thì nửa màn + kéo lên toàn màn (như trước 1.3.1209).
+    private struct SheetHeight: ViewModifier {
+        let key: String
+        let fallback: CGFloat?
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if let fallback {
+                content.fittedSheet(key, fallbackHeight: fallback)
+            } else {
+                content.presentationDetents([.medium, .large])
+            }
+        }
     }
 
     /// `nil` khi không có phim để dựng mục (lưới / danh sách không hiện mục "Thêm vào playlist").

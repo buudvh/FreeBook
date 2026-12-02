@@ -127,6 +127,14 @@ struct ReaderSettingsView: View {
             }
             .padding()
         }
+        // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước mở 3/4 màn
+        // ở `ReaderView`). Lần đầu tính theo phần tử: lề 16 · tiêu đề 38 · cỡ chữ / giãn dòng 54 · kiểu chữ 22 · nền đọc 54 ·
+        // khung dịch 209 · hai công tắc tiêu đề chương 91 · 5 khoảng × 16 · lề 16 · vạch home 34 ≈ 614 ⇒ 610; đang bật dịch
+        // thêm hai hàng rule 86 + khoảng 16 ⇒ 720. Nhớ riêng theo trạng thái dịch lúc mở (bộ nấc dựng một lần ở lượt vẽ đầu).
+        .fittedSheet(
+            "Cài đặt trình đọc · \(isTranslationEnabled ? "có dịch" : "không dịch")",
+            fallbackHeight: isTranslationEnabled ? 720 : 610
+        )
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showingRulePriority) {
             NavigationStack { ReaderBookRulePriorityView(bookId: bookId) }

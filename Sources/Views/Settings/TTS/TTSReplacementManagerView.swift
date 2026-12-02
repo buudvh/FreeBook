@@ -224,6 +224,10 @@ struct TTSReplacementManagerView: View {
             }.glassSheetRows() }
             .phoneticSuggestions(for: patternInput, mode: .replacementRule, into: $phoneticSuggestions)
             .pageTitle(selectedRule == nil ? "Thêm quy tắc mới" : "Sửa quy tắc")
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước nửa
+            // màn). Lần đầu 380 (tính theo phần tử): tiêu đề 56 · khoảng trên 20 · tiêu đề nhóm 35 · 2 ô nhập + công tắc ×
+            // 44 · nhóm Kiểm tra 20 + 35 + 44 · vạch home 34 ≈ 376 (chip gợi ý nạp sau ⇒ cuộn). Từ lần sau: số đã nhớ.
+            .fittedSheet("Thêm / Sửa quy tắc thay thế TTS", fallbackHeight: 380)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lưu") {
@@ -234,7 +238,6 @@ struct TTSReplacementManagerView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 

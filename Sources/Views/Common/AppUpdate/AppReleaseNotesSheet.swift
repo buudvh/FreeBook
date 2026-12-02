@@ -44,7 +44,11 @@ struct AppReleaseNotesSheet: View {
             .padding(.horizontal, HeaderMetrics.horizontalMargin)
             .padding(.vertical, 20)
         }
-        .presentationDetents([.medium, .large])
+        // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước là nửa
+        // màn). Lần đầu 344 (tính theo phần tử): lề trên 20 · tiêu đề + dòng phụ 52 · 12 · panel ~8 dòng ghi chú (8 × 18 +
+        // 7 × 6 + lề 20 = 206) · lề dưới 20 · vạch home 34. Ghi chú nạp sau khi mở ⇒ từ lần sau mới đúng số đã đo; không
+        // đổi nấc khi đang mở.
+        .fittedSheet("Có gì mới ở bản này", fallbackHeight: 344)
         .presentationDragIndicator(.visible)
         .task {
             guard notes == nil else { return }

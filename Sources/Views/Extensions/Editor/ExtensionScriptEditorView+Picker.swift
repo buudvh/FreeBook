@@ -53,7 +53,11 @@ extension ExtensionScriptEditorView {
                 }
             }
             .pageTitle("Chọn Script")
-            .presentationDetents([.medium, .large])
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước là nửa
+            // màn). Lần đầu 650 (tính theo phần tử): tiêu đề 56 · ô tìm 58 (10 + 22 + 10 + lề 8 × 2) · vạch 1 · ~10 script ×
+            // 50 = 500 · vạch home 34 ≈ 649. Đo khung cuộn của danh sách (ô tìm nằm ngoài khung); không có script khớp ⇒
+            // không có danh sách để đo. Từ lần sau mở đúng số đã nhớ, không đổi nấc khi đang mở.
+            .fittedSheet("Chọn script của tiện ích", fallbackHeight: 650)
             .presentationDragIndicator(.visible)
         }
     }

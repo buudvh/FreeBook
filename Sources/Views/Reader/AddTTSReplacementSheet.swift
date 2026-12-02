@@ -92,6 +92,11 @@ struct AddTTSReplacementSheet: View {
             }.glassSheetRows() }
             .phoneticSuggestions(for: pattern, mode: .replacementRule, into: $phoneticSuggestions)
             .pageTitle("Thêm thay thế TTS")
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước mở nửa
+            // màn). Lần đầu 500 (tính theo phần tử): tiêu đề 56 · nhóm 35 + 3 hàng × 44 · Gợi ý 35 + hàng chip 44 (tên nước
+            // ngoài thường có chip JP / EN) · tóm tắt 20 + 44 · Kiểm tra 35 + 50 · lề 20 · vạch home 34 ≈ 505. Từ lần sau
+            // mở đúng số đã đo; không đổi nấc khi đang mở (`Form` tự cuộn khi bàn phím hiện), kéo lên toàn màn được.
+            .fittedSheet("Thêm thay thế TTS", fallbackHeight: 500)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Menu("Lưu") {
@@ -104,8 +109,6 @@ struct AddTTSReplacementSheet: View {
                 }
             }
         }
-        // Mở nửa màn, vuốt lên được toàn màn (1.3.610) — `Form` tự cuộn khi bàn phím hiện.
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 

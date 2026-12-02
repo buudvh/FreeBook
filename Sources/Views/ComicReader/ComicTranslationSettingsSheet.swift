@@ -55,9 +55,16 @@ struct ComicTranslationSettingsSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Cài đặt dịch")
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước mở nửa
+            // màn). Lần đầu tính theo phần tử: tiêu đề 56 · nhóm 35 · "Hiện tại" 44 · hai hàng chọn phạm vi × 76 · công tắc
+            // mặc định 44 · lề 20 · vạch home 34 ≈ 385 ⇒ 390; đang bật dịch thêm nhóm "Cách dịch" 20 + 35 + hai hàng × 60 ⇒
+            // 560. Nhớ riêng theo trạng thái dịch lúc mở (bộ nấc dựng một lần ở lượt vẽ đầu).
+            .fittedSheet(
+                "Cài đặt dịch truyện tranh · \(isEnabled ? "bật dịch" : "tắt dịch")",
+                fallbackHeight: isEnabled ? 560 : 390
+            )
         }
         .preferredColorScheme(.dark)
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showsRulePriority) {
             NavigationStack { ReaderBookRulePriorityView(bookId: bookId) }

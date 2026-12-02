@@ -423,10 +423,7 @@ struct ReaderView: View {
                 sourceName: localBook?.sourceName ?? bookSourceName ?? "",
                 onShowChapterTitleChanged: applyShowChapterTitle,
                 onRemoveDuplicatedTitleChanged: applyRemoveDuplicatedTitle
-            )
-            // Nội dung co giãn theo việc bật dịch (3 hàng phụ) nên chiều cao cố định luôn cắt mất
-            // hàng cuối: bảng cài đặt cuộn được và mở lên hết màn hình khi cần.
-            .presentationDetents([.fraction(0.75), .large])
+            ) // chiều cao sheet: `.fittedSheet` trong `ReaderSettingsView` (1.3.1209)
         }
         .sheet(isPresented: $showingChapterList, onDismiss: {
             // Đẩy khi sheet còn đang đóng thì `NavigationLink` có thể bỏ lượt đẩy ⇒ chờ `onDismiss`.

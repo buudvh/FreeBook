@@ -61,8 +61,10 @@ extension BookImportConfirmationSheet {
                 }
             }.glassSheetRows() }
             .pageTitle("Chọn bảng mã")
+            // Giữ nửa màn (1.3.1209): danh sách ~1.050 pt dài hơn màn — `.fittedSheet` sẽ nhớ số đo ⇒ toàn màn mãi, trái ý
+            // anh Bửu "chỉ làm các sheet không hiển thị full màn hình".
+            .presentationDetents([.medium, .large])
         }
-        .presentationDetents([.medium, .large])
     }
 
     // MARK: - TOC rule picker
@@ -136,8 +138,9 @@ extension BookImportConfirmationSheet {
                 }
             }.glassSheetRows() }
             .pageTitle("Chọn quy tắc TOC")
+            // Giữ nửa màn (1.3.1209, như "Chọn bảng mã"): danh sách ~1.870 pt dài hơn màn.
+            .presentationDetents([.medium, .large])
         }
-        .presentationDetents([.medium, .large])
     }
 
     // MARK: - Structure picker
@@ -181,8 +184,10 @@ extension BookImportConfirmationSheet {
                 }
             }.glassSheetRows() }
             .pageTitle("Chọn cấu trúc")
+            // Cao vừa nội dung (1.3.1209, như "Chọn bảng mã"). Lần đầu 470 (tính theo phần tử): tiêu đề 56 · nhóm 35 · 4 cách
+            // × 64 (tên + gợi ý 1–2 dòng) · khoảng 20 · ghi chú 52 · lề 20 · vạch home 34 ≈ 473.
+            .fittedSheet("Nhập truyện · Chọn cấu trúc", fallbackHeight: 470)
         }
-        .presentationDetents([.medium, .large])
     }
 
     private func structureHint(_ mode: BookImportService.StructureMode) -> String {

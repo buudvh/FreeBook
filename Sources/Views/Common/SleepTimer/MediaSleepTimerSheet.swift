@@ -31,7 +31,12 @@ struct MediaSleepTimerSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .preferredColorScheme(.dark)
         .appAccentTint()
-        .presentationDetents([.fraction(0.64), .large])
+        // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước là 0,64
+        // màn). Lần đầu 535 (tính theo phần tử): đầu sheet 87 (lề trên 24 · tiêu đề 27 · 4 · dòng trạng thái 18 · lề dưới
+        // 14) · "Chọn nhanh" 16 + 10 + lưới 2 hàng × 68 + 10 = 172 · 12 · "Tuỳ chỉnh" 16 + 10 + khung 188 = 214 · lề dưới 16
+        // · vạch home 34. Đo khung cuộn của `SleepTimerOptionsView` (phần đầu sheet tính vào phần ngoài khung); từ lần sau
+        // mở đúng số đã nhớ, không đổi nấc khi đang mở.
+        .fittedSheet("Hẹn giờ tắt · phim / nhạc", fallbackHeight: 535)
         .presentationDragIndicator(.visible)
         .onAppear {
             if let minutes = timer.selectedMinutes { customMinutes = Double(minutes) }

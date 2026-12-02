@@ -71,6 +71,10 @@ struct SearchEnginesConfigView: View {
                         }
                     }.glassSheetRows() }
                     .pageTitle(editingEngine == nil ? "Thêm công cụ" : "Sửa công cụ")
+                    // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước
+                    // cố định 260). Lần đầu 235 (tính theo phần tử): tiêu đề 56 · khoảng trên 20 · tiêu đề nhóm 35 · 2 ô
+                    // nhập × 44 · vạch home 34 ≈ 233. Từ lần sau: số đã nhớ; không đổi nấc khi đang mở.
+                    .fittedSheet("Thêm / Sửa công cụ tra cứu", fallbackHeight: 235)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Lưu") {
@@ -85,7 +89,6 @@ struct SearchEnginesConfigView: View {
                     }
                 }
                 .background(Color(uiColor: .systemBackground).onTapGesture { KeyboardDismissPreference.dismissOnTapOutsideIfEnabled() })
-                .presentationDetents([.height(260)])
                 .presentationDragIndicator(.visible)
             }
             .appGlassSheet()

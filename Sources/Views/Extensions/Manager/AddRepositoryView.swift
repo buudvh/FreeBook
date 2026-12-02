@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Sheet "Nhập kho tiện ích". Từ 1.3.624 mở nửa màn (vuốt lên được toàn màn); ô có nhãn ở trên kèm bộ nút
+/// Sheet "Nhập kho tiện ích". Từ 1.3.1209 cao vừa nội dung (`.fittedSheet`, trước là nửa màn từ 1.3.624; vuốt lên được
+/// toàn màn); ô có nhãn ở trên kèm bộ nút
 /// xoá · sao chép · dán (`TextFieldClipboardButtons`, dán thay cả giá trị). Chỉ còn ô link (1.3.752): tên kho lấy từ
 /// `metadata.name` / `metadata.author` của `plugin.json` (`ExtensionRepositoryNaming`).
 public struct AddRepositoryView: View {
@@ -22,6 +23,11 @@ public struct AddRepositoryView: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Nhập kho tiện ích")
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"). Lần đầu 235
+            // (tính theo phần tử): tiêu đề 56 · nhóm "Thông tin kho mới" 35 · hàng ô link 90 (nhãn + nút 20 · 6 · ô nhập 34
+            // · lề 8 · lề hàng 22) · lề dưới nhóm 20 · vạch home 34. Số đo lúc bàn phím hiện không ghi; không đổi nấc khi
+            // đang mở.
+            .fittedSheet("Nhập kho tiện ích", fallbackHeight: 235)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Nhập") {
@@ -33,7 +39,6 @@ public struct AddRepositoryView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 

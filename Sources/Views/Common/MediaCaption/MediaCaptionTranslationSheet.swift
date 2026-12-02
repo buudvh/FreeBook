@@ -93,10 +93,14 @@ struct MediaCaptionTranslationSheet: View {
                 traditionalSection
             }.glassSheetRows() }
             .pageTitle(medium.title)
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước là nửa
+            // màn). Lần đầu 770 (tính theo phần tử): tiêu đề 56 · "Dịch" 35 + "Hiện tại" 44 + 2 ô chọn × 76 = 231 · 20 ·
+            // "Bộ dịch" 35 + 2 hàng bộ dịch × 95 = 225 · 20 · "Phồn → giản" 35 + 2 ô chọn × 76 = 187 · vạch home 34 ≈ 773.
+            // Phim và nhạc cùng số hàng ⇒ một khoá. Từ lần sau mở đúng số đã nhớ, không đổi nấc khi đang mở.
+            .fittedSheet("Dịch phụ đề / Dịch lời", fallbackHeight: 770)
         }
         .preferredColorScheme(.dark)
         .appAccentTint()
-        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .onDisappear {
             if didChange { onChanged() }

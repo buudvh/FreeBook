@@ -193,6 +193,10 @@ struct TOCRulesConfigView: View {
                 }
             }.glassSheetRows() }
             .pageTitle(editingRule == nil ? "Thêm quy tắc mới" : "Sửa quy tắc")
+            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước cố
+            // định 340). Lần đầu 320 (tính theo phần tử): tiêu đề 56 · khoảng trên 20 · tiêu đề nhóm 35 · 3 ô nhập + 1
+            // công tắc × 44 · vạch home 34 ≈ 321 (dòng báo lỗi đỏ chỉ hiện khi gõ sai ⇒ cuộn). Từ lần sau: số đã nhớ.
+            .fittedSheet("Thêm / Sửa quy tắc TOC", fallbackHeight: 320)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Lưu") {
@@ -203,7 +207,6 @@ struct TOCRulesConfigView: View {
                 }
             }
         }
-        .presentationDetents([.height(340)])
         .presentationDragIndicator(.visible)
     }
 

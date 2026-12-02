@@ -216,7 +216,9 @@ struct VideoPlayerScreen: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .padding()
-                .presentationDetents([.fraction(0.2)])
+                // Cao vừa nội dung (1.3.1209; trước 1/5 màn). Lần đầu 120: chữ 20 + lề 32 = 52 < nấc thấp nhất 120 của
+                // `FittedSheetSizer` (đo `.content` không tính vạch home); một nấc như cũ.
+                .fittedSheet("Tải nhiều tập · phim chưa có trong thư viện", fallbackHeight: 120, allowsLarge: false, measuring: .content)
         }
     }
 
