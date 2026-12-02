@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1204] - 2026-12-02
+
+### fix: header màn duyệt Lọc name local không còn trong suốt sau khi đóng sheet con của màn Sửa từ; log chuỗi màn khi sheet chồng sheet
+
+- Anh Bửu 2026-12-02: "mở quản lý tiền tố hậu tố rồi đóng đi thì header duyệt tên riêng bị trong suốt dẫn đến title và icon bị đè lên header của reader" — bị ngay lúc đóng màn Quản lý (màn Sửa từ còn mở), cả với màn Thêm / Sửa của hàng Tiền / Hậu; duyệt bản diễn giải, gửi log phiên 1.3.1202 (đúng chuỗi Sửa từ ⇒ Quản lý ⇒ đóng, không dòng lỗi — đầu dò header chỉ ghi lúc màn hiện ra nên không bắt được lúc hỏng).
+- **`LocalNameFilterSheet`** (màn toàn màn chứa màn duyệt) tự vẽ nền đặc `systemBackground` phủ cả vùng an toàn: sheet chồng sheet trên màn này để lộ Reader phía sau qua vùng header (thanh điều hướng iOS 26 không có nền) — có nền đặc thì không gì lộ ra. Nguyên nhân phía UIKit **chưa xác nhận**.
+- **Log chẩn đoán `🧭 [PresentChain]`** (`PresentationChainProbe`, file mới ở `Views/Common/FittedSheet/`): sheet đo trước mở từ màn đã được trình bày ⇒ ghi chuỗi màn từ gốc cửa sổ lúc mở xong, đóng xong / vuốt đóng (và lại sau 0,4 s): tên type · kiểu trình bày · có trong cửa sổ không · khung thật trong cửa sổ · độ mờ nền / alpha. Chỉ khi bật Ghi log.
+- Tài liệu: `ui-conventions.md` (mục "Màn toàn màn thay sheet").
+- Chưa build (máy Windows), chưa thử trên máy. Còn bị thì xin anh log phiên có bật Ghi log (dòng `🧭`). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1203] - 2026-12-02
 
 ### fix: Thêm / Sửa từ màn Quản lý tiền tố, hậu tố phủ lên — màn Quản lý đứng yên, không đóng rồi chạy lên lại
@@ -332,15 +342,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `appendingFinal` không đổi code: "ni-a" + "n" vẫn ra "ni-an" như trước; nhánh tách "iu" vẫn dùng cho hàng `-u` ("kyun" → "ki un").
 - Mô phỏng Python trên bảng thật (cũ → mới): Byakugan "bia ku gan" → "bi a ku gan", Konnyaku "kôn nia ku" → "kôn ni a ku", Hyaku "hia ku" → "hi a ku", Sanbyaku "xan bia ku" → "xan bi a ku", Kyabetsu "kia bê su" → "ki a bê su", Gyaku "ghia ku" → "ghi a ku". Không đổi: nyan "ni an", Hyakki "hi ac ki", Kyōto "ki ô tô", Tōkyō "tô ki ô", Ryūjin "riu gin", Gyūdon "ghiu đôn", Kyun "ki un", Sakura, Naruto, Hokkaido.
 - Chưa build (máy Windows), chưa nghe thử trên máy.
-
-## [1.3.1174] - 2026-11-29
-
-### fix: lọc name local áp hậu tố Nhân danh 1 chữ anh tự thêm như 蜂 = ong (水灵蜂 ⇒ Thủy Linh ong), name thêm từ màn Sửa từ có hàng Phân loại
-
-- Anh Bửu 2026-11-29: "Tôi lọc được thuỷ linh phong, chữ phong của ong, thêm hậu tố ong nhưng ko đổi", "Có lỗi thêm tên mới từ sửa từ ko có phân loại, ko thêm phân loại đc".
-- Hậu tố 1 chữ: 水灵蜂 là Nhân danh nên hậu tố thêm từ màn Sửa từ lưu loại Nhân danh; luật cũ chỉ nhận danh xưng 1 chữ khi là chữ thân tộc **và** đứng sau ≥ 3 tên trong truyện (chặn 王 帝 神 của file gốc) ⇒ hậu tố anh tự thêm cũng bị chặn. Nay hậu tố Nhân danh 1 chữ **anh tự thêm / tự sửa** (khác dòng file gốc về nghĩa, loại hoặc vị trí — `LocalNameFilterSetup.userSingleTitles`) là danh xưng ngay ⇒ 水灵蜂 ⇒ "Thủy Linh ong"; chữ có sẵn của file gốc giữ luật cũ. Áp cả lúc lọc, lúc ghép lại sau khi thêm hậu tố và gói tạm.
-- Python (`lacpipe.py`, bản vá `round20_patch_user_titles.py`, bản cũ `lacpipe_before_r20.py`) 11 truyện với danh sách hậu tố của anh: chỉ đổi 2 hàng, đều tốt lên nhờ 语 = ngữ anh đã thêm — 鲁恩语 ⇒ "Lỗ Ân ngữ", 莫里安语 ⇒ "Mạc Lý An ngữ".
-- Name mới từ màn Sửa từ: chọn một phần chữ ⇒ name mới mang nhãn "Tên riêng" của luồng AI, không thuộc 4 nhóm ⇒ màn Sửa từ của nó ẩn hàng Phân loại / Tiền tố / Hậu tố. Nay ở luồng lọc local name mới nhận nhóm của name đang sửa (không rõ ⇒ Nhân danh), đổi được ở hàng Phân loại (`ReaderAINameReviewSheet.applyEdit`). Luồng AI giữ nguyên.
-- Bộ đo dùng chung `.fittedScrollSheet` (19 sheet ngắn, 1.3.1170) theo hai luật vừa thêm cho màn Sửa từ ở 1.3.1171–1172: không đổi nấc lúc sheet còn đang trượt lên (`FittedSheetOpeningProbe` — `viewDidAppear`, dự phòng 0,8 s; đổi giữa chừng có thể làm sheet lồng tự đóng) và giữ nấc suốt lúc bàn phím hiện (đổi lúc bàn phím trượt lên làm ô nhập mất focus); nấc lúc mở = nấc vừa khít lần trước của cùng sheet trong phiên ⇒ từ lần mở thứ hai không giật. `ui-conventions.md`: bốn điều bắt buộc cho sheet vừa nội dung.
-- `.claude/rules/translation.md`: ghi luật mới.
-- Chưa build (máy Windows); chưa thử trên máy.

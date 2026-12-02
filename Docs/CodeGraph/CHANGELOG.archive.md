@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1174] - 2026-11-29
+
+### fix: lọc name local áp hậu tố Nhân danh 1 chữ anh tự thêm như 蜂 = ong (水灵蜂 ⇒ Thủy Linh ong), name thêm từ màn Sửa từ có hàng Phân loại
+
+- Anh Bửu 2026-11-29: "Tôi lọc được thuỷ linh phong, chữ phong của ong, thêm hậu tố ong nhưng ko đổi", "Có lỗi thêm tên mới từ sửa từ ko có phân loại, ko thêm phân loại đc".
+- Hậu tố 1 chữ: 水灵蜂 là Nhân danh nên hậu tố thêm từ màn Sửa từ lưu loại Nhân danh; luật cũ chỉ nhận danh xưng 1 chữ khi là chữ thân tộc **và** đứng sau ≥ 3 tên trong truyện (chặn 王 帝 神 của file gốc) ⇒ hậu tố anh tự thêm cũng bị chặn. Nay hậu tố Nhân danh 1 chữ **anh tự thêm / tự sửa** (khác dòng file gốc về nghĩa, loại hoặc vị trí — `LocalNameFilterSetup.userSingleTitles`) là danh xưng ngay ⇒ 水灵蜂 ⇒ "Thủy Linh ong"; chữ có sẵn của file gốc giữ luật cũ. Áp cả lúc lọc, lúc ghép lại sau khi thêm hậu tố và gói tạm.
+- Python (`lacpipe.py`, bản vá `round20_patch_user_titles.py`, bản cũ `lacpipe_before_r20.py`) 11 truyện với danh sách hậu tố của anh: chỉ đổi 2 hàng, đều tốt lên nhờ 语 = ngữ anh đã thêm — 鲁恩语 ⇒ "Lỗ Ân ngữ", 莫里安语 ⇒ "Mạc Lý An ngữ".
+- Name mới từ màn Sửa từ: chọn một phần chữ ⇒ name mới mang nhãn "Tên riêng" của luồng AI, không thuộc 4 nhóm ⇒ màn Sửa từ của nó ẩn hàng Phân loại / Tiền tố / Hậu tố. Nay ở luồng lọc local name mới nhận nhóm của name đang sửa (không rõ ⇒ Nhân danh), đổi được ở hàng Phân loại (`ReaderAINameReviewSheet.applyEdit`). Luồng AI giữ nguyên.
+- Bộ đo dùng chung `.fittedScrollSheet` (19 sheet ngắn, 1.3.1170) theo hai luật vừa thêm cho màn Sửa từ ở 1.3.1171–1172: không đổi nấc lúc sheet còn đang trượt lên (`FittedSheetOpeningProbe` — `viewDidAppear`, dự phòng 0,8 s; đổi giữa chừng có thể làm sheet lồng tự đóng) và giữ nấc suốt lúc bàn phím hiện (đổi lúc bàn phím trượt lên làm ô nhập mất focus); nấc lúc mở = nấc vừa khít lần trước của cùng sheet trong phiên ⇒ từ lần mở thứ hai không giật. `ui-conventions.md`: bốn điều bắt buộc cho sheet vừa nội dung.
+- `.claude/rules/translation.md`: ghi luật mới.
+- Chưa build (máy Windows); chưa thử trên máy.
+
 ## [1.3.1173] - 2026-11-29
 
 ### fix: tìm truyện trong Kệ rồi chạm một truyện thì bàn phím ẩn trước khi mở reader, không còn nằm đè lên màn đọc

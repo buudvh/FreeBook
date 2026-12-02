@@ -128,8 +128,13 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
             )
             let width = window.windowScene?.coordinateSpace.bounds.width ?? window.bounds.width
             sheet.premeasure(width: width)
-            sheet.onDismissedByUser = { [weak self, weak sheet] in
+            // Sheet chồng lên màn đã được trình bày (màn toàn màn, sheet khác) ⇒ log chuỗi màn lúc mở / đóng
+            // (`PresentationChainProbe`, 1.3.1204).
+            let chainWindow: UIWindow? = top.presentingViewController != nil ? window : nil
+            let key = config.key
+            sheet.onDismissedByUser = { [weak self, weak sheet, weak chainWindow] in
                 guard let self, let sheet, self.controller === sheet else { return }
+                PresentationChainProbe.logNowAndLater("vuốt đóng", key: key, window: chainWindow)
                 self.controller = nil
                 self.shownID = nil
                 // Hạ cờ ⇒ nơi trình bày vẽ lại ⇒ `updateUIViewController` đồng bộ tiếp (đừng `sync()` ở đây: `latest` còn
@@ -142,7 +147,11 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
                 guard let self, let sheet, self.controller === sheet else { return }
                 self.latest?.clear()
             }
-            top.present(sheet, animated: true)
+            top.present(sheet, animated: true) { [weak chainWindow] in
+                MainActor.assumeIsolated {
+                    PresentationChainProbe.log("mở xong", key: key, window: chainWindow)
+                }
+            }
             // UIKit chưa nhận ngay ⇒ giữ controller này (có thể được mở muộn), lần thử sau nhận lại nó.
             guard Self.isAccepted(sheet) else {
                 pendingSheet = sheet
@@ -233,9 +242,14 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
                 finish()
                 return
             }
+            let chainWindow: UIWindow? = presenter.presentingViewController != nil ? presenter.view.window : nil
+            let key = sheet.key
             isDismissing = true
-            presenter.dismiss(animated: true) {
-                MainActor.assumeIsolated { finish() }
+            presenter.dismiss(animated: true) { [weak chainWindow] in
+                MainActor.assumeIsolated {
+                    finish()
+                    PresentationChainProbe.logNowAndLater("đóng xong", key: key, window: chainWindow)
+                }
             }
         }
     }

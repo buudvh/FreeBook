@@ -125,6 +125,11 @@ struct LocalNameFilterSheet: View {
                 }
             }
         }
+        // Nền đặc tự vẽ phủ cả vùng an toàn (1.3.1204, anh Bửu: mở rồi đóng màn Quản lý tiền tố, hậu tố / màn Thêm / Sửa của
+        // hàng Tiền / Hậu ⇒ header màn duyệt "bị trong suốt", tiêu đề + nút đè lên header Reader phía sau): sheet chồng sheet
+        // trên màn toàn màn này để lộ màn Reader bên dưới qua vùng header (thanh điều hướng iOS 26 không có nền) — nguyên nhân
+        // UIKit chưa xác nhận, log `🧭 [PresentChain]`. Nền ở đây không để gì phía sau lộ ra.
+        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
         .onDisappear { closeSheet() }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
