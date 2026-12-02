@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1173] - 2026-11-29
+
+### fix: tìm truyện trong Kệ rồi chạm một truyện thì bàn phím ẩn trước khi mở reader, không còn nằm đè lên màn đọc
+
+- Anh Bửu 2026-11-29: "tìm truyện ở kệ, bấm vào truyện hiển thị ra reader rồi mà vẫn còn bàn phím".
+- Nguyên nhân: màn Tìm trong Kệ sách & Lịch sử (`ShelfSearchView`) mở reader bằng `fullScreenCover` (`readerRoute`) ngay khi chạm hàng / thẻ lưới mà không ẩn bàn phím của ô tìm. Việc tắt bàn phím chỉ trông vào bộ "chạm ra ngoài là tắt" toàn cửa sổ (`KeyboardDismissGesture`) — bộ này không có khi chọn "Không tắt bàn phím" ở Cài đặt › Bàn phím & ô nhập, và rời màn thì đúng ra phải luôn tắt.
+- Sửa: `openReader` gọi `hideKeyboard()` trước khi đặt `readerRoute` ⇒ chạm hàng (kiểu Danh sách), chạm thẻ (kiểu Lưới) và "Đọc tiếp" của sheet nhấn giữ đều mở màn đọc không kèm bàn phím; `BookContentDestination` chọn reader / truyện tranh / màn xem phim / màn nghe nên cả bốn loại cùng được sửa. Nhấn giữ một kết quả (`showActions`) cũng ẩn bàn phím trước khi hiện sheet hành động ⇒ Chi tiết, Đổi nguồn, trình duyệt… mở từ sheet không mang bàn phím theo.
+- Chưa build (máy Windows); chưa thử trên máy. Thử: Kệ ⇒ 🔍 ⇒ gõ tên ⇒ chạm một truyện (bàn phím phải ẩn khi reader hiện); thêm: nhấn giữ một kết quả ⇒ Đọc tiếp.
+
 ## [1.3.1172] - 2026-11-29
 
 ### fix: màn Thêm / Sửa mở từ màn Sửa từ không còn tắt bàn phím ở lần chạm đầu vào ô nghĩa, sheet giữ độ cao suốt lúc bàn phím hiện

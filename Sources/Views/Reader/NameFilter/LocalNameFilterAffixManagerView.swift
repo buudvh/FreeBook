@@ -17,11 +17,13 @@ import SwiftUI
 /// - "+ Thêm" ⇒ màn **Thêm từ** với cả cụm name để thu hẹp bằng ‹ ›, R | C chọn sẵn theo nhóm, loại mặc định = nhóm của name
 ///   (M5).
 ///
-/// **Màn Sửa từ / Thêm từ không mở từ đây** (1.3.1176, anh Bửu: màn Thêm / Sửa mở từ màn Quản lý "hiện rồi tự đóng" — hai bản
-/// 1.3.1171 / 1.3.1172 sửa theo suy đoán không ăn): đó từng là sheet **lớp ba** (Sửa từ ⇒ Quản lý ⇒ Thêm / Sửa), còn cùng
-/// màn đó mở từ chip ✓ ở hàng Tiền tố / Hậu tố (lớp hai) thì không tự đóng. Chạm chip / "+ Thêm" ⇒ `onEdit` báo lên
-/// `LocalNameFilterReviewAffixRows`: màn này đóng, màn Thêm / Sửa (`LocalNameFilterAffixManagerEditor`) mở ở lớp hai sau khi
-/// màn này đóng xong, đóng nó (lưu hay vuốt) ⇒ màn này mở lại với danh sách mới.
+/// **Màn Thêm / Sửa phủ lên, màn này đứng yên** (1.3.1203, anh Bửu: "Hãy làm nó đứng nguyên đó, chỉ là bị che bởi sheet mới
+/// như sửa từ ấy, chứ đừng đóng lại, tắt sheet con thì mở lên khó chịu lắm"): chạm chip / "+ Thêm" ⇒ màn Thêm / Sửa
+/// (`LocalNameFilterAffixManagerEditor`) là **sheet đo trước** gắn ở gốc màn này (`.glassPremeasuredSheet` — UIKit trình bày
+/// chồng lên, `UIHostingController` riêng nên không dính lỗi dựng lại sheet lồng của iOS 26); đóng nó (lưu hay vuốt) ⇒ màn
+/// này vẫn ở đó, đọc lại danh sách. 1.3.1176–1202 từng làm ngược lại (đóng màn này ⇒ mở màn Thêm / Sửa ở lớp hai ⇒ đóng nó thì
+/// mở lại màn này, chạy lên lại mỗi lần) để tránh sheet **lớp ba** SwiftUI "hiện rồi tự đóng" — lỗi đó là của `.sheet` lồng,
+/// sheet đo trước không bị.
 struct LocalNameFilterAffixManagerView: View {
     typealias Flavor = LocalNameFilterAffixListFlavor
     typealias Scope = LocalNameFilterAffixListStore.Scope
@@ -33,13 +35,20 @@ struct LocalNameFilterAffixManagerView: View {
         let scope: Scope
     }
 
-    /// Một yêu cầu thêm / sửa gửi lên nơi mở (`onEdit`).
+    /// Một yêu cầu thêm / sửa (màn Thêm / Sửa phủ lên).
     struct EditRequest: Identifiable {
         let id = UUID()
         let flavor: Flavor
         /// Mục để sửa; `nil` = thêm vào nhóm `scope`.
         let item: Scoped?
         let scope: Scope
+
+        /// "Sửa hậu tố 语 (R)" / "Thêm tiền tố (C)" — cho log `🧩 [LọcName]`.
+        var logDescription: String {
+            let scopeLabel = scope == .book ? "R" : "C"
+            if let item { return "Sửa \(flavor.lowercasedNoun) \(item.key) (\(scopeLabel))" }
+            return "Thêm \(flavor.lowercasedNoun) (\(scopeLabel))"
+        }
     }
 
     /// Thứ tự nhóm như mockup: tiền tố trên, hậu tố dưới; Riêng trước Chung.
@@ -52,15 +61,16 @@ struct LocalNameFilterAffixManagerView: View {
     let bookId: String
     /// Loại gợi ý cho mục mới = nhóm của name.
     let kind: LocalNameFilter.SuffixKind
-    /// Một thao tác đã ghi (ở đây chỉ còn xoá): danh sách, khoá, khoá cũ khi đổi chữ, động từ của toast.
+    /// Một thao tác đã ghi (xoá ở đây, thêm / sửa ở màn Thêm / Sửa phủ lên): danh sách, khoá, khoá cũ khi đổi chữ, động từ
+    /// của toast.
     let onChanged: (_ flavor: Flavor, _ key: String, _ replaced: String?, _ verb: String) -> Void
-    /// Chạm chip / "+ Thêm": nơi mở đóng màn này rồi mới mở màn Thêm / Sửa (xem doc của type).
-    let onEdit: (EditRequest) -> Void
 
     @State private var groups: [GroupKey: [Scoped]]
     @State private var deleteTarget: Scoped? = nil
     /// Danh sách của mục đang chờ hỏi xoá.
     @State private var deleteFlavor: Flavor = .suffix
+    /// Màn Thêm / Sửa đang phủ lên màn này.
+    @State private var editing: EditRequest? = nil
 
     /// Tính một lần lúc mở: `body` chạy lại mỗi lần đọc lại danh sách, không tra `phienAmMap` ở đó.
     private let hanViet: String
@@ -69,15 +79,13 @@ struct LocalNameFilterAffixManagerView: View {
         name: String,
         bookId: String,
         kind: LocalNameFilter.SuffixKind,
-        onChanged: @escaping (_ flavor: Flavor, _ key: String, _ replaced: String?, _ verb: String) -> Void,
-        onEdit: @escaping (EditRequest) -> Void
+        onChanged: @escaping (_ flavor: Flavor, _ key: String, _ replaced: String?, _ verb: String) -> Void
     ) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         self.name = trimmed
         self.bookId = bookId
         self.kind = kind
         self.onChanged = onChanged
-        self.onEdit = onEdit
         self.hanViet = LocalNameFilterAffixListStore.suggestedMeaning(for: trimmed)
         _groups = State(initialValue: Self.loadGroups(name: trimmed, bookId: bookId))
     }
@@ -95,6 +103,15 @@ struct LocalNameFilterAffixManagerView: View {
         .glassSheetContentPadding()
         .premeasuredFallbackFitted("Quản lý tiền tố, hậu tố")
         .onAppear { reload() }
+        // Thêm / Sửa phủ lên màn này, màn này đứng yên (xem doc của type).
+        .glassPremeasuredSheet(
+            item: $editing, key: "Thêm / Sửa tiền tố, hậu tố (Quản lý)", onDismiss: editorDidDismiss
+        ) { request in
+            LocalNameFilterAffixManagerEditor(name: name, bookId: bookId, kind: kind, request: request, onChanged: onChanged)
+                // Gạch chân / phiên âm tiền tố, hậu tố của name đang sửa không lan sang màn Thêm / Sửa mục.
+                .environment(\.dictEntryAffixUnderline, nil)
+                .environment(\.dictEntryPhoneticAffixes, nil)
+        }
         .alert(
             deleteTitle,
             isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),
@@ -139,14 +156,14 @@ struct LocalNameFilterAffixManagerView: View {
                     items: groups[key] ?? [],
                     shadowedKeys: shadowedKeys(for: key.flavor),
                     onTap: { item in
-                        onEdit(EditRequest(flavor: key.flavor, item: item, scope: item.scope))
+                        edit(EditRequest(flavor: key.flavor, item: item, scope: item.scope))
                     },
                     onDelete: { item in
                         deleteFlavor = key.flavor
                         deleteTarget = item
                     },
                     onAdd: {
-                        onEdit(EditRequest(flavor: key.flavor, item: nil, scope: key.scope))
+                        edit(EditRequest(flavor: key.flavor, item: nil, scope: key.scope))
                     }
                 )
             }
@@ -198,6 +215,19 @@ struct LocalNameFilterAffixManagerView: View {
 
     private func reload() {
         groups = Self.loadGroups(name: name, bookId: bookId)
+    }
+
+    // MARK: - Thêm / Sửa (phủ lên)
+
+    private func edit(_ request: EditRequest) {
+        AppLogger.shared.log("🧩 [LọcName] Quản lý ⇒ \(request.logDescription): phủ lên, màn Quản lý đứng yên")
+        editing = request
+    }
+
+    /// Lưu hay vuốt đóng: mọi lần ghi đã báo màn duyệt qua `onChanged`; ở đây chỉ đọc lại danh sách của màn này.
+    private func editorDidDismiss() {
+        AppLogger.shared.log("🧩 [LọcName] màn Thêm / Sửa đã đóng ⇒ màn Quản lý đọc lại danh sách")
+        reload()
     }
 
     /// Chữ có bản Riêng trong name ⇒ bản Chung cùng chữ đang bị che.

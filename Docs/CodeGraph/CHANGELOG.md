@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1203] - 2026-12-02
+
+### fix: Thêm / Sửa từ màn Quản lý tiền tố, hậu tố phủ lên — màn Quản lý đứng yên, không đóng rồi chạy lên lại
+
+- Anh Bửu 2026-12-02: "mở thêm tiền tố hậu tố từ quản lý tiền tố hậu tố rồi đóng sẽ có hiệu ứng quản lý tiền tố hậu tố chạy lên lại khá khó chịu. Hãy làm nó đứng nguyên đó, chỉ là bị che bởi sheet mới như sửa từ ấy, chứ đừng đóng lại … Nhớ rule thiết kế này"; duyệt bản diễn giải.
+- **Màn Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`) tự trình bày màn Thêm / Sửa (`LocalNameFilterAffixManagerEditor`) bằng `.glassPremeasuredSheet` ở gốc màn — sheet đo trước, UIKit trình bày **chồng** lên, màn Quản lý đứng yên phía dưới; đóng màn Thêm / Sửa (lưu hay vuốt) ⇒ màn Quản lý đọc lại danh sách. Bỏ chuỗi 1.3.1176 (đóng màn Quản lý ⇒ mở Thêm / Sửa ở lớp hai ⇒ đóng thì mở lại màn Quản lý): `LocalNameFilterReviewAffixRows` chỉ còn mở / đóng màn Quản lý (bỏ `pendingEdit`, `managerEdit`, `.sheet` thứ hai, tham số `onEdit`). Lỗi "hiện rồi tự đóng" mà chuỗi cũ né là của `.sheet` SwiftUI lồng; sheet đo trước là `UIHostingController` riêng nên không dính.
+- **Hai luật thiết kế** ghi vào `ui-conventions.md` (mục mới "Luật thiết kế màn / sheet" + đoạn "Sheet con phủ lên, sheet cha đứng yên" thay luật "Không trình bày sheet lớp ba"): (1) mọi thành phần luôn có mặt, chiều cao cố định — không xổ ra / chèn thêm; (2) không đóng sheet cha để mở sheet con. Sửa ghi chú màn Quản lý ở `translation.md`, comment `DictEntryEditChildSheet`.
+- Chưa build (máy Windows), chưa thử trên máy — nhất là chồng ba lớp (Sửa từ ⇒ Quản lý ⇒ Thêm / Sửa) với bàn phím. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1202] - 2026-12-02
 
 ### perf: chiều cao lần đầu tính riêng cho từng sheet (Dịch QT 400, Bộ lọc 320, Thứ tự rule 230); panel bôi đen về như cũ — khớp theo nội dung
@@ -335,12 +344,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Bộ đo dùng chung `.fittedScrollSheet` (19 sheet ngắn, 1.3.1170) theo hai luật vừa thêm cho màn Sửa từ ở 1.3.1171–1172: không đổi nấc lúc sheet còn đang trượt lên (`FittedSheetOpeningProbe` — `viewDidAppear`, dự phòng 0,8 s; đổi giữa chừng có thể làm sheet lồng tự đóng) và giữ nấc suốt lúc bàn phím hiện (đổi lúc bàn phím trượt lên làm ô nhập mất focus); nấc lúc mở = nấc vừa khít lần trước của cùng sheet trong phiên ⇒ từ lần mở thứ hai không giật. `ui-conventions.md`: bốn điều bắt buộc cho sheet vừa nội dung.
 - `.claude/rules/translation.md`: ghi luật mới.
 - Chưa build (máy Windows); chưa thử trên máy.
-
-## [1.3.1173] - 2026-11-29
-
-### fix: tìm truyện trong Kệ rồi chạm một truyện thì bàn phím ẩn trước khi mở reader, không còn nằm đè lên màn đọc
-
-- Anh Bửu 2026-11-29: "tìm truyện ở kệ, bấm vào truyện hiển thị ra reader rồi mà vẫn còn bàn phím".
-- Nguyên nhân: màn Tìm trong Kệ sách & Lịch sử (`ShelfSearchView`) mở reader bằng `fullScreenCover` (`readerRoute`) ngay khi chạm hàng / thẻ lưới mà không ẩn bàn phím của ô tìm. Việc tắt bàn phím chỉ trông vào bộ "chạm ra ngoài là tắt" toàn cửa sổ (`KeyboardDismissGesture`) — bộ này không có khi chọn "Không tắt bàn phím" ở Cài đặt › Bàn phím & ô nhập, và rời màn thì đúng ra phải luôn tắt.
-- Sửa: `openReader` gọi `hideKeyboard()` trước khi đặt `readerRoute` ⇒ chạm hàng (kiểu Danh sách), chạm thẻ (kiểu Lưới) và "Đọc tiếp" của sheet nhấn giữ đều mở màn đọc không kèm bàn phím; `BookContentDestination` chọn reader / truyện tranh / màn xem phim / màn nghe nên cả bốn loại cùng được sửa. Nhấn giữ một kết quả (`showActions`) cũng ẩn bàn phím trước khi hiện sheet hành động ⇒ Chi tiết, Đổi nguồn, trình duyệt… mở từ sheet không mang bàn phím theo.
-- Chưa build (máy Windows); chưa thử trên máy. Thử: Kệ ⇒ 🔍 ⇒ gõ tên ⇒ chạm một truyện (bàn phím phải ẩn khi reader hiện); thêm: nhấn giữ một kết quả ⇒ Đọc tiếp.

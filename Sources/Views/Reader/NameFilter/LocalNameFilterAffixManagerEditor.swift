@@ -2,11 +2,10 @@ import SwiftUI
 
 /// Màn **Thêm / Sửa** một tiền tố / hậu tố chọn từ màn **Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`).
 ///
-/// Từ 1.3.1176 màn này **không** còn là sheet lớp ba trình bày từ màn Quản lý (anh Bửu: màn Thêm / Sửa mở từ màn Quản lý
-/// "hiện rồi tự đóng"): chạm chip / "+ Thêm" ở màn Quản lý ⇒ màn Quản lý đóng, màn này mở **ở lớp hai** từ
-/// `LocalNameFilterReviewAffixRows` — cùng lớp với chip ✓ ở hàng Tiền tố / Hậu tố của màn Sửa từ, lối không tự đóng —; đóng
-/// màn này (lưu hay vuốt) ⇒ màn Quản lý mở lại. Ghi theo luật phạm vi của lõi rồi báo màn duyệt (`onChanged` ⇒ ghép lại
-/// nghĩa + toast), như khi còn nằm trong màn Quản lý.
+/// Từ 1.3.1203 màn này **phủ lên** màn Quản lý (sheet đo trước gắn ở gốc màn Quản lý), màn Quản lý đứng yên phía dưới và
+/// đọc lại danh sách khi màn này đóng (anh Bửu: "đừng đóng lại, tắt sheet con thì mở lên khó chịu lắm"). 1.3.1176–1202 từng
+/// đóng màn Quản lý rồi mở màn này ở lớp hai (né sheet lớp ba SwiftUI "hiện rồi tự đóng"). Ghi theo luật phạm vi của lõi
+/// rồi báo màn duyệt (`onChanged` ⇒ ghép lại nghĩa + toast).
 ///
 /// - Chạm chip (`request.item != nil`) ⇒ cả name, chữ của mục chọn sẵn (M5b): chọn chữ khác = đổi chữ của mục.
 /// - "+ Thêm" ⇒ cả cụm name để thu hẹp bằng ‹ › (M5), R | C chọn sẵn theo nhóm, loại mặc định = nhóm của name.

@@ -10,8 +10,9 @@ import SwiftUI
 /// lỗi của iOS 26, sửa ở iOS 27; cách tránh là trình bày từ gốc của sheet ngoài.
 ///
 /// Hàng phụ đọc `@Environment(\.dictEntryChildSheetPresenter)`, có thì `present(...)`; `nil` (hàng dùng ngoài màn Sửa từ) thì
-/// tự `.sheet` như trước. Một lúc chỉ một sheet con; muốn chuyển sang sheet khác thì mở nó trong `onDismiss` của sheet trước
-/// (chạy sau khi đóng xong — không trình bày cùng lượt với lệnh đóng).
+/// tự `.sheet` như trước. Một lúc chỉ một sheet con. Sheet con cần mở tiếp sheet của nó thì gắn `.glassPremeasuredSheet` ở
+/// gốc sheet con đó — **phủ lên**, sheet con đứng yên phía dưới (1.3.1203, khuôn màn Quản lý tiền tố, hậu tố ⇒ Thêm / Sửa);
+/// đừng đóng sheet con rồi mở lại (anh Bửu: "tắt sheet con thì mở lên khó chịu lắm").
 struct DictEntryEditChildSheet: Identifiable {
     let id = UUID()
     /// Tên cho log `🧩 [DictEdit]`.
