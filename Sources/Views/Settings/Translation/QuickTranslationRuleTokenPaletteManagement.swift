@@ -14,17 +14,11 @@ struct QuickTranslationRuleTokenPaletteManagement: ViewModifier {
             .navigationDestination(item: routeBinding) { route in
                 destination(for: route)
             }
-            .sheet(isPresented: $model.isCreatingToken, onDismiss: { model.refresh() }) {
-                Group {
-                    QuickTranslationCustomTokenEditorSheet(original: nil)
-                }
-                .appGlassSheet()
+            .glassPremeasuredSheet(isPresented: $model.isCreatingToken, key: "Token tùy chọn", onDismiss: { model.refresh() }) {
+                QuickTranslationCustomTokenEditorSheet(original: nil)
             }
-            .sheet(item: $model.editingToken, onDismiss: { model.refresh() }) { token in
-                Group {
-                    QuickTranslationCustomTokenEditorSheet(original: token)
-                }
-                .appGlassSheet()
+            .glassPremeasuredSheet(item: $model.editingToken, key: "Token tùy chọn", onDismiss: { model.refresh() }) { token in
+                QuickTranslationCustomTokenEditorSheet(original: token)
             }
             .customTokenDeletionDialog(pending: $model.pendingDeletion) { _ in model.refresh() }
     }

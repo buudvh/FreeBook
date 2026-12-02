@@ -71,11 +71,8 @@ struct QuickTranslationCustomTokenListView: View {
         .navigationDestination(item: $openedToken) { opened in
             QuickTranslationCustomTokenEntryListView(tokenName: opened.name)
         }
-        .sheet(isPresented: $showingCreator, onDismiss: reload) {
-            Group {
-                QuickTranslationCustomTokenEditorSheet(original: nil)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(isPresented: $showingCreator, key: "Token tùy chọn", onDismiss: reload) {
+            QuickTranslationCustomTokenEditorSheet(original: nil)
         }
         .customTokenDeletionDialog(pending: $pendingDeletion) { _ in reload() }
         .onAppear { reload() }

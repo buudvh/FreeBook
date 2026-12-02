@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Sheet **Thêm token** / **Sửa token** của token tùy chọn `<@tên>` (1.3.1063): ô "Tên token" (kèm cú pháp `<@tên>` xem
 /// trước ở cuối ô) + ô "Mô tả", nút "Lưu" chữ ở header, không nút chỉ để đóng (vuốt xuống; gõ dở thì
-/// `confirmDiscardOnSwipe` hỏi lại). Chỗ trình bày bọc `Group { … }.appGlassSheet()`.
+/// `confirmDiscardOnSwipe` hỏi lại). **Sheet đo trước** (1.3.1197): chỗ trình bày dùng `.glassPremeasuredSheet`, thân là
+/// `VStack` các ô, đóng bằng `close()`.
 ///
 /// - Sửa: tên **khoá** (rule gọi token bằng tên — đổi tên là rule cũ thôi khớp), chỉ đổi mô tả.
 /// - Luật tên lấy từ `QuickTranslationCustomTokenStore.nameError` (cùng luật parser rule), hiện ngay dưới ô.
@@ -21,6 +22,7 @@ struct QuickTranslationCustomTokenEditorSheet: View {
     let onSaved: (_ name: String) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     @FocusState private var focusedField: Field?
     @State private var name: String
     @State private var title: String
@@ -47,9 +49,14 @@ struct QuickTranslationCustomTokenEditorSheet: View {
     private var canSave: Bool { isDirty && nameError == nil }
 
     var body: some View {
-        NavigationStack {
-            Form { Group {
-                Section {
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar(original == nil ? "Thêm token" : "Sửa token") {
+                Button("Lưu") { save() }
+                    .headerTextButton()
+                    .disabled(!canSave)
+            }
+            GlassSheetSection {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
                         TextField("mau", text: $name)
                             .font(.title3)
@@ -69,42 +76,33 @@ struct QuickTranslationCustomTokenEditorSheet: View {
                     if !trimmedName.isEmpty, let nameError {
                         errorText(nameError)
                     }
-                } header: {
-                    SectionHelpHeader("Tên token", texts: [
-                        Text(verbatim: "Chữ thường không dấu a-z, số 0-9, gạch dưới _; bắt đầu bằng chữ; tối đa \(QuickTranslationCustomTokenListParser.maxNameLength) ký tự."),
-                        Text(verbatim: "Không đổi được sau khi tạo, vì rule gọi token bằng tên này.")
-                    ])
                 }
-
-                Section {
+                .glassSheetCell()
+            } header: {
+                SectionHelpHeader("Tên token", texts: [
+                    Text(verbatim: "Chữ thường không dấu a-z, số 0-9, gạch dưới _; bắt đầu bằng chữ; tối đa \(QuickTranslationCustomTokenListParser.maxNameLength) ký tự."),
+                    Text(verbatim: "Không đổi được sau khi tạo, vì rule gọi token bằng tên này.")
+                ])
+            }
+            GlassSheetSection("Mô tả") {
+                VStack(alignment: .leading, spacing: 6) {
                     TextField("Màu sắc", text: $title)
                         .autocorrectionDisabled()
                         .focused($focusedField, equals: .title)
                     if let saveError {
                         errorText(saveError)
                     }
-                } header: {
-                    Text("Mô tả")
                 }
-            }.glassSheetRows() }
-            .pageTitle(original == nil ? "Thêm token" : "Sửa token")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Token tùy chọn", fallbackDetent: .large)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") { save() }
-                        .headerTextButton()
-                        .disabled(!canSave)
-                }
-            }
-            .onChange(of: name) { _, _ in saveError = nil }
-            .onChange(of: title) { _, _ in saveError = nil }
-            .onAppear {
-                focusedField = original == nil ? .name : .title
+                .glassSheetCell()
             }
         }
+        .glassSheetContentPadding()
+        .onChange(of: name) { _, _ in saveError = nil }
+        .onChange(of: title) { _, _ in saveError = nil }
+        .onAppear {
+            focusedField = original == nil ? .name : .title
+        }
         .confirmDiscardOnSwipe(isDirty: isDirty)
-        .presentationDragIndicator(.visible)
     }
 
     private func errorText(_ message: String) -> some View {
@@ -128,6 +126,11 @@ struct QuickTranslationCustomTokenEditorSheet: View {
         let syntax = "<@\(trimmedName)>"
         ToastManager.shared.show(message: original == nil ? "Đã thêm token \(syntax)" : "Đã lưu token \(syntax)", type: .success)
         onSaved(trimmedName)
-        dismiss()
+        close()
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 }

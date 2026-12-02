@@ -47,4 +47,12 @@ extension View {
             .background(AppGlassSheetModifier.rowFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
+
+    /// Lề chung của thân sheet kính đo trước: ngang theo header (`HeaderMetrics.horizontalMargin`), trên 14 (chừa tay cầm),
+    /// dưới 16.
+    func glassSheetContentPadding() -> some View {
+        padding(.horizontal, HeaderMetrics.horizontalMargin)
+            .padding(.top, 14)
+            .padding(.bottom, 16)
+    }
 }

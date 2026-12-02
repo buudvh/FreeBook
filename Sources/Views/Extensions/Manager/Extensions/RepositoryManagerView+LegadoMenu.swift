@@ -32,13 +32,10 @@ extension RepositoryManagerView {
             Text(legadoState.alertMessage)
         }
         // Sheet thay alert từ 1.3.624 (ô URL có nút xoá · sao chép · dán). Nhập chạy sau khi sheet đóng hẳn.
-        .sheet(isPresented: $legadoState.showingURLPrompt, onDismiss: runPendingURLImport) {
-            Group {
-                LegadoURLImportSheet(url: $legadoState.urlInput) {
-                    legadoState.isURLImportPending = true
-                }
+        .glassPremeasuredSheet(isPresented: $legadoState.showingURLPrompt, key: "Nhập nguồn từ URL", onDismiss: runPendingURLImport) {
+            LegadoURLImportSheet(url: $legadoState.urlInput) {
+                legadoState.isURLImportPending = true
             }
-            .appGlassSheet()
         }
         // Hai sheet có thể chứa màn kiểm tra nguồn: đóng khi lượt còn chạy ⇒ thu nhỏ vào hub (1.3.702).
         .sheet(item: $legadoState.detail, onDismiss: closeLegadoSourceCheck) { route in

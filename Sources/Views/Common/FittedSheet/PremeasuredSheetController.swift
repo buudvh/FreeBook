@@ -9,6 +9,9 @@ import UIKit
 ///
 /// - Nội dung phải **không cuộn** (VStack…): `Form` / `List` / `ScrollView` không có chiều cao tự nhiên. Nội dung có thể cao
 ///   hơn màn (sheet hub nhiều tác vụ) ⇒ `scrollsWhenTall`: vừa thì vẽ thẳng, quá thì bọc `ScrollView` (`ViewThatFits`).
+///   `alwaysScrolls` (1.3.1197, sheet kính đo trước có ô nhập): **luôn** bọc `ScrollView` — cấu trúc cây không bao giờ đổi
+///   (bàn phím làm khung thấp đi thì `ViewThatFits` đổi nhánh ⇒ dựng lại nội dung, ô nhập mất focus); chiều cao tự nhiên
+///   của `ScrollView` = chiều cao nội dung nên đo trước vẫn đúng.
 /// - Sau khi mở, nội dung đổi chiều cao (thêm tác vụ, câu dài hơn…) ⇒ `invalidateDetents()` trong `animateChanges` — co
 ///   giãn mượt. Nấc là **chiều cao trong vùng an toàn** của sheet (vạch home do hệ thống cộng thêm), như `.height` của SwiftUI.
 /// - Trang lớn trong sheet (Thông báo của hub, "Từ URL" của sheet "+") ⇒ nội dung gọi `premeasuredSheetActions.setLarge(true)`
@@ -40,6 +43,7 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
     private var hasAppeared = false
     private var pendingHeight: CGFloat?
     private var scrollsWhenTall = false
+    private var alwaysScrolls = false
     private var content = AnyView(EmptyView())
     private var background = AnyView(EmptyView())
     private var logLines = 0
@@ -81,10 +85,11 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
     }
 
     /// Thay nội dung (mỗi lượt vẽ của nơi trình bày) — SwiftUI giữ trạng thái vì cấu trúc không đổi.
-    func setContent(_ content: AnyView, background: AnyView, scrollsWhenTall: Bool) {
+    func setContent(_ content: AnyView, background: AnyView, scrollsWhenTall: Bool, alwaysScrolls: Bool = false) {
         self.content = content
         self.background = background
         self.scrollsWhenTall = scrollsWhenTall
+        self.alwaysScrolls = alwaysScrolls
         rebuild()
     }
 
@@ -195,9 +200,14 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
         let content = self.content
         let background = self.background
         let scrolls = scrollsWhenTall
+        let always = alwaysScrolls
         rootView = AnyView(
             layout {
-                if scrolls {
+                if always {
+                    ScrollView { content }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollDismissesKeyboard(.interactively)
+                } else if scrolls {
                     // Vừa khung ⇒ vẽ thẳng; cao hơn khung ⇒ bọc `ScrollView`. Trang lớn: chiều cao lý tưởng 0 ⇒ luôn chọn
                     // nhánh đầu, trải hết khung (không lồng `ScrollView` quanh trang tự cuộn).
                     ViewThatFits(in: .vertical) {

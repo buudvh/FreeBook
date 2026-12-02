@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Sheet viết / sửa **một** ghi chú của Reader (1.3.1040, anh Bửu duyệt mockup): dòng chương · đoạn, đoạn trích (vạch màu
 /// nhấn), ô viết, nút "Lưu" chữ ở header; ghi chú đã có thì thêm hàng "Xoá ghi chú". Không có nút chỉ để đóng (vuốt
-/// xuống); gõ dở mà vuốt ⇒ hỏi bỏ. Ghi qua `BookAnnotationRepository`. Chỗ trình bày bọc `Group { … }.appGlassSheet()`.
+/// xuống); gõ dở mà vuốt ⇒ hỏi bỏ. Ghi qua `BookAnnotationRepository`. **Sheet đo trước** (1.3.1197): chỗ trình bày dùng
+/// `.glassPremeasuredSheet(item:key: "Ghi chú")`, thân là `VStack` các ô, đóng bằng `close()`.
 struct ReaderNoteEditorSheet: View {
     struct Request: Identifiable {
         let id = UUID()
@@ -14,6 +15,7 @@ struct ReaderNoteEditorSheet: View {
     let request: Request
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     @State private var text: String
     @FocusState private var isEditing: Bool
 
@@ -26,9 +28,14 @@ struct ReaderNoteEditorSheet: View {
     private var isDirty: Bool { text != request.note.text }
 
     var body: some View {
-        NavigationStack {
-            Form { Group {
-                Section {
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Ghi chú") {
+                Button("Lưu") { save() }
+                    .headerTextButton()
+                    .disabled(trimmed.isEmpty)
+            }
+            GlassSheetSection(Self.locationText(for: request.note)) {
+                VStack(alignment: .leading, spacing: 10) {
                     if !request.note.quote.isEmpty {
                         Text(request.note.quote)
                             .font(.subheadline)
@@ -41,34 +48,23 @@ struct ReaderNoteEditorSheet: View {
                     TextField("Viết ghi chú…", text: $text, axis: .vertical)
                         .lineLimit(5...14)
                         .focused($isEditing)
-                } header: {
-                    Text(Self.locationText(for: request.note))
                 }
-
-                if !request.isNew {
-                    Section {
-                        Button(role: .destructive) {
-                            BookAnnotationRepository.shared.deleteNote(bookId: request.bookId, id: request.note.id)
-                            ToastManager.shared.show(message: "Đã xoá ghi chú", type: .info, recordsInInbox: false)
-                            dismiss()
-                        } label: {
-                            Label("Xoá ghi chú", systemImage: "trash")
-                        }
-                    }
+                .glassSheetCell()
+            }
+            if !request.isNew {
+                Button(role: .destructive) {
+                    BookAnnotationRepository.shared.deleteNote(bookId: request.bookId, id: request.note.id)
+                    ToastManager.shared.show(message: "Đã xoá ghi chú", type: .info, recordsInInbox: false)
+                    close()
+                } label: {
+                    Label("Xoá ghi chú", systemImage: "trash")
+                        .foregroundColor(.red)
+                        .glassSheetCell()
                 }
-            }.glassSheetRows() }
-            .pageTitle("Ghi chú")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Ghi chú", fallbackDetent: .large)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Lưu") { save() }
-                        .headerTextButton()
-                        .disabled(trimmed.isEmpty)
-                }
+                .buttonStyle(.plain)
             }
         }
-        .presentationDragIndicator(.visible)
+        .glassSheetContentPadding()
         .confirmDiscardOnSwipe(isDirty: isDirty)
         .onAppear {
             if request.isNew { isEditing = true }
@@ -80,7 +76,12 @@ struct ReaderNoteEditorSheet: View {
         note.text = trimmed
         BookAnnotationRepository.shared.saveNote(bookId: request.bookId, note: note)
         ToastManager.shared.show(message: "Đã lưu ghi chú", type: .success, recordsInInbox: false)
-        dismiss()
+        close()
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 
     /// "Chương 12: Bế quan · đoạn 2" (tên chương lúc tạo; tên chương được ghi chú ⇒ không có phần đoạn).

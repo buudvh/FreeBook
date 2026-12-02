@@ -8,9 +8,13 @@ import PhotosUI
 /// - Chọn ảnh trong máy ⇒ ghi thẳng file `covers/<sha256(bookId)>.jpg`, `coverUrl` giữ nguyên
 ///   (`BookCoverView` ưu tiên file local nên bìa mới thắng).
 /// - Đổi URL ⇒ xoá bìa local để `BookCoverView.triggerSaveLocalCover` tải lại từ URL mới.
+///
+/// **Sheet đo trước** (1.3.1197, `.glassPremeasuredSheet`): thân là `VStack` các ô; chỗ trình bày truyền
+/// `.modelContext(...)` (sheet là `UIHostingController` riêng) vì lưu qua `BookTransactionCoordinator`.
 struct BookInfoEditView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
 
     let bookId: String
     private let originalCoverUrl: String
@@ -35,32 +39,24 @@ struct BookInfoEditView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form { Group {
-                infoSection
-                coverSection
-                if !errorMessage.isEmpty {
-                    Section {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundColor(.red)
-                    }
-                }
-            }.glassSheetRows() }
-            .pageTitle("Sửa thông tin truyện")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Sửa thông tin truyện", fallbackDetent: .large)
-            .presentationDragIndicator(.visible)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Lưu") { save() }
-                        .headerTextButton()
-                        .disabled(isSaving || isLoadingPickedImage || trimmedTitle.isEmpty)
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Sửa thông tin truyện") {
+                Button("Lưu") { save() }
+                    .headerTextButton()
+                    .disabled(isSaving || isLoadingPickedImage || trimmedTitle.isEmpty)
             }
-            .onChange(of: pickedItem) { _, newItem in
-                loadPickedImage(from: newItem)
+            infoSection
+            coverSection
+            if !errorMessage.isEmpty {
+                Text(errorMessage)
+                    .font(.footnote)
+                    .foregroundColor(.red)
+                    .glassSheetCell()
             }
+        }
+        .glassSheetContentPadding()
+        .onChange(of: pickedItem) { _, newItem in
+            loadPickedImage(from: newItem)
         }
     }
 
@@ -68,9 +64,8 @@ struct BookInfoEditView: View {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    @ViewBuilder
     private var infoSection: some View {
-        Section("Thông tin") {
+        GlassSheetSection("Thông tin") {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Tên truyện")
                     .font(.caption)
@@ -78,18 +73,19 @@ struct BookInfoEditView: View {
                 TextField("Tên truyện", text: $title, axis: .vertical)
                     .lineLimit(1...3)
             }
+            .glassSheetCell()
             VStack(alignment: .leading, spacing: 4) {
                 Text("Tác giả")
                     .font(.caption)
                     .foregroundColor(.secondary)
                 TextField("Tác giả", text: $author)
             }
+            .glassSheetCell()
         }
     }
 
-    @ViewBuilder
     private var coverSection: some View {
-        Section("Ảnh bìa") {
+        GlassSheetSection("Ảnh bìa") {
             HStack(alignment: .top, spacing: 14) {
                 coverPreview
                 VStack(alignment: .leading, spacing: 10) {
@@ -113,6 +109,8 @@ struct BookInfoEditView: View {
                 }
                 Spacer(minLength: 0)
             }
+            .padding(.vertical, 4)
+            .glassSheetCell()
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("Địa chỉ ảnh bìa (URL)")
@@ -122,17 +120,17 @@ struct BookInfoEditView: View {
                     .lineLimit(1...3)
                     .textInputAutocapitalization(.never)
                     .disabled(pickedData != nil)
+                if pickedData != nil {
+                    Text("Đang dùng ảnh chọn từ máy — URL tạm thời bị bỏ qua.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                } else if coverUrl.trimmingCharacters(in: .whitespacesAndNewlines) != originalCoverUrl {
+                    Text("Bìa đã tải về sẽ bị xoá để tải lại theo URL mới.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
             }
-
-            if pickedData != nil {
-                Text("Đang dùng ảnh chọn từ máy — URL tạm thời bị bỏ qua.")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            } else if coverUrl.trimmingCharacters(in: .whitespacesAndNewlines) != originalCoverUrl {
-                Text("Bìa đã tải về sẽ bị xoá để tải lại theo URL mới.")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
+            .glassSheetCell()
         }
     }
 
@@ -205,9 +203,14 @@ struct BookInfoEditView: View {
         isSaving = false
         switch result {
         case .success:
-            dismiss()
+            close()
         case .failure(let error):
             errorMessage = "Lỗi lưu thông tin: \(error.localizedDescription)"
         }
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 }

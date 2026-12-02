@@ -438,8 +438,8 @@ struct ReaderView: View {
         }) {
             readerChapterListSheet
         }
-        .sheet(item: $noteEditorRequest) { request in
-            Group { ReaderNoteEditorSheet(request: request) }.appGlassSheet()
+        .glassPremeasuredSheet(item: $noteEditorRequest, key: "Ghi chú") { request in
+            ReaderNoteEditorSheet(request: request)
         }
         // Toàn màn (1.3.1188): đóng bằng ⌄ của `DictionaryHubView`, màn con đẩy vào cũng kín màn.
         .fullScreenCover(isPresented: $showingBookDictionary) {

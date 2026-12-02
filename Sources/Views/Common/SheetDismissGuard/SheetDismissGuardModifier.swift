@@ -25,6 +25,8 @@ struct SheetDismissGuardModifier: ViewModifier {
     let onDiscard: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    /// Sheet đo trước (1.3.1197): SwiftUI không quản lượt trình bày UIKit ⇒ đóng qua nơi trình bày.
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     @State private var isConfirming = false
 
     func body(content: Content) -> some View {
@@ -40,7 +42,7 @@ struct SheetDismissGuardModifier: ViewModifier {
             .alert("Bỏ thay đổi?", isPresented: $isConfirming) {
                 Button("Bỏ thay đổi", role: .destructive) {
                     onDiscard()
-                    dismiss()
+                    if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
                 }
                 Button("Tiếp tục sửa", role: .cancel) {}
             } message: {

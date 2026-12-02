@@ -150,16 +150,14 @@ struct CollectionDetailView: View {
             }
             .appGlassSheet()
         }
-        .sheet(item: $editingInfoBook) { book in
-            Group {
-                BookInfoEditView(
-                    bookId: book.bookId,
-                    title: book.title,
-                    author: book.author,
-                    coverUrl: book.coverUrl
-                )
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $editingInfoBook, key: "Sửa thông tin truyện") { book in
+            BookInfoEditView(
+                bookId: book.bookId,
+                title: book.title,
+                author: book.author,
+                coverUrl: book.coverUrl
+            )
+            .modelContext(modelContext)
         }
         .navigationDestination(isPresented: $navigateToBookDetail) {
             bookDetailDestinationView

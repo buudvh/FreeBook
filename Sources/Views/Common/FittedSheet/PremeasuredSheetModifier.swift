@@ -26,6 +26,8 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
     /// Hạ cờ ở nơi trình bày (người dùng vuốt đóng).
     let clear: () -> Void
     let onDismiss: () -> Void
+    /// Luôn bọc `ScrollView` (sheet có ô nhập — xem `PremeasuredSheetController`).
+    var alwaysScrolls = false
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -73,7 +75,10 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
             if config?.presentedID == nil { abandonedID = nil }
             if let controller {
                 if let config, config.presentedID == shownID, let content = config.content {
-                    controller.setContent(content, background: config.background, scrollsWhenTall: config.scrollsWhenTall)
+                    controller.setContent(
+                        content, background: config.background,
+                        scrollsWhenTall: config.scrollsWhenTall, alwaysScrolls: config.alwaysScrolls
+                    )
                     return
                 }
                 dismiss(controller, onDismiss: config?.onDismiss)
@@ -94,7 +99,10 @@ struct PremeasuredSheetAnchor: UIViewControllerRepresentable {
                 top = next
             }
             let sheet = PremeasuredSheetController(key: config.key, startsLarge: config.startsLarge)
-            sheet.setContent(content, background: config.background, scrollsWhenTall: config.scrollsWhenTall)
+            sheet.setContent(
+                content, background: config.background,
+                scrollsWhenTall: config.scrollsWhenTall, alwaysScrolls: config.alwaysScrolls
+            )
             let width = window.windowScene?.coordinateSpace.bounds.width ?? window.bounds.width
             sheet.premeasure(width: width)
             sheet.onDismissedByUser = { [weak self, weak sheet] in
@@ -176,6 +184,7 @@ extension View {
         item: Binding<Item?>,
         key: @escaping (Item) -> String,
         scrollsWhenTall: Bool = false,
+        alwaysScrolls: Bool = false,
         startsLarge: Bool = false,
         onDismiss: @escaping () -> Void = {},
         @ViewBuilder background: () -> Background,
@@ -191,7 +200,8 @@ extension View {
                 content: current.map { AnyView(content($0)) },
                 background: AnyView(background()),
                 clear: { item.wrappedValue = nil },
-                onDismiss: onDismiss
+                onDismiss: onDismiss,
+                alwaysScrolls: alwaysScrolls
             )
             .frame(width: 0, height: 0)
         )
@@ -202,6 +212,7 @@ extension View {
         isPresented: Binding<Bool>,
         key: String,
         scrollsWhenTall: Bool = false,
+        alwaysScrolls: Bool = false,
         startsLarge: Bool = false,
         onDismiss: @escaping () -> Void = {},
         @ViewBuilder background: () -> Background,
@@ -217,7 +228,8 @@ extension View {
                 content: shown ? AnyView(content()) : nil,
                 background: AnyView(background()),
                 clear: { isPresented.wrappedValue = false },
-                onDismiss: onDismiss
+                onDismiss: onDismiss,
+                alwaysScrolls: alwaysScrolls
             )
             .frame(width: 0, height: 0)
         )

@@ -3,7 +3,8 @@ import SwiftUI
 /// Sheet thêm **một** mục của từ điển gốc PhienAm hoặc Pronouns, và sửa mục PhienAm (`BaseDictionaryListView`; sửa mục
 /// Pronouns dùng màn Sửa từ của VP `DictEntryEditSheet` từ 1.3.1067): hai ô Từ gốc + Nghĩa,
 /// nút "Lưu" chữ ở header. Không có nút chỉ để đóng (vuốt xuống); đã gõ dở thì vuốt xuống hỏi bỏ thay đổi.
-/// Chỗ trình bày bọc `Group { … }.appGlassSheet()`.
+/// **Sheet đo trước** (1.3.1197): "Thêm mục" mở bằng `.glassPremeasuredSheet`; "Sửa mục" vẫn là `.sheet` (dùng chung chỗ
+/// trình bày với màn Sửa từ của Pronouns) nên thân `VStack` gắn thêm `.premeasuredFallbackFitted` cho đường đó.
 struct BaseDictionaryEntrySheet: View {
     let title: String
     let originalKey: String
@@ -11,6 +12,7 @@ struct BaseDictionaryEntrySheet: View {
     let onSave: (_ key: String, _ value: String) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     @State private var key: String
     @State private var value: String
 
@@ -29,34 +31,36 @@ struct BaseDictionaryEntrySheet: View {
     private var isDirty: Bool { key != originalKey || value != originalValue }
 
     var body: some View {
-        NavigationStack {
-            Form { Group {
-                Section("Từ gốc") {
-                    TextField("Chữ Trung", text: $key)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar(title) {
+                Button("Lưu") {
+                    onSave(trimmedKey, trimmedValue)
+                    close()
                 }
-                Section("Nghĩa") {
-                    TextField("Nghĩa", text: $value, axis: .vertical)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                }
-            }.glassSheetRows() }
-            .pageTitle(title)
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Mục từ điển gốc", fallbackDetent: .large)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Lưu") {
-                        onSave(trimmedKey, trimmedValue)
-                        dismiss()
-                    }
-                    .headerTextButton()
-                    .disabled(!canSave)
-                }
+                .headerTextButton()
+                .disabled(!canSave)
+            }
+            GlassSheetSection("Từ gốc") {
+                TextField("Chữ Trung", text: $key)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .glassSheetCell()
+            }
+            GlassSheetSection("Nghĩa") {
+                TextField("Nghĩa", text: $value, axis: .vertical)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .glassSheetCell()
             }
         }
+        .glassSheetContentPadding()
+        .premeasuredFallbackFitted("Mục từ điển gốc")
         .presentationDragIndicator(.visible)
         .confirmDiscardOnSwipe(isDirty: isDirty)
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 }

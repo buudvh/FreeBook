@@ -102,13 +102,10 @@ struct BaseDictionaryListView: View {
             Group { editSheet(for: entry) }
                 .appGlassSheet()
         }
-        .sheet(isPresented: $showingAddSheet) {
-            Group {
-                BaseDictionaryEntrySheet(title: "Thêm mục") { key, value in
-                    save(key: key, value: value, replacing: nil)
-                }
+        .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Mục từ điển gốc") {
+            BaseDictionaryEntrySheet(title: "Thêm mục") { key, value in
+                save(key: key, value: value, replacing: nil)
             }
-            .appGlassSheet()
         }
         .sheet(item: $sharedExport, onDismiss: { cleanUpExport() }) { export in
             ShareSheet(activityItems: [export.url]) { _, completed, _, error in

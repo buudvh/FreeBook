@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Sheet "Nhập nguồn từ URL" của tab Nguồn Legado (1.3.624, thay alert có ô nhập).
 ///
-/// - Mở nửa màn, vuốt lên được toàn màn.
+/// - **Sheet đo trước** (1.3.1197, `.glassPremeasuredSheet`): cao vừa nội dung ngay lần đầu; thân là `VStack` các ô.
 /// - Ô URL có bộ nút xoá · sao chép · dán ở trên (`TextFieldClipboardButtons`).
 /// - Giải thích nằm trong nút "?" của tiêu đề.
 ///
@@ -11,6 +11,7 @@ import SwiftUI
 /// alert.
 struct LegadoURLImportSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.premeasuredSheetActions) private var sheetActions
     @Binding var url: String
     let onConfirm: () -> Void
 
@@ -19,45 +20,43 @@ struct LegadoURLImportSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form { Group {
-                Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .center, spacing: 8) {
-                            Text("URL")
-                                .font(.subheadline)
-                                .fontWeight(.semibold)
-                            Spacer(minLength: 8)
-                            TextFieldClipboardButtons(text: $url)
-                        }
-                        TextField("https://…/nguon.json", text: $url)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .textFieldStyle(.roundedBorder)
-                    }
-                    .padding(.vertical, 4)
-                } header: {
-                    SectionHelpHeader(
-                        "Tệp JSON nguồn",
-                        paragraphs: ["URL của tệp JSON chứa **một nguồn** hoặc **mảng nguồn** Legado."]
-                    )
+        VStack(alignment: .leading, spacing: 12) {
+            GlassSheetTitleBar("Nhập nguồn từ URL") {
+                Button("Nhập") {
+                    onConfirm()
+                    close()
                 }
-            }.glassSheetRows() }
-            .pageTitle("Nhập nguồn từ URL")
-            // Cao vừa nội dung (1.3.1170; cơ chế chuẩn `.fittedSheet` từ 1.3.1191); chưa đo được thì giữ nấc cũ.
-            .fittedSheet("Nhập nguồn từ URL", fallbackDetent: .medium)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Nhập") {
-                        onConfirm()
-                        dismiss()
+                .headerTextButton()
+                .disabled(trimmedURL.isEmpty)
+            }
+            GlassSheetSection {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text("URL")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                        Spacer(minLength: 8)
+                        TextFieldClipboardButtons(text: $url)
                     }
-                    .headerTextButton()
-                    .disabled(trimmedURL.isEmpty)
+                    TextField("https://…/nguon.json", text: $url)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .textFieldStyle(.roundedBorder)
                 }
+                .glassSheetCell()
+            } header: {
+                SectionHelpHeader(
+                    "Tệp JSON nguồn",
+                    paragraphs: ["URL của tệp JSON chứa **một nguồn** hoặc **mảng nguồn** Legado."]
+                )
             }
         }
-        .presentationDragIndicator(.visible)
+        .glassSheetContentPadding()
+    }
+
+    /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.
+    private func close() {
+        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
     }
 }

@@ -6,10 +6,11 @@ import SwiftUI
 /// trình bày ⇒ trượt lên đúng chiều cao ngay lần đầu, kể cả khi danh sách dài / ngắn khác lần trước (bộ sưu tập, playlist…).
 ///
 /// Nội dung phải có **chiều cao tự nhiên**: `VStack` các ô (`GlassSheetTitleBar`, `GlassSheetSection`, `.glassSheetCell()`),
-/// **không** `NavigationStack` / `Form` / `List` (chúng chiếm hết khung, không đo được). Cao hơn màn ⇒ tự bọc `ScrollView`
-/// (`scrollsWhenTall`). Sheet là `UIHostingController` riêng ⇒ **không thừa hưởng environment** của chỗ gắn: kiểu kính
-/// (`GlassPremeasuredSheetChrome` — nền ô ẩn, `isGlassSheet`, màu nhấn, tông tối) gắn sẵn ở đây; `modelContext` thì chỗ gắn tự
-/// truyền (`.modelContext(...)`) cho sheet có `@Query`. Đóng từ trong sheet: `premeasuredSheetActions.dismiss()` (giữ
+/// **không** `NavigationStack` / `Form` / `List` (chúng chiếm hết khung, không đo được). Nội dung luôn nằm trong một
+/// `ScrollView` (`alwaysScrolls`, 1.3.1197): cao hơn khung (màn nhỏ, bàn phím) thì cuộn, và cấu trúc không đổi nên ô nhập
+/// không mất focus khi bàn phím hiện. Sheet là `UIHostingController` riêng ⇒ **không thừa hưởng environment** của chỗ gắn:
+/// kiểu kính (`GlassPremeasuredSheetChrome` — nền ô ẩn, `isGlassSheet`, màu nhấn, tông tối) gắn sẵn ở đây; `modelContext` thì
+/// chỗ gắn tự truyền (`.modelContext(...)`) cho sheet có `@Query` hoặc ghi SwiftData. Đóng từ trong sheet: `premeasuredSheetActions.dismiss()` (giữ
 /// `dismiss()` của SwiftUI cho đường `.sheet` khi `isPremeasured == false`).
 struct GlassPremeasuredSheetChrome: ViewModifier {
     func body(content: Content) -> some View {
@@ -33,7 +34,7 @@ extension View {
         premeasuredSheet(
             item: item,
             key: { _ in key },
-            scrollsWhenTall: true,
+            alwaysScrolls: true,
             onDismiss: onDismiss,
             background: { DrawerGlassSheetBackground() },
             content: { value in content(value).modifier(GlassPremeasuredSheetChrome()) }
@@ -50,7 +51,7 @@ extension View {
         premeasuredSheet(
             isPresented: isPresented,
             key: key,
-            scrollsWhenTall: true,
+            alwaysScrolls: true,
             onDismiss: onDismiss,
             background: { DrawerGlassSheetBackground() },
             content: { content().modifier(GlassPremeasuredSheetChrome()) }

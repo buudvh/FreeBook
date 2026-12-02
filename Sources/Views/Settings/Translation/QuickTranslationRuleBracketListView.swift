@@ -108,17 +108,14 @@ struct QuickTranslationRuleBracketListView: View {
         .sideDrawerMenu(isPresented: $showingMenu, title: "Bộ ngoặc") {
             menuItems
         }
-        .sheet(item: $editorTarget) { target in
-            Group {
-                QuickTranslationRuleBracketEditorSheet(
-                    original: target.pair,
-                    existingPairs: pairs,
-                    editingIndex: target.index
-                ) { pair in
-                    save(pair, at: target.index)
-                }
+        .glassPremeasuredSheet(item: $editorTarget, key: "Cặp ngoặc") { target in
+            QuickTranslationRuleBracketEditorSheet(
+                original: target.pair,
+                existingPairs: pairs,
+                editingIndex: target.index
+            ) { pair in
+                save(pair, at: target.index)
             }
-            .appGlassSheet()
         }
         .confirmationDialog("Khôi phục bộ ngoặc mặc định?", isPresented: $confirmingResetGlobal, titleVisibility: .visible) {
             Button("Khôi phục mặc định", role: .destructive) { resetGlobal() }

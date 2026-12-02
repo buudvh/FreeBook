@@ -121,11 +121,8 @@ struct QuickTranslationCustomTokenEntryListView: View {
             }
             .appGlassSheet()
         }
-        .sheet(item: $editingToken, onDismiss: reload) { token in
-            Group {
-                QuickTranslationCustomTokenEditorSheet(original: token)
-            }
-            .appGlassSheet()
+        .glassPremeasuredSheet(item: $editingToken, key: "Token tùy chọn", onDismiss: reload) { token in
+            QuickTranslationCustomTokenEditorSheet(original: token)
         }
         .sheet(item: $sharedExport, onDismiss: { cleanUpExport() }) { export in
             ShareSheet(activityItems: [export.url]) { _, completed, _, error in

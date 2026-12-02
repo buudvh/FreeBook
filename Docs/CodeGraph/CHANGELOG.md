@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1197] - 2026-12-02
+
+### perf: các sheet có ô nhập (Playlist mới, Ghi chú, Sửa thông tin truyện, token, cặp ngoặc, mục từ điển gốc, nhập nguồn URL) đo nội dung trước khi mở
+
+- Anh Bửu 2026-12-02: "tiếp tục đợt 2, làm các sheet có ô nhập" (sau khi đợt 2 phần đầu 1.3.1196 CI xanh).
+- **Sheet đo trước có ô nhập**: nội dung của `.glassPremeasuredSheet` nay **luôn** nằm trong một `ScrollView` (`alwaysScrolls`, mới ở `PremeasuredSheetAnchor` / `PremeasuredSheetController`; thay `scrollsWhenTall` cho sheet kính). Lý do: bàn phím làm khung sheet thấp đi ⇒ `ViewThatFits` của `scrollsWhenTall` đổi nhánh ⇒ nội dung bị dựng lại, ô nhập mất focus. `ScrollView` có chiều cao tự nhiên bằng nội dung nên đo trước vẫn đúng; cao hơn khung thì cuộn, kéo xuống ẩn bàn phím (`scrollDismissesKeyboard(.interactively)`). Sheet đợt 2 phần đầu (Thêm vào playlist, bộ sưu tập) dùng chung đường này.
+- **Bảy sheet** đổi `NavigationStack` + `Form` ⇒ `VStack` các ô (`GlassSheetTitleBar` có nút Lưu / Tạo / Nhập, `GlassSheetSection`, `.glassSheetCell()`, lề chung `.glassSheetContentPadding()` — mới), giữ nguyên ô, chữ, thứ tự, focus lúc mở, kiểm lỗi, hỏi bỏ khi vuốt; đóng bằng `close()` (đo trước ⇒ `premeasuredSheetActions.dismiss()`): `PlaylistCreateSheet` (tab Playlist), `ReaderNoteEditorSheet` (Reader + mục Ghi chú của danh sách chương), `BookInfoEditView` (Kệ, Tìm trên kệ, Bộ sưu tập — chỗ mở truyền `.modelContext`), `QuickTranslationCustomTokenEditorSheet` (màn Token tùy chọn, danh sách từ của token, bảng token màn sửa rule), `QuickTranslationRuleBracketEditorSheet` (Bộ ngoặc), `BaseDictionaryEntrySheet` ("Thêm mục" của Phiên âm / Pronouns; "Sửa mục" vẫn `.sheet` vì dùng chung chỗ trình bày với màn Sửa từ của Pronouns ⇒ thân gắn `.premeasuredFallbackFitted`), `LegadoURLImportSheet` (tab Nguồn Legado, việc nhập vẫn chạy ở `onDismiss`).
+- **Hỏi bỏ khi vuốt** (`confirmDiscardOnSwipe` / `SheetDismissGuardModifier`): bấm "Bỏ thay đổi" trong sheet đo trước ⇒ đóng qua `premeasuredSheetActions.dismiss()` (trước chỉ gọi `dismiss()` của SwiftUI — không quản lượt trình bày UIKit).
+- Chưa làm (đợt 2 còn lại): Thêm từ / Sửa từ của từ điển TTS (`AddWordSheet`, `EditWordSheet` — dải chip gợi ý tải **sau** khi mở, cần giữ chỗ cố định trước), Nhập phim / truyện tranh, Nhân bản giọng, Tuỳ chọn truyện, Bộ lọc tiện ích, Thông tin phim, Thứ tự ưu tiên rule, Dịch QT trình duyệt.
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
+- Chưa build (máy Windows), chưa thử trên máy — kiểm: gõ trong các sheet trên, bàn phím không tự tắt, chữ không mất; log `📐 [PreSheet] <tên>: đo N`. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1196] - 2026-12-02
 
 ### perf: sheet Thêm vào playlist, Chọn / Thêm vào bộ sưu tập đo nội dung trước khi mở — trượt lên đúng chiều cao ngay lần đầu
@@ -336,17 +348,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Python (`name_meaning.py` + `lacpipe.py`, bản vá `round19_patch_jp_learn.py`, bản cũ `name_meaning_before_jp12.py` / `lacpipe_before_jp12.py`) trên truyện Hokage: đổi đúng 4 hàng — 璃奈子 ⇒ Rinako (đoán), 津一君 ⇒ Tsuichi-kun (đoán), 兜君 ⇒ Kabuto-kun, 津一 ⇒ Tsuichi (đoán); Naruto và truyện Trung bật tên Nhật không đổi hàng nào.
 - Còn Hán-Việt: 巳月 (Mitsuki của Boruto — bảng không có, đoán theo chữ ra "Mizuki" sai nên không đoán), 月柚子, 三途阿玛多; 夏津 là tên Trung của nhân vật chính nên Hán-Việt là đúng.
 - `.claude/rules/translation.md`: ghi đợt 12.
-- Chưa build (máy Windows); chưa thử trên máy.
-
-## [1.3.1167] - 2026-11-29
-
-### feat: lọc name local thêm màn Bộ chữ của luật — sửa, xoá, nhập, xuất, khôi phục gốc 35 bộ chữ mà luật lọc dùng như đuôi dò, giới từ trước hậu tố, hư từ
-
-- Anh Bửu 2026-11-29: "nếu có rule lọc name dựa vào đuôi, tiền tố hay gì đó có danh sách ký tự thì hãy làm màn quản lý hết cho tôi, màn quản lý đủ xóa, nhập xuất, restore về gốc" — Javis nói lại cách hiểu, anh xác nhận "Đúng, làm đi".
-- 35 bộ trước là hằng viết cứng trong `LocalNameFilterRules`, nay ở danh mục `LocalNameFilterCharSetID` (ba nhóm: Đuôi — đuôi dò name, đuôi yếu, đuôi họ tộc, danh xưng thân tộc, đuôi loài vật, 宗门 / 江湖…; Chữ đầu name — giới từ trước hậu tố, lượng từ số đông, chữ số + lượng từ, cấp bậc, chữ chỉ định…; Chữ trong / cạnh name — hư từ, chữ nhẹ sau tên, lời sau tên người…). Bản gốc chép nguyên hằng cũ, đã so bằng script: trùng 100 % cả 29 bộ một-chữ lẫn 2 bộ cụm.
-- Kho `LocalNameFilterCharSetStore` (chỉ bản Chung, `UserDefaults` `localNameFilterCharSetOverrides`, sao lưu tự gói): thêm / sửa / xoá từng mục, Xoá hết, Khôi phục mặc định từng bộ hoặc tất cả, nhập file ba cách (Gộp / Chỉ thêm / Thay thế toàn bộ), xuất file một bộ hoặc mọi bộ.
-- Bộ lọc đọc bảng tra `LocalNameFilterCharTables.current` dựng từ bộ hiệu lực (dựng lại khi sửa hoặc khôi phục sao lưu) — sửa có hiệu lực từ lần lọc sau. Các thuộc tính cũ của `LocalNameFilterRules` giữ tên nên luật không đổi; "Đuôi chung chung" (江湖) và "Cụm chung ở đầu hoặc cuối" (宗门) thành danh sách cụm. Bộ "Đuôi dò name" thay bộ đuôi dò cố định của cách A (`LocalNameFilterSuffixStore.detectionSuffixes`) — khác danh sách Hậu tố chỉ để ghép nghĩa.
-- Màn: hàng "Bộ chữ của luật ›" (35 bộ · N đã sửa) ở mục Danh sách của Lọc name local ⇒ trang nhóm (số mục, nhãn "đã sửa"; ngăn kéo Nhập tất cả / Xuất tất cả / Khôi phục mặc định tất cả) ⇒ màn từng bộ kiểu màn Không phải name (ô tìm, 🗑, + nổi, nút "?" giải thích luật kèm ví dụ; ngăn kéo Nhập file / Xuất file / Khôi phục mặc định / Xoá hết; đuôi dò có chip lọc loại) ⇒ thêm / sửa bằng màn Sửa từ chế độ danh sách (đuôi dò có thêm khối Loại).
-- Bản tham chiếu Python đọc file "Xuất tất cả" qua env `CHARSETS` (`charsets_env.py`, bản vá `round18_patch_charsets.py`): 11 truyện không đặt env và đặt env bằng file bản gốc đều ra y hệt bản trước; env sửa thử (bỏ 宗门 khỏi "Cụm chung", Giới từ đứng trước hậu tố chỉ còn 朝) ⇒ đúng các hàng 宗门 và "giới từ + hậu tố" (驻岛, 多城市, 众村…) hiện lại, không hàng nào khác đổi.
-- `.claude/rules/translation.md`: ghi màn + kho + cách thêm bộ mới.
 - Chưa build (máy Windows); chưa thử trên máy.

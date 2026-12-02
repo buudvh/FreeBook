@@ -115,8 +115,8 @@ extension ReaderChapterListView {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .sheet(item: $editingNoteRequest) { request in
-            Group { ReaderNoteEditorSheet(request: request) }.appGlassSheet()
+        .glassPremeasuredSheet(item: $editingNoteRequest, key: "Ghi chú") { request in
+            ReaderNoteEditorSheet(request: request)
         }
     }
 
