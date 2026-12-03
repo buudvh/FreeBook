@@ -7,9 +7,11 @@ import Foundation
 /// trong RAM: nhờ vậy mục thông báo vẫn còn sau khi tắt app mà không cần thêm persistence nào, và người
 /// dùng luôn thấy đúng thứ đang nằm trên máy.
 ///
-/// Luồng (chốt với user 2026-09-30): **Gộp** → sinh `VietPhraseMerged.txt` (không đụng từ điển gốc) →
-/// người dùng chọn **Nhập vào VietPhrase** (đi qua `TranslationManager.importDictionary`, đường đã có) hoặc
-/// **Xuất file** → sau khi nhập thì xoá custom + tombstone.
+/// Luồng (1.3.1216, anh Bửu: "khi bấm gộp từ điển hãy tự động nhập vào vp mới luôn giúp tôi, nhớ có cơ chế rollback nếu
+/// lỗi"): **Gộp** → sinh `VietPhraseMerged.txt` → **tự nhập** vào VietPhrase gốc (`importMergedResult`, qua hàng đợi
+/// `GlobalDictionaryEditor` ⇒ `DictionaryMergeImporter`: sao lưu, dựng file tạm, kiểm số từ, lỗi thì khôi phục) → xoá
+/// file gộp. Nhập lỗi ⇒ file gộp **giữ lại**, mục ở màn Thông báo còn "Nhập vào VietPhrase" (thử lại) / "Xuất file" /
+/// "Bỏ qua". Trước 1.3.1216 (từ 2026-09-30) Gộp chỉ sinh file, người dùng tự bấm nhập ở Thông báo.
 @MainActor
 final class DictionaryMergeTask: ObservableObject {
     static let shared = DictionaryMergeTask()
@@ -20,12 +22,20 @@ final class DictionaryMergeTask: ObservableObject {
     /// File meta là nguồn sự thật duy nhất, đúng tinh thần "nguồn sự thật là file trên đĩa" của type này.
     enum Phase: Equatable {
         case idle
+        /// Cả gộp (0…`mergeShare`) lẫn nhập vào VietPhrase (phần còn lại).
         case running(progress: Double)
         case ready(recordCount: Int)
+        /// Gộp + nhập xong: VietPhrase mới có `count` từ.
+        case imported(count: Int)
         case failed(message: String)
     }
 
+    /// Phần thanh tiến độ dành cho bước gộp; phần còn lại là bước nhập.
+    static let mergeShare = 0.5
+
     @Published private(set) var phase: Phase = .idle
+    /// Đang chạy `importMergedResult` (chặn bấm "Nhập vào VietPhrase" lặp).
+    @Published private(set) var isImporting = false
     @Published private(set) var lastOutcome: DictionaryMergeService.Outcome?
     /// Thời điểm bắt đầu lượt gộp gần nhất — dùng để xếp mục thông báo vào đúng ngày khi chưa có file.
     @Published private(set) var startedAt: Date?
@@ -100,6 +110,8 @@ final class DictionaryMergeTask: ObservableObject {
             return "Đang gộp… \(Int((progress * 100).rounded()))%"
         case .ready(let count):
             return "Xong: \(count) từ"
+        case .imported(let count):
+            return "Đã nhập \(count) từ vào VietPhrase"
         case .failed(let message):
             return message
         }
@@ -113,6 +125,8 @@ final class DictionaryMergeTask: ObservableObject {
     /// `MainActor` là an toàn — kể cả trong `init` của singleton, chỗ từng chặn main lúc mở app.
     func refreshFromDisk() {
         meta = DictionaryMergeService.loadMeta()
+        // Đang gộp / đang nhập (1.3.1216: file gộp có trên đĩa suốt bước nhập) ⇒ giữ trạng thái đang chạy.
+        guard !isRunning else { return }
         guard hasResult else {
             if case .ready = phase { phase = .idle }
             return
@@ -129,9 +143,10 @@ final class DictionaryMergeTask: ObservableObject {
 
         // Closure tiến độ phải `@Sendable` vì nó chạy trong `Task.detached`; nó **không** capture `self`
         // mà đi qua singleton để mọi cập nhật state đều nằm trên `MainActor`.
+        let share = Self.mergeShare
         let progressHandler: @Sendable (Double) -> Void = { fraction in
             Task { @MainActor in
-                DictionaryMergeTask.shared.updateProgress(fraction)
+                DictionaryMergeTask.shared.updateProgress(fraction * share)
             }
         }
 
@@ -146,7 +161,17 @@ final class DictionaryMergeTask: ObservableObject {
             await MainActor.run {
                 DictionaryMergeTask.shared.finish(outcome: outcome, failureMessage: failureMessage)
             }
+            guard outcome != nil else { return }
+            await DictionaryMergeTask.shared.importMergedResult()
         }
+    }
+
+    /// Dòng chú thích dưới thanh tiến độ (màn Thông báo).
+    var runningNote: String? {
+        guard let progress = runningProgress else { return nil }
+        return progress < Self.mergeShare
+            ? "Đọc từ điển gốc · chưa ghi gì lên đĩa"
+            : "Nhập vào VietPhrase · có sao lưu, lỗi thì tự khôi phục"
     }
 
     fileprivate func updateProgress(_ fraction: Double) {
@@ -159,7 +184,8 @@ final class DictionaryMergeTask: ObservableObject {
             lastOutcome = outcome
             // Meta đã được `DictionaryMergeService.merge` ghi cùng lượt; đọc lại để state khớp đĩa.
             meta = DictionaryMergeService.loadMeta()
-            phase = .ready(recordCount: outcome.totalCount)
+            // Còn bước nhập (`importMergedResult`) ngay sau ⇒ giữ trạng thái đang chạy.
+            phase = .running(progress: Self.mergeShare)
         } else {
             phase = .failed(message: failureMessage ?? "Gộp thất bại.")
         }
@@ -167,46 +193,45 @@ final class DictionaryMergeTask: ObservableObject {
 
     // MARK: - Hậu gộp
 
-    /// Nhập file gộp vào **từ điển VietPhrase gốc**, rồi xoá custom + tombstone.
-    ///
-    /// `importDictionary` **xoá** `VietPhrase.dat` rồi biên dịch lại từ text, nên bắt buộc sao lưu trước:
-    /// biên dịch lỗi giữa chừng là mất từ điển gốc nếu không có bản `.bak-merge`.
-    func applyToVietPhrase() async throws {
+    /// Nhập file gộp vào **từ điển VietPhrase gốc** rồi xoá lớp sửa đổi Chung — tự chạy ngay sau khi gộp xong, và là nút
+    /// "Nhập vào VietPhrase" (thử lại) ở màn Thông báo khi lượt tự nhập lỗi. Đi qua hàng đợi ghi từ điển gốc
+    /// (`GlobalDictionaryEditor`) ⇒ `DictionaryMergeImporter` (sao lưu, file tạm, kiểm số từ, lỗi ⇒ khôi phục bản cũ).
+    /// Thành công ⇒ xoá file gộp + meta, `phase = .imported`; lỗi ⇒ giữ file gộp, `phase = .failed`.
+    func importMergedResult() async {
         let url = mergedFileURL
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        let manager = TranslationManager.shared
-
-        try Self.backUpBaseDictionary()
-        try await manager.importDictionary(from: url, type: "vietphrase")
-
-        // Custom + tombstone đã nằm trong file vừa nhập ⇒ xoá để không còn tầng phủ nào.
-        try DictionaryTextFileStore.persist(
-            records: [],
-            to: manager.customTextURL(isName: false, bookId: nil)
-        )
-        await manager.reloadCustomDictionary(isName: false)
-        manager.notifyDictionariesDidUpdate()
-
-        try? FileManager.default.removeItem(at: url)
-        // Xoá meta **cùng lượt** với file kết quả — không để meta mồ côi.
-        DictionaryMergeService.deleteMeta()
-        lastOutcome = nil
-        meta = nil
-        phase = .idle
-    }
-
-    /// Sao lưu `VietPhrase.dat` hiện tại sang `VietPhrase.dat.bak-merge` (cùng thư mục `translate/`).
-    static func backUpBaseDictionary() throws {
-        let directory = TranslationManager.shared.translateDirectory
-        let dat = directory.appendingPathComponent("VietPhrase.dat")
-        guard FileManager.default.fileExists(atPath: dat.path) else { return }
-        let backup = directory.appendingPathComponent(DictionaryMergeService.backupFileName)
-        try? FileManager.default.removeItem(at: backup)
-        try FileManager.default.copyItem(at: dat, to: backup)
+        guard !isImporting else { return }
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            phase = .failed(message: "Không thấy file gộp để nhập.")
+            return
+        }
+        isImporting = true
+        defer { isImporting = false }
+        let expected = lastOutcome?.totalCount ?? meta?.totalCount
+        let share = Self.mergeShare
+        phase = .running(progress: share)
+        let progress: @Sendable (Double) -> Void = { fraction in
+            Task { @MainActor in
+                DictionaryMergeTask.shared.updateProgress(share + (1 - share) * fraction)
+            }
+        }
+        do {
+            let count = try await GlobalDictionaryEditor.shared.importMergedVietPhrase(
+                from: url, expectedCount: expected, progress: progress
+            )
+            try? FileManager.default.removeItem(at: url)
+            // Xoá meta **cùng lượt** với file kết quả — không để meta mồ côi.
+            DictionaryMergeService.deleteMeta()
+            lastOutcome = nil
+            meta = nil
+            phase = .imported(count: count)
+        } catch {
+            phase = .failed(message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+        }
     }
 
     /// Bỏ file kết quả (không đụng từ điển gốc lẫn custom).
     func discardResult() {
+        guard !isImporting else { return }
         try? FileManager.default.removeItem(at: mergedFileURL)
         DictionaryMergeService.deleteMeta()
         lastOutcome = nil

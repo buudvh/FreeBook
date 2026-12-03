@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1186] - 2026-12-01
+
+### feat: hub — nút Huỷ ở ô tải / xuất truyện và tải giọng của mục Đang chạy
+
+- Anh Bửu 2026-12-01: "Thêm nút huỷ ở thanh tiến độ ngoài hub" (duyệt bản diễn đạt: chỉ tác vụ đã có đường huỷ).
+- `FloatingHubActivity.Item` thêm `cancel` (`Cancel.storyTask` / `.modelDownload`), `FloatingHubActivity.perform(_:)` gọi đúng đường huỷ sẵn có: `DownloadManager.cancelTask` (như nút Huỷ của màn Thông báo) và `ModelDownloadCenter.cancel(id:)` (như nút ■ của sheet chọn giọng). `ModelDownloadCenter.isCancellable` = đích VieNeu + từng giọng NghiTTS; từ điển Nghi không huỷ được ⇒ không có nút. Log `🧭 [Hub] Huỷ …`.
+- `FloatingHubActivitySection`: ô thành `HStack { nút chính; nút "Huỷ" }` (nút anh em, khuôn `FloatingHubMenuRow`), nút chữ đỏ `.bordered` cỡ footnote như màn Thông báo, bấm là huỷ ngay; chạm phần còn lại vẫn mở trang Thông báo.
+- Nhập truyện, sao lưu / khôi phục, gộp VietPhrase, phiên âm lại: không có đường huỷ ⇒ ô giữ như cũ.
+- `.claude/rules/floating-pills.md`: ghi nút Huỷ của mục Đang chạy.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1185] - 2026-12-01
 
 ### chore: thêm skill restate — diễn đạt lại yêu cầu bằng lời của agent, người dùng duyệt rồi mới làm

@@ -30,10 +30,6 @@ struct NotificationInboxView: View {
     @ObservedObject var rephoneticizeNghi = RephoneticizeTask.nghiTTS
     @ObservedObject var rephoneticizeVieNeu = RephoneticizeTask.vieNeu
 
-    /// Trạng thái cục bộ của khối "Gộp VietPhrase". Phải khai ở **file chính**: Swift không cho `@State`
-    /// trong extension khác file, mà khối đó nằm ở `NotificationInboxView+Merge.swift` vì trần 400 dòng.
-    @State var isApplyingMerge = false
-    @State var mergeErrorMessage = ""
     @State private var showingOptionsMenu = false // Ngăn kéo "…"
 
     /// Một dòng trong danh sách: truyện có chương mới, một toast đã hiện, hoặc mục **Gộp VietPhrase**.

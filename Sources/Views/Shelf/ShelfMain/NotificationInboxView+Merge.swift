@@ -3,8 +3,11 @@ import SwiftUI
 /// Khối **"Gộp vào Từ Điển Chung"** của `NotificationInboxView`.
 ///
 /// Tách khỏi file chính vì trần **400 dòng vật lý** của repo. Đây là extension **cùng file type** nên vẫn
-/// dùng được `@ObservedObject mergeTask` và hai `@State` khai ở file chính (Swift không cho khai `@State`
-/// trong extension). `timeLabel(_:)` ở file chính cũng đã bỏ `private` vì lý do tương tự.
+/// dùng được `@ObservedObject mergeTask` khai ở file chính. `timeLabel(_:)` ở file chính cũng đã bỏ `private` vì lý do
+/// tương tự.
+///
+/// Từ 1.3.1216 Gộp **tự nhập** vào VietPhrase ngay sau khi gộp xong (`DictionaryMergeTask.importMergedResult`) ⇒ mục này chỉ
+/// còn hiện lúc đang chạy, hoặc khi lượt nhập lỗi (đã khôi phục bản cũ, file gộp giữ lại để thử lại / xuất / bỏ).
 ///
 /// Bố cục (user chốt 2026-09-30, thay bản cũ nhiều dòng chữ): tiêu đề + **giờ ở góc phải** như các dòng
 /// khác, một dòng trạng thái, **3 chip số liệu** `gốc / sửa / xoá`, rồi nút **Nhập vào VietPhrase**
@@ -38,7 +41,7 @@ extension NotificationInboxView {
 
                 if let progress = mergeTask.runningProgress {
                     ProgressView(value: progress)
-                    Text("Đọc từ điển gốc · chưa ghi gì lên đĩa")
+                    Text(mergeTask.runningNote ?? "")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -119,7 +122,7 @@ extension NotificationInboxView {
                 applyMergeResult()
             } label: {
                 Group {
-                    if isApplyingMerge {
+                    if mergeTask.isImporting {
                         ProgressView()
                     } else {
                         Text("Nhập vào VietPhrase")
@@ -130,7 +133,7 @@ extension NotificationInboxView {
             }
             .buttonStyle(.borderedProminent)
             .tint(Color(red: 0.204, green: 0.780, blue: 0.349))
-            .disabled(isApplyingMerge)
+            .disabled(mergeTask.isImporting)
 
             HStack(spacing: 8) {
                 ShareLink(item: mergeTask.mergedFileURL) {
@@ -144,15 +147,10 @@ extension NotificationInboxView {
                     Text("Bỏ qua").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+                .disabled(mergeTask.isImporting)
             }
 
-            if !mergeErrorMessage.isEmpty {
-                Text(mergeErrorMessage)
-                    .font(.caption)
-                    .foregroundStyle(Color.red)
-            }
-
-            Text("VietPhraseMerged.txt · có sao lưu .dat cũ")
+            Text("VietPhraseMerged.txt · có sao lưu, lỗi thì tự khôi phục")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -169,20 +167,10 @@ extension NotificationInboxView {
         .font(.footnote)
     }
 
-    /// Nhập file gộp vào từ điển gốc. Lỗi hiện ngay trong dòng này (không dùng toast: `ToastManager` ghi
-    /// vào chính hộp thư đang mở).
+    /// Nhập lại file gộp vào từ điển gốc (thử lại sau lượt tự nhập lỗi). Lỗi hiện ở dòng trạng thái đỏ của mục này
+    /// (`statusText` của `.failed` — không dùng toast: `ToastManager` ghi vào chính hộp thư đang mở).
     func applyMergeResult() {
-        guard !isApplyingMerge else { return }
-        isApplyingMerge = true
-        mergeErrorMessage = ""
-        Task {
-            do {
-                try await mergeTask.applyToVietPhrase()
-            } catch {
-                mergeErrorMessage = (error as? LocalizedError)?.errorDescription
-                    ?? "Nhập thất bại: \(error.localizedDescription)"
-            }
-            isApplyingMerge = false
-        }
+        guard !mergeTask.isImporting else { return }
+        Task { await mergeTask.importMergedResult() }
     }
 }

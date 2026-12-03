@@ -2,7 +2,7 @@ import Foundation
 
 /// **Hàng đợi duy nhất** cho mọi lượt ghi từ điển gốc dùng chung: nhập từ thẻ (Cài đặt dịch thuật › Từ điển chung), nhập
 /// từ danh sách Phiên âm / Pronouns, sửa / xoá một hàng của hai danh sách đó (và nhóm Pronoun của màn Quản lý nghĩa từ),
-/// xoá cả từ điển ở thẻ, lượt chuẩn hoá `|` → `/` một lần của Pronouns.
+/// xoá cả từ điển ở thẻ, lượt chuẩn hoá `|` → `/` một lần của Pronouns, lượt nhập file Gộp VietPhrase (1.3.1216).
 ///
 /// Vì sao phải xếp hàng **cả phần nạp lại**: một lượt = đọc file gốc ⇒ đổi ⇒ ghi ⇒ nạp lại (`loadAllDictionaries` mất vài
 /// giây). Actor thường cho lượt khác chen vào ở mỗi `await` (reentrancy) — trước đây một lượt sửa hàng chen giữa lúc nhập
@@ -47,6 +47,17 @@ actor GlobalDictionaryEditor {
     func importFile(at url: URL, type: String, mode: DataImportMode) async throws -> GlobalDictionaryImporter.Outcome {
         try await serialized {
             try await GlobalDictionaryImporter.importFile(at: url, type: type, mode: mode)
+        }
+    }
+
+    /// Nhập file gộp `VietPhraseMerged.txt` vào VietPhrase gốc, có sao lưu + khôi phục khi lỗi (`DictionaryMergeImporter`).
+    func importMergedVietPhrase(
+        from url: URL,
+        expectedCount: Int?,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> Int {
+        try await serialized {
+            try await DictionaryMergeImporter.apply(mergedFile: url, expectedCount: expectedCount, progress: progress)
         }
     }
 

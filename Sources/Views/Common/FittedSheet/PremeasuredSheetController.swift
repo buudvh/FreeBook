@@ -15,7 +15,9 @@ import UIKit
 /// - Sau khi mở, nội dung đổi chiều cao (thêm tác vụ, câu dài hơn…) ⇒ `invalidateDetents()` trong `animateChanges` — co
 ///   giãn mượt. Nấc là **chiều cao trong vùng an toàn** của sheet (vạch home do hệ thống cộng thêm), như `.height` của SwiftUI.
 /// - Trang lớn trong sheet (Thông báo của hub, "Từ URL" của sheet "+") ⇒ nội dung gọi `premeasuredSheetActions.setLarge(true)`
-///   ⇒ thêm nấc `.large` và chọn nó; nội dung khi đó được trải hết chiều cao (không đo).
+///   ⇒ **chỉ còn** nấc `.large` (1.3.1216, anh Bửu: "sheet thông báo chỉ có nấc cao nhất thôi, bỏ nấc giữa màn hình" —
+///   trước đó giữ cả nấc vừa khít của trang nhỏ nên kéo xuống thì dừng giữa màn); nội dung khi đó được trải hết chiều cao
+///   (không đo). Kéo xuống từ trang lớn là đóng sheet.
 /// - Kiểu sheet: thanh kéo, bo 16, nền do nơi trình bày truyền vào (kính `DrawerGlassSheetBackground`), hosting trong suốt —
 ///   các `presentation…` của SwiftUI trong nội dung không có tác dụng ở đây (chỉ còn cho đường lùi `.sheet`).
 /// - Nội dung đổi chiều cao **trong lúc** sheet đang trượt lên ⇒ để dành, áp ở `viewDidAppear` (đổi nấc giữa lúc trượt là giật).
@@ -171,7 +173,7 @@ final class PremeasuredSheetController: UIHostingController<AnyView>, UISheetPre
         let fittedDetent = UISheetPresentationController.Detent.custom(identifier: Self.fittedDetentId) { context in
             min(box.value, context.maximumDetentValue)
         }
-        return isLarge ? [fittedDetent, .large()] : [fittedDetent]
+        return isLarge ? [.large()] : [fittedDetent]
     }
 
     private func configureSheet() {

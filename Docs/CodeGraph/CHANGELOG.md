@@ -2,6 +2,22 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1216] - 2026-12-03
+
+### feat: Gộp vào Từ Điển Chung tự nhập luôn vào VietPhrase, lỗi thì khôi phục bản cũ; tiêu đề cách nút ‹ / ⌄ xa hơn, vùng chạm rộng hơn; sheet Thông báo chỉ còn nấc cao nhất
+
+- Anh Bửu 2026-12-03: "khi bấm gộp từ điển hãy tự động nhập vào vp mới luôn giúp tôi, nhớ có cơ chế rollback nếu lỗi nhé" — duyệt qua `/restate`, chọn bảng hỏi kiểu B (bảng chọn từ đáy màn) ở mockup.
+  - Hàng "Gộp vào Từ Điển Chung" (màn Từ điển) hỏi trước: "Gộp N từ chỉnh sửa và M từ đã xoá vào VietPhrase chung. Danh sách từ chỉnh sửa về 0. Lỗi thì tự khôi phục." — "Gộp và nhập vào VietPhrase" / "Huỷ".
+  - Gộp xong tự nhập (`DictionaryMergeTask.importMergedResult` ⇒ hàng đợi `GlobalDictionaryEditor.importMergedVietPhrase` ⇒ `DictionaryMergeImporter`, file mới): sao lưu `VietPhrase.dat` + `CustomVietPhrase.txt`, dựng `.dat` vào file tạm (đường cũ xoá file thật trước rồi mới dựng), nạp thử, số từ phải bằng đúng file gộp, thay file thật + xoá lớp sửa đổi, nạp lại và kiểm lần nữa. Bước nào lỗi ⇒ chép lại cả hai bản sao lưu, nạp lại, báo "Nhập lỗi, đã khôi phục VietPhrase cũ: …"; file gộp giữ lại ở màn Thông báo (Nhập vào VietPhrase = thử lại / Xuất file / Bỏ qua).
+  - Thanh tiến độ: nửa đầu gộp, nửa sau nhập (dòng chú thích đổi theo bước). Xong ⇒ toast "Đã gộp và nhập N từ vào VietPhrase" ở màn Từ điển; hàng ghi "Đã nhập N từ vào VietPhrase". "Bỏ qua" khoá lúc đang nhập.
+  - Bỏ `applyToVietPhrase` / `backUpBaseDictionary`; `refreshFromDisk` không còn đổi trạng thái khi đang chạy.
+- Anh Bửu: "sửa lại title cách nút back và nút mũi tên xuống xa hơn một chút, cho vùng bấm nút back và nút xuống rộng hơn".
+  - Nút ‹ (`HeaderBackButton`): khung chạm 38 → 44pt, mũi cách tiêu đề ~8 → ~12pt (`titleOverlap` 17 → 19). Nút ⌄ / ✕ trước tiêu đề (`HeaderLeadingIconButton`): khung 36 → 44pt (`HeaderMetrics.leadingIconFrameWidth` mới), cách tiêu đề ~10 → ~14pt (`titleOverlap` 10 → 14). Phần khung thêm nằm dưới tiêu đề (tiêu đề không nhận chạm).
+  - Đổi hằng dùng chung ⇒ áp cho mọi chỗ dùng hai nút: trang con trong sheet, trang con của hub, header Reader / truyện tranh / màn nghe (`backFrameWidth` — chỉ rộng vùng chạm), Từ điển, Kiểm tra nguồn / tiện ích, Lọc name local, Tìm trong chương, Trợ lý AI toàn màn, ✕ thoát chọn nhiều của Kệ / Lịch sử lọc.
+- Anh Bửu: "sheet thông báo chỉ có nấc cao nhất thôi, bỏ nấc giữa màn hình".
+  - Sheet đo trước (`PremeasuredSheetController`) ở trang lớn chỉ còn nấc `.large` (trước giữ cả nấc vừa khít của trang nhỏ ⇒ kéo xuống dừng giữa màn); kéo xuống là đóng. Áp cho mọi trang lớn: Thông báo + kiểm tra nguồn của sheet hub, trang lớn của sheet "+" kiểu hub.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1215] - 2026-12-03
 
 ### feat: màn Thêm / Sửa rule — header chỉ còn tiêu đề và Lưu; thẻ Dịch cùng khuôn thẻ Mẫu, mọi hàng một dòng
@@ -319,15 +335,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `LocalNameFilterMeaningComposer.meaning(usesPrefixes:usesSuffixes:)`: bộ ghép theo từng bộ công tắc, bộ luật với đúng danh sách đang tắt rỗng (`affixSetup`); tắt hậu tố ⇒ không danh xưng (cả danh xưng 1 chữ / lấy từ từ điển). `LocalNameFilterReviewSuffixContext.changeAffixSwitch(flavor:)` (thay `changeUsesAffixes`) ghép lại ngay; lượt ghép lại sau khi sửa một danh sách chỉ bỏ qua name tắt đúng phía đó. Hàng Tiền / Hậu bỏ ● theo viên tương ứng.
 - **Nhật / Anh chỉ phiên phần lõi** (`LocalNameFilterPhonetic.split` / `assemble`, `DictEntryEditPhoneticButtons.AffixSource`, môi trường `dictEntryPhoneticAffixes` do màn duyệt đặt): lúc bấm lấy danh sách hiệu lực của truyện, chỉ mục cùng nhóm với name, chỉ phía đang bật ⇒ bóc hậu tố dài nhất ở cuối rồi tiền tố dài nhất ở đầu (lõi ≥ 1 chữ), phiên lõi, gắn nghĩa mục theo vị trí trước / sau: 班森长老 + Anh ⇒ "Benson trưởng lão", 老田中 + Nhật ⇒ "lão Tanaka". Hậu tố trùng kính ngữ Nhật (先生) ⇒ danh sách thắng; kính ngữ không có trong danh sách vẫn "-kun". Luồng AI, họ tộc, tắt cả hai, phần chọn không có mục nào khớp ⇒ phiên cả phần chọn như cũ. Log `🔤 [DictEdit] … (lõi X) ⇒ …`. Sheet con của màn Sửa từ đặt lại môi trường này.
 - Tài liệu: `translation.md` (đoạn (d) màn duyệt 1.3.1181), `ui-conventions.md` (nút Nhật / Anh).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1186] - 2026-12-01
-
-### feat: hub — nút Huỷ ở ô tải / xuất truyện và tải giọng của mục Đang chạy
-
-- Anh Bửu 2026-12-01: "Thêm nút huỷ ở thanh tiến độ ngoài hub" (duyệt bản diễn đạt: chỉ tác vụ đã có đường huỷ).
-- `FloatingHubActivity.Item` thêm `cancel` (`Cancel.storyTask` / `.modelDownload`), `FloatingHubActivity.perform(_:)` gọi đúng đường huỷ sẵn có: `DownloadManager.cancelTask` (như nút Huỷ của màn Thông báo) và `ModelDownloadCenter.cancel(id:)` (như nút ■ của sheet chọn giọng). `ModelDownloadCenter.isCancellable` = đích VieNeu + từng giọng NghiTTS; từ điển Nghi không huỷ được ⇒ không có nút. Log `🧭 [Hub] Huỷ …`.
-- `FloatingHubActivitySection`: ô thành `HStack { nút chính; nút "Huỷ" }` (nút anh em, khuôn `FloatingHubMenuRow`), nút chữ đỏ `.bordered` cỡ footnote như màn Thông báo, bấm là huỷ ngay; chạm phần còn lại vẫn mở trang Thông báo.
-- Nhập truyện, sao lưu / khôi phục, gộp VietPhrase, phiên âm lại: không có đường huỷ ⇒ ô giữ như cũ.
-- `.claude/rules/floating-pills.md`: ghi nút Huỷ của mục Đang chạy.
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

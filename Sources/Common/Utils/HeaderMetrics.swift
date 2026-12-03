@@ -32,8 +32,12 @@ enum HeaderMetrics {
     /// Khung chạm nút lẻ.
     static let iconFrameWidth: CGFloat = 36
     static let iconFrameHeight: CGFloat = 38
-    /// Khung chạm nút back.
-    static let backFrameWidth: CGFloat = 38
+    /// Khung chạm nút back. 44pt từ 1.3.1216 (trước 38 — anh Bửu: "cho vùng bấm nút back và nút xuống rộng hơn"); phần
+    /// thêm nằm dưới tiêu đề đứng cạnh (tiêu đề `allowsHitTesting(false)`).
+    static let backFrameWidth: CGFloat = 44
+    /// Khung chạm nút icon đứng **trước tiêu đề** (`HeaderLeadingIconButton`: ⌄ / ✕), 1.3.1216 — rộng hơn nút lẻ
+    /// (`iconFrameWidth`) cho dễ bấm, phần thêm nằm dưới tiêu đề.
+    static let leadingIconFrameWidth: CGFloat = 44
     static let backFrameHeight: CGFloat = 44
     /// Mũi back **lùi ra ngoài lề** chừng này (1.3.1026): log đo trên máy cho thấy mũi back hệ thống nằm ở `lề − 8`
     /// (x=12 trên máy 414pt lề 20, x=8 trên máy 390pt lề 16) ⇒ mũi back tự dựng (`HeaderBackButton`) lùi theo để mọi

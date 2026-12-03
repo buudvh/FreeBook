@@ -12,6 +12,8 @@ struct DictionaryHubView: View {
     @ObservedObject private var translationManager = TranslationManager.shared
     @ObservedObject private var mergeTask = DictionaryMergeTask.shared
     @State private var refreshToken = UUID()
+    /// Bảng hỏi trước khi Gộp (1.3.1216, kiểu B ở mockup anh Bửu chọn — bảng chọn từ đáy màn).
+    @State private var confirmingMerge = false
 
     var body: some View {
         List { Group {
@@ -53,10 +55,11 @@ struct DictionaryHubView: View {
                     )
                 }
 
-                // Gộp = **sinh file text mới**, không ghi vào từ điển gốc. Người dùng chọn nhập/xuất ở màn
-                // Thông báo, nên một lỗi ở bước gộp chỉ tạo ra file sai mà vẫn xem được trước khi áp.
+                // Gộp = sinh file text mới rồi **tự nhập** vào VietPhrase gốc (1.3.1216, có sao lưu + khôi phục khi lỗi —
+                // `DictionaryMergeImporter`). Ghi thẳng từ điển gốc + xoá danh sách từ chỉnh sửa ⇒ hỏi trước. Nhập lỗi ⇒
+                // file gộp giữ lại ở màn Thông báo (thử lại / xuất / bỏ).
                 Button {
-                    mergeTask.startMerge()
+                    confirmingMerge = true
                 } label: {
                     DictionaryNavRow(
                         title: "Gộp vào Từ Điển Chung",
@@ -69,7 +72,7 @@ struct DictionaryHubView: View {
 
                 if let progress = mergeTask.runningProgress {
                     ProgressView(value: progress) {
-                        Text("Đang gộp VietPhrase…").font(.caption)
+                        Text(mergeTask.runningNote ?? "Đang gộp VietPhrase…").font(.caption)
                     }
                 }
             } header: {
@@ -129,6 +132,35 @@ struct DictionaryHubView: View {
             mergeTask.refreshFromDisk()
             refreshToken = UUID()
         }
+        .confirmationDialog("Gộp vào Từ Điển Chung", isPresented: $confirmingMerge, titleVisibility: .hidden) {
+            Button("Gộp và nhập vào VietPhrase") { mergeTask.startMerge() }
+            Button("Huỷ", role: .cancel) {}
+        } message: {
+            Text(mergeConfirmMessage)
+        }
+        .onChange(of: mergeTask.phase) { _, phase in
+            switch phase {
+            case .imported(let count):
+                ToastManager.shared.show(message: "Đã gộp và nhập \(Self.formatted(count)) từ vào VietPhrase", type: .success)
+            case .failed(let message):
+                ToastManager.shared.show(message: message, type: .error)
+            default:
+                break
+            }
+        }
+    }
+
+    /// Lời của bảng hỏi Gộp: số từ chỉnh sửa / đã xoá của VietPhrase Chung (cùng số ở hàng "VietPhrase Chung").
+    private var mergeConfirmMessage: String {
+        let custom = Self.formatted(translationManager.customVietPhraseDict?.wordCount ?? 0)
+        let deleted = Self.formatted(translationManager.deletedVietPhrase.count)
+        return "Gộp \(custom) từ chỉnh sửa và \(deleted) từ đã xoá vào VietPhrase chung. "
+            + "Danh sách từ chỉnh sửa về 0. Lỗi thì tự khôi phục."
+    }
+
+    /// "1.234" — dấu chấm hàng nghìn.
+    private static func formatted(_ count: Int) -> String {
+        count.formatted(.number.locale(Locale(identifier: "vi_VN")))
     }
 
     /// "N đang bật • M đã tắt" cho một phạm vi rule. Bộ rule không đi kèm app nên rỗng là bình thường.

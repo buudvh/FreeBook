@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// Nút back **tự dựng** dùng chung (1.3.1017): mũi giống nút back hệ thống (`chevron.backward` 17pt nửa đậm, cỡ ảnh
-/// lớn), khung chạm 38×44, **mũi canh trái** trong khung. Đặt sát lề (ô `topBarLeading` của thanh hệ thống, hoặc header
+/// lớn), khung chạm 44×44 (38 trước 1.3.1216), **mũi canh trái** trong khung. Đặt sát lề (ô `topBarLeading` của thanh hệ thống, hoặc header
 /// tự dựng có `.padding(.horizontal, HeaderMetrics.horizontalMargin)`) thì mũi nằm ở `lề − 8` — **đúng chỗ mũi back hệ
 /// thống** (1.3.1026, đo trên máy: hệ thống x=12 khi lề 20): nút lùi `HeaderMetrics.backChevronOutdent` ra ngoài khung bố
-/// cục (bề ngang bố cục còn 30pt, vùng chạm vẫn 38pt).
+/// cục (bề ngang bố cục còn 36pt, vùng chạm vẫn 44pt).
 ///
 /// Dùng cho: trang con trong sheet (`PageTitleModifier` khi có `\.sheetPageBack`), trang trình bày bằng UIKit có nút back
 /// riêng, header Reader / truyện tranh, sheet hub. Nút thu nhỏ `chevron.down` / đóng `xmark` của màn phim, màn nghe là **icon thường**
@@ -20,10 +20,11 @@ struct HeaderBackButton: View {
     var tint: Color? = nil
     let action: () -> Void
 
-    /// Tiêu đề đặt ngay sau nút lùi chừng này vào khung 38pt (mũi ~13pt canh trái) ⇒ mũi cách chữ ~8pt như nút back hệ
-    /// thống. Tiêu đề đè lên phải `.allowsHitTesting(false)` để chạm vào vẫn tới nút. Dùng ở `PageTitleModifier` (trang con
-    /// trong sheet) và trang con của sheet hub.
-    static let titleOverlap: CGFloat = 17
+    /// Tiêu đề đặt ngay sau nút lùi chừng này vào khung 44pt (mũi ~13pt canh trái) ⇒ mũi cách chữ ~12pt (1.3.1216, anh
+    /// Bửu: "title cách nút back … xa hơn một chút"; trước ~8pt như nút back hệ thống). Tiêu đề đè lên phải
+    /// `.allowsHitTesting(false)` để chạm vào vẫn tới nút. Dùng ở `PageTitleModifier` (trang con trong sheet) và trang con của
+    /// sheet hub.
+    static let titleOverlap: CGFloat = 19
 
     var body: some View {
         Button(action: action) {
