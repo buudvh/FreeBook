@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1214",
+          "buildVersion": "1418",
+          "date": "2026-12-03T05:20:22Z",
+          "localizedDescription": "- feat: bỏ hộp hỏi \"Bỏ thay đổi?\" — sheet đang sửa dở vuốt xuống / chạm ra ngoài là đóng luôn",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1418/TangCongCac-1.3.1214-1418.ipa",
+          "size": 49418255,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1213",
           "buildVersion": "1417",
           "date": "2026-12-02T09:00:44Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1412/TangCongCac-1.3.1209-1412.ipa",
           "size": 49345579,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1208",
-          "buildVersion": "1411",
-          "date": "2026-12-02T07:35:40Z",
-          "localizedDescription": "- fix: nút Lưu / Cập nhật của panel Dịch và màn Sửa từ gọn, cao bằng cụm NE|VP|PN · R|C\n- feat: dòng nghĩa rule của panel Dịch gọn — nghĩa rule đầu dòng, ô phạm vi R / C / T + trạng thái ngắn cuối dòng",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1411/TangCongCac-1.3.1208-1411.ipa",
-          "size": 49343035,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1213",
-      "versionDate": "2026-12-02T09:00:44Z",
-      "versionDescription": "- feat: chip gợi ý từ điển Siri / Google / tiện ích ở màn Thêm từ; bỏ ô \"Gốc\" (sheet Copy gốc) và ô \"Đọc\" của menu bôi đen; nhãn \"Từ gốc\" không xuống dòng\n- feat: thay thế TTS khớp cụm nhiều từ (có khoảng trắng, dấu ở giữa); thêm từ điển phiên âm chung cho mọi trình đọc — ô \"Tất cả trình đọc\" ở popup lưu, từ điển riêng vẫn thắng",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1417/TangCongCac-1.3.1213-1417.ipa",
-      "size": 49426086,
+      "version": "1.3.1214",
+      "versionDate": "2026-12-03T05:20:22Z",
+      "versionDescription": "- feat: bỏ hộp hỏi \"Bỏ thay đổi?\" — sheet đang sửa dở vuốt xuống / chạm ra ngoài là đóng luôn",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1418/TangCongCac-1.3.1214-1418.ipa",
+      "size": 49418255,
       "appPermissions": {}
     }
   ],
