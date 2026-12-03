@@ -2,6 +2,21 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1184] - 2026-12-01
+
+### feat: bảng tên Nhật thêm lớp A2 học từ 25 gói Name anime bối cảnh Nhật của anh Bửu (công cụ extend_jp_names.py)
+
+- Anh Bửu 2026-12-01: "bộ đoán tên nhật còn hạn chế nhiều tên chưa đoán được, cần mở rộng thêm".
+- Nguồn: gói Name / VP anime của anh ở `D:\Study\Epub\Name` (+ `D:\AudioData\Naruto_Name_202605251500.txt`) — Naruto, Bleach, Conan, Kimetsu, Kamen Rider, One Piece, Inuyasha, SAO, Dragon Ball, Doraemon, gói tổng hợp anime. JMnedict không dùng lại (đã bỏ ở 1.3.1165).
+- `Tools/lac-export/extend_jp_names.py`: đọc bảng format 1 có sẵn + các gói, học y lớp A (`read_vp` + `learn` của `export_jp_names.py`), hạt giống thêm = mọi họ / tên đang có (tách được 草冠|宗次郎 khi đã biết 草冠); **chỉ thêm** mảnh chưa có (nguồn 0), mảnh đã có và `chars` giữ nguyên; `--eval` (giữ 10 %) / `--holdout=<gói>` (thi cả gói, học từ gói còn lại).
+- Đo (đúng = hai từ ghép ra trùng hai từ của gói, không kể thứ tự): 10 % giữ lại (134 tên) đúng trên tổng 41 % ⇒ 50 % (ghép được 68 % ⇒ 79 %); thi cả gói Naruto (227 tên; gói tổng hợp có lẫn tên Naruto) 37 % ⇒ 49 %; Conan 46 % ⇒ 48 %; Kamen Rider 26 % ⇒ 27 %; Bleach 56 % ⇒ 56 %. Lợi chủ yếu cho truyện **cùng bộ** với một gói (fanfic Naruto như truyện Hokage), bộ chưa có gói gần như không đổi.
+- Đã đo và gạt: thay cách đọc mecab-ipadic khi gói có ≥ 2 phiếu khác (không đổi tỉ lệ đúng, lại thay nhầm 阿礼 Arei ⇒ Hiroshi, 深海 Fukaumi ⇒ Makoto); chỉ học từ mục "Họ Tên" (bỏ mục một từ) — 10 % giữ lại chỉ lên 44 %.
+- Bảng trong app `Sources/Resources/Translation/NameFilterJapaneseNames.json` thay bằng bảng A2: 18.809 họ · 24.015 tên · 2.068 chữ, 1.026.440 byte (bảng cũ 908.683 ⇒ app nặng thêm ~118 KB), sha256 `25b0d50c8a66398d92ece2ce397c136c15330d678f67f35aa6a969446a983bb1`. Bản tham chiếu Python `Docs/Plans/local-name-filter-lac/jp-names-src/jp_names.json` phải thay theo để Python và Swift ghép giống nhau.
+- Đưa bảng lên HuggingFace để giảm dung lượng app: anh Bửu hoãn (2026-12-01: "chuyển dữ liệu qua HF làm sau đi, máy này không cài sẵn HF làm phức tạp quá") ⇒ bảng vẫn đóng trong app. Bản nháp đường tải (ghim sha bảng A2, `LACPinnedFile` dùng chung với mô hình Latin, `LocalNameFilterJapaneseNamesGate`) giữ ở nhánh cục bộ `claude/jp-names-hf-later`, chưa đẩy.
+- Truyện Hokage đầy đủ không có trên máy này (chỉ có chương 1 ở `D:\AudioData`) ⇒ chưa đo trên truyện.
+- `.claude/rules/translation.md` (Ưu tiên tên Nhật): lớp A2.
+- Chưa build (máy Windows), chưa thử trên máy — chỉ đổi dữ liệu, cùng định dạng 1 (đã đọc lại: format 1, maxPartLength 3).
+
 ## [1.3.1183] - 2026-12-01
 
 ### feat: lọc name local tách phần tên 2 chữ của tên người 3–4 chữ (và họ 2 chữ của tên Nhật) thành name riêng khi truyện gọi riêng đủ số lần

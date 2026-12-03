@@ -5,8 +5,8 @@ import SwiftUI
 ///
 /// Segmented "Thu âm" | "Chọn file" → section "Mẫu giọng" (khối thu / chọn file, "Nghe lại mẫu", "Tên giọng") → section
 /// "Dùng cho" (chip Nano | Turbo | Cả hai, "Khử nhiễu mẫu (Turbo)", số liệu "Cần tải") → tiến trình từng bước khi Lưu.
-/// Giải thích chỉ nằm sau nút "?" của hai section. Nút chữ "Lưu" bên phải; vuốt xuống đóng — có mẫu (kể cả lúc đang lưu)
-/// ⇒ hỏi "Bỏ thay đổi?"; bỏ lúc đang lưu ⇒ huỷ lượt lưu (chỉ các lượt tải nó khởi tạo), mẫu tạm xoá sau khi lượt dở dừng
+/// Giải thích chỉ nằm sau nút "?" của hai section. Nút chữ "Lưu" bên phải; vuốt xuống đóng thẳng (không hỏi "Bỏ thay đổi?" từ
+/// 1.3.1214; dọn ở `onDisappear`); đóng lúc đang lưu ⇒ huỷ lượt lưu (chỉ các lượt tải nó khởi tạo), mẫu tạm xoá sau khi lượt dở dừng
 /// hẳn (`VieNeuVoiceCloneFlow.cleanUp`). Logic ở `VieNeuVoiceCloneFlow`. **Sheet đo trước** (1.3.1199,
 /// `.glassPremeasuredSheet`): thân là `VStack` các ô; lúc Lưu khối tiến trình hiện thêm ⇒ sheet giãn mượt.
 struct VieNeuVoiceCloneSheet: View {
@@ -57,8 +57,7 @@ struct VieNeuVoiceCloneSheet: View {
                 onCancel: nil
             )
         )
-        // Một cơ chế chặn vuốt duy nhất: có mẫu (kể cả lúc đang lưu) ⇒ hỏi "Bỏ thay đổi?"; bỏ ⇒ huỷ lượt lưu + xoá mẫu tạm.
-        .confirmDiscardOnSwipe(isDirty: flow.hasUnsavedWork) { flow.cleanUp() }
+        // Vuốt xuống đóng thẳng (1.3.1214, không hỏi "Bỏ thay đổi?"); `onDisappear` huỷ lượt lưu dở + xoá mẫu tạm.
         .onAppear { flow.refreshMissingBytes() }
         .onReceive(ticker) { _ in flow.tick() }
         .onChange(of: flow.target) { _, _ in flow.refreshMissingBytes() }

@@ -118,7 +118,6 @@ struct QuickTranslationRuleBracketEditorSheet: View {
                 focusedField = .open
             }
         }
-        .confirmDiscardOnSwipe(isDirty: isDirty)
     }
 
     private func glyphField(

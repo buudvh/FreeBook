@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1214] - 2026-12-03
+
+### feat: bỏ hộp hỏi "Bỏ thay đổi?" — sheet đang sửa dở vuốt xuống / chạm ra ngoài là đóng luôn
+
+- Anh Bửu 2026-12-03: "tôi muốn bỏ đi việc hỏi lại khi đang sửa lở dở mà đóng nữa".
+- Gỡ `confirmDiscardOnSwipe` (1.3.641–1.3.1213: sheet có nội dung chưa lưu thì chặn vuốt / chạm ngoài và hỏi "Bỏ thay đổi?") ở cả 12 màn: Thêm / Sửa rule dịch, màn Sửa từ (VP / Name / danh sách chữ Hán), Sửa mục từ điển gốc, trình sửa script tiện ích, Bộ lọc tiện ích, Sửa JSON nguồn Legado, Tạo playlist, Ghi chú của Reader, Token tùy chọn, Bộ ngoặc, Nhân bản giọng VieNeu. Nay đóng thẳng, phần đang sửa dở mất như đã chọn "Bỏ thay đổi".
+- Màn Thêm / Sửa rule vẫn xoá bản nháp khi người dùng tự đóng (trước làm trong nút "Bỏ thay đổi"): bộ chặn cũ đổi thành `.onUserDismissSheet { … }` (`SheetUserDismissModifier` + `SheetUserDismissProbe`, delegate trung gian `SheetDismissDelegateProxy` báo `presentationControllerDidDismiss` — chỉ lượt đóng do người dùng, không báo khi màn tự đóng sau khi lưu), không chặn lượt đóng nào nữa. Nhân bản giọng VieNeu vốn dọn mẫu tạm / huỷ lượt lưu dở ở `onDisappear`.
+- Bỏ các thuộc tính `isDirty` chỉ còn dùng cho hộp hỏi. Tài liệu: `ui-conventions.md` (mục Header trang & sheet, Sheet cao vừa nội dung).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1213] - 2026-12-02
 
 ### feat: thay thế TTS khớp cụm nhiều từ (có khoảng trắng, dấu ở giữa); thêm từ điển phiên âm chung cho mọi trình đọc — ô "Tất cả trình đọc" ở popup lưu, từ điển riêng vẫn thắng
@@ -321,18 +331,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Khung diễn đạt: Mình hiểu là / Sẽ làm / Không làm / Mình tự giả định / Còn chưa rõ (tối đa 3, kèm đề xuất) / Xong thì. Hỏi duyệt bằng `AskUserQuestion` (agent không có thì chờ "ok"); lúc chờ chỉ đọc; trả lời lửng không tính là duyệt; giữa chừng phải lệch phạm vi thì dừng xin duyệt phần lệch; duyệt không thay luật xin phép push / xoá dữ liệu. Hơn 3 điểm chưa rõ hoặc dính quyết định lớn ⇒ đề xuất `/grill-me`.
 - Skill chỉ chạy khi gọi / khi người dùng nói kiểu "diễn giải lại rồi hẵng làm"; chưa bật mặc định cho mọi yêu cầu (`AGENTS.md` không đổi).
 - Không đổi code app.
-
-## [1.3.1184] - 2026-12-01
-
-### feat: bảng tên Nhật thêm lớp A2 học từ 25 gói Name anime bối cảnh Nhật của anh Bửu (công cụ extend_jp_names.py)
-
-- Anh Bửu 2026-12-01: "bộ đoán tên nhật còn hạn chế nhiều tên chưa đoán được, cần mở rộng thêm".
-- Nguồn: gói Name / VP anime của anh ở `D:\Study\Epub\Name` (+ `D:\AudioData\Naruto_Name_202605251500.txt`) — Naruto, Bleach, Conan, Kimetsu, Kamen Rider, One Piece, Inuyasha, SAO, Dragon Ball, Doraemon, gói tổng hợp anime. JMnedict không dùng lại (đã bỏ ở 1.3.1165).
-- `Tools/lac-export/extend_jp_names.py`: đọc bảng format 1 có sẵn + các gói, học y lớp A (`read_vp` + `learn` của `export_jp_names.py`), hạt giống thêm = mọi họ / tên đang có (tách được 草冠|宗次郎 khi đã biết 草冠); **chỉ thêm** mảnh chưa có (nguồn 0), mảnh đã có và `chars` giữ nguyên; `--eval` (giữ 10 %) / `--holdout=<gói>` (thi cả gói, học từ gói còn lại).
-- Đo (đúng = hai từ ghép ra trùng hai từ của gói, không kể thứ tự): 10 % giữ lại (134 tên) đúng trên tổng 41 % ⇒ 50 % (ghép được 68 % ⇒ 79 %); thi cả gói Naruto (227 tên; gói tổng hợp có lẫn tên Naruto) 37 % ⇒ 49 %; Conan 46 % ⇒ 48 %; Kamen Rider 26 % ⇒ 27 %; Bleach 56 % ⇒ 56 %. Lợi chủ yếu cho truyện **cùng bộ** với một gói (fanfic Naruto như truyện Hokage), bộ chưa có gói gần như không đổi.
-- Đã đo và gạt: thay cách đọc mecab-ipadic khi gói có ≥ 2 phiếu khác (không đổi tỉ lệ đúng, lại thay nhầm 阿礼 Arei ⇒ Hiroshi, 深海 Fukaumi ⇒ Makoto); chỉ học từ mục "Họ Tên" (bỏ mục một từ) — 10 % giữ lại chỉ lên 44 %.
-- Bảng trong app `Sources/Resources/Translation/NameFilterJapaneseNames.json` thay bằng bảng A2: 18.809 họ · 24.015 tên · 2.068 chữ, 1.026.440 byte (bảng cũ 908.683 ⇒ app nặng thêm ~118 KB), sha256 `25b0d50c8a66398d92ece2ce397c136c15330d678f67f35aa6a969446a983bb1`. Bản tham chiếu Python `Docs/Plans/local-name-filter-lac/jp-names-src/jp_names.json` phải thay theo để Python và Swift ghép giống nhau.
-- Đưa bảng lên HuggingFace để giảm dung lượng app: anh Bửu hoãn (2026-12-01: "chuyển dữ liệu qua HF làm sau đi, máy này không cài sẵn HF làm phức tạp quá") ⇒ bảng vẫn đóng trong app. Bản nháp đường tải (ghim sha bảng A2, `LACPinnedFile` dùng chung với mô hình Latin, `LocalNameFilterJapaneseNamesGate`) giữ ở nhánh cục bộ `claude/jp-names-hf-later`, chưa đẩy.
-- Truyện Hokage đầy đủ không có trên máy này (chỉ có chương 1 ở `D:\AudioData`) ⇒ chưa đo trên truyện.
-- `.claude/rules/translation.md` (Ưu tiên tên Nhật): lớp A2.
-- Chưa build (máy Windows), chưa thử trên máy — chỉ đổi dữ liệu, cùng định dạng 1 (đã đọc lại: format 1, maxPartLength 3).

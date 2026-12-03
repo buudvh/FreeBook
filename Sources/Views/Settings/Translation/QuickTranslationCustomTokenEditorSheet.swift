@@ -102,7 +102,6 @@ struct QuickTranslationCustomTokenEditorSheet: View {
         .onAppear {
             focusedField = original == nil ? .name : .title
         }
-        .confirmDiscardOnSwipe(isDirty: isDirty)
     }
 
     private func errorText(_ message: String) -> some View {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Sheet "Playlist mới" của nút "+" nổi ở tab Playlist: nhập tên + chọn loại (Nhạc / Video; mặc định theo chip đang chọn).
-/// "Tạo" ở header; không có nút chỉ để đóng — vuốt xuống, đã gõ tên thì hỏi bỏ (`confirmDiscardOnSwipe`).
+/// "Tạo" ở header; không có nút chỉ để đóng — vuốt xuống (không hỏi, 1.3.1214).
 /// **Sheet đo trước** (1.3.1197, `.glassPremeasuredSheet`): thân là `VStack` các ô, đóng bằng `close()`.
 struct PlaylistCreateSheet: View {
     /// Chạy sau khi tạo xong (tab chuyển chip sang loại vừa tạo).
@@ -49,7 +49,6 @@ struct PlaylistCreateSheet: View {
             }
         }
         .glassSheetContentPadding()
-        .confirmDiscardOnSwipe(isDirty: !trimmedName.isEmpty)
         .onAppear { isNameFocused = true }
     }
 

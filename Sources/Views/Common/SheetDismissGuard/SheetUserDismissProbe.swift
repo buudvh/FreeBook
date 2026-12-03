@@ -2,17 +2,14 @@ import SwiftUI
 import UIKit
 
 /// View controller vô hình gắn vào nội dung sheet để tìm `presentationController` của **chính** sheet đó và đặt
-/// `SheetDismissDelegateProxy` lên nó. Lúc `isDirty`, proxy từ chối mọi lượt đóng do người dùng (vuốt xuống, chạm ra
-/// ngoài sheet) ⇒ `onAttempt`.
+/// `SheetDismissDelegateProxy` lên nó — proxy báo `onUserDismiss` khi người dùng tự đóng sheet (1.3.1214; trước là probe
+/// chặn đóng để hỏi "Bỏ thay đổi?").
 ///
 /// Tìm theo chuỗi `parent` từ chính probe lên gốc (view controller được trình bày), **không** lấy "view controller
-/// đang trình bày trên cùng": màn có sheet con (vd bảng chọn script của Script editor) sẽ ra nhầm presentation controller.
-/// Cài lại ở mỗi `updateUIViewController` vì SwiftUI có thể gán lại delegate của nó giữa chừng.
-struct SheetDismissAttemptProbe: UIViewControllerRepresentable {
-    /// Có nội dung chưa lưu ⇒ proxy chặn đóng. Đọc lúc UIKit hỏi (`presentationControllerShouldDismiss`), nên luôn là giá
-    /// trị của lượt cập nhật view gần nhất.
-    let isDirty: Bool
-    let onAttempt: () -> Void
+/// đang trình bày trên cùng": màn có sheet con sẽ ra nhầm presentation controller. Cài lại ở mỗi `updateUIViewController`
+/// vì SwiftUI có thể gán lại delegate của nó giữa chừng.
+struct SheetUserDismissProbe: UIViewControllerRepresentable {
+    let onUserDismiss: () -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -28,8 +25,7 @@ struct SheetDismissAttemptProbe: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: ProbeViewController, context: Context) {
-        context.coordinator.onAttempt = onAttempt
-        context.coordinator.isDirty = isDirty
+        context.coordinator.onUserDismiss = onUserDismiss
         // Lượt update đầu có thể chạy trước khi probe vào cây view controller ⇒ chưa tìm được, không log.
         context.coordinator.install(from: controller, logsFailure: false)
     }
@@ -40,8 +36,7 @@ struct SheetDismissAttemptProbe: UIViewControllerRepresentable {
 
     @MainActor
     final class Coordinator {
-        var onAttempt: () -> Void = {}
-        var isDirty = false
+        var onUserDismiss: () -> Void = {}
         private weak var proxy: SheetDismissDelegateProxy?
         private var didLogMissing = false
 
@@ -49,28 +44,20 @@ struct SheetDismissAttemptProbe: UIViewControllerRepresentable {
             guard let presentationController = Self.presentationController(of: controller) else {
                 if logsFailure && !didLogMissing {
                     didLogMissing = true
-                    AppLogger.shared.log("❌ [SheetDismissGuard] Không tìm thấy presentationController của sheet — vuốt xuống sẽ đóng thẳng, không hỏi \"Bỏ thay đổi?\"")
+                    AppLogger.shared.log("❌ [SheetUserDismiss] Không tìm thấy presentationController của sheet — đóng sheet sẽ không dọn bản nháp")
                 }
                 return
             }
             let proxy = SheetDismissDelegateProxy.install(on: presentationController)
-            proxy.setHandlers(
-                owner: self,
-                shouldBlock: { [weak self] in self?.isDirty ?? false },
-                onAttempt: { [weak self] in self?.onAttempt() }
-            )
+            proxy.setHandler(owner: self) { [weak self] in self?.onUserDismiss() }
             self.proxy = proxy
         }
 
-        /// Probe bị gỡ (sheet đóng, hoặc nội dung sheet bị dựng lại): trả delegate gốc cho presentation controller nếu
-        /// chưa có probe mới nhận proxy — probe mới (nếu có) sẽ cài lại ở lượt update của nó.
         func detach() {
             proxy?.uninstall(owner: self)
             proxy = nil
         }
 
-        /// Gốc của chuỗi `parent` phải là view controller **được trình bày** (có `presentingViewController`).
-        /// Probe chưa được gắn làm view controller con ⇒ đi theo responder chain của view lên view controller gần nhất.
         private static func presentationController(of controller: UIViewController) -> UIPresentationController? {
             var root = controller
             if root.parent == nil, let enclosing = enclosingViewController(of: controller.view) {

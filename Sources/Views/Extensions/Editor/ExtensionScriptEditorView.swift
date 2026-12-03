@@ -157,7 +157,7 @@ public struct ExtensionScriptEditorView: View {
             }
             .pageTitle("Script Editor: \(ext.name)")
             .toolbar {
-                // Không còn nút Đóng: vuốt xuống để đóng, có chỉnh sửa chưa lưu thì hỏi "Bỏ thay đổi?" (bên dưới).
+                // Không còn nút Đóng: vuốt xuống để đóng (không hỏi "Bỏ thay đổi?" từ 1.3.1214 — chỉnh sửa chưa lưu mất).
                 ToolbarItem(placement: .primaryAction) {
                     Button("Lưu") { _ = saveCurrentScript() }
                         .headerTextButton()
@@ -168,7 +168,6 @@ public struct ExtensionScriptEditorView: View {
                 loadScriptFiles()
             }
         }
-        .confirmDiscardOnSwipe(isDirty: hasUnsavedChanges || !modifiedFileIds.isEmpty)
         .presentationDragIndicator(.visible)
     }
 

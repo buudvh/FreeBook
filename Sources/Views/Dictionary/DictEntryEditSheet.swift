@@ -160,7 +160,6 @@ struct DictEntryEditSheet: View {
             // Sheet con của hàng phụ (Thêm / Sửa tiền tố, hậu tố, màn Quản lý) trình bày từ đây, không từ trong hàng — iOS 26
             // dựng lại sheet mở từ sâu trong cây view, mất `@State` (`DictEntryEditChildSheet`, 1.3.1194).
             .dictEntryChildSheetHost()
-            .confirmDiscardOnSwipe(isDirty: isDirty)
             // Sheet đo trước (mọi chỗ mở, 1.3.1200): nấc do nơi trình bày — chỉ gắn đầu dò; đường `.sheet` cũ: nửa màn + lớn.
             .modifier(PresentationChrome(fitting: $fitting, isPremeasured: sheetActions.isPremeasured))
     }
@@ -229,14 +228,6 @@ struct DictEntryEditSheet: View {
         saveAction == nil || isLoadingMeaning
             || (showsMeaningRows && meaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             || listValidationError != nil
-    }
-
-    private var isDirty: Bool {
-        displayKey != trimmedOriginalKey
-            || wholeKeyMeaning.trimmingCharacters(in: .whitespacesAndNewlines)
-                != originalValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            || isSubMeaningEdited
-            || isListExtraDirty
     }
 
     /// Mọi thay đổi nghĩa do **người dùng** (gõ, chip, dán, xoá, aa…AA) đi qua đây; đổi do vùng chọn thì gán thẳng.

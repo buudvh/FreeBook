@@ -6,7 +6,7 @@ import UIKit
 /// thì gọi `performFloatingHome()`. Xem luật đầy đủ ở `FloatingHomePlacement`.
 ///
 /// Vì sao không dùng environment: giá trị environment chảy cả vào sheet / cover mở từ trong trang (sheet tải/xuất, trình
-/// duyệt của Chi tiết…), mà ở đó Home bị cấm (lách `confirmDiscardOnSwipe` làm mất chỉnh sửa chưa lưu). Sheet lồng bên
+/// duyệt của Chi tiết…), mà ở đó Home bị cấm (lách lối đóng sheet làm mất chỉnh sửa chưa lưu). Sheet lồng bên
 /// trong có gốc trình bày riêng, không conform ⇒ tự không có Home.
 ///
 /// ```swift

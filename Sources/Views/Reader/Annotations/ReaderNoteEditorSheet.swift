@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Sheet viết / sửa **một** ghi chú của Reader (1.3.1040, anh Bửu duyệt mockup): dòng chương · đoạn, đoạn trích (vạch màu
 /// nhấn), ô viết, nút "Lưu" chữ ở header; ghi chú đã có thì thêm hàng "Xoá ghi chú". Không có nút chỉ để đóng (vuốt
-/// xuống); gõ dở mà vuốt ⇒ hỏi bỏ. Ghi qua `BookAnnotationRepository`. **Sheet đo trước** (1.3.1197): chỗ trình bày dùng
+/// xuống); vuốt xuống là đóng (không hỏi, 1.3.1214). Ghi qua `BookAnnotationRepository`. **Sheet đo trước** (1.3.1197): chỗ trình bày dùng
 /// `.glassPremeasuredSheet(item:key: "Ghi chú")`, thân là `VStack` các ô, đóng bằng `close()`.
 struct ReaderNoteEditorSheet: View {
     struct Request: Identifiable {
@@ -25,7 +25,6 @@ struct ReaderNoteEditorSheet: View {
     }
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var isDirty: Bool { text != request.note.text }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -65,7 +64,6 @@ struct ReaderNoteEditorSheet: View {
             }
         }
         .glassSheetContentPadding()
-        .confirmDiscardOnSwipe(isDirty: isDirty)
         .onAppear {
             if request.isNew { isEditing = true }
         }

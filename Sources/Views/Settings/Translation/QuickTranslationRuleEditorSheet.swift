@@ -18,8 +18,9 @@ import SwiftUI
 /// panel Dịch (`+Cards`, 1.3.1210) trong `ScrollView` — `NavigationStack` giữ lại cho trang Hướng dẫn và các trang quản lý
 /// token của bảng token.
 ///
-/// Không có nút Hủy (1.3.641): đóng bằng vuốt xuống. Nội dung đã khác giá trị điền sẵn (`isDirty`) thì vuốt xuống hỏi
-/// "Bỏ thay đổi?" — đồng ý là lối **duy nhất** xoá bản nháp ngoài lưu thành công. Vẫn không xoá nháp ở `onDisappear`.
+/// Không có nút Hủy (1.3.641): đóng bằng vuốt xuống / chạm ra ngoài — đóng thẳng, **không hỏi** "Bỏ thay đổi?" nữa
+/// (1.3.1214, anh Bửu: "bỏ đi việc hỏi lại khi đang sửa lở dở mà đóng"); lượt đóng đó xoá bản nháp (`onUserDismissSheet`) —
+/// lối duy nhất xoá nháp ngoài lưu thành công. Vẫn không xoá nháp ở `onDisappear` (SwiftUI dựng lại sheet giữa chừng).
 ///
 /// **Chữ đang gõ không còn chỉ sống trong `@State` của sheet**: nó được mirror sang
 /// `QuickTranslationRuleDraftStore` và `init` khôi phục lại từ đó. Lý do đầy đủ ở doc của store — tóm
@@ -176,11 +177,6 @@ struct QuickTranslationRuleEditorSheet: View {
         }
     }
 
-    /// Có chữ người dùng đã gõ khác giá trị điền sẵn ⇒ vuốt xuống phải hỏi trước khi bỏ.
-    private var isDirty: Bool {
-        pattern != seed.pattern || replacement != seed.replacement
-    }
-
     private var canSave: Bool {
         !pattern.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -257,7 +253,8 @@ struct QuickTranslationRuleEditorSheet: View {
             initialID: initialSaveChoiceID,
             onConfirm: handleSaveChoice
         )
-        .confirmDiscardOnSwipe(isDirty: isDirty) {
+        // Người dùng tự đóng (vuốt / chạm ngoài) ⇒ bỏ bản nháp — không hỏi "Bỏ thay đổi?" nữa (1.3.1214).
+        .onUserDismissSheet {
             QuickTranslationRuleDraftStore.shared.clear(id: mode.id)
         }
         .presentationDragIndicator(.visible)

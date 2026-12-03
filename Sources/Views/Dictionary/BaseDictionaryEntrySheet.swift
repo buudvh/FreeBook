@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Sheet thêm **một** mục của từ điển gốc PhienAm hoặc Pronouns, và sửa mục PhienAm (`BaseDictionaryListView`; sửa mục
 /// Pronouns dùng màn Sửa từ của VP `DictEntryEditSheet` từ 1.3.1067): hai ô Từ gốc + Nghĩa,
-/// nút "Lưu" chữ ở header. Không có nút chỉ để đóng (vuốt xuống); đã gõ dở thì vuốt xuống hỏi bỏ thay đổi.
+/// nút "Lưu" chữ ở header. Không có nút chỉ để đóng (vuốt xuống — đóng thẳng, không hỏi từ 1.3.1214).
 /// **Sheet đo trước** (1.3.1197): "Thêm mục" mở bằng `.glassPremeasuredSheet`; "Sửa mục" vẫn là `.sheet` (dùng chung chỗ
 /// trình bày với màn Sửa từ của Pronouns) nên thân `VStack` gắn thêm `.premeasuredFallbackFitted` cho đường đó.
 struct BaseDictionaryEntrySheet: View {
@@ -28,7 +28,6 @@ struct BaseDictionaryEntrySheet: View {
     private var trimmedKey: String { key.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var trimmedValue: String { value.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var canSave: Bool { !trimmedKey.isEmpty && !trimmedValue.isEmpty && !trimmedKey.contains("=") }
-    private var isDirty: Bool { key != originalKey || value != originalValue }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -56,7 +55,6 @@ struct BaseDictionaryEntrySheet: View {
         .glassSheetContentPadding()
         .premeasuredFallbackFitted("Mục từ điển gốc")
         .presentationDragIndicator(.visible)
-        .confirmDiscardOnSwipe(isDirty: isDirty)
     }
 
     /// Sheet đo trước ⇒ nơi trình bày đóng (có `onDismiss`); đường `.sheet` cũ ⇒ `dismiss()` của SwiftUI.

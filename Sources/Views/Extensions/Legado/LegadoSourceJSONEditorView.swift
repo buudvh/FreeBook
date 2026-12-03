@@ -3,7 +3,7 @@ import SwiftUI
 /// Màn **Sửa JSON nguồn** (sheet từ màn chi tiết nguồn Legado): dùng lại trình soạn mã của tiện ích JS
 /// (`HighlightingCodeEditor`, cùng cỡ chữ `scriptEditorFontSize`), thanh dưới "N dòng · M ký tự", A-/A+, **Cú pháp**,
 /// **Định dạng**, **Tải lại**; toolbar chỉ còn Lưu — đóng bằng vuốt xuống, đang có thay đổi chưa lưu thì hỏi
-/// "Bỏ thay đổi?" (`confirmDiscardOnSwipe`).
+/// "Bỏ thay đổi?" (bỏ ở 1.3.1214 — vuốt xuống là đóng, chỉnh sửa chưa lưu mất).
 ///
 /// - Chỉ lưu khi JSON hợp lệ và đúng là một nguồn nhận được (`LegadoSourceJSONValidator`); lỗi báo theo dòng khi trình
 ///   phân tích chỉ ra được.
@@ -72,7 +72,6 @@ struct LegadoSourceJSONEditorView: View {
                     Text("URL nguồn là khoá nhận diện, nên đây là một nguồn khác. Sách đã lưu của nguồn cũ chỉ đọc tiếp được khi giữ nguồn cũ.")
                 }
         }
-        .confirmDiscardOnSwipe(isDirty: hasChanges)
         .presentationDragIndicator(.visible)
         .task { await load() }
     }

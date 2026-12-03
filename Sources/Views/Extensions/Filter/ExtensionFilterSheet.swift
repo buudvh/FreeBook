@@ -11,7 +11,7 @@ import SwiftUI
 ///   danh sách tải lại từ trang 1. Không đổi gì ⇒ chỉ đóng.
 /// - Khi ghi: đọc lại config **mới nhất** của tiện ích, chỉ thay khoá lọc của tab — các ô khác (`BASE_URL`, cookie, mục
 ///   lọc của tab khác…) giữ nguyên.
-/// - Vuốt đóng khi bản nháp khác bản đã lưu ⇒ hỏi bỏ thay đổi (`confirmDiscardOnSwipe`).
+/// - Vuốt đóng ⇒ bỏ bản nháp chưa áp, không hỏi (1.3.1214; trước hỏi "Bỏ thay đổi?").
 struct ExtensionFilterSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -66,7 +66,6 @@ struct ExtensionFilterSheet: View {
                 }
         }
         .presentationDragIndicator(.visible)
-        .confirmDiscardOnSwipe(isDirty: isDirty)
         .onAppear {
             if !isLoaded { load() }
         }
