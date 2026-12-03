@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1185] - 2026-12-01
+
+### chore: thêm skill restate — diễn đạt lại yêu cầu bằng lời của agent, người dùng duyệt rồi mới làm
+
+- Anh Bửu 2026-12-01: "tạo 1 skill diễn tải lại yêu cầu của người dùng bằng lời của bạn, người dùng duyệt bạn mới làm".
+- `.claude/skills/restate/SKILL.md`, bản giống hệt ở `.workbuddy/skills/restate/` (WorkBuddy) và `.agents/skills/restate/` (Codex, Antigravity). Gọi: `/restate <yêu cầu>`, `/restate` (lấy yêu cầu gần nhất), `/restate cả phiên` (mỗi yêu cầu có thay đổi đều qua bước này tới khi người dùng tắt).
+- Khung diễn đạt: Mình hiểu là / Sẽ làm / Không làm / Mình tự giả định / Còn chưa rõ (tối đa 3, kèm đề xuất) / Xong thì. Hỏi duyệt bằng `AskUserQuestion` (agent không có thì chờ "ok"); lúc chờ chỉ đọc; trả lời lửng không tính là duyệt; giữa chừng phải lệch phạm vi thì dừng xin duyệt phần lệch; duyệt không thay luật xin phép push / xoá dữ liệu. Hơn 3 điểm chưa rõ hoặc dính quyết định lớn ⇒ đề xuất `/grill-me`.
+- Skill chỉ chạy khi gọi / khi người dùng nói kiểu "diễn giải lại rồi hẵng làm"; chưa bật mặc định cho mọi yêu cầu (`AGENTS.md` không đổi).
+- Không đổi code app.
+
 ## [1.3.1184] - 2026-12-01
 
 ### feat: bảng tên Nhật thêm lớp A2 học từ 25 gói Name anime bối cảnh Nhật của anh Bửu (công cụ extend_jp_names.py)

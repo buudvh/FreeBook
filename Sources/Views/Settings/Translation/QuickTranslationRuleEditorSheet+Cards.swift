@@ -27,6 +27,9 @@ extension QuickTranslationRuleEditorSheet {
                     .foregroundColor(.secondary)
                     .lineLimit(1)
                 Spacer(minLength: 4)
+                cardIconButton("Chép mẫu", isDisabled: pattern.isEmpty, action: { copyText(pattern) }) {
+                    AppGlyph.copy.image(size: 16)
+                }
                 cardIconButton("Dán vào mẫu", action: pastePatternFromClipboard) {
                     AppGlyph.paste.image(size: 16)
                 }
@@ -108,35 +111,23 @@ extension QuickTranslationRuleEditorSheet {
 
     // MARK: - Thẻ Bản dịch
 
+    /// Cùng khuôn thẻ Mẫu (1.3.1215, mockup kiểu C đã duyệt): hàng đầu nhãn + lời nhắc + chép / dán / xoá, ô nhập, dải chip
+    /// `{i}` một hàng kèm trạng thái ngắn, vạch ngăn, aa…AA. Mọi hàng một dòng — chữ dài cắt "…".
     @ViewBuilder
     func replacementCard(analysis: QuickTranslationRuleDraftAnalyzer.Analysis) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 2) {
+            HStack(spacing: 2) {
                 Text("Dịch")
                     .definitionRowLabel()
-                    .padding(.top, 9)
-                ZStack(alignment: .topLeading) {
-                    if replacement.isEmpty {
-                        Text("Chương {0}")
-                            .foregroundColor(Color(uiColor: .placeholderText))
-                            .allowsHitTesting(false)
-                    }
-                    QuickTranslationRulePatternField(
-                        text: $replacement,
-                        selectionStart: $replacementSelectionStart,
-                        selectionLength: $replacementSelectionLength,
-                        autoFocus: restoredFocus == .replacement,
-                        usesMonospacedFont: false,
-                        keyboardSuggestionMode: .replacement(pattern: pattern)
-                    ) { focused in
-                        if focused {
-                            focusedField = .replacement
-                        } else if focusedField == .replacement {
-                            focusedField = nil
-                        }
-                    }
+                Text("chạm {i} để chèn")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 4)
+                cardIconButton("Chép bản dịch", isDisabled: replacement.isEmpty, action: { copyText(replacement) }) {
+                    AppGlyph.copy.image(size: 16)
                 }
-                .frame(minHeight: 48, alignment: .topLeading)
                 cardIconButton("Dán vào bản dịch", action: pasteReplacementFromClipboard) {
                     AppGlyph.paste.image(size: 16)
                 }
@@ -145,15 +136,34 @@ extension QuickTranslationRuleEditorSheet {
                 }
             }
 
-            Divider()
-
-            HStack(spacing: 8) {
-                Text("Chèn")
-                    .definitionRowLabel()
-                QuickTranslationRuleCaptureChipsView(analysis: analysis) { index in
-                    insertIntoReplacement("{\(index)}")
+            ZStack(alignment: .topLeading) {
+                if replacement.isEmpty {
+                    Text("Chương {0}")
+                        .foregroundColor(Color(uiColor: .placeholderText))
+                        .allowsHitTesting(false)
+                }
+                QuickTranslationRulePatternField(
+                    text: $replacement,
+                    selectionStart: $replacementSelectionStart,
+                    selectionLength: $replacementSelectionLength,
+                    autoFocus: restoredFocus == .replacement,
+                    usesMonospacedFont: false,
+                    keyboardSuggestionMode: .replacement(pattern: pattern)
+                ) { focused in
+                    if focused {
+                        focusedField = .replacement
+                    } else if focusedField == .replacement {
+                        focusedField = nil
+                    }
                 }
             }
+            .frame(minHeight: 36, alignment: .topLeading)
+
+            QuickTranslationRuleCaptureChipsView(analysis: analysis, isCompact: true) { index in
+                insertIntoReplacement("{\(index)}")
+            }
+
+            Divider()
 
             TextCaseButtonGroup(isDisabled: replacement.isEmpty) { style in
                 replacement = TextCaseFormatter.format(replacement, style: style)
@@ -163,6 +173,12 @@ extension QuickTranslationRuleEditorSheet {
         }
         .padding(10)
         .definitionCard()
+    }
+
+    private func copyText(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        ClipboardCopier.copy(trimmed, message: "Đã chép \(trimmed)")
     }
 
     private func clearReplacement() {

@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1215] - 2026-12-03
+
+### feat: màn Thêm / Sửa rule — header chỉ còn tiêu đề và Lưu; thẻ Dịch cùng khuôn thẻ Mẫu, mọi hàng một dòng
+
+- Anh Bửu 2026-12-03 chọn kiểu C ở mockup ("3 nút liên tiếp nhìn hơi xấu", "Chỉnh mockup ô dịch giống ô mẫu", "không được xuống hàng").
+- Header: "?" bên trái mở Hướng dẫn viết rule (thay nút sách bên phải), tiêu đề, chữ "Lưu" góc phải (`headerTextButton`, xám khi chưa lưu được; vẫn mở popup lưu như nút cũ). Bỏ thanh Lưu dưới đáy (`DefinitionFooterBar`).
+- Thẻ Mẫu: nút ⧉ chép mẫu dời từ header vào hàng đầu thẻ (trước dán / xoá).
+- Thẻ Dịch: hàng đầu "Dịch" + "chạm {i} để chèn" + chép / dán / xoá, ô nhập, dải chip `{i}` một hàng kèm trạng thái ngắn ("đã dùng đủ" / "N chưa dùng" / "vượt số token", `QuickTranslationRuleCaptureChipsView(isCompact:)`), vạch ngăn, aa…AA. Chữ phụ một dòng, dài thì cắt "…".
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1214] - 2026-12-03
 
 ### feat: bỏ hộp hỏi "Bỏ thay đổi?" — sheet đang sửa dở vuốt xuống / chạm ra ngoài là đóng luôn
@@ -321,13 +331,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Nhập truyện, sao lưu / khôi phục, gộp VietPhrase, phiên âm lại: không có đường huỷ ⇒ ô giữ như cũ.
 - `.claude/rules/floating-pills.md`: ghi nút Huỷ của mục Đang chạy.
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1185] - 2026-12-01
-
-### chore: thêm skill restate — diễn đạt lại yêu cầu bằng lời của agent, người dùng duyệt rồi mới làm
-
-- Anh Bửu 2026-12-01: "tạo 1 skill diễn tải lại yêu cầu của người dùng bằng lời của bạn, người dùng duyệt bạn mới làm".
-- `.claude/skills/restate/SKILL.md`, bản giống hệt ở `.workbuddy/skills/restate/` (WorkBuddy) và `.agents/skills/restate/` (Codex, Antigravity). Gọi: `/restate <yêu cầu>`, `/restate` (lấy yêu cầu gần nhất), `/restate cả phiên` (mỗi yêu cầu có thay đổi đều qua bước này tới khi người dùng tắt).
-- Khung diễn đạt: Mình hiểu là / Sẽ làm / Không làm / Mình tự giả định / Còn chưa rõ (tối đa 3, kèm đề xuất) / Xong thì. Hỏi duyệt bằng `AskUserQuestion` (agent không có thì chờ "ok"); lúc chờ chỉ đọc; trả lời lửng không tính là duyệt; giữa chừng phải lệch phạm vi thì dừng xin duyệt phần lệch; duyệt không thay luật xin phép push / xoá dữ liệu. Hơn 3 điểm chưa rõ hoặc dính quyết định lớn ⇒ đề xuất `/grill-me`.
-- Skill chỉ chạy khi gọi / khi người dùng nói kiểu "diễn giải lại rồi hẵng làm"; chưa bật mặc định cho mọi yêu cầu (`AGENTS.md` không đổi).
-- Không đổi code app.

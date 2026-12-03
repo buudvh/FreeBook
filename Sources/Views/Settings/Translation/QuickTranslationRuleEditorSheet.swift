@@ -105,6 +105,8 @@ struct QuickTranslationRuleEditorSheet: View {
     @State var tokenPalette = QuickTranslationRuleTokenPaletteModel()
     /// Popup chọn nơi lưu / cách lưu (bấm "Lưu" ở hàng cuối).
     @State private var askingSave = false
+    /// Đẩy trang Hướng dẫn viết rule (nút "?" trên header).
+    @State private var showingGuide = false
 
     /// Ô đang gõ lúc bản nháp được lưu. Khôi phục ở `onAppear` để một lượt dựng lại không làm tụt
     /// bàn phím giữa lúc gõ.
@@ -204,7 +206,6 @@ struct QuickTranslationRuleEditorSheet: View {
                     patternCard(segments: segments)
                     replacementCard(analysis: analysis)
                     issuesCard(analysis: analysis, storeError: errorText)
-                    DefinitionFooterBar(title: "Lưu", isEnabled: canSave && !isSaving, action: handleSaveTap)
                 }
                 .padding(.horizontal, HeaderMetrics.horizontalMargin)
                 .padding(.top, 4)
@@ -212,22 +213,25 @@ struct QuickTranslationRuleEditorSheet: View {
             }
             .pageTitle(isEditing ? "Sửa rule" : "Thêm rule")
             .tokenPaletteManagement(tokenPalette)
+            // Header chỉ còn "?" (mở Hướng dẫn) + tiêu đề + chữ "Lưu" góc phải (1.3.1215, anh Bửu chọn kiểu C ở mockup —
+            // "3 nút liên tiếp nhìn hơi xấu"); ⧉ chép mẫu dời vào thẻ Mẫu.
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: HeaderButtonMetrics.pairSpacing) {
-                        DefinitionCopyButton(text: pattern, accessibilityLabel: "Chép mẫu")
-                        // Đẩy trang trong `NavigationStack` của sheet (trước là hàng "Hướng dẫn đầy đủ" trong section Mẫu).
-                        NavigationLink {
-                            QuickTranslationRuleGuideView()
-                        } label: {
-                            Image(systemName: "text.book.closed")
-                                .font(.system(size: HeaderMetrics.iconFontSize, weight: .semibold))
-                                .frame(width: HeaderButtonMetrics.pairIconWidth, height: 36, alignment: .trailing)
-                        }
-                        .accessibilityLabel("Hướng dẫn viết rule")
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showingGuide = true } label: {
+                        Image(systemName: "questionmark.circle")
+                            .font(.system(size: HeaderMetrics.iconFontSize, weight: .semibold))
+                            .foregroundColor(.secondary)
+                            .frame(width: HeaderButtonMetrics.pairIconWidth, height: 36)
                     }
+                    .accessibilityLabel("Hướng dẫn viết rule")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Lưu", action: handleSaveTap)
+                        .headerTextButton()
+                        .disabled(!canSave || isSaving)
                 }
             }
+            .navigationDestination(isPresented: $showingGuide) { QuickTranslationRuleGuideView() }
             .onAppear {
                 if didRestoreDraft {
                     // Không log nội dung mẫu: đây là dữ liệu của người dùng, chỉ cần biết *đã* có một

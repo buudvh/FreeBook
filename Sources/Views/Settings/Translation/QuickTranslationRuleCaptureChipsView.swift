@@ -11,9 +11,40 @@ import SwiftUI
 /// chung số** (1.3.687); bản thân nhóm không được đánh số.
 struct QuickTranslationRuleCaptureChipsView: View {
     let analysis: QuickTranslationRuleDraftAnalyzer.Analysis
+    /// Một hàng cố định (thẻ Dịch kiểu C, 1.3.1215): chip cuộn ngang + trạng thái ngắn cuối hàng, không có câu giải thích nhiều dòng.
+    var isCompact: Bool = false
     let onInsert: (Int) -> Void
 
     var body: some View {
+        if isCompact { compactBody } else { fullBody }
+    }
+
+    private var compactBody: some View {
+        HStack(spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(0..<analysis.captureCount, id: \.self) { index in
+                        chip(index)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            Text(shortStatus)
+                .font(.caption2)
+                .foregroundColor(analysis.outOfRange.isEmpty ? .secondary : .red)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .frame(height: 30)
+    }
+
+    private var shortStatus: String {
+        if !analysis.outOfRange.isEmpty { return "vượt số token" }
+        if analysis.captureCount == 0 { return "mẫu chưa có token" }
+        return analysis.missing.isEmpty ? "đã dùng đủ" : "\(analysis.missing.count) chưa dùng"
+    }
+
+    private var fullBody: some View {
         VStack(alignment: .leading, spacing: 6) {
             if analysis.captureCount == 0 {
                 Text("Mẫu chưa có token nào, nên bản dịch không cần `{i}`.")
