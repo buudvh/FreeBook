@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1217] - 2026-12-03
+
+### docs: tách "Lọc name local" khỏi rules/translation.md sang rules/name-filter.md
+
+- Anh Bửu 2026-12-03 chọn ở `/doctor`: ba đoạn "Lọc name local" (danh sách hậu tố / tiền tố / họ / "Không phải name", bộ chữ của luật, bộ lọc LAC + luồng Reader) chiếm ~55k / 88k ký tự của `.claude/rules/translation.md` ⇒ mọi lần sửa code dịch thuật đều nạp thêm ~14k token (ước tính) không liên quan, và file vượt ngưỡng cảnh báo file lớn (~40k ký tự).
+- Chuyển nguyên văn sang `.claude/rules/name-filter.md` (`paths`: `Sources/Services/Translation/NameFilter/**`, `Sources/Views/Reader/NameFilter/**`, `Tools/lac-export/**`); `translation.md` còn 32,4k ký tự + một dòng trỏ sang file mới; bảng "Ghi chú theo phân hệ" của `AGENTS.md` thêm dòng `name-filter.md`. Màn lọc name trong Reader (`Sources/Views/Reader/NameFilter/**`) trước không nạp ghi chú nào, nay nạp file mới.
+- Không đổi code.
+
 ## [1.3.1216] - 2026-12-03
 
 ### feat: Gộp vào Từ Điển Chung tự nhập luôn vào VietPhrase, lỗi thì khôi phục bản cũ; tiêu đề cách nút ‹ / ⌄ xa hơn, vùng chạm rộng hơn; sheet Thông báo chỉ còn nấc cao nhất
@@ -324,15 +332,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Từ điển truyện toàn màn**: Reader, truyện tranh, phim mở `BookDictionaryView` bằng `fullScreenCover` (trước là sheet kính); `DictionaryHubView` có ⌄ trước tiêu đề để đóng, màn con đẩy vào cũng kín màn; truyện tranh / phim giữ tông tối; phim đã thôi phát lúc mở ⇒ tự đóng. Lối từ Chi tiết truyện không đổi.
 - **Màn Thêm "nháy như tải lại"**: đọc code chưa ra nguyên nhân chắc chắn (soát bộ khớp nấc vừa khít, bộ giữ focus, khoá `id` của sheet, delegate chặn vuốt đóng, các lượt tra nền). Log sẵn có phân biệt được hai khả năng — màn bị dựng lại từ đầu (dòng `⌨️ [DictEdit] #mã mở sheet` mới mà không có "đóng" của mã cũ) hay chỉ đổi chiều cao (`📐 [DictEdit] Nấc vừa khít đổi …`); thêm dòng `⌨️ … hiện lại` khi màn hiện lại. **Chưa sửa** — cần log phiên lúc bị nháy.
 - Tài liệu: `translation.md` (Ghim R | C, đoạn mới Từ điển toàn màn + nút chuyển), `ui-conventions.md` (màn toàn màn thay sheet).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1187] - 2026-12-01
-
-### feat: lọc name — công tắc tiền tố và hậu tố riêng từng name, nút Nhật / Anh chỉ phiên âm phần lõi
-
-- Anh Bửu 2026-12-01: "Cho bật/tắt tiền tố hậu tố riêng" + "Nếu bật tiền tố hậu tố thì chỉ đoán anh nhật phần lõi sau khi tách tiền hậu tố" (duyệt bản diễn đạt; chỗ đặt: hai viên ở hàng viên thuốc).
-- **Hai viên "✓ Tiền tố" · "✓ Hậu tố"** thay viên chung "Tiền tố, hậu tố" ở màn Sửa từ của màn duyệt Lọc name local (`LocalNameFilterReviewOptionPills`; hàng không vừa ⇒ nhãn ngắn "Tiền" · "Hậu" · "Nới" qua `ViewThatFits`). Mỗi viên là ghi đè riêng của name: `LocalNameFilterDraft.AutoMeaning.usesPrefixes` / `usesSuffixes` (trường chung `usesAffixes` của gói 1.3.1182 vẫn đọc được: `false` = tắt cả hai; gạt một viên ⇒ `setAffixes` chuyển sang hai trường mới). Mọi lượt ghép lại chép ghi đè qua `AutoMeaning.replacing(meaning:kind:)`.
-- `LocalNameFilterMeaningComposer.meaning(usesPrefixes:usesSuffixes:)`: bộ ghép theo từng bộ công tắc, bộ luật với đúng danh sách đang tắt rỗng (`affixSetup`); tắt hậu tố ⇒ không danh xưng (cả danh xưng 1 chữ / lấy từ từ điển). `LocalNameFilterReviewSuffixContext.changeAffixSwitch(flavor:)` (thay `changeUsesAffixes`) ghép lại ngay; lượt ghép lại sau khi sửa một danh sách chỉ bỏ qua name tắt đúng phía đó. Hàng Tiền / Hậu bỏ ● theo viên tương ứng.
-- **Nhật / Anh chỉ phiên phần lõi** (`LocalNameFilterPhonetic.split` / `assemble`, `DictEntryEditPhoneticButtons.AffixSource`, môi trường `dictEntryPhoneticAffixes` do màn duyệt đặt): lúc bấm lấy danh sách hiệu lực của truyện, chỉ mục cùng nhóm với name, chỉ phía đang bật ⇒ bóc hậu tố dài nhất ở cuối rồi tiền tố dài nhất ở đầu (lõi ≥ 1 chữ), phiên lõi, gắn nghĩa mục theo vị trí trước / sau: 班森长老 + Anh ⇒ "Benson trưởng lão", 老田中 + Nhật ⇒ "lão Tanaka". Hậu tố trùng kính ngữ Nhật (先生) ⇒ danh sách thắng; kính ngữ không có trong danh sách vẫn "-kun". Luồng AI, họ tộc, tắt cả hai, phần chọn không có mục nào khớp ⇒ phiên cả phần chọn như cũ. Log `🔤 [DictEdit] … (lõi X) ⇒ …`. Sheet con của màn Sửa từ đặt lại môi trường này.
-- Tài liệu: `translation.md` (đoạn (d) màn duyệt 1.3.1181), `ui-conventions.md` (nút Nhật / Anh).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

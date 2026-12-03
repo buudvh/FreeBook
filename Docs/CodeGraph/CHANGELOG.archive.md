@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1187] - 2026-12-01
+
+### feat: lọc name — công tắc tiền tố và hậu tố riêng từng name, nút Nhật / Anh chỉ phiên âm phần lõi
+
+- Anh Bửu 2026-12-01: "Cho bật/tắt tiền tố hậu tố riêng" + "Nếu bật tiền tố hậu tố thì chỉ đoán anh nhật phần lõi sau khi tách tiền hậu tố" (duyệt bản diễn đạt; chỗ đặt: hai viên ở hàng viên thuốc).
+- **Hai viên "✓ Tiền tố" · "✓ Hậu tố"** thay viên chung "Tiền tố, hậu tố" ở màn Sửa từ của màn duyệt Lọc name local (`LocalNameFilterReviewOptionPills`; hàng không vừa ⇒ nhãn ngắn "Tiền" · "Hậu" · "Nới" qua `ViewThatFits`). Mỗi viên là ghi đè riêng của name: `LocalNameFilterDraft.AutoMeaning.usesPrefixes` / `usesSuffixes` (trường chung `usesAffixes` của gói 1.3.1182 vẫn đọc được: `false` = tắt cả hai; gạt một viên ⇒ `setAffixes` chuyển sang hai trường mới). Mọi lượt ghép lại chép ghi đè qua `AutoMeaning.replacing(meaning:kind:)`.
+- `LocalNameFilterMeaningComposer.meaning(usesPrefixes:usesSuffixes:)`: bộ ghép theo từng bộ công tắc, bộ luật với đúng danh sách đang tắt rỗng (`affixSetup`); tắt hậu tố ⇒ không danh xưng (cả danh xưng 1 chữ / lấy từ từ điển). `LocalNameFilterReviewSuffixContext.changeAffixSwitch(flavor:)` (thay `changeUsesAffixes`) ghép lại ngay; lượt ghép lại sau khi sửa một danh sách chỉ bỏ qua name tắt đúng phía đó. Hàng Tiền / Hậu bỏ ● theo viên tương ứng.
+- **Nhật / Anh chỉ phiên phần lõi** (`LocalNameFilterPhonetic.split` / `assemble`, `DictEntryEditPhoneticButtons.AffixSource`, môi trường `dictEntryPhoneticAffixes` do màn duyệt đặt): lúc bấm lấy danh sách hiệu lực của truyện, chỉ mục cùng nhóm với name, chỉ phía đang bật ⇒ bóc hậu tố dài nhất ở cuối rồi tiền tố dài nhất ở đầu (lõi ≥ 1 chữ), phiên lõi, gắn nghĩa mục theo vị trí trước / sau: 班森长老 + Anh ⇒ "Benson trưởng lão", 老田中 + Nhật ⇒ "lão Tanaka". Hậu tố trùng kính ngữ Nhật (先生) ⇒ danh sách thắng; kính ngữ không có trong danh sách vẫn "-kun". Luồng AI, họ tộc, tắt cả hai, phần chọn không có mục nào khớp ⇒ phiên cả phần chọn như cũ. Log `🔤 [DictEdit] … (lõi X) ⇒ …`. Sheet con của màn Sửa từ đặt lại môi trường này.
+- Tài liệu: `translation.md` (đoạn (d) màn duyệt 1.3.1181), `ui-conventions.md` (nút Nhật / Anh).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1186] - 2026-12-01
 
 ### feat: hub — nút Huỷ ở ô tải / xuất truyện và tải giọng của mục Đang chạy

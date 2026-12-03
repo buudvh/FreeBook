@@ -93,6 +93,7 @@ Chi tiết từng phân hệ nằm ở `.claude/rules/<file>`. Claude Code tự 
 | `tts.md` | `TTSManager`, 4 đường tổng hợp, thay thế từ theo token, cache / retry, giọng dự phòng, widget TTS |
 | `tts-vieneu.md` | VieNeu Nano / Turbo, audio.cpp + AMX, Core ML, chọn / tải / nhân bản giọng, đọc lai, tên Nhật |
 | `translation.md` | VietPhrase, `ChineseTextPipeline`, phồn → giản, tên chương, rule dịch nhanh, bộ dịch tiện ích |
+| `name-filter.md` | Lọc name local: danh sách hậu tố / tiền tố / họ / "Không phải name", bộ chữ của luật, bộ lọc LAC + luồng Reader, nghĩa, gói tạm, lịch sử lọc |
 | `extensions-js.md` | Bridge `JSExecutor`, `load()`, fetch lỗi ⇒ browser ẩn, "Mở link lỗi", bộ lọc theo tab, báo cáo kiểm tra |
 | `comic-video.md` | Loại nội dung, router, comic, trình phát video, thu nhỏ / cửa sổ nhỏ, phụ đề + OCR, tải offline |
 | `audio-playlist.md` | Âm thanh, màn khoá ba bên, tự phát gợi ý, playlist |
