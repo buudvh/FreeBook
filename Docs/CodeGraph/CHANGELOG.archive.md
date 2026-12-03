@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1188] - 2026-12-01
+
+### feat: từ điển truyện toàn màn có nút ⌄, nút chuyển từ đủ ba đích, thêm tiền tố / hậu tố hỏi lưu riêng hay chung
+
+- Anh Bửu 2026-12-01 (duyệt bản diễn đạt + mockup A–D, popup chọn kiểu hộp giữa màn, toàn màn cho cả ba lối vào): "bỏ R/C trên thêm hậu tố tiền tố, khi nhấn nút thêm hãy hiển thị popup lưu riêng chung để người dùng chọn"; "nút chuyển của mỗi từ trong danh sách vp/name thêm 1 option chuyển qua vp/name chung riêng đang thiếu nữa"; "màn từ điển và các màn con truy cập từ nav của nó hiển thị full", "riêng màn từ điển thêm nút mũi tên xuống bên trái giống lọc name local"; "mở thêm hậu tố tiền tố từ sửa từ/quản lý tiền tố hậu tố thì màn hình thêm từ dễ bị nháy (giống như load lại) sau vài giây, tìm nguyên nhân và fix nó".
+- **Thêm tiền tố / hậu tố ⇒ hộp chọn nơi lưu**: màn Thêm có truyện (chip "+ X" / "+ Thêm" ở màn Sửa từ, "+ Thêm" ở màn Quản lý, màn danh sách mở từ truyện) bỏ cụm R | C; bấm "Thêm" ⇒ `LocalNameFilterAffixScopePopup` (Lưu riêng truyện này · R / Lưu chung (mọi truyện) · C / Huỷ, chạm ngoài là huỷ) vẽ **trong** màn Thêm bằng `.overlay` — không trình bày thêm lớp nào (lớp ba từng "hiện rồi tự đóng", 1.3.1176). Phạm vi đã có chữ đó ⇒ hàng mờ + lý do; ô chữ gốc chỉ báo lỗi khi cả hai phạm vi đều không nhận. Thả bàn phím trước khi hộp hiện (ghi là người dùng tắt để bộ giữ focus không focus lại). Log `🧩 [LọcName] Thêm … ⇒ hỏi nơi lưu` / `⇒ riêng truyện | chung`. Màn **Sửa** mục có sẵn giữ cụm R | C (cách chuyển C ↔ R). Phần hộp tách `LocalNameFilterSuffixEditorSheet+ScopePopup` (màn chính 370 dòng).
+- **Nút ⇄ ở danh sách VP / Name** (`DictionaryEntryRow`, nhận thêm `dictType`): menu đủ ba đích còn lại — "Chuyển trong Riêng / Chung" (loại kia, cùng phạm vi: Name riêng → VP riêng, VP chung → Name chung custom) rồi "Chuyển qua Chung / Riêng" như cũ; vẫn là sao chép. Danh sách Chung không biết truyện ⇒ menu vẫn mở (trước đó mờ cả nút), mục Riêng chỉ báo "Chưa rõ truyện hiện tại".
+- **Từ điển truyện toàn màn**: Reader, truyện tranh, phim mở `BookDictionaryView` bằng `fullScreenCover` (trước là sheet kính); `DictionaryHubView` có ⌄ trước tiêu đề để đóng, màn con đẩy vào cũng kín màn; truyện tranh / phim giữ tông tối; phim đã thôi phát lúc mở ⇒ tự đóng. Lối từ Chi tiết truyện không đổi.
+- **Màn Thêm "nháy như tải lại"**: đọc code chưa ra nguyên nhân chắc chắn (soát bộ khớp nấc vừa khít, bộ giữ focus, khoá `id` của sheet, delegate chặn vuốt đóng, các lượt tra nền). Log sẵn có phân biệt được hai khả năng — màn bị dựng lại từ đầu (dòng `⌨️ [DictEdit] #mã mở sheet` mới mà không có "đóng" của mã cũ) hay chỉ đổi chiều cao (`📐 [DictEdit] Nấc vừa khít đổi …`); thêm dòng `⌨️ … hiện lại` khi màn hiện lại. **Chưa sửa** — cần log phiên lúc bị nháy.
+- Tài liệu: `translation.md` (Ghim R | C, đoạn mới Từ điển toàn màn + nút chuyển), `ui-conventions.md` (màn toàn màn thay sheet).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1187] - 2026-12-01
 
 ### feat: lọc name — công tắc tiền tố và hậu tố riêng từng name, nút Nhật / Anh chỉ phiên âm phần lõi

@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1218] - 2026-12-03
+
+### fix: token <n> đọc 一百二百 thành "100, 200" thay vì cộng dồn ra 300
+
+- Anh Bửu 2026-12-03: câu `挣个一百二百的` qua rule `挣个<n>的` ra "kiếm được 300". `一百二百` là cách nói "một hai trăm" (100 hoặc 200), nhưng `parseSmallChineseNumeral` cộng dồn 一百 + 二百; nhánh liệt kê `enumeratedNumbers` chỉ bắt chữ số trần liền nhau (`一两百`, `三四百`), không bắt hai số trọn vẹn cùng đuôi bậc.
+- `QuickTranslationNumberFormatter.repeatedUnitNumbers` (chạy trước `enumeratedNumbers` trong `renderNumeral`): cắt sau mỗi lần gặp chữ bậc cuối chuỗi, được ≥ 2 phần; mỗi hệ số không rỗng, bắt đầu bằng chữ số hoặc `十`, mọi hệ số cùng dãy chữ bậc, không có `零` / `〇` ⇒ liệt kê, nối `, ` như `三四百`. `一百二百` / `一百两百` → 100, 200; `三千四千`, `一万两万`, `十万二十万`, `三千万五千万` tách đúng; phần tự là dạng liệt kê tách tiếp (`三四百五百` → 300, 400, 500).
+- Số thật giữ nguyên (soát bằng bản port Python 1-1 của các hàm): `两万万` = 2·10⁸ (hệ số sau rỗng), `一千万一千` = 10001000 (hệ số bắt đầu bằng bậc), `一万一千万` (dãy bậc khác nhau), `三百二十`, `两万四千`, `一万二`, `三百四五十` → 340, 350.
+- Sửa thẳng Swift: thư mục tham chiếu `Docs/Plans/token-so-lon/` (`fix.py`, `compare1.py`) không có trong repo / trên máy này nên chưa đo lại trên 6 truyện. Matcher (`isNumber`, chọn độ dài) không đổi — chỉ đổi cách **đọc** cụm đã khớp. Chưa build (máy Windows).
+
 ## [1.3.1217] - 2026-12-03
 
 ### docs: tách "Lọc name local" khỏi rules/translation.md sang rules/name-filter.md
@@ -320,16 +329,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Sửa: `FittedDetent.init` tách kiểu mở thành `new` (ô chữ gốc trống) · `source` (thêm từ name) · `edit`; nấc lúc mở theo kiểu màn nhớ qua các lần mở app (`DictEntryEditSheet+OpeningHeights`, `UserDefaults` `dictEntryEditOpeningHeights`, bỏ số ngoài 200–1200, chỉ ghi khi đổi) ⇒ chỉ lần mở đầu tiên của mỗi kiểu màn trên máy mới phải co / giãn. Áp cho mọi màn Sửa từ vừa khít (có hàng phụ hoặc chế độ danh sách).
 - Log cũng cho thấy mở màn Sửa từ có hàng phụ thường kẹt main 270–410 ms (`🐢 [MainHang]`); chưa đụng ở bản này.
 - Tài liệu: `translation.md` (đoạn nấc vừa khít).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1188] - 2026-12-01
-
-### feat: từ điển truyện toàn màn có nút ⌄, nút chuyển từ đủ ba đích, thêm tiền tố / hậu tố hỏi lưu riêng hay chung
-
-- Anh Bửu 2026-12-01 (duyệt bản diễn đạt + mockup A–D, popup chọn kiểu hộp giữa màn, toàn màn cho cả ba lối vào): "bỏ R/C trên thêm hậu tố tiền tố, khi nhấn nút thêm hãy hiển thị popup lưu riêng chung để người dùng chọn"; "nút chuyển của mỗi từ trong danh sách vp/name thêm 1 option chuyển qua vp/name chung riêng đang thiếu nữa"; "màn từ điển và các màn con truy cập từ nav của nó hiển thị full", "riêng màn từ điển thêm nút mũi tên xuống bên trái giống lọc name local"; "mở thêm hậu tố tiền tố từ sửa từ/quản lý tiền tố hậu tố thì màn hình thêm từ dễ bị nháy (giống như load lại) sau vài giây, tìm nguyên nhân và fix nó".
-- **Thêm tiền tố / hậu tố ⇒ hộp chọn nơi lưu**: màn Thêm có truyện (chip "+ X" / "+ Thêm" ở màn Sửa từ, "+ Thêm" ở màn Quản lý, màn danh sách mở từ truyện) bỏ cụm R | C; bấm "Thêm" ⇒ `LocalNameFilterAffixScopePopup` (Lưu riêng truyện này · R / Lưu chung (mọi truyện) · C / Huỷ, chạm ngoài là huỷ) vẽ **trong** màn Thêm bằng `.overlay` — không trình bày thêm lớp nào (lớp ba từng "hiện rồi tự đóng", 1.3.1176). Phạm vi đã có chữ đó ⇒ hàng mờ + lý do; ô chữ gốc chỉ báo lỗi khi cả hai phạm vi đều không nhận. Thả bàn phím trước khi hộp hiện (ghi là người dùng tắt để bộ giữ focus không focus lại). Log `🧩 [LọcName] Thêm … ⇒ hỏi nơi lưu` / `⇒ riêng truyện | chung`. Màn **Sửa** mục có sẵn giữ cụm R | C (cách chuyển C ↔ R). Phần hộp tách `LocalNameFilterSuffixEditorSheet+ScopePopup` (màn chính 370 dòng).
-- **Nút ⇄ ở danh sách VP / Name** (`DictionaryEntryRow`, nhận thêm `dictType`): menu đủ ba đích còn lại — "Chuyển trong Riêng / Chung" (loại kia, cùng phạm vi: Name riêng → VP riêng, VP chung → Name chung custom) rồi "Chuyển qua Chung / Riêng" như cũ; vẫn là sao chép. Danh sách Chung không biết truyện ⇒ menu vẫn mở (trước đó mờ cả nút), mục Riêng chỉ báo "Chưa rõ truyện hiện tại".
-- **Từ điển truyện toàn màn**: Reader, truyện tranh, phim mở `BookDictionaryView` bằng `fullScreenCover` (trước là sheet kính); `DictionaryHubView` có ⌄ trước tiêu đề để đóng, màn con đẩy vào cũng kín màn; truyện tranh / phim giữ tông tối; phim đã thôi phát lúc mở ⇒ tự đóng. Lối từ Chi tiết truyện không đổi.
-- **Màn Thêm "nháy như tải lại"**: đọc code chưa ra nguyên nhân chắc chắn (soát bộ khớp nấc vừa khít, bộ giữ focus, khoá `id` của sheet, delegate chặn vuốt đóng, các lượt tra nền). Log sẵn có phân biệt được hai khả năng — màn bị dựng lại từ đầu (dòng `⌨️ [DictEdit] #mã mở sheet` mới mà không có "đóng" của mã cũ) hay chỉ đổi chiều cao (`📐 [DictEdit] Nấc vừa khít đổi …`); thêm dòng `⌨️ … hiện lại` khi màn hiện lại. **Chưa sửa** — cần log phiên lúc bị nháy.
-- Tài liệu: `translation.md` (Ghim R | C, đoạn mới Từ điển toàn màn + nút chuyển), `ui-conventions.md` (màn toàn màn thay sheet).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

@@ -97,14 +97,14 @@ public enum QuickTranslationNumberFormatter {
 
     /// `<n>`: số Hán → số Ả Rập. Chuỗi toàn chữ số ASCII/full-width được trả nguyên văn (giữ cả `0` dẫn đầu).
     ///
-    /// Trước khi coi chuỗi là **một** số, kiểm tra dạng **nhiều số viết dính nhau** — xem
-    /// `enumeratedNumbers`. Tiếng Trung không bao giờ viết 23 là `二三` (phải là `二十三`), nên chữ số
+    /// Trước khi coi chuỗi là **một** số, kiểm tra dạng **nhiều số viết dính nhau** — xem `repeatedUnitNumbers`
+    /// (`一百二百`) và `enumeratedNumbers` (`三四百`). Tiếng Trung không bao giờ viết 23 là `二三` (phải là `二十三`), nên chữ số
     /// Hán trần đứng liền nhau là các số riêng, không phải một số ghép.
     public static func renderNumeral(_ value: String) -> String {
         if !value.isEmpty, value.allSatisfy({ ($0.isASCII || "０１２３４５６７８９".contains($0)) && $0.isNumber }) {
             return normalizeFullWidth(value)
         }
-        if let numbers = enumeratedNumbers(value) {
+        if let numbers = repeatedUnitNumbers(value) ?? enumeratedNumbers(value) {
             return numbers.map(String.init).joined(separator: ", ")
         }
         if !value.contains(where: { smallMagnitudes[$0] != nil || largeMagnitudes[$0] != nil }) {
@@ -116,6 +116,49 @@ public enum QuickTranslationNumberFormatter {
 
     /// Chỉ chữ số Hán **trần** — không gồm bậc `十百千万…`, không gồm `0-9` ASCII/full-width.
     private static let bareHanDigits: Set<Character> = Set("〇零一二两兩三四五六七八九")
+
+    /// Nhận dạng **nhiều số trọn vẹn viết liền, cùng đuôi bậc** (1.3.1218, anh Bửu: `挣个一百二百的` ra "kiếm được 300"):
+    /// `一百二百` → 100, 200 ("một hai trăm"); `三千四千`, `一万两万`, `十万二十万`, `三千万五千万` cũng vậy. Trong một số thật bậc
+    /// luôn giảm dần nên chữ bậc cuối không lặp lại kiểu này; cộng dồn (`parseSmallChineseNumeral`) là sai.
+    ///
+    /// Cắt sau mỗi lần gặp chữ bậc **cuối chuỗi**, được từ hai phần; mỗi phần có hệ số (phần trước chữ bậc) không rỗng, bắt
+    /// đầu bằng chữ số hoặc `十`, mọi hệ số có **cùng dãy chữ bậc** (`三千` / `五千`, `十` / `二十`), cả chuỗi không có
+    /// `零` / `〇`. Nhờ vậy `两万万` (hệ số sau rỗng), `一千万一千` (hệ số `万一` bắt đầu bằng bậc), `一万一千万` (dãy bậc
+    /// khác nhau) vẫn đọc là **một** số. Phần nào tự là dạng liệt kê (`三四百五百`) thì tách tiếp bằng `enumeratedNumbers`.
+    private static func repeatedUnitNumbers(_ value: String) -> [Int]? {
+        let chars = Array(value)
+        guard chars.count >= 4, let unit = chars.last,
+              smallMagnitudes[unit] != nil || largeMagnitudes[unit] != nil,
+              !chars.contains("零"), !chars.contains("〇") else { return nil }
+
+        var parts: [ArraySlice<Character>] = []
+        var start = 0
+        for index in chars.indices where chars[index] == unit {
+            parts.append(chars[start...index])
+            start = index + 1
+        }
+        guard parts.count >= 2 else { return nil }
+
+        var shape: [Character]?
+        var numbers: [Int] = []
+        for part in parts {
+            let coefficient = part.dropLast()
+            guard let head = coefficient.first, bareHanDigits.contains(head) || head == "十" else { return nil }
+            let units = coefficient.filter { smallMagnitudes[$0] != nil || largeMagnitudes[$0] != nil }
+            if let previous = shape, previous != units { return nil }
+            shape = units
+
+            let text = String(part)
+            if let listed = enumeratedNumbers(text) {
+                numbers += listed
+            } else if let parsed = parseChineseNumeral(text) {
+                numbers.append(parsed)
+            } else {
+                return nil
+            }
+        }
+        return numbers
+    }
 
     /// Nhận dạng **nhiều số viết dính nhau** và trả về từng số.
     ///
