@@ -418,14 +418,6 @@
       "expiresAt": "2026-12-31"
     },
     {
-      "path": "Sources/Services/TTS/Google/GoogleTTSService.swift",
-      "rule": "MULTI_PRIMARY_TYPES",
-      "owner": "legacy_refactor",
-      "reason": "Legacy unrefactored multi-type file",
-      "createdAt": "2026-08-13",
-      "expiresAt": "2026-12-31"
-    },
-    {
       "path": "Sources/Services/TTS/NghiTTS/ModelStore.swift",
       "rule": "MULTI_PRIMARY_TYPES",
       "owner": "legacy_refactor",

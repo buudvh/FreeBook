@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1221] - 2026-12-04
+
+### docs: README bỏ Google Cloud TTS khỏi bảng engine và dòng API key; allowlist kiến trúc bỏ mục của GoogleTTSService đã xoá
+
+- Rà sót sau 1.3.1220 (gỡ Google TTS): `README.md` còn hàng "Google Cloud TTS" trong bảng engine TTS, dòng "API key Google TTS" ở phần build và chữ "Google" trong cây thư mục `Services/TTS/` (thay bằng vtts) — bỏ.
+- `Scripts/architecture_allowlist.json` còn miễn trừ `MULTI_PRIMARY_TYPES` cho `Sources/Services/TTS/Google/GoogleTTSService.swift` (file đã xoá) — bỏ. `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`.
+- Không đổi code Swift.
+
 ## [1.3.1220] - 2026-12-04
 
 ### feat: gỡ trình đọc Google Cloud TTS — máy đang chọn Google chuyển sang Siri, dọn sạch cài đặt và từ điển phiên âm riêng của Google
@@ -318,17 +326,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Anh Bửu 2026-12-01: "cho màn hình tìm trong chương cũng full cái nút mũi tên xuống ở bên trái luôn" (duyệt bản diễn đạt).
 - `ReaderView`: `ReaderSearchView` trình bày bằng `fullScreenCover` (trước là sheet); `ReaderSearchView` thêm ⌄ trước tiêu đề (`pageTitle(_:leadingIcon:)`, như Lọc name local / Từ điển), bỏ thanh kéo. Không vuốt xuống đóng được nữa; mở màn vẫn tự bật bàn phím vào ô tìm; chạm kết quả vẫn tự đóng và nhảy tới đoạn đó.
 - Tài liệu: `ui-conventions.md` (màn toàn màn thay sheet).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1191] - 2026-12-01
-
-### refactor: một cơ chế chuẩn cho mọi sheet cao vừa nội dung — nhớ chiều cao qua các lần mở app, đổi nấc mượt, hết giật lúc mở
-
-- Anh Bửu 2026-12-01: "tất cả các sheet đều bị chung một lỗi lần đầu mở sheet đầu giật một cái do điều chỉnh chiều cao", "quá nhiều cơ chế 'sheet cao vừa nội dung' thì chuẩn hoá lại 1 cơ chế chuẩn nhất là được", "như fix lỗi giật nhé", "tôi thấy nó đang trượt lên rồi giật một cái tới chiều cao chính xác nhìn khác khó chịu".
-- **Nguyên nhân**: bốn cơ chế riêng — `.fittedSheetDetent` (panel bôi đen Reader / truyện tranh), `.fittedScrollSheet` (20 sheet `Form`), `GeometryReader` tự dựng (sheet hub, đĩa nghe nhạc / truyện, sheet "+", "đang đọc chương này"), `DictEntryEditSheet.FittedDetent` (màn Sửa từ) — đều mở ở nấc **tạm** (`.medium`, nấc cũ, 420) hoặc chiều cao chỉ nhớ trong phiên app (hoặc trong `@State` của chỗ trình bày), đo xong mới nhảy (nhảy cụt, không hiệu ứng) ⇒ trượt lên rồi giật.
-- **Cơ chế chuẩn** (`Views/Common/FittedSheet/`): `FittedSheetSizer` (luật — lấy từ bộ của màn Sửa từ: nấc lúc mở = chiều cao đã nhớ, chờ trình bày xong mới đổi nấc, theo nội dung hai chiều, giữ nấc lúc bàn phím hiện / có sheet con phủ lên, người dùng kéo `.large` thì để yên; log `📐 [FitSheet] <tên>`) + `SheetHeightMemory` (chiều cao theo tên sheet, **qua các lần mở app**, `UserDefaults` `sheetFittedHeights`) + `.fittedSheet("tên", fallbackDetent:allowsLarge:measuring:)` — đo `.scrollView` (đầu dò UIKit `FittedScrollSheetProbe`, sheet `Form` / `List` / `ScrollView`) hoặc `.content` (nội dung không cuộn, `fixedSize` + `GeometryReader`). Mọi lần đổi nấc bọc `withAnimation(fitAnimation)` ⇒ co giãn mượt. Đầu dò mở xong `FittedSheetOpeningProbe` nhận thêm `ProbeBox` (hỏi "đang bị phủ / đang đóng").
-- Chuyển sang: 20 sheet `.fittedScrollSheet` ⇒ `.fittedSheet(_:fallbackDetent:)`; panel Dịch / Xoá từ rác / Copy gốc của Reader + panel Dịch truyện tranh ⇒ `.fittedSheet(_:measuring: .content)` + `.selectionSheetChrome(nền)`; sheet hub (trang nhỏ), đĩa nghe nhạc / truyện, sheet "+" kiểu hub, "đang đọc chương này" ⇒ `.fittedSheet(_:allowsLarge: false, measuring: .content)` (trang lớn đặt `.presentationDetents([.large])` riêng); màn Sửa từ ⇒ `FittedSheetSizer` + `.fittedSheetDetents` (giữ cách đo riêng phần đầu + nội dung để chiều cao không đổi — đầu dò UIKit tính thêm vùng vạch home ~34pt).
-- Bỏ: `FittedSheetDetentModifier.swift`, `FittedScrollSheetModifier.swift`, `DictEntryEditSheet+OpeningHeights.swift` (khoá `dictEntryEditOpeningHeights` của 1.3.1189 bỏ, nằm lại vô hại trong `UserDefaults`), `FittedDetent` / `ProbeBox` / `OpeningProbe` riêng của màn Sửa từ, các `@State` / `@Published` chiều cao ở `ReaderView`, `MediaDiscSheetHost`, `ReaderTTSSameChapterPromptHost`, `FloatingHubSheetState`, `ComicDefinitionSheet`.
-- Lần mở **đầu tiên trên máy** của mỗi sheet (chưa có chiều cao đã nhớ) vẫn đổi nấc một lần sau khi trượt lên — nay co giãn mượt; các lần sau mở thẳng đúng chiều cao (chỉ đổi khi nội dung khác lần trước).
-- Tài liệu: `ui-conventions.md` (viết lại mục "Sheet cao vừa nội dung"), `translation.md` (màn Sửa từ dùng cơ chế chuẩn).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

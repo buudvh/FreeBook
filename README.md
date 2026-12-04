@@ -101,7 +101,6 @@ Thông tin dự án:
 | **NghiTTS** | Piper chạy ONNX Runtime + eSpeak NG, hoàn toàn offline |
 | **VieNeu** | Model tiếng Việt offline (ONNX), thư viện giọng, **nhân bản giọng** từ bản ghi âm, từ điển tiếng Nhật |
 | **Siri** | `AVSpeechSynthesizer` của iOS |
-| **Google Cloud TTS** | REST, cần API key lúc build |
 | **Tiện ích** | TTS do tiện ích JavaScript tự định nghĩa |
 
 - **Tiền xử lý văn bản:**
@@ -159,7 +158,6 @@ xcodebuild build -project FreeBook.xcodeproj -scheme FreeBook \
   - **SafariConverterLib** 4.3.1, giấy phép GPL-3.0. Thư viện này có build plugin nên dòng lệnh cần `-skipPackagePluginValidation`.
 - Target đặt `CODE_SIGNING_ALLOWED: NO`.
 - **Phiên bản:** bản build tay mang mặc định `1.3.0 (1)` của `project.yml`. Chỉ CI mới đặt số phiên bản thật.
-- **API key Google TTS:** `GOOGLE_CLOUD_TTS_API_KEY` đi từ build setting vào `Info.plist`. Build local không có key thì engine Google TTS không chạy, chuyện bình thường.
 
 ### CI
 
@@ -195,7 +193,7 @@ Sources/
 │   ├── Extensions/      JSExecutor + bootstrap API JS, kho tiện ích, debug server
 │   ├── LegadoSource/    engine nguồn Legado
 │   ├── Storage/         màn Dung lượng
-│   ├── TTS/             TTSManager + NghiTTS, VieNeu, Siri, Google, Ext, Preprocessing
+│   ├── TTS/             TTSManager + NghiTTS, VieNeu, vtts, Siri, Ext, Preprocessing
 │   ├── Translation/     VietPhrase, luật dịch nhanh
 │   └── …                Cleanup, Diagnostics, Images, Logging, NewChapters, ReadingProgress
 └── Views/      SwiftUI theo màn hình: Shelf, BookDetail, Reader (+AI), ComicReader, VideoPlayer,
