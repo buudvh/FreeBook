@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Mục "TTS online" trong Cài đặt TTS (1.3.953): số lần thử lại + timeout mỗi lượt thử cho trình đọc online.
 ///
-/// Chỉ hiện khi trình đọc chính là online (Google Cloud TTS / TTS tiện ích) — chèn ở `TTSSettingsView`.
+/// Chỉ hiện khi trình đọc chính là online (TTS tiện ích) — chèn ở `TTSSettingsView`.
 /// Đã chọn giọng dự phòng offline (1.3.960): hàng thử lại khoá ở **1** lần, timeout vẫn sửa được (xem
 /// `TTSOnlineSynthesisSettings`).
 struct TTSOnlineSynthesisSection: View {
@@ -37,7 +37,7 @@ struct TTSOnlineSynthesisSection: View {
             }
         } header: {
             SectionHelpHeader("TTS online", paragraphs: [
-                "Trình đọc online (Google Cloud TTS, TTS tiện ích) lỗi thì thử lại số lần đã đặt. Mỗi lượt thử có tối đa số giây đã đặt; hết giờ thì coi như lỗi rồi thử lượt tiếp nếu còn.",
+                "Trình đọc online (TTS tiện ích) lỗi thì thử lại số lần đã đặt. Mỗi lượt thử có tối đa số giây đã đặt; hết giờ thì coi như lỗi rồi thử lượt tiếp nếu còn.",
                 "Không có giọng dự phòng: số lần thử lại chỉ áp cho đoạn đang đọc, đoạn nạp trước thử một lần rồi bỏ.",
                 "Đã chọn giọng dự phòng offline: thử lại cố định 1 lần, áp cho cả đoạn nạp trước. Đoạn đang đọc quá 3 giây chưa có tiếng thì app đọc song song bằng giọng dự phòng — bên nào xong trước phát bên đó. Chỉ khi online hết lượt thử hoặc máy mất mạng mới chuyển hẳn sang giọng dự phòng."
             ])

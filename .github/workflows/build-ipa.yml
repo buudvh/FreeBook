@@ -150,7 +150,6 @@ jobs:
 
     - name: Build and Archive App (Unsigned)
       env:
-        GOOGLE_CLOUD_TTS_API_KEY: ${{ secrets.GOOGLE_CLOUD_TTS_API_KEY }}
         GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
       run: |
         set -euo pipefail
@@ -168,7 +167,6 @@ jobs:
           DEVELOPMENT_TEAM="" \
           MARKETING_VERSION="${APP_VERSION}" \
           CURRENT_PROJECT_VERSION="${BUILD_NUMBER}" \
-          GOOGLE_CLOUD_TTS_API_KEY="${GOOGLE_CLOUD_TTS_API_KEY}" \
           GOOGLE_DRIVE_CLIENT_ID="${GOOGLE_DRIVE_CLIENT_ID}" 2>&1 | tee -a build_error.log
 
     - name: Print Build Diagnostics on Failure
@@ -225,7 +223,6 @@ jobs:
 
     - name: Package IPA
       env:
-        GOOGLE_CLOUD_TTS_API_KEY: ${{ secrets.GOOGLE_CLOUD_TTS_API_KEY }}
         GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
       run: |
         set -euo pipefail
@@ -250,16 +247,6 @@ jobs:
         set_plist_string CFBundleShortVersionString "$APP_VERSION"
         set_plist_string CFBundleVersion "$BUILD_NUMBER"
         echo "Info.plist version: $(plutil -extract CFBundleShortVersionString raw -o - "$APP_PLIST") ($(plutil -extract CFBundleVersion raw -o - "$APP_PLIST"))"
-
-        # Inject Google Cloud TTS API Key vào Info.plist của FreeBook.app
-        if [ -n "$GOOGLE_CLOUD_TTS_API_KEY" ] && [ -f "build/Payload/FreeBook.app/Info.plist" ]; then
-          echo "Injecting GOOGLE_CLOUD_TTS_API_KEY into build/Payload/FreeBook.app/Info.plist..."
-          if plutil -extract GOOGLE_CLOUD_TTS_API_KEY xml1 -o - build/Payload/FreeBook.app/Info.plist >/dev/null 2>&1; then
-            plutil -replace GOOGLE_CLOUD_TTS_API_KEY -string "$GOOGLE_CLOUD_TTS_API_KEY" build/Payload/FreeBook.app/Info.plist
-          else
-            plutil -insert GOOGLE_CLOUD_TTS_API_KEY -string "$GOOGLE_CLOUD_TTS_API_KEY" build/Payload/FreeBook.app/Info.plist
-          fi
-        fi
 
         # Inject Google Drive OAuth Client ID (loại iOS, không phải secret nhưng giữ ngoài repo)
         if [ -n "$GOOGLE_DRIVE_CLIENT_ID" ] && [ -f "build/Payload/FreeBook.app/Info.plist" ]; then

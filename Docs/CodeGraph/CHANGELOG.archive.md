@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1190] - 2026-12-01
+
+### perf: mở màn Sửa từ của Lọc name local không còn kẹt main — nhớ danh sách tiền tố / hậu tố đã đọc, hàng Tiền / Hậu tính chip một lần
+
+- Anh Bửu 2026-12-01: "sửa luôn phần đứng 270–410 ms khi mở Sửa từ" (log phiên 1.3.1188: mỗi lần mở màn Sửa từ có hàng Tiền / Hậu tố ⇒ `🐢 [MainHang]` 1 lần 280–410 ms; mở màn Thêm của danh sách thì không).
+- **Nguyên nhân (đọc code)**: hàng `LocalNameFilterSuffixQuickRow` đọc danh sách hiệu lực (`LocalNameFilterAffixScopedEntry.effective`) ngay trong `init` — `init` chạy lại **mỗi lượt vẽ** màn Sửa từ (lúc mở vẽ nhiều lượt vì đo / khớp nấc; khối hàng phụ nhận closure nên lượt nào cũng dựng lại) — mỗi lần giải mã JSON lớp riêng Chung + JSON danh sách riêng **mọi truyện** rồi trộn ~1.300 mục, nhân hai hàng; `body` còn quét cả 1.300 mục để dựng chip và tìm dấu ●.
+- Sửa: `LocalNameFilterAffixListStore` nhớ bản đã giải mã + đã trộn **theo đúng chuỗi `UserDefaults`** (`ReadCache`, khoá riêng; chuỗi khác — ghi, khôi phục sao lưu, nhập — ⇒ đọc lại, nên vẫn đúng như "đọc mỗi lần"); `LocalNameFilterBookAffixStore.currentTable()` cũng vậy (khoá riêng vì được gọi cả khi đang giữ `lock`). `LocalNameFilterSuffixQuickRow` giữ một ảnh chụp (chip + dấu ● cho tên người / không phải người) trong `@State`, chỉ tính ở lượt vẽ đầu và `reload()` (mở, lưu, danh sách đổi); `init` không đọc gì.
+- Bối cảnh "Sửa từ · lọc name" cho dòng `🐢 [MainHang]` (`MainThreadHangMonitor.noteScreen` ở khối hàng phụ) — còn kẹt thì log chỉ đúng màn.
+- Chưa đo trên máy (không có công cụ đo ở Windows) — xem lại dòng `🐢 [MainHang]` ở log phiên sau.
+- Tài liệu: `translation.md` (hai store danh sách nhớ theo chuỗi lưu).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1189] - 2026-12-01
 
 ### fix: màn Thêm / Sửa tiền tố, hậu tố hết co giãn ngay sau khi mở — nhớ chiều cao lúc mở qua các lần mở app, tách Thêm khỏi Sửa

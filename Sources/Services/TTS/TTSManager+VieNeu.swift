@@ -20,7 +20,7 @@ extension TTSManager {
 
     /// `true` khi `tool` là **extension của người dùng**, không phải engine có sẵn trong app.
     ///
-    /// Bản cũ viết thẳng `tool != "system" && tool != "nghitts" && tool != "google"` ở **6 chỗ** (4 trong
+    /// Bản cũ viết thẳng `tool != "system" && tool != "nghitts" && tool != "google"` (Google TTS nay đã gỡ) ở **6 chỗ** (4 trong
     /// `TTSSettingsView`, 2 trong `TTSManager`). Thêm `vieneu` mà không sửa cả 6 thì VieNeu bị xếp nhầm
     /// vào nhánh extension: màn Cài đặt hiện danh sách giọng của extension (rỗng ⇒ "Không có giọng đọc
     /// nào") và dòng "Extension TTS không hỗ trợ chỉnh cao độ". Đó đúng là lỗi người dùng báo.
@@ -31,7 +31,7 @@ extension TTSManager {
     ///
     /// vtts (2026-11-20) được thêm vào **cùng lúc** ở đây và ở `isLocalEngine` — đúng bài học hai lỗi VieNeu kể trên.
     nonisolated static func isExtensionTool(_ tool: String) -> Bool {
-        tool != "system" && tool != "nghitts" && tool != "google" && tool != "vieneu" && tool != "vtts"
+        tool != "system" && tool != "nghitts" && tool != "vieneu" && tool != "vtts"
     }
 
     /// `true` khi `tool` là engine chạy **trên máy** và đi chung đường phát của NghiTTS (queue + cửa sổ
@@ -229,10 +229,6 @@ extension TTSManager {
     /// đang chọn VieNeu sẽ ghi vào `extPrefetchCount` / `nghittsPrefetchDelay` — tức đặt lại **nhầm engine**.
     internal func resetPrefetchSettings() {
         switch tool {
-        case "google":
-            googlePrefetchCount = 2
-            chunkLength = 100
-            prefetchDelayMs = 350
         case "nghitts":
             chunkLength = 100
             prefetchDelayMs = 350
@@ -275,7 +271,6 @@ extension TTSManager {
         case "nghitts": key = "nghittsRate"
         case "vieneu": key = VieNeuSettingsKey.rate
         case VttsSettings.tool: key = VttsSettings.rateKey
-        case "google": key = "googleRate"
         default: key = "extRate_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -290,7 +285,6 @@ extension TTSManager {
         case "nghitts": key = "nghittsPitch"
         case "vieneu": key = VieNeuSettingsKey.pitch
         case VttsSettings.tool: key = VttsSettings.pitchKey
-        case "google": key = "googlePitch"
         default: key = "extPitch_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -315,7 +309,6 @@ extension TTSManager {
             AppLogger.shared.logTTSVerbose("[TTSRoute] persistVoice engine=vieneu chon=\(VieNeuVoiceSelection.stored.storageValue) value=\(value)")
             return
         case VttsSettings.tool: key = VttsSettings.voiceKey
-        case "google": key = "googleVoice"
         default: key = "extVoice_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -331,7 +324,6 @@ extension TTSManager {
         case "nghitts": key = "nghittsChunk"
         case "vieneu": key = VieNeuSettingsKey.chunk
         case VttsSettings.tool: key = VttsSettings.chunkKey
-        case "google": key = "googleChunk"
         default: key = "extChunkUser_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)

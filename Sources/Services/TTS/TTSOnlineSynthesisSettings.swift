@@ -1,13 +1,12 @@
 import Foundation
 
-/// Cấu hình chung cho **TTS online** (Google Cloud TTS / TTS tiện ích): số lần thử lại + timeout mỗi lượt thử.
+/// Cấu hình chung cho **TTS online** (TTS tiện ích; Google Cloud TTS đã gỡ): số lần thử lại + timeout mỗi lượt thử.
 ///
 /// Trước 1.3.953 mỗi engine tự quyết: `ExtTTSService` retry cứng 2 lượt, Google TTS không retry, và không có
 /// giới hạn thời gian chờ nào (fetch của extension mặc định 15 s, script tự đặt tới 120 s) ⇒ thời gian im lặng
 /// không kiểm soát được. Nay gộp về một chỗ, đặt ở Cài đặt TTS (mục chung, chỉ hiện khi trình đọc chính là online).
 ///
-/// Thử lại + timeout do **một** tầng áp: `RemoteTTSSynthesisCoordinator` (`RemoteTTSAttemptPolicy`, 1.3.960) — kể cả
-/// Google TTS (bỏ vòng thử riêng 2 lượt của `GoogleTTSService`).
+/// Thử lại + timeout do **một** tầng áp: `RemoteTTSSynthesisCoordinator` (`RemoteTTSAttemptPolicy`, 1.3.960).
 ///
 /// Khi **đã chọn giọng dự phòng offline** (1.3.960, anh Bửu chọn "7 s + thử lại 1 + song song" sau khi xem log: lượt
 /// online thành công chậm nhất 6,8 s, timeout cứng 3 s của 1.3.953 cắt nhầm lượt sắp xong rồi chuyển cả phiên):

@@ -3,7 +3,7 @@ import Foundation
 /// Ghi một mục `từ gốc = cách đọc` vào **các** từ điển phiên âm người dùng tích ở popup Lưu của `AddWordSheet`.
 ///
 /// Từ 1.3.1211 (anh Bửu: "popup lưu phiên âm, cho chọn nhiều option", "thêm từ điển phiên âm cho riêng mỗi tts") đích là
-/// **tập** `Target`: ba từ điển offline (NghiTTS, VieNeu-TTS, vtts) + từ điển riêng của Siri / Google / từng TTS tiện ích
+/// **tập** `Target`: ba từ điển offline (NghiTTS, VieNeu-TTS, vtts) + từ điển riêng của Siri / từng TTS tiện ích
 /// (`TTSToolPhoneticDictionary`). Thay enum `Destination` một đích / "tất cả" cũ.
 enum PhoneticDictionaryWriter {
     /// Một từ điển phiên âm.
@@ -11,7 +11,7 @@ enum PhoneticDictionaryWriter {
         case nghiTTS
         case vieNeu
         case vtts
-        /// Từ điển riêng của trình đọc `system` / `google` / `packageId` của TTS tiện ích.
+        /// Từ điển riêng của trình đọc `system` / `packageId` của TTS tiện ích.
         case tool(String)
     }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Từ điển phiên âm **riêng của từng trình đọc online** — Siri (`system`), Google (`google`) và mỗi TTS tiện ích (`packageId`)
+/// Từ điển phiên âm **riêng của từng trình đọc online** — Siri (`system`) và mỗi TTS tiện ích (`packageId`)
 /// — 1.3.1211, anh Bửu: "thêm từ điển phiên âm cho riêng mỗi tts (kiểu giống vieneutts, vtts, nghitts)", chọn khớp "mọi từ,
 /// giữ dấu". Ba trình đọc offline giữ kho riêng (`TextPreprocessor`, `VieNeuJapaneseDictionary`, `VttsPhoneticDictionary`).
 ///
@@ -12,13 +12,13 @@ import Foundation
 ///
 /// ## Khớp
 /// Như vtts: token **từ** của `TTSReplacementTokenizer` (`Kamar-Taj` là một từ), khoá NFC + chữ thường, **giữ dấu** (mục
-/// "ban" không đọc thay "bàn"). Áp ở **tầng service** (`SiriTTSService`, `GoogleTTSService`, `ExtTTSService`) qua
+/// "ban" không đọc thay "bàn"). Áp ở **tầng service** (`SiriTTSService`, `ExtTTSService`) qua
 /// `speakableText` — giọng dự phòng nhận chữ gốc. Mục người dùng thắng: cách đọc đi nguyên văn, chỉ phần còn lại mới qua
 /// "Phiên âm tiếng Nhật" của trình đọc (không phiên âm hai lần).
 ///
 /// ## Từ điển chung (1.3.1213)
 /// Nhánh `commonTool` (`*`) của cùng file = **từ điển phiên âm chung** cho **mọi** trình đọc (anh Bửu: "thêm một từ điển chung
-/// khi chọn lưu option tất cả thì lưu vào đó, vẫn ưu tiên từ điển riêng mỗi tts hơn"): Siri / Google / tiện ích tra ở
+/// khi chọn lưu option tất cả thì lưu vào đó, vẫn ưu tiên từ điển riêng mỗi tts hơn"): Siri / tiện ích tra ở
 /// `speakableText` (riêng trước, chung sau); NghiTTS / VieNeu / vtts tra ở bước 2 của `OfflineTTSTextPipeline` — từ mà từ
 /// điển riêng của trình đọc có mục thì bỏ qua từ điển chung. Công tắc `ttsPhoneticDictionaryEnabled.*` (thiếu = bật). Màn
 /// quản lý ở Cài đặt › Nghe truyện (TTS).
@@ -53,20 +53,19 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
         UserDefaults.standard.set(enabled, forKey: enabledKey(forTool: tool))
     }
 
-    /// Trình đọc có từ điển kiểu này: Siri, Google, TTS tiện ích — ba trình đọc offline có kho riêng.
+    /// Trình đọc có từ điển kiểu này: Siri, TTS tiện ích — ba trình đọc offline có kho riêng.
     static func supports(_ tool: String) -> Bool {
-        if tool == TTSJapaneseTransliterationSettings.siriTool || tool == TTSJapaneseTransliterationSettings.googleTool {
+        if tool == TTSJapaneseTransliterationSettings.siriTool {
             return true
         }
         return TTSManager.isExtensionTool(tool) && tool != TTSJapaneseTransliterationSettings.vttsTool
     }
 
-    /// Tên hiển thị: "Siri", "Google", "chung", tên tiện ích (chưa cài / đã gỡ ⇒ `packageId`). Gọi được ở mọi thread.
+    /// Tên hiển thị: "Siri", "chung", tên tiện ích (chưa cài / đã gỡ ⇒ `packageId`). Gọi được ở mọi thread.
     static func displayName(forTool tool: String) -> String {
         switch tool {
         case commonTool: return "chung"
         case TTSJapaneseTransliterationSettings.siriTool: return "Siri"
-        case TTSJapaneseTransliterationSettings.googleTool: return "Google"
         default: return ExtensionLibraryRepository.snapshot(packageId: tool)?.name ?? tool
         }
     }
@@ -109,12 +108,11 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// Badge ngắn của chip: "SIR", "GGL", ba chữ / số đầu của tên tiện ích viết hoa (không có ⇒ "TTS").
+    /// Badge ngắn của chip: "SIR", ba chữ / số đầu của tên tiện ích viết hoa (không có ⇒ "TTS").
     static func badge(forTool tool: String) -> String {
         switch tool {
         case commonTool: return "CHG"
         case TTSJapaneseTransliterationSettings.siriTool: return "SIR"
-        case TTSJapaneseTransliterationSettings.googleTool: return "GGL"
         default:
             let letters = displayName(forTool: tool).filter { $0.isLetter || $0.isNumber }
             return letters.isEmpty ? "TTS" : String(letters.prefix(3)).uppercased()
@@ -211,7 +209,8 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
                 as? [String: [String: String]] else { return false }
         do {
             try mutate { tables in
-                for (tool, words) in imported {
+                // Bản sao lưu cũ còn nhánh của Google TTS (đã gỡ — `GoogleTTSRetirement`) ⇒ bỏ qua.
+                for (tool, words) in imported where tool != GoogleTTSRetirement.legacyTool {
                     tables[tool, default: [:]].merge(words) { _, restored in restored }
                 }
             }

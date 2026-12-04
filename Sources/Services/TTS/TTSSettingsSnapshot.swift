@@ -31,7 +31,6 @@ struct TTSSettingsSnapshot: Equatable {
     let speed: Double
     let chunkLength: Int
     let prefetchDelayMs: Int
-    let googlePrefetchCount: Int
     let extPrefetchCount: Int
     let extensionLocalPath: String
     let extensionConfigJson: String
@@ -58,7 +57,6 @@ struct TTSSettingsSnapshot: Equatable {
         speed: Double,
         chunkLength: Int,
         prefetchDelayMs: Int,
-        googlePrefetchCount: Int,
         extPrefetchCount: Int,
         extensionLocalPath: String,
         extensionConfigJson: String
@@ -71,7 +69,6 @@ struct TTSSettingsSnapshot: Equatable {
             speed: speed,
             chunkLength: chunkLength,
             prefetchDelayMs: prefetchDelayMs,
-            googlePrefetchCount: googlePrefetchCount,
             extPrefetchCount: extPrefetchCount,
             extensionLocalPath: extensionLocalPath,
             extensionConfigJson: extensionConfigJson,

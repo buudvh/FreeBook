@@ -1,8 +1,8 @@
 import Foundation
 
 /// Cấu hình OAuth cho Google Drive. Client id **không** nhúng trong repo: nó đi từ GitHub secret
-/// `GOOGLE_DRIVE_CLIENT_ID` → build setting → `Info.plist`, đúng đường mà `GOOGLE_CLOUD_TTS_API_KEY`
-/// đang đi. Build local không có secret thì chuỗi `$(GOOGLE_DRIVE_CLIENT_ID)` **nằm nguyên văn**
+/// `GOOGLE_DRIVE_CLIENT_ID` → build setting → `Info.plist` (workflow còn `plutil` nhồi thẳng vào IPA). Build local
+/// không có secret thì chuỗi `$(GOOGLE_DRIVE_CLIENT_ID)` **nằm nguyên văn**
 /// trong Info.plist, nên phải chặn bằng cả ba điều kiện dưới đây.
 ///
 /// Client id của app iOS không phải secret (ai cũng moi được từ IPA). Rào bảo mật thật là PKCE,

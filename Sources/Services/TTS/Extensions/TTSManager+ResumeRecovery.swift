@@ -10,7 +10,7 @@ import Foundation
 ///   phim trong app trả phiên khi rảnh, nghe thử giọng ở Cài đặt TTS (`setActive(false)`), cuộc gọi. Tạm dừng càng lâu càng
 ///   dễ dính ⇒ mỗi lần phát tiếp **luôn** cấu hình + bật lại phiên (nhẹ: `setCategory` + `setActive`).
 /// - **VieNeu / NghiTTS không kiểm tiếng có chạy thật.** `AVAudioPlayer.play()` có thể trả `true` mà thời gian đứng yên
-///   (đã gặp ở đường Google / tiện ích — `verifyRemoteResumeProgress`), đường `NghiAudioPlayerQueue` thì không có bước
+///   (đã gặp ở đường TTS online — `verifyRemoteResumeProgress`), đường `NghiAudioPlayerQueue` thì không có bước
 ///   kiểm ⇒ kẹt "đang phát" không tiếng. Nay kiểm sau 0,25 s, không tiến ⇒ đọc lại đoạn hiện tại từ đầu đoạn.
 extension TTSManager {
     /// Gọi ở `resume()` (đường tạm dừng → phát) thay cho `configureAudioSession()`.

@@ -5,7 +5,7 @@ import Foundation
 /// Dừng không ăn (`pause()` thấy `isPlaying == false` thì thoát), còn dữ liệu hỏng nằm lại trong `preloadedData` nên bấm
 /// phát là cùng một câu phát lại từ đầu mãi (log 2026-11-09: ~10 lỗi `'!con'`/giây với Google TTS).
 ///
-/// - Engine remote (Google / tiện ích): đoạn lỗi lần đầu ⇒ `.retry` (tổng hợp lại **một** lần); cùng đoạn lỗi lần hai ⇒
+/// - Engine remote (TTS tiện ích): đoạn lỗi lần đầu ⇒ `.retry` (tổng hợp lại **một** lần); cùng đoạn lỗi lần hai ⇒
 ///   `.skip`; bỏ qua liền `maxConsecutiveSkippedParagraphs` đoạn ⇒ `.stop` (lỗi đã thành hệ thống, đọc tiếp chỉ lướt qua
 ///   cả chương). Một đoạn phát trọn ⇒ `recordSuccess()` đếm lại từ đầu.
 /// - NghiTTS: đoạn kế (đang chuẩn bị ở player thứ hai) lỗi ⇒ chỉ tổng hợp lại tối đa **một** lần cho mỗi đoạn

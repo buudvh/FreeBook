@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Màn **"Giọng dự phòng"** (1.3.945, anh Bửu duyệt mockup: "nav tới màn tương tự chọn engine vieneu hoặc piper tts") — mở từ
-/// hàng "Giọng dự phòng" của Cài đặt TTS khi trình đọc là Google / tiện ích (`TTSFallbackVoiceSection`). Dựng y các mục
+/// hàng "Giọng dự phòng" của Cài đặt TTS khi trình đọc là TTS tiện ích (`TTSFallbackVoiceSection`). Dựng y các mục
 /// Cài đặt TTS hiện khi chọn engine đó làm trình đọc: Picker "Trình đọc" (Không dùng / NghiTTS / VieNeu / vtts) · "Giọng
 /// đọc" (cùng hàng + sheet chọn giọng) · "Quản lý riêng của trình đọc" · "Cấu hình giọng nói" (Tốc độ; VieNeu Nano thêm Tốc
 /// độ tổng hợp). vtts (2026-11-20): giọng chọn ở đây chỉ ghi `vttsVoice` (`TTSManager.selectVttsVoice`), mục Quản lý riêng
@@ -17,7 +17,7 @@ struct TTSFallbackVoiceSettingsView: View {
     typealias Engine = TTSOnlineFallbackSettings.Engine
 
     static let helpParagraphs: [LocalizedStringKey] = [
-        "Trình đọc online (Google Cloud TTS, TTS tiện ích) lỗi hoặc máy mất mạng thì app đọc tiếp bằng trình đọc offline chọn ở đây thay vì dừng. **Không dùng** ⇒ lỗi thì tạm dừng đọc như trước.",
+        "Trình đọc online (TTS tiện ích) lỗi hoặc máy mất mạng thì app đọc tiếp bằng trình đọc offline chọn ở đây thay vì dừng. **Không dùng** ⇒ lỗi thì tạm dừng đọc như trước.",
         "Online chỉ chậm thì chưa chuyển hẳn: đoạn đang đọc quá 3 giây chưa có tiếng thì đoạn đó đọc bằng giọng dự phòng, đoạn sau vẫn thử online. Online thử lại 1 lần vẫn lỗi mới chuyển hẳn sang giọng dự phòng.",
         "Đang đọc dự phòng, app thử lại giọng online ở nền (sau 15 giây, giãn dần tới 2 phút; mạng có lại thì thử ngay). Online chạy lại thì tự đọc tiếp bằng giọng online.",
         "Giọng và cài đặt ở đây là **của chính trình đọc đó** — dùng chung khi chọn nó làm trình đọc chính. Đoạn dự phòng chia theo độ dài đoạn của trình đọc online."

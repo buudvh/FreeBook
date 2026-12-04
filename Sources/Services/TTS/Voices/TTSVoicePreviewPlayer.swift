@@ -2,13 +2,13 @@ import AVFoundation
 import Foundation
 import Observation
 
-/// **Thử giọng** ở sheet chọn giọng chung của Siri / NghiTTS / Google / tiện ích TTS: đọc một câu mẫu bằng đúng đường
+/// **Thử giọng** ở sheet chọn giọng chung của Siri / NghiTTS / tiện ích TTS: đọc một câu mẫu bằng đúng đường
 /// tổng hợp của trình đọc rồi phát. Khuôn `VieNeuVoicePreviewPlayer` (VieNeu giữ player riêng của nó).
 ///
 /// - Siri: `AVSpeechSynthesizer` riêng của player với giọng được chọn.
 /// - NghiTTS: `TTSManager.nghiTTSService` — cùng `PiperSynthesisCoordinator`, **không** dựng ORT session thứ hai. Piper chỉ
 ///   giữ một session ⇒ thử giọng khác giọng trình đọc thì `finishSession()` nạp sẵn lại giọng của trình đọc.
-/// - Google: `GoogleTTSService.shared` (key cá nhân / key hệ thống như trình đọc). Tiện ích: `TTSManager.extService`
+/// - Tiện ích: `TTSManager.extService`
 ///   (cùng runtime JS dùng lâu dài của trình đọc), đường dẫn + cấu hình lấy từ bản ghi tiện ích.
 /// - vtts: `VttsTTSService.shared` (cùng `PiperSynthesisCoordinator`, một runtime). Trình đọc không dùng vtts ⇒
 ///   `finishSession()` nhả runtime vừa nạp để thử (`TTSManager.releaseVttsRuntimeIfUnused`).
@@ -27,7 +27,6 @@ final class TTSVoicePreviewPlayer {
         case siri(identifier: String)
         /// Id file model (`Voice.id`) — `PiperTTSService` tự đổi sang id ASCII, id đã là ASCII thì giữ nguyên.
         case nghi(voiceId: String)
-        case google(voiceId: String)
         case ext(localPath: String, configJson: String, voiceId: String)
         /// `VttsVoice.id` (giọng có sẵn, hoặc `file:<tên file>` của giọng tự nhập).
         case vtts(voiceId: String)
@@ -102,14 +101,6 @@ final class TTSVoicePreviewPlayer {
                 return .started
             }
             operation = { try await service.synthesize(text: Self.sampleText, voice: voiceId, speed: 1.0) }
-        case .google(let voiceId):
-            let service = GoogleTTSService.shared
-            operation = {
-                // Gọi thẳng service (không qua coordinator) ⇒ tự thử lại 2 lượt như vòng riêng của Google trước 1.3.960.
-                try await RemoteTTSAttemptPolicy.withRetry(maxAttempts: 2) {
-                    try await service.synthesize(text: Self.sampleText, voice: voiceId, speed: 1.0, pitch: 1.0)
-                }
-            }
         case .ext(let localPath, let configJson, let voiceId):
             let service = TTSManager.shared.extService
             operation = {

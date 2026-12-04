@@ -482,6 +482,8 @@ Tiện ích và kho **không** còn nằm trong SwiftData. Nguồn sự thật l
 
 ## Batched next-chapter prefix, per-chapter download, rule tracing inside the Dịch panel: invariants (1.3.334)
 
+> **Google TTS đã gỡ (1.3.1220, anh Bửu: "giúp tôi gỡ google tts")**: `GoogleTTSService`, `TTSBatchAudioPayload`, `TTSNextChapterPrefixCache+GoogleBatch`, nạp gộp nhiều đoạn trong một request và `googlePrefetchCount` không còn. Các luật nạp gộp dưới đây chỉ còn là lịch sử — đừng dựng lại; TTS tiện ích vẫn một đoạn một lượt (xem 1.3.332 luật 7).
+
 1. **The next-chapter prefix cache is the second batching site, and it keeps its own key space.** `TTSNextChapterPrefixCache+GoogleBatch` builds `batchKey = "gbatch|" + synthesisKeys.joined(separator: "|")` from the per-chunk `synthesisKey`s. Never reuse a single chunk's key for a batch, and never let a batch write into the per-chunk key space — a voice/rate/replacement change on any chunk must produce a different batch key.
 2. **Batch only when it buys something: `guard batchIndices.count >= 2`.** A one-chunk "batch" adds a failure mode (all-or-nothing) for no request saving. Fall through to `TTSNextChapterPrefixSynthesizer.one` instead.
 3. **Empty text never gets a slot.** Apply `TTSReplacementManager.shared.applyReplacements` then trim, and drop empties **before** assembling `batchIndices`/`texts`; those indices go down the single-request path. `googleBatch` must also enforce `audios.count == texts.count` and `throw` otherwise. This is the same index-drift invariant as 1.3.332 rule 3, now at a second site.
@@ -499,6 +501,8 @@ Tiện ích và kho **không** còn nằm trong SwiftData. Nguồn sự thật l
 15. **Never reintroduce `ReaderRuleTraceOverlayView` / `ReaderRuleTraceGuideSheet` or a `?` guide button.** Both files were deleted at 1.3.334; the Dịch panel plus its three distinct notice strings ("Máy chưa có bộ rule nào…", "Công tắc rule dịch đang TẮT…", "Không rule nào chạm đoạn này.") replace them. Collapsing those three strings into one sends users hunting for a bug that is not there.
 
 ## Batched Google TTS prefetch: invariants (1.3.332)
+
+> **Google TTS đã gỡ (1.3.1220, anh Bửu: "giúp tôi gỡ google tts")**: `GoogleTTSService`, `TTSBatchAudioPayload`, `TTSNextChapterPrefixCache+GoogleBatch`, nạp gộp nhiều đoạn trong một request và `googlePrefetchCount` không còn. Các luật nạp gộp dưới đây chỉ còn là lịch sử — đừng dựng lại; TTS tiện ích vẫn một đoạn một lượt (luật 7).
 
 1. **Only the prefetch window is batched; the paragraph the user is waiting for is not.** `updatePrefetchWindow` covers `N+1…N+k`; the current paragraph keeps its own single-part request because one round trip alone (~370 ms) beats waiting for a bigger one.
 2. **A batch is still one coordinator job.** Route every remote synthesis through `RemoteTTSSynthesisCoordinator`; do not call `GoogleTTSService` directly from a prefetch path. Multiple mp3 blobs travel as one `Data` via `TTSBatchAudioPayload` — that framing exists specifically so the coordinator does not have to become generic.
@@ -1085,7 +1089,7 @@ Dự án Tàng Công Các được tổ chức theo cấu trúc phân tầng ngh
 * `prefetchDepth` là số chunk muốn giữ trong cache, không phải số request được chạy đồng thời.
 * Mọi tổng hợp Google/Ext, kể cả đọc đoạn được chọn và audio chương kế tiếp, phải đi qua `RemoteTTSSynthesisCoordinator` với tối đa một operation đang hoạt động.
 * Thứ tự ưu tiên bắt buộc là `current > prefetch > nextChapter`; request cùng key phải được gộp để không tổng hợp trùng.
-* Remote TTS prefetch tuần tự 1 worker và không bị điều tiết hay hủy bởi `thermalState`. Extension TTS tự động áp dụng `preload_size` và `max_length` từ JSON config (ẩn trên UI); Google TTS hiển thị `googlePrefetchCount` (2-10 đoạn), Stepper `chunkLength` (50-500 ký tự) và `prefetchDelayMs` (tối thiểu 300ms).
+* Remote TTS prefetch tuần tự 1 worker và không bị điều tiết hay hủy bởi `thermalState`. Extension TTS tự động áp dụng `preload_size` và `max_length` từ JSON config (ẩn trên UI; thiếu thì hiện Stepper số đoạn / `chunkLength`) và `prefetchDelayMs` (tối thiểu 300ms). Google TTS (từng có `googlePrefetchCount` 2-10 đoạn) đã gỡ ở 1.3.1220.
 * Mô hình 2 Worker chuyên trách độc lập cho Trình nghe TTS: Worker 1 (`TTSChapterTextWorker`) kích hoạt nạp trước DTO chữ chương $K+1$ khi $N \ge \text{count}/2$ hoặc $\text{remainingParents} \le 3$; Worker 2 (`TTSAudioSynthesisWorker`) tổng hợp âm thanh MP3/PCM vào bộ đệm RAM.
 * Đối với Google/Ext, thử lại + timeout chỉ có **một tầng**: `RemoteTTSSynthesisCoordinator` chạy job qua `RemoteTTSAttemptPolicy.run` (1.3.960). Service (`GoogleTTSService`, `ExtTTSService`) chỉ gọi **một** lượt; `TTSManager`, worker, prefix cache không bọc thêm vòng thử lại. Số lượt thử đọc theo mức ưu tiên **hiện tại** của job, hỏi lại sau mỗi lượt hụt (job nạp trước được đoạn đang đọc gộp vào / `promote` thì thử lại như đoạn đang đọc): `current` = 1 + số lần thử lại cài đặt (có giọng dự phòng: khoá 1), `prefetch` = 1 lượt (có giọng dự phòng: 2), `nextChapter` = 1. Timeout mỗi lượt theo cài đặt (`TTSOnlineSynthesisSettings`). Không thử lại lỗi chắc chắn lặp lại (thiếu API key / văn bản trống / URL hỏng, HTTP 400/401/403/404, base64 hỏng của tiện ích, lượt bị app huỷ); `Retry-After` của server được tôn trọng (tối đa 2 s). Đường gọi thẳng service ngoài coordinator chỉ còn nghe thử giọng (`RemoteTTSAttemptPolicy.withRetry`, 2 lượt).
 

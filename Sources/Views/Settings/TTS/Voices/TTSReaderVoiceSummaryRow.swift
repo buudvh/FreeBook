@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Hàng **"Giọng đọc"** của Cài đặt TTS khi trình đọc là Siri / NghiTTS / Google / tiện ích (VieNeu có
+/// Hàng **"Giọng đọc"** của Cài đặt TTS khi trình đọc là Siri / NghiTTS / tiện ích (VieNeu có
 /// `VieNeuVoiceSummaryRow`): tên giọng trình đọc đang dùng, dòng phụ theo trình đọc, badge Nhẹ / Online. Bấm ⇒ sheet chọn
 /// giọng (`onTap`).
 ///
 /// - Siri: "Tiếng Việt · <chất lượng>" (`SiriVoiceList`). NghiTTS: dung lượng giọng đã tải, chưa tải ⇒ dòng cam
-///   (`NghiVoiceDirectory`). Google: mô tả giọng. Tiện ích: ngôn ngữ của giọng (`ExtensionTTSVoiceList`). vtts: "Có sẵn
+///   (`NghiVoiceDirectory`). Tiện ích: ngôn ngữ của giọng (`ExtensionTTSVoiceList`). vtts: "Có sẵn
 ///   trong app · 2,6 MB" (mockup anh Bửu duyệt), giọng tự nhập "Giọng tự nhập · <dung lượng>" (1.3.1043); giọng theo
 ///   `TTSManager.vttsDisplayedVoice()` (màn Giọng dự phòng đọc giọng đã lưu, không phải `selectedVoice` của trình đọc
 ///   online).
@@ -33,7 +33,6 @@ struct TTSReaderVoiceSummaryRow: View {
         switch engine {
         case .siri: SiriVoiceList.shared.reload()
         case .nghi: NghiVoiceDirectory.shared.reload()
-        case .google: break
         case .vtts: VttsImportedVoiceRepository.shared.reload()
         case .ext(let packageId): ExtensionTTSVoiceList.shared.load(packageId: packageId)
         }
@@ -58,9 +57,6 @@ struct TTSReaderVoiceSummaryRow: View {
             }
             // Lần vẽ đầu (trước khi đọc đĩa xong) chưa biết đã tải hay chưa ⇒ chưa hiện cảnh báo.
             return (voice.name, nil, directory.hasLoaded)
-        case .google:
-            let voice = GoogleVoice.allVoices.first { $0.id == selected }
-            return (voice?.name ?? selected, voice?.description, false)
         case .vtts:
             let voice = ttsManager.vttsDisplayedVoice()
             guard voice.isImported else { return (voice.displayName, "Có sẵn trong app · 2,6 MB", false) }

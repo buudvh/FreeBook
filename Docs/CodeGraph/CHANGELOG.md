@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1220] - 2026-12-04
+
+### feat: gỡ trình đọc Google Cloud TTS — máy đang chọn Google chuyển sang Siri, dọn sạch cài đặt và từ điển phiên âm riêng của Google
+
+- Anh Bửu 2026-12-04: "giúp tôi gỡ google tts"; duyệt cách hiểu Javis trình lại (máy đang chọn Google ⇒ Siri, xoá sạch dữ liệu Google trên máy như lúc gỡ một TTS tiện ích, CI thôi nhồi key; secret trên GitHub anh tự xoá).
+- Gỡ trình đọc `tool == "google"` (REST `readaloud.googleapis.com` + API key): `GoogleTTSService` + `GoogleVoice`, sheet chọn 6 giọng `GoogleVoicePickerList`, `case .google` của `TTSVoiceEngine` / `TTSVoicePreviewPlayer.Request`, dòng "Google Cloud TTS (Online)" của Picker trình đọc, khối "Trạng thái Key hệ thống" + ô API key cá nhân, Stepper số đoạn / độ dài đoạn của Google ở Cài đặt TTS, ô "Google" của popup Lưu ở sheet Thêm từ phiên âm, chip "GGL", tên "Google" ở hub Cài đặt TTS và khối đầu phiên log.
+- Gỡ phần chỉ Google có: nạp gộp nhiều đoạn trong một request (`GoogleBatchPrefetch`, `TTSNextChapterPrefixCache+GoogleBatch`, `TTSNextChapterPrefixSynthesizer.googleBatch`, `TTSBatchAudioPayload`), `googlePrefetchCount`, nhánh Google ở `playGoogleTTS` / nạp trước / prefix + chunk 0 chương kế / lượt thử online nền / thử giọng, `googlePitch` trong `TTSPreparedNextChapterKey` và khoá tổng hợp (`TTSSynthesisIdentity` giữ ô số 0 ở chỗ cũ ⇒ khoá của NghiTTS / VieNeu / vtts / tiện ích không đổi), lỗi `GoogleTTSService` trong `RemoteTTSAttemptPolicy`. `TTSManager+RemoteBatchPrefetch.swift` đổi tên `TTSManager+RemotePrefetchDispatch.swift` (chỉ còn dọn task + xếp hàng từng đoạn cho TTS tiện ích).
+- `GoogleTTSRetirement` (khuôn `LuatNhanRetirement`, gọi **dòng đầu** `TTSManager.init`, kiểm mỗi lần mở app, chỉ ghi log khi có dọn): `ttsTool == "google"` ⇒ `system` (Siri — cũng là mặc định khi chưa chọn gì); xoá `googleRate` / `googlePitch` / `googleVoice` / `googleChunk` / `googlePrefetchCount` / `googlePrefetchDelay` / `google_cloud_tts_custom_api_key`; có công tắc "Phiên âm tiếng Nhật" / từ điển phiên âm riêng của Google ⇒ `TTSToolDataCleaner.removeAll(forTool: "google")`. Phải chạy trước khi đọc `ttsTool` vì `isExtensionTool` không còn loại `"google"` (giá trị sót sẽ bị coi là TTS tiện ích không có đường dẫn).
+- Khôi phục sao lưu cũ: `BackupSettingsArchiver` chặn các khoá trên ở cả hai chiều và đổi `ttsTool` = `"google"` thành Siri; `TTSToolPhoneticDictionary.mergeBackup` bỏ nhánh `google`.
+- Giữ nguyên: giọng dự phòng, mục "TTS online" (thử lại + timeout), `RemoteTTSSynthesisCoordinator` — nay chỉ phục vụ TTS tiện ích. Không đụng Google Drive, Gemini / Chế độ AI Google, tìm Google trong trình duyệt / Reader.
+- CI: `build-ipa.yml` bỏ `GOOGLE_CLOUD_TTS_API_KEY` ở hai `env`, ở tham số `xcodebuild archive` và khối `plutil` nhồi vào IPA; `project.yml` bỏ khoá Info.plist. Tài liệu: `AGENTS.md`, `.claude/rules/tts.md` (bảng còn 3 đường tổng hợp), `tts-vieneu.md`, `ci-release.md`, `network-dns.md`; `rules.md` chỉ thêm ghi chú "đã gỡ" ở hai mục luật nạp gộp Google (1.3.332 / 1.3.334) và sửa câu Stepper của Google — các bài học cũ giữ nguyên làm lịch sử.
+- Chưa build trên macOS (máy Windows) — kiểm bằng CI; chưa thử trên máy.
+
 ## [1.3.1219] - 2026-12-04
 
 ### fix: AI Anthropic tự gửi lại không kèm temperature khi model mới (Opus 4.7 trở lên, Sonnet 5, Fable…) báo lỗi 400
@@ -318,16 +331,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Bỏ: `FittedSheetDetentModifier.swift`, `FittedScrollSheetModifier.swift`, `DictEntryEditSheet+OpeningHeights.swift` (khoá `dictEntryEditOpeningHeights` của 1.3.1189 bỏ, nằm lại vô hại trong `UserDefaults`), `FittedDetent` / `ProbeBox` / `OpeningProbe` riêng của màn Sửa từ, các `@State` / `@Published` chiều cao ở `ReaderView`, `MediaDiscSheetHost`, `ReaderTTSSameChapterPromptHost`, `FloatingHubSheetState`, `ComicDefinitionSheet`.
 - Lần mở **đầu tiên trên máy** của mỗi sheet (chưa có chiều cao đã nhớ) vẫn đổi nấc một lần sau khi trượt lên — nay co giãn mượt; các lần sau mở thẳng đúng chiều cao (chỉ đổi khi nội dung khác lần trước).
 - Tài liệu: `ui-conventions.md` (viết lại mục "Sheet cao vừa nội dung"), `translation.md` (màn Sửa từ dùng cơ chế chuẩn).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1190] - 2026-12-01
-
-### perf: mở màn Sửa từ của Lọc name local không còn kẹt main — nhớ danh sách tiền tố / hậu tố đã đọc, hàng Tiền / Hậu tính chip một lần
-
-- Anh Bửu 2026-12-01: "sửa luôn phần đứng 270–410 ms khi mở Sửa từ" (log phiên 1.3.1188: mỗi lần mở màn Sửa từ có hàng Tiền / Hậu tố ⇒ `🐢 [MainHang]` 1 lần 280–410 ms; mở màn Thêm của danh sách thì không).
-- **Nguyên nhân (đọc code)**: hàng `LocalNameFilterSuffixQuickRow` đọc danh sách hiệu lực (`LocalNameFilterAffixScopedEntry.effective`) ngay trong `init` — `init` chạy lại **mỗi lượt vẽ** màn Sửa từ (lúc mở vẽ nhiều lượt vì đo / khớp nấc; khối hàng phụ nhận closure nên lượt nào cũng dựng lại) — mỗi lần giải mã JSON lớp riêng Chung + JSON danh sách riêng **mọi truyện** rồi trộn ~1.300 mục, nhân hai hàng; `body` còn quét cả 1.300 mục để dựng chip và tìm dấu ●.
-- Sửa: `LocalNameFilterAffixListStore` nhớ bản đã giải mã + đã trộn **theo đúng chuỗi `UserDefaults`** (`ReadCache`, khoá riêng; chuỗi khác — ghi, khôi phục sao lưu, nhập — ⇒ đọc lại, nên vẫn đúng như "đọc mỗi lần"); `LocalNameFilterBookAffixStore.currentTable()` cũng vậy (khoá riêng vì được gọi cả khi đang giữ `lock`). `LocalNameFilterSuffixQuickRow` giữ một ảnh chụp (chip + dấu ● cho tên người / không phải người) trong `@State`, chỉ tính ở lượt vẽ đầu và `reload()` (mở, lưu, danh sách đổi); `init` không đọc gì.
-- Bối cảnh "Sửa từ · lọc name" cho dòng `🐢 [MainHang]` (`MainThreadHangMonitor.noteScreen` ở khối hàng phụ) — còn kẹt thì log chỉ đúng màn.
-- Chưa đo trên máy (không có công cụ đo ở Windows) — xem lại dòng `🐢 [MainHang]` ở log phiên sau.
-- Tài liệu: `translation.md` (hai store danh sách nhớ theo chuỗi lưu).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

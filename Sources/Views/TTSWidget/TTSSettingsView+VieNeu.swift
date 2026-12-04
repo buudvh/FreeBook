@@ -89,8 +89,8 @@ extension TTSSettingsView {
         return paragraphs
     }
 
-    /// Hàng "Phiên âm tiếng Nhật" của Section 3 cho Siri / NghiTTS / Google / tiện ích — VieNeu đã có trong
-    /// `VieNeuReaderManagementRows` (dùng chung với màn Giọng dự phòng). Siri / Google / TTS tiện ích có thêm hai hàng từ điển
+    /// Hàng "Phiên âm tiếng Nhật" của Section 3 cho Siri / NghiTTS / tiện ích — VieNeu đã có trong
+    /// `VieNeuReaderManagementRows` (dùng chung với màn Giọng dự phòng). Siri / TTS tiện ích có thêm hai hàng từ điển
     /// phiên âm riêng phía trên (1.3.1211, `TTSToolPhoneticDictionaryRows`; `.id` ⇒ đổi trình đọc là đọc lại công tắc).
     @ViewBuilder
     var japaneseTransliterationRow: some View {

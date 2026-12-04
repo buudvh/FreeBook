@@ -69,7 +69,7 @@ struct AppLogSessionInfo {
         return Int((values?.volumeAvailableCapacityForImportantUsage ?? 0) / 1_048_576)
     }
 
-    /// "VieNeu · nano:Mai Anh", "vtts · nu-10", "Google · via", "NghiTTS · Ngọc Huyền (mới)", "<packageId> · <giọng>".
+    /// "VieNeu · nano:Mai Anh", "vtts · nu-10", "NghiTTS · Ngọc Huyền (mới)", "<packageId> · <giọng>".
     private static func ttsSummary() -> String {
         let defaults = UserDefaults.standard
         let tool = defaults.string(forKey: "ttsTool") ?? ""
@@ -79,7 +79,6 @@ struct AppLogSessionInfo {
         // `storedVttsVoice` là thuộc tính tĩnh chỉ đọc `UserDefaults` — không chạm instance của `TTSManager`.
         case TTSManager.VttsSettings.tool: return "vtts · \(TTSManager.storedVttsVoice)"
         case "nghitts": return "NghiTTS · \(defaults.string(forKey: "nghittsVoice") ?? "?")"
-        case "google": return "Google · \(defaults.string(forKey: "googleVoice") ?? "?")"
         case "system": return "Siri · \(defaults.string(forKey: "systemVoice") ?? "?")"
         default: return "\(tool) · \(defaults.string(forKey: "extVoice_\(tool)") ?? "?")"
         }

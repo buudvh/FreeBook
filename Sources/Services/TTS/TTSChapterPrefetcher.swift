@@ -8,7 +8,6 @@ internal struct TTSPreparedNextChapterKey: Equatable, Sendable {
     internal let chapterTitle: String
     internal let tool: String
     internal let selectedVoice: String
-    internal let googlePitch: Double?
     internal let chunkLength: Int
     internal let includeChapterTitle: Bool
     internal let removeDuplicatedTitle: Bool
@@ -112,7 +111,6 @@ internal final class TTSChapterPrefetcher {
     internal func promoteAudioIfNeeded(
         remainingParentCount: Int,
         localService: (any LocalTTSEngine)?,
-        googleService: GoogleTTSService,
         extService: ExtTTSService
     ) {
         guard case .processedReady(let key, let gen, let processed, let loadMs, let processMs) = currentState,
@@ -123,7 +121,7 @@ internal final class TTSChapterPrefetcher {
             return
         }
 
-        startAudioSynthesis(key: key, gen: gen, processed: processed, loadMs: loadMs, processMs: processMs, localService: localService, googleService: googleService, extService: extService)
+        startAudioSynthesis(key: key, gen: gen, processed: processed, loadMs: loadMs, processMs: processMs, localService: localService, extService: extService)
     }
 
     private func startAudioSynthesis(
@@ -133,7 +131,6 @@ internal final class TTSChapterPrefetcher {
         loadMs: Double,
         processMs: Double,
         localService: (any LocalTTSEngine)?,
-        googleService: GoogleTTSService,
         extService: ExtTTSService
     ) {
         guard !Task.isCancelled,
@@ -179,7 +176,6 @@ internal final class TTSChapterPrefetcher {
             finalText: textToSpeak,
             engine: key.tool,
             voice: key.selectedVoice,
-            googlePitch: key.googlePitch,
             extensionFingerprint: key.extensionFingerprint,
             synthesisSpeed: TTSManager.localSynthesisSpeed(forTool: key.tool)
         )
@@ -198,18 +194,6 @@ internal final class TTSChapterPrefetcher {
                     requestID: reqID,
                     synthesisKey: synthesisKey
                 )
-            } else if key.tool == "google" {
-                let pitchToUse = key.googlePitch ?? 1.0
-                return try await audioWorkerRef.synthesizeParagraph(
-                    synthesisKey: synthesisKey,
-                    engine: "google",
-                    textLength: textToSpeak.count,
-                    priority: .nextChapter,
-                    offset: 0,
-                    prefetchDelayMs: 0
-                ) {
-                    try await googleService.synthesize(text: textToSpeak, voice: key.selectedVoice, speed: 1.0, pitch: pitchToUse)
-                }
             } else if key.tool != "system" {
                 return try await audioWorkerRef.synthesizeParagraph(
                     synthesisKey: synthesisKey,

@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Script tiện ích JS chạy **đồng bộ** trên cooperative pool (≈ số lõi) và chặn thread suốt lúc `fetch`/`sleep`
 /// (`JSExecutionTelemetry`). Tìm hàng chục nguồn cùng lúc làm cạn pool ⇒ TTS từ xa (actor worker/coordinator,
-/// `URLSession` async của Google) không còn thread để tổng hợp đoạn kế ⇒ giọng đọc đơ khi hết đoạn nạp trước.
+/// `URLSession` async của TTS online) không còn thread để tổng hợp đoạn kế ⇒ giọng đọc đơ khi hết đoạn nạp trước.
 ///
 /// - TTS không phát: không giới hạn — hành vi cũ, mọi nguồn JS chạy ngay.
 /// - TTS đang phát (mọi engine): tối đa `số lõi − 1 − (lời gọi JS khác đang chạy)` nguồn JS cùng lúc, **tối thiểu 1**.

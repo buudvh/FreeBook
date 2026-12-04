@@ -110,7 +110,7 @@ extension TTSManager {
     }
 
     /// Giọng vtts mà hàng "Giọng đọc" / sheet chọn giọng hiện: `selectedVoice` khi trình đọc là vtts, không thì giọng đã lưu
-    /// (màn Giọng dự phòng: trình đọc chính là Google / tiện ích, `selectedVoice` là giọng của engine đó) — khuôn
+    /// (màn Giọng dự phòng: trình đọc chính là TTS tiện ích, `selectedVoice` là giọng của engine đó) — khuôn
     /// `NghiVoiceDirectory.readerVoiceName`.
     func vttsDisplayedVoice() -> VttsVoice {
         VttsVoice.resolve(tool == VttsSettings.tool ? selectedVoice : Self.storedVttsVoice)

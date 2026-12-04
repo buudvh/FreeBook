@@ -37,15 +37,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             UserDefaults.standard.set(pitch, forKey: "ttsPitch")
             persistPitch(pitch)
             updatePlaybackParams()
-            if !isInitializing && tool == "google" && oldValue != pitch {
-                cancelClaimedSynthesisTask()
-                remotePlaybackTask?.cancel()
-                remotePlaybackTask = nil
-                nextChapterPrefetcher.cancel()
-                Task { await audioSynthesisWorker.cancelPrefetchTasks() }
-                preloadedData.removeAll()
-                preloadedDurations.removeAll()
-            }
         }
     }
     @Published public var selectedVoice: String {
@@ -77,15 +68,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
                 loadParamsForCurrentTool()
             }
             clearPrefetchCache()
-        }
-    }
-
-    @Published public var googlePrefetchCount: Int {
-        didSet {
-            guard !isInitializing else { return }
-            let clampedCount = max(2, min(10, googlePrefetchCount))
-            UserDefaults.standard.set(clampedCount, forKey: "googlePrefetchCount")
-            if tool == "google" { clearPrefetchCache() }
         }
     }
 
@@ -133,8 +115,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             // bằng 500 — người dùng mất độ trễ đã chỉnh cho NghiTTS.
             if tool == "nghitts" {
                 UserDefaults.standard.set(clampedValue, forKey: "nghittsPrefetchDelay")
-            } else if tool == "google" {
-                UserDefaults.standard.set(clampedValue, forKey: "googlePrefetchDelay")
             } else if tool != "system" {
                 UserDefaults.standard.set(clampedValue, forKey: "extPrefetchDelay_\(tool)")
             }
@@ -142,9 +122,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     }
 
     public var currentPrefetchCount: Int {
-        if tool == "google" {
-            return googlePrefetchCount
-        } else if tool == "vieneu" {
+        if tool == "vieneu" {
             return vieneuPrefetchCount
         } else if tool == "nghitts" {
             return nghittsPrefetchCount
@@ -423,7 +401,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     private func captureTTSSettingsSnapshot() -> TTSSettingsSnapshot {
         TTSSettingsSnapshot.capture(
             tool: tool, selectedVoice: selectedVoice, pitch: pitch, speed: speed, chunkLength: chunkLength,
-            prefetchDelayMs: prefetchDelayMs, googlePrefetchCount: googlePrefetchCount, extPrefetchCount: extPrefetchCount,
+            prefetchDelayMs: prefetchDelayMs, extPrefetchCount: extPrefetchCount,
             extensionLocalPath: extensionLocalPath, extensionConfigJson: extensionConfigJson
         )
     }
@@ -461,7 +439,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     // Trình phát & Engine
     private let siriService = SiriTTSService()
     internal let extService = ExtTTSService()
-    internal let googleService = GoogleTTSService()
     internal var nghiTTSService: PiperTTSService?
     @Published public var vieneuPrefetchCount: Int = 3 {
         didSet {
@@ -615,7 +592,8 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     }
 
     private override init() {
-        // Nạp cấu hình từ UserDefaults
+        // Nạp cấu hình từ UserDefaults — Google TTS đã gỡ: dọn khoá sót, máy đang chọn Google ⇒ Siri (`GoogleTTSRetirement`).
+        GoogleTTSRetirement.removeLeftovers()
         let toolVal = UserDefaults.standard.string(forKey: "ttsTool") ?? "system"
         self.tool = toolVal
 
@@ -630,12 +608,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             self.speed = UserDefaults.standard.double(forKey: "nghittsRate") > 0 ? UserDefaults.standard.double(forKey: "nghittsRate") : defaultRate
             self.pitch = UserDefaults.standard.double(forKey: "nghittsPitch") > 0 ? UserDefaults.standard.double(forKey: "nghittsPitch") : defaultPitch
             self.selectedVoice = UserDefaults.standard.string(forKey: "nghittsVoice") ?? "Ngọc Huyền (mới)"
-        } else if toolVal == "google" {
-            self.speed = UserDefaults.standard.double(forKey: "googleRate") > 0 ? UserDefaults.standard.double(forKey: "googleRate") : defaultRate
-            self.pitch = UserDefaults.standard.double(forKey: "googlePitch") > 0 ? UserDefaults.standard.double(forKey: "googlePitch") : defaultPitch
-            let savedVoice = UserDefaults.standard.string(forKey: "googleVoice") ?? "via"
-            let validGoogleVoiceIds = Set(GoogleVoice.allVoices.map { $0.id })
-            self.selectedVoice = validGoogleVoiceIds.contains(savedVoice) ? savedVoice : "via"
         } else {
             self.speed = UserDefaults.standard.double(forKey: "extRate_\(toolVal)") > 0 ? UserDefaults.standard.double(forKey: "extRate_\(toolVal)") : defaultRate
             self.pitch = UserDefaults.standard.double(forKey: "extPitch_\(toolVal)") > 0 ? UserDefaults.standard.double(forKey: "extPitch_\(toolVal)") : defaultPitch
@@ -643,7 +615,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         }
 
         self.chunkLength = UserDefaults.standard.object(forKey: "ttsChunkLength") != nil ? UserDefaults.standard.integer(forKey: "ttsChunkLength") : 200
-        self.googlePrefetchCount = UserDefaults.standard.object(forKey: "googlePrefetchCount") != nil ? UserDefaults.standard.integer(forKey: "googlePrefetchCount") : 3
         self.nghittsPrefetchCount = UserDefaults.standard.object(forKey: "nghittsPrefetchCount") != nil ? UserDefaults.standard.integer(forKey: "nghittsPrefetchCount") : 3
         let savedInitThreshold = UserDefaults.standard.object(forKey: "nghittsSafeCachedTimeThreshold") != nil
             ? UserDefaults.standard.double(forKey: "nghittsSafeCachedTimeThreshold")
@@ -703,17 +674,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             self.chunkLength = UserDefaults.standard.object(forKey: "nghittsChunk") != nil ? UserDefaults.standard.integer(forKey: "nghittsChunk") : 200
             let savedDelay = UserDefaults.standard.object(forKey: "nghittsPrefetchDelay") != nil ? UserDefaults.standard.integer(forKey: "nghittsPrefetchDelay") : 500
             self.prefetchDelayMs = savedDelay >= 300 ? savedDelay : 500
-        } else if tool == "google" {
-            self.speed = UserDefaults.standard.double(forKey: "googleRate") > 0 ? UserDefaults.standard.double(forKey: "googleRate") : defaultRate
-            self.pitch = UserDefaults.standard.double(forKey: "googlePitch") > 0 ? UserDefaults.standard.double(forKey: "googlePitch") : defaultPitch
-            let savedVoice = UserDefaults.standard.string(forKey: "googleVoice") ?? "via"
-            let validGoogleVoiceIds = Set(GoogleVoice.allVoices.map { $0.id })
-            self.selectedVoice = validGoogleVoiceIds.contains(savedVoice) ? savedVoice : "via"
-            let savedCount = UserDefaults.standard.object(forKey: "googlePrefetchCount") != nil ? UserDefaults.standard.integer(forKey: "googlePrefetchCount") : 3
-            self.googlePrefetchCount = max(2, min(10, savedCount))
-            self.chunkLength = UserDefaults.standard.object(forKey: "googleChunk") != nil ? UserDefaults.standard.integer(forKey: "googleChunk") : 200
-            let savedDelay = UserDefaults.standard.object(forKey: "googlePrefetchDelay") != nil ? UserDefaults.standard.integer(forKey: "googlePrefetchDelay") : 500
-            self.prefetchDelayMs = max(300, savedDelay)
         } else if tool == "vieneu" || tool == VttsSettings.tool {
             applyOfflineModelParamsIfNeeded() // VieNeu / vtts — `TTSManager+Vtts`
         } else {
@@ -1557,7 +1517,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
                     if self.playingChapterIndex >= nextChapter.index { return false }
                     if self.tool != requestedKey.tool { return false }
                     if self.selectedVoice != requestedKey.selectedVoice { return false }
-                    if requestedKey.tool == "google" && self.pitch != requestedKey.googlePitch { return false }
                     if TTSManager.isExtensionTool(requestedKey.tool) {
                         if self.extensionLocalPath != requestedKey.extensionLocalPath { return false }
                         if self.extensionConfigJson != requestedKey.extensionConfigJson { return false }
@@ -1936,7 +1895,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         nextChapterPrefetcher.promoteAudioIfNeeded(
             remainingParentCount: remainingParents.count,
             localService: localEngine,
-            googleService: googleService,
             extService: extService
         )
     }
@@ -1976,8 +1934,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             playSystemTTS(textToSpeak) // Phát bằng Siri mặc định của iOS (không tốn dung lượng bộ nhớ)
         } else if TTSManager.isLocalEngine(tool) {
             playNghiTTS(textToSpeak) // Phát bằng Piper TTS offline (giọng đọc chất lượng cao tự nhiên hơn)
-        } else if tool == "google" {
-            playGoogleTTS(textToSpeak) // Phát bằng Google Cloud TTS ReadAloud REST API
         } else {
             playExtensionTTS(textToSpeak) // Phát thông qua Extension JavaScript tự định nghĩa
         }
@@ -2188,7 +2144,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         nextChapterPrefetcher.promoteAudioIfNeeded(
             remainingParentCount: max(0, paragraphs.count - N),
             localService: localEngine,
-            googleService: googleService,
             extService: extService
         )
         requestNghiNextChapterPrefixIfNeeded(currentIndex: N, blockedIndices: blockedIndices)
@@ -2323,7 +2278,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             finalText: text,
             engine: tool,
             voice: expectedVoice,
-            googlePitch: nil, extensionFingerprint: nil, synthesisSpeed: Self.localSynthesisSpeed(forTool: tool)
+            extensionFingerprint: nil, synthesisSpeed: Self.localSynthesisSpeed(forTool: tool)
         )
 
         nghiRefillTasks[index] = Task { @MainActor [weak self] in
@@ -2479,7 +2434,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         guard !text.isEmpty else { return }
         let voice = selectedVoice
         let toolBeforeStart = tool
-        let pitchToUse = pitch
         let expectedSessionID = sessionID
         let expectedBookId = playingBookId
         let expectedChapterIndex = playingChapterIndex
@@ -2491,16 +2445,10 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
 
         let localPath = extensionLocalPath
         let configJson = extensionConfigJson
-        let googleService = self.googleService
         let extService = self.extService
         let audioSynthesisWorkerRef = self.audioSynthesisWorker
 
-        let extFingerprint: String?
-        if toolBeforeStart == "google" {
-            extFingerprint = nil
-        } else {
-            extFingerprint = ExtensionManager.shared.getTTSRuntimeFingerprint(localPath: localPath, configJson: configJson)
-        }
+        let extFingerprint = ExtensionManager.shared.getTTSRuntimeFingerprint(localPath: localPath, configJson: configJson)
         let synthesisKey = TTSSynthesisIdentity.computeKey(
             chapterURL: expectedChapterURL,
             chapterIndex: expectedChapterIndex,
@@ -2508,7 +2456,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             finalText: text,
             engine: toolBeforeStart,
             voice: voice,
-            googlePitch: toolBeforeStart == "google" ? pitchToUse : nil,
             extensionFingerprint: extFingerprint
         )
 
@@ -2550,10 +2497,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
                     offset: offset,
                     prefetchDelayMs: self.prefetchDelayMs
                 ) {
-                    if toolBeforeStart == "google" {
-                        return try await googleService.synthesize(text: text, voice: voice, speed: 1.0, pitch: pitchToUse)
-                    }
-                    return try await extService.synthesizeData(
+                    try await extService.synthesizeData(
                         text: text,
                         voice: voice,
                         localPath: localPath,
@@ -3027,7 +2971,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             finalText: text,
             engine: tool,
             voice: expectedVoice,
-            googlePitch: nil, extensionFingerprint: nil, synthesisSpeed: Self.localSynthesisSpeed(forTool: tool)
+            extensionFingerprint: nil, synthesisSpeed: Self.localSynthesisSpeed(forTool: tool)
         )
         Task {
             await PiperSynthesisCoordinator.shared.promote(synthesisKey: synthesisKey, to: .demand)

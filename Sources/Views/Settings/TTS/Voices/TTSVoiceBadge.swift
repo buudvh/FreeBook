@@ -2,11 +2,11 @@ import SwiftUI
 
 /// Badge nhỏ cạnh tên giọng ở sheet chọn giọng và hàng "Giọng đọc" của Cài đặt TTS: chữ + màu **cố định** (không theo màu
 /// nhấn — màu nhấn có thể trùng màu badge), nền mờ, viền mảnh. VieNeu dùng qua `VieNeuVoiceWeightBadge` (Nhẹ / Vừa /
-/// Nặng); Siri và NghiTTS là "Nhẹ" (chạy trên máy), Google và tiện ích là "Online".
+/// Nặng); Siri và NghiTTS là "Nhẹ" (chạy trên máy), tiện ích là "Online".
 struct TTSVoiceBadge: View {
     /// Xanh lá của "Nhẹ" — chung cho VieNeu Nano, Siri, NghiTTS.
     static let lightColor = Color(red: 0.30, green: 0.80, blue: 0.45)
-    /// Xanh dương của "Online" — Google, tiện ích.
+    /// Xanh dương của "Online" — tiện ích.
     static let onlineColor = Color(red: 0.37, green: 0.66, blue: 1.0)
 
     static var light: TTSVoiceBadge {

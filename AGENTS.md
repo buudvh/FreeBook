@@ -57,7 +57,7 @@ python Scripts/check_architecture.py             # gate kiến trúc, exit 0 = p
 - **Version app = số bản đầu `Docs/CodeGraph/CHANGELOG.md`** (CI đọc làm `MARKETING_VERSION`) ⇒ commit quên thêm entry CHANGELOG thì version không đổi, chỉ số build tăng.
 - Chi tiết CI, AudioCpp, chế độ biên dịch Release, nguồn LiveContainer, tin Telegram, báo bản mới trong app: `.claude/rules/ci-release.md`. Thiết lập codegraph trên máy mới: skill `.claude/skills/codegraph-setup/SKILL.md`.
 
-`GOOGLE_CLOUD_TTS_API_KEY` đi từ GitHub secret → build setting → `Info.plist` (`project.yml` khai `GOOGLE_CLOUD_TTS_API_KEY: "$(GOOGLE_CLOUD_TTS_API_KEY)"`, workflow còn `plutil -replace` vào IPA). Build local không có key thì Google TTS im lặng không hoạt động — không phải bug.
+**Google Cloud TTS đã gỡ** (1.3.1220, anh Bửu: "giúp tôi gỡ google tts"): không còn trình đọc `google`, `GOOGLE_CLOUD_TTS_API_KEY` không còn trong `project.yml` / workflow. Máy đang chọn Google ⇒ về Siri, khoá cũ dọn ở `GoogleTTSRetirement` (gọi đầu `TTSManager.init`) — đừng thêm lại. `GOOGLE_DRIVE_CLIENT_ID` vẫn đi GitHub secret → build setting → `Info.plist` (+ `plutil` vào IPA).
 
 ## Kỷ luật kiến trúc (có script cưỡng chế)
 

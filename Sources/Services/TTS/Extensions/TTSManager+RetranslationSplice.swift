@@ -99,7 +99,7 @@ extension TTSManager {
     }
 
     /// Bỏ tiếng đã nạp + lượt đang nạp của các chỉ số đổi chữ. Chỗ ghi tiếng còn tự so chữ trước khi ghi (`startPrefetchTask`,
-    /// nạp gộp Google, lượt thử online, refill NghiTTS) — huỷ ở đây để giải phóng hàng đợi tổng hợp, không phải hàng rào duy nhất.
+    /// lượt thử online, refill NghiTTS) — huỷ ở đây để giải phóng hàng đợi tổng hợp, không phải hàng rào duy nhất.
     private func invalidateRetranslatedChunks(_ changed: Set<Int>) {
         for index in Array(preloadedData.keys) where changed.contains(index) {
             preloadedData.removeValue(forKey: index)
@@ -108,7 +108,7 @@ extension TTSManager {
             preloadedDurations.removeValue(forKey: index)
         }
 
-        // Remote: một task gộp Google phủ nhiều chỉ số ⇒ huỷ cả task nếu nó phủ chỉ số đổi; gỡ mọi chỉ số của nó (phần dọn
+        // Remote: một task có thể phủ nhiều chỉ số ⇒ huỷ cả task nếu nó phủ chỉ số đổi; gỡ mọi chỉ số của nó (phần dọn
         // của task so generation nên không xoá nhầm task mới cùng chỉ số), `updatePrefetchWindow` nạp lại phần còn thiếu.
         let staleTasks = Set(prefetchTasks.filter { changed.contains($0.key) }.map(\.value))
         if !staleTasks.isEmpty {

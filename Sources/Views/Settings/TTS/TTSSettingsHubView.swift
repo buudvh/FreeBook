@@ -37,7 +37,6 @@ struct TTSSettingsHubView: View {
     /// dòng "Nghe truyện (TTS)" ở tab Cài đặt và dòng "TTS" của màn Theo dõi nhiệt.
     static func engineName(for tool: String) -> String {
         switch tool {
-        case "google": return "Google"
         case "nghitts": return "NghiTTS"
         case "vieneu": return VieNeuModelChoice.current == .turbo ? "VieNeu Turbo" : "VieNeu"
         case TTSManager.VttsSettings.tool: return "vtts"

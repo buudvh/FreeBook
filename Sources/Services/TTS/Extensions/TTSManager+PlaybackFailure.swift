@@ -1,7 +1,7 @@
 import Foundation
 import AVFoundation
 
-/// Xử lý đoạn TTS remote (Google / tiện ích) phát hỏng giữa chừng — xem `TTSPlaybackFailureTracker` cho lý do và luật.
+/// Xử lý đoạn TTS remote (TTS tiện ích) phát hỏng giữa chừng — xem `TTSPlaybackFailureTracker` cho lý do và luật.
 extension TTSManager {
     /// `audioPlayerDecodeErrorDidOccur` (đã về main actor). Player cũ (đã bị thay / dừng) vẫn có thể bắn lỗi cho buffer
     /// đang giải mã ⇒ gỡ delegate cho im hẳn, không xử lý lại. Player đang phát ⇒ ghi **một** dòng `❌` đủ để biết engine,

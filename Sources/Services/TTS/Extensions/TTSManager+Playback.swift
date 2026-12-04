@@ -2,113 +2,6 @@ import Foundation
 import AVFoundation
 
 extension TTSManager {
-    internal func playGoogleTTS(_ text: String) {
-        let index = currentParagraphIndex
-        let voice = selectedVoice
-        let pitchToUse = pitch
-        let playbackId = String(UUID().uuidString.prefix(4))
-        self.currentPlaybackId = playbackId
-        let expectedSessionID = sessionID
-        let expectedChapterIndex = playingChapterIndex
-        let expectedChapterURL = playingChapterUrl
-        let service = googleService
-        let synthesisKey = TTSSynthesisIdentity.computeKey(
-            chapterURL: expectedChapterURL,
-            chapterIndex: expectedChapterIndex,
-            paragraphIndex: index,
-            finalText: text,
-            engine: "google",
-            voice: voice,
-            googlePitch: pitchToUse,
-            extensionFingerprint: nil
-        )
-
-        let context = makePlaybackContext(paragraphIndex: index, playbackId: playbackId, engine: "google")
-        cancelOnlineFallbackHedge(unlessIndex: index) // lượt đọc song song của đoạn cũ (1.3.960)
-        if let cachedData = preloadedData[index] {
-            recordPrefetchResult(sessionID: expectedSessionID, chapterIndex: expectedChapterIndex, engine: "google", index: index, outcome: "hit")
-            self.playAudioData(cachedData, context: context)
-            updatePrefetchWindow()
-            return
-        }
-        // Đang đọc giọng dự phòng / mất mạng (1.3.945) ⇒ đoạn này đọc bằng giọng dự phòng.
-        if playWithOnlineFallbackIfNeeded(text, index: index, playbackId: playbackId, context: context) { return }
-
-        let wasPrefetching = prefetchTasks[index] != nil
-        remotePlaybackTask?.cancel()
-        remotePlaybackTaskGeneration &+= 1
-        let taskGeneration = remotePlaybackTaskGeneration
-        let startWait = ProcessInfo.processInfo.systemUptime
-
-        let audioSynthesisWorkerRef = self.audioSynthesisWorker
-        // Online chậm quá vài giây ⇒ giọng dự phòng đọc song song, bên nào xong trước phát bên đó (1.3.960).
-        startOnlineFallbackHedge(text: text, index: index, playbackId: playbackId, context: context)
-
-        remotePlaybackTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            defer {
-                if self.remotePlaybackTaskGeneration == taskGeneration {
-                    self.remotePlaybackTask = nil
-                }
-            }
-
-            do {
-                let mp3Data = try await audioSynthesisWorkerRef.synthesizeParagraph(
-                    synthesisKey: synthesisKey,
-                    engine: "google",
-                    textLength: text.count,
-                    priority: .current,
-                    offset: 0,
-                    prefetchDelayMs: 0
-                ) {
-                    try await service.synthesize(text: text, voice: voice, speed: 1.0, pitch: pitchToUse)
-                }
-
-                guard !Task.isCancelled,
-                      self.isContextValid(context),
-                      self.currentPlaybackId == playbackId,
-                      self.selectedVoice == voice,
-                      self.claimOnlineDelivery(playbackId) else { return } // dự phòng đã phát đoạn này ⇒ bỏ
-
-                let waitMs = (ProcessInfo.processInfo.systemUptime - startWait) * 1000
-                self.recordPrefetchResult(
-                    sessionID: expectedSessionID,
-                    chapterIndex: expectedChapterIndex,
-                    engine: "google",
-                    index: index,
-                    outcome: wasPrefetching ? "hit_wait" : "miss",
-                    waitMs: wasPrefetching ? waitMs : 0
-                )
-                self.noteOnlineAudio(index: index)
-                self.playAudioData(mp3Data, context: context)
-                self.updatePrefetchWindow()
-            } catch is CancellationError {
-                return
-            } catch {
-                if self.handleOnlineFailureAfterHedge(error, playbackId: playbackId, session: expectedSessionID) { return }
-                guard self.currentPlaybackId == playbackId else { return }
-                if index == 0 && self.activeTTSAutoAdvancePerf?.chapterIndex == self.playingChapterIndex {
-                    let synMs = self.currentParagraph0SynthesisMs()
-                    self.finishTTSAutoAdvancePerf(
-                        outcome: "synthesis_failed",
-                        endpoint: "error",
-                        sessionID: self.sessionID,
-                        generation: self.ttsProcessingGeneration,
-                        chapterIndex: self.playingChapterIndex,
-                        synthesisMs: synMs
-                    )
-                }
-                AppLogger.shared.log("❌ Lỗi Google Cloud TTS: \(error.localizedDescription)")
-                self.preloadedData.removeValue(forKey: index)
-                self.currentPlaybackId = nil
-                // Có giọng dự phòng (1.3.945) ⇒ đọc tiếp bằng nó thay vì dừng.
-                if self.switchToOnlineFallback(after: error) { return }
-                self.pause()
-                TTSPresentationEventCenter.shared.send(.showToast(message: "Lỗi Google TTS: \(error.localizedDescription). Tạm dừng đọc.", type: .error))
-            }
-        }
-    }
-
     internal func playExtensionTTS(_ text: String) {
         let index = currentParagraphIndex
         let voice = selectedVoice
@@ -129,7 +22,6 @@ extension TTSManager {
             finalText: text,
             engine: engineName,
             voice: voice,
-            googlePitch: nil,
             extensionFingerprint: extFingerprint
         )
 

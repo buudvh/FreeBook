@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Một hàng giọng của sheet chọn giọng chung (Siri / NghiTTS / Google / tiện ích) — cùng dáng `VieNeuVoiceListRow`.
+/// Một hàng giọng của sheet chọn giọng chung (Siri / NghiTTS / tiện ích) — cùng dáng `VieNeuVoiceListRow`.
 ///
 /// - Nút tròn 36 pt bên trái: ▶ thử giọng; ■ khi đang thử **hoặc** đang tải (bấm = huỷ tải, 1.3.922); ⬇ khi chưa tải.
 /// - Thân hàng: tên + dòng phụ (hoặc chữ tiến độ + thanh mảnh khi đang tải), ✓ nếu là giọng đang chọn, badge. Chạm thân

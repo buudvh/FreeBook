@@ -2,7 +2,7 @@ import Foundation
 
 /// **Giọng dự phòng** khi TTS online lỗi (1.3.945, anh Bửu duyệt) — xem `TTSOnlineFallbackSettings` / `TTSOnlineFallbackState`.
 ///
-/// Thay engine **theo từng đoạn ở tầng tổng hợp**, không đổi `tool`: trình đọc vẫn là Google / tiện ích, đoạn vẫn chia theo
+/// Thay engine **theo từng đoạn ở tầng tổng hợp**, không đổi `tool`: trình đọc vẫn là TTS tiện ích, đoạn vẫn chia theo
 /// cài đặt của engine online (highlight giữ đúng, không dựng lại đoạn, không ghi đè `ttsTool`). Lúc đang dùng dự phòng,
 /// đoạn đang đọc (`playWithOnlineFallbackIfNeeded`) và lượt nạp trước (nhánh trong `startPrefetchTask`) tổng hợp bằng engine
 /// local dự phòng — gọi thẳng service, **không** qua hàng đợi `RemoteTTSSynthesisCoordinator` (lượt online treo tới hết giờ
@@ -27,7 +27,7 @@ extension TTSManager {
 
     // MARK: - Đoạn đang đọc
 
-    /// Đầu `playGoogleTTS` / `playExtensionTTS`, sau nhánh đã có tiếng. Đang dùng dự phòng — hoặc chưa nhưng máy mất mạng mà
+    /// Đầu `playExtensionTTS`, sau nhánh đã có tiếng. Đang dùng dự phòng — hoặc chưa nhưng máy mất mạng mà
     /// có cài giọng dự phòng — ⇒ tổng hợp đoạn này bằng giọng dự phòng rồi phát; trả `true` (bên gọi thôi).
     func playWithOnlineFallbackIfNeeded(_ text: String, index: Int, playbackId: String, context: TTSPlaybackContext) -> Bool {
         if onlineFallback.isActive(session: sessionID), TTSOnlineFallbackSettings.engine == nil {
@@ -63,7 +63,7 @@ extension TTSManager {
         return true
     }
 
-    /// `catch` của `playGoogleTTS` / `playExtensionTTS`: tổng hợp online của đoạn đang đọc lỗi mà có giọng dự phòng ⇒ bật dự
+    /// `catch` của `playExtensionTTS`: tổng hợp online của đoạn đang đọc lỗi mà có giọng dự phòng ⇒ bật dự
     /// phòng rồi đọc lại đúng đoạn này; trả `true` (bên gọi không dừng đọc).
     func switchToOnlineFallback(after error: Error) -> Bool {
         guard isPlaying, let engine = TTSOnlineFallbackSettings.engine, TTSOnlineFallbackSettings.isOnlineTool(tool) else { return false }
@@ -252,7 +252,7 @@ extension TTSManager {
     }
 
     /// Ghi tiếng **online** của đoạn `index` (chương đang đọc) vào bộ đệm nạp trước, luôn kèm xoá dấu "dự phòng" (1.3.960:
-    /// đường nạp gộp Google từng quên xoá dấu ⇒ đoạn online phát theo tốc độ của giọng dự phòng và hiện badge "Dự phòng").
+    /// đường nạp gộp Google — đã gỡ cùng Google TTS — từng quên xoá dấu ⇒ đoạn online phát theo tốc độ của giọng dự phòng và hiện badge "Dự phòng").
     /// Tiếng đầu chương kế / prefix chương ghi ngay sau `forgetChunks` nên không cần.
     func storeOnlineAudio(_ data: Data, at index: Int) {
         preloadedData[index] = data
@@ -268,9 +268,8 @@ extension TTSManager {
         return engine == .vtts ? playback / Self.vttsSynthesisSpeed : playback
     }
 
-    /// Tên trình đọc online cho toast / log: "Google TTS" hoặc tên tiện ích.
+    /// Tên trình đọc online cho toast / log: tên tiện ích.
     var onlineFallbackOnlineName: String {
-        if tool == "google" { return "Google TTS" }
         return ExtensionLibraryRepository.snapshot(packageId: tool)?.name ?? "TTS tiện ích"
     }
 

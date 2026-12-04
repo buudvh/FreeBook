@@ -3,7 +3,7 @@ import Foundation
 /// Phiên âm từng token Anh / Nhật của bước mã hoá NghiTTS (`encodeForPiper`) — tách khỏi `TextPreprocessor.swift` (baseline
 /// dòng chỉ được giảm) khi thêm luật tên viết hoa kiểu Nhật.
 ///
-/// ## Luật tên viết hoa (như `TTSJapaneseTextTransliterator` của vtts / Siri / Google và VieNeu)
+/// ## Luật tên viết hoa (như `TTSJapaneseTextTransliterator` của vtts / Siri / tiện ích và VieNeu)
 /// Bộ chấm điểm `ForeignScriptClassifier` cố ý nghiêng về tiếng Anh cho từ viết thường nên tên "Uzumaki", "Kushina",
 /// "Sasuke" (1 / 4 điểm) bị đọc theo luật tiếng Anh. NghiTTS nay nhận thêm `VieNeuJapaneseNameReader.reads` (hoa đầu, ≥ 4
 /// chữ, cắt hết thành âm tiết romaji, không phải âm tiết Việt, không thuộc 507 từ tiếng Anh giống romaji). Bước mã hoá hạ

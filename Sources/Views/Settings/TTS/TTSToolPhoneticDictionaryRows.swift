@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Hai hàng **từ điển phiên âm riêng** của Siri / Google / TTS tiện ích (1.3.1211, khuôn `VttsReaderManagementRows`) ở Cài
+/// Hai hàng **từ điển phiên âm riêng** của Siri / TTS tiện ích (1.3.1211, khuôn `VttsReaderManagementRows`) ở Cài
 /// đặt TTS › "Quản lý riêng của trình đọc", ngay trên hàng "Phiên âm tiếng Nhật": lối vào `TTSToolPhoneticDictionaryView` +
 /// công tắc "Áp dụng từ điển phiên âm" (`TTSToolPhoneticDictionary.enabledKey(forTool:)`, mặc định bật). Áp ở tầng service
 /// mỗi lượt tổng hợp ⇒ đổi là có hiệu lực từ đoạn tổng hợp kế tiếp.

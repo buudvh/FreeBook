@@ -1,12 +1,12 @@
 import Foundation
 
-/// Chính sách **một lượt tổng hợp TTS online** (Google Cloud TTS / TTS tiện ích): số lượt thử, timeout mỗi lượt, lỗi
+/// Chính sách **một lượt tổng hợp TTS online** (TTS tiện ích; Google Cloud TTS đã gỡ): số lượt thử, timeout mỗi lượt, lỗi
 /// nào đáng thử lại và nghỉ bao lâu giữa hai lượt.
 ///
 /// Thử lại chỉ nằm ở **một tầng** (1.3.960): `RemoteTTSSynthesisCoordinator` áp chính sách này lúc chạy job.
 /// Trước đó (1.3.953) vòng thử lại nằm trong closure của từng bên gọi, nên lượt `.current` gộp vào job nạp trước cùng
-/// khoá chạy theo chính sách của lượt nạp trước (một lượt, không thử lại), còn `GoogleTTSService` lại tự thử thêm
-/// 2 lượt bên trong mỗi lượt ⇒ tới 8 request cho một đoạn.
+/// khoá chạy theo chính sách của lượt nạp trước (một lượt, không thử lại), còn service Google TTS (đã gỡ) lại tự thử
+/// thêm 2 lượt bên trong mỗi lượt ⇒ tới 8 request cho một đoạn.
 enum RemoteTTSAttemptPolicy {
     /// Nghỉ giữa hai lượt thử; server gửi `Retry-After` thì theo nó, tối đa `maximumRetryDelay`.
     static let retryDelay: TimeInterval = 0.4
@@ -31,8 +31,7 @@ enum RemoteTTSAttemptPolicy {
     }
 
     /// Lỗi có đáng thử lại không. Thử lại **mọi lỗi** (như 1.3.953) **trừ** các lỗi chắc chắn lặp lại y hệt (plan rà
-    /// soát 1.3.960): thiếu API key / văn bản trống / URL hỏng, HTTP 400 / 401 / 403 / 404, base64 hỏng của tiện ích,
-    /// và lượt bị chính app huỷ.
+    /// soát 1.3.960): base64 hỏng của tiện ích và lượt bị chính app huỷ.
     static func isRetryable(_ error: Error) -> Bool {
         if error is CancellationError { return false }
         if error is TTSSynthesisTimeoutError { return true }
@@ -40,8 +39,6 @@ enum RemoteTTSAttemptPolicy {
         switch nsError.domain {
         case NSURLErrorDomain:
             return nsError.code != NSURLErrorCancelled
-        case "GoogleTTSService":
-            return ![-1, -2, -3, 400, 401, 403, 404].contains(nsError.code)
         case "ExtTTSService":
             return nsError.code != -20
         default:
@@ -49,7 +46,7 @@ enum RemoteTTSAttemptPolicy {
         }
     }
 
-    /// Nghỉ trước lượt thử kế: `Retry-After` của server (Google đưa vào `userInfo["retryAfterSeconds"]`) nếu dài hơn.
+    /// Nghỉ trước lượt thử kế: `Retry-After` của server (lỗi có `userInfo["retryAfterSeconds"]`) nếu dài hơn.
     static func delay(after error: Error) -> TimeInterval {
         let retryAfter = ((error as NSError).userInfo["retryAfterSeconds"] as? Double) ?? 0
         return min(maximumRetryDelay, max(retryDelay, retryAfter))

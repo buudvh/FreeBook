@@ -222,7 +222,7 @@ final class TTSAutoAdvancePerfTracker {
 
     // MARK: - Đo khoảng lặng giữa hai đoạn (engine remote)
 
-    /// Log khoảng lặng giữa hai đoạn của engine **remote** (`google`/ext).
+    /// Log khoảng lặng giữa hai đoạn của engine **remote** (TTS tiện ích).
     ///
     /// Local đã có mốc tương ứng — log `🔊 [TTSPerf] NghiHandoff` phát khi bàn giao giữa hai đoạn trong
     /// `NghiAudioPlayerQueue`, nơi `nextPlayer` đã `prepareToPlay()` sẵn. Remote **không** dựng sẵn

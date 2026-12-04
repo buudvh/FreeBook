@@ -114,7 +114,7 @@ extension AddWordSheet {
         }
     }
 
-    /// Tra **mọi** từ điển phiên âm (vtts từ 1.3.1041, Siri / Google / TTS tiện ích từ 1.3.1212 — một chip mỗi trình đọc có
+    /// Tra **mọi** từ điển phiên âm (vtts từ 1.3.1041, Siri / TTS tiện ích từ 1.3.1212 — một chip mỗi trình đọc có
     /// mục), **không** phụ thuộc `target`. vtts và từ điển trình đọc khác tra bằng chữ gốc (`rawWord`, giữ cả macron), hai
     /// từ điển kia bằng khoá `PhoneticDictionaryKey`.
     ///

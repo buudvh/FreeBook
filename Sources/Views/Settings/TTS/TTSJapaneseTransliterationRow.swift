@@ -3,7 +3,7 @@ import SwiftUI
 /// Hàng công tắc **"Phiên âm tiếng Nhật"** — có ở **mọi** trình đọc, giá trị lưu **riêng từng trình đọc** (1.3.973, anh
 /// Bửu: "sửa lại nút phiên âm tiếng nhật cho tất cả tts, config lưu riêng mỗi loại tts").
 ///
-/// `tool` đúng bằng `TTSManager.tool` (`system` / `nghitts` / `vieneu` / `vtts` / `google` / `packageId` của tiện ích TTS). Đặt
+/// `tool` đúng bằng `TTSManager.tool` (`system` / `nghitts` / `vieneu` / `vtts` / `packageId` của tiện ích TTS). Đặt
 /// **bên trong** một `Section`: Cài đặt TTS › "Quản lý riêng của trình đọc" (mọi trình đọc; VieNeu qua
 /// `VieNeuReaderManagementRows`), màn Giọng dự phòng, và "Tiền xử lý text" của Cấu hình NghiTTS.
 ///

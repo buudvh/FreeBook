@@ -1,13 +1,13 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Màn **"Từ điển phiên âm"** riêng của Siri / Google / một TTS tiện ích (1.3.1211, anh Bửu: "thêm từ điển phiên âm cho
+/// Màn **"Từ điển phiên âm"** riêng của Siri / một TTS tiện ích (1.3.1211, anh Bửu: "thêm từ điển phiên âm cho
 /// riêng mỗi tts (kiểu giống vieneutts, vtts, nghitts)") — mở từ Cài đặt TTS › "Quản lý riêng của trình đọc"
 /// (`TTSToolPhoneticDictionaryRows`). Khuôn y `VttsPhoneticDictionaryView`: ô tìm, nạp 100 từ / lượt, chạm hàng ⇒
 /// `EditWordSheet`, thùng rác / vuốt để xoá, nút "+" nổi ⇒ `AddWordSheet(target: .tool)` (popup Lưu tích sẵn từ điển này),
 /// ngăn kéo "…": Nhập từ file…, Xuất .plist / .json, Xoá tất cả. Ghi qua `TTSToolPhoneticDictionary` (khoá giữ dấu).
 struct TTSToolPhoneticDictionaryView: View {
-    /// `system` / `google` / `packageId` của TTS tiện ích.
+    /// `system` / `packageId` của TTS tiện ích.
     let tool: String
 
     struct ExportDocument: Identifiable {

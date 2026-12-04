@@ -3,7 +3,7 @@ import Foundation
 /// **Đọc song song** đoạn đang đọc bằng giọng dự phòng khi TTS online chậm (1.3.960, anh Bửu chọn "7 s + thử lại 1 +
 /// song song").
 ///
-/// Vì sao: log thật (364 phút đọc Google / tiện ích) — lượt online thường mất 0,2–0,8 s, 5% số phút có lượt > 3 s mà phần
+/// Vì sao: log thật (364 phút đọc Google TTS — nay đã gỡ — / tiện ích) — lượt online thường mất 0,2–0,8 s, 5% số phút có lượt > 3 s mà phần
 /// lớn vẫn **thành công** (chậm nhất 6,8 s). Timeout cứng 3 s của 1.3.953 cắt nhầm lượt sắp xong rồi chuyển cả phiên sang
 /// dự phòng. Nay tách "chậm" khỏi "chết":
 /// - Lượt online của đoạn đang đọc chạy với timeout theo cài đặt + 1 lần thử lại (`RemoteTTSAttemptPolicy`).
@@ -13,7 +13,7 @@ import Foundation
 /// - Online **hết lượt thử** ⇒ chuyển cả phiên sang dự phòng như cũ (`switchToOnlineFallback`), hoặc — nếu dự phòng đã
 ///   phát đoạn này — chỉ chuyển phiên, không đọc lại đoạn (`handleOnlineFailureAfterHedge`).
 extension TTSManager {
-    /// `playGoogleTTS` / `playExtensionTTS`, ngay trước lượt online của đoạn đang đọc (chưa bật dự phòng). Không có giọng
+    /// `playExtensionTTS`, ngay trước lượt online của đoạn đang đọc (chưa bật dự phòng). Không có giọng
     /// dự phòng ⇒ không làm gì.
     func startOnlineFallbackHedge(text: String, index: Int, playbackId: String, context: TTSPlaybackContext) {
         onlineFallback.cancelHedge()
@@ -45,7 +45,7 @@ extension TTSManager {
         }
     }
 
-    /// Đầu `playGoogleTTS` / `playExtensionTTS`: sang đoạn khác (bỏ qua đoạn, hết đoạn) ⇒ huỷ lượt song song của đoạn cũ.
+    /// Đầu `playExtensionTTS`: sang đoạn khác (bỏ qua đoạn, hết đoạn) ⇒ huỷ lượt song song của đoạn cũ.
     /// Cùng đoạn (đọc lại đoạn này bằng dự phòng sau khi online hỏng) thì giữ — lượt mới dùng chung tiếng đang tổng hợp.
     func cancelOnlineFallbackHedge(unlessIndex index: Int? = nil) {
         if let index, onlineFallback.hedgeKey == onlineFallbackChunkKey(index) { return }

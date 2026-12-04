@@ -1,9 +1,9 @@
 import Foundation
 
-/// Phiên âm tiếng Nhật cho các trình đọc **nhận chữ thô**: Siri, Google Cloud TTS, tiện ích TTS (1.3.973).
+/// Phiên âm tiếng Nhật cho các trình đọc **nhận chữ thô**: Siri, tiện ích TTS (1.3.973; Google Cloud TTS đã gỡ).
 ///
 /// NghiTTS và VieNeu có bộ tiền xử lý riêng (`TextPreprocessor`, `VieNeuJapanesePreprocessor`) nên **không** đi qua đây.
-/// Gọi ở tầng service của từng trình đọc (`SiriTTSService.speak`, `GoogleTTSService.synthesize` / `synthesizeBatch`,
+/// Gọi ở tầng service của từng trình đọc (`SiriTTSService.speak`,
 /// `ExtTTSService.synthesizeData`) ⇒ đoạn đang đọc, nạp trước, đệm chương kế và "Nghe" đoạn bôi đen đi cùng một đường;
 /// giọng dự phòng (NghiTTS / VieNeu) nhận chữ gốc và áp cài đặt của chính nó.
 ///

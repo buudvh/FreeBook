@@ -43,7 +43,7 @@ internal actor TTSAudioSynthesisWorker {
                 Self.logSlowWait(priority: priority, engine: engine, enqueuedAt: enqueuedAt,
                                  operationStartedAt: operationStartedAt.withLock { $0 }, outcome: "error")
                 // Lượt **nạp trước** hụt timeout ⇒ tín hiệu server chết chung ⇒ bật giọng dự phòng ngay (1.3.953).
-                // Đoạn đang đọc thì để `switchToOnlineFallback` lo (đã có sẵn ở `playGoogleTTS`/`playExtensionTTS`).
+                // Đoạn đang đọc thì để `switchToOnlineFallback` lo (đã có sẵn ở `playExtensionTTS`).
                 if priority == .prefetch {
                     await TTSManager.shared.handleOnlinePrefetchFailure(error)
                 }

@@ -14,7 +14,7 @@ extension TTSManager {
         return TTSPreparedNextChapterKey(
             bookId: playingBookId, chapterIndex: chapter.index, chapterUrl: chapter.url,
             chapterHost: chapter.host, chapterTitle: chapter.title,
-            tool: tool, selectedVoice: selectedVoice, googlePitch: tool == "google" ? pitch : nil,
+            tool: tool, selectedVoice: selectedVoice,
             chunkLength: chunkLength, includeChapterTitle: showTitle,
             removeDuplicatedTitle: readRemoveDuplicatedTitle(for: playingBookId),
             isTranslationEnabled: sessionTranslationEnabled,

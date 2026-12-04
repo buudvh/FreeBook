@@ -1,6 +1,6 @@
 import Foundation
 
-/// **Giọng dự phòng** khi TTS online (Google Cloud TTS / tiện ích TTS) lỗi (1.3.945, anh Bửu duyệt mockup): một trình đọc
+/// **Giọng dự phòng** khi TTS online (tiện ích TTS; Google Cloud TTS đã gỡ) lỗi (1.3.945, anh Bửu duyệt mockup): một trình đọc
 /// offline — NghiTTS (Piper), VieNeu hoặc vtts (2026-11-20) — chọn ở màn "Giọng dự phòng" (Cài đặt TTS › Khi giọng online lỗi).
 ///
 /// Chỉ lưu **trình đọc nào** (`toolKey`, rỗng / thiếu = Không dùng). Giọng, tốc độ, tốc độ tổng hợp, từ điển phiên âm… là
@@ -38,9 +38,9 @@ enum TTSOnlineFallbackSettings {
         set { UserDefaults.standard.set(newValue?.rawValue ?? "", forKey: toolKey) }
     }
 
-    /// Trình đọc chính đi qua mạng (Google / tiện ích) — chỉ khi đó mới có giọng dự phòng.
+    /// Trình đọc chính đi qua mạng (TTS tiện ích) — chỉ khi đó mới có giọng dự phòng.
     static func isOnlineTool(_ tool: String) -> Bool {
-        tool == "google" || TTSManager.isExtensionTool(tool)
+        TTSManager.isExtensionTool(tool)
     }
 
     /// Khoá tốc độ phát của engine — đúng khoá `TTSManager.loadParamsForCurrentTool` đọc khi engine đó là trình đọc chính.

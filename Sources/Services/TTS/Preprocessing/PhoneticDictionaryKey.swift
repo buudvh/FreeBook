@@ -7,7 +7,7 @@ import Foundation
 /// Trước 1.3.1211 hai từ điển gấp **mọi** dấu phụ (`folding(.diacriticInsensitive)`) ⇒ mục "ban" đọc thay cả "bàn" / "bán";
 /// và NghiTTS lưu khoá chỉ hạ chữ thường mà tra bằng khoá gấp dấu ⇒ mục có dấu ("mangekyō", "hà") không bao giờ khớp. Nay
 /// lưu và tra cùng một hàm. vtts giữ hàm riêng (`VttsPhoneticDictionary.normalizedKey` — giữ cả macron), từ điển của
-/// Siri / Google / TTS tiện ích dùng hàm của vtts (`TTSToolPhoneticDictionary`).
+/// Siri / TTS tiện ích dùng hàm của vtts (`TTSToolPhoneticDictionary`).
 enum PhoneticDictionaryKey {
     static func normalized(_ word: String) -> String {
         VieNeuJapanesePreprocessor.foldMacrons(

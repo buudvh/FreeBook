@@ -18,8 +18,6 @@ struct TTSSettingsView: View {
     @State private var selectedExtForConfig: Extension? = nil
     /// `internal` (không còn `private`): được đọc/ghi từ `TTSSettingsView+Voice.swift`.
     @State var showingReplacementManagerSheet = false
-    @AppStorage("google_cloud_tts_custom_api_key") private var customGoogleApiKey: String = ""
-    @State private var showApiKey: Bool = false
     /// `false` khi màn bị gỡ khỏi stack / sheet đóng; vẫn `true` khi chỉ bị trang con hay tab khác che (1.3.897).
     @Environment(\.isPresented) private var isPresented
     /// Tốc độ **tổng hợp** của VieNeu (1.3.465) — đưa thẳng vào model, **nhân** với `ttsManager.speed`
@@ -33,7 +31,7 @@ struct TTSSettingsView: View {
     @State var showingVieNeuVoicePicker = false
     /// Tăng khi sheet chọn giọng VieNeu đóng ⇒ mục "Đọc lai Nano · Turbo" đọc lại trạng thái cặp giọng.
     @State private var vieNeuHybridRefreshToken = 0
-    /// Sheet chọn giọng của Siri / NghiTTS / Google / tiện ích — mở từ hàng "Giọng đọc".
+    /// Sheet chọn giọng của Siri / NghiTTS / tiện ích — mở từ hàng "Giọng đọc".
     @State private var voicePickerEngine: TTSVoiceEngine?
 
     private var currentExtParams: (preloadSize: Int?, maxLength: Int?) {
@@ -50,7 +48,6 @@ struct TTSSettingsView: View {
                     Text("NghiTTS (Piper Offline)").tag("nghitts")
                     vieNeuPickerRows
                     vttsPickerRow
-                    Text("Google Cloud TTS (Online)").tag("google")
                     ForEach(ttsExtensions) { ext in
                         Text(ext.name).tag(ext.packageId)
                     }
@@ -81,42 +78,7 @@ struct TTSSettingsView: View {
 
             // Section 3: Quản lý riêng của trình đọc
             Section {
-                if ttsManager.tool == "google" {
-                    HStack {
-                        Text("Trạng thái Key hệ thống:")
-                        Spacer()
-                        if GoogleTTSService.shared.hasApiKey {
-                            Label("Đã sẵn sàng", systemImage: "checkmark.circle.fill")
-                                .font(.caption).foregroundColor(.green)
-                        } else {
-                            Label("Chưa có Key", systemImage: "xmark.circle.fill")
-                                .font(.caption).foregroundColor(.red)
-                        }
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("API Key cá nhân (Ghi đè key hệ thống):")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        
-                        HStack {
-                            if showApiKey {
-                                TextField("Nhập Google Cloud API Key...", text: $customGoogleApiKey)
-                                    .textFieldStyle(.roundedBorder)
-                                    .autocapitalization(.none)
-                            } else {
-                                SecureField("Nhập Google Cloud API Key...", text: $customGoogleApiKey)
-                                    .textFieldStyle(.roundedBorder)
-                            }
-
-                            Button(action: { showApiKey.toggle() }) {
-                                Image(systemName: showApiKey ? "eye.slash.fill" : "eye.fill")
-                                    .foregroundColor(.secondary)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                } else if ttsManager.tool == "nghitts" {
+                if ttsManager.tool == "nghitts" {
                     NavigationLink(destination: NghiTTSSettingsHubView()) {
                         Label("Cài đặt NghiTTS", systemImage: "waveform.and.mic")
                     }
@@ -165,26 +127,7 @@ struct TTSSettingsView: View {
                     .foregroundColor(.white)
                 }
             }) {
-                if ttsManager.tool == "google" {
-                    Stepper(value: $ttsManager.googlePrefetchCount, in: 2...10) {
-                        HStack {
-                            Text("Số đoạn tải trước (Google TTS):")
-                            Spacer()
-                            Text("\(ttsManager.googlePrefetchCount) đoạn")
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    Stepper(value: $ttsManager.chunkLength, in: 50...500, step: 10) {
-                        HStack {
-                            Text("Độ dài đoạn văn (Google TTS):")
-                            Spacer()
-                            Text("\(ttsManager.chunkLength) ký tự")
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                } else if ttsManager.tool == "nghitts" {
+                if ttsManager.tool == "nghitts" {
                     VStack(alignment: .leading, spacing: 6) {
                         Stepper(
                             value: Binding(
@@ -254,10 +197,10 @@ struct TTSSettingsView: View {
                     }
                 }
 
-                // `prefetchDelayMs` chi duoc tieu thu o duong worker (Google/extension) va
+                // `prefetchDelayMs` chi duoc tieu thu o duong worker (extension) va
                 // `TTSNextChapterPrefixSynthesizer` cho nhanh remote — engine local di thang
                 // `localService.synthesize(...)` nen KHONG dung gia tri nay.
-                if ttsManager.tool == "google" || TTSManager.isExtensionTool(ttsManager.tool) {
+                if TTSManager.isExtensionTool(ttsManager.tool) {
                     Stepper(value: $ttsManager.prefetchDelayMs, in: 300...5000, step: 50) {
                         HStack {
                             Text("Thời gian dãn tiến trình nạp trước:")

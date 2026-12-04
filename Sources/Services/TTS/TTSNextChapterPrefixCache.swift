@@ -1,7 +1,7 @@
 import Foundation
 
-/// Bộ đệm nạp trước các chunk **đầu chương kế tiếp** (prefix) dùng chung cho NghiTTS,
-/// Google TTS và Extension TTS.
+/// Bộ đệm nạp trước các chunk **đầu chương kế tiếp** (prefix) dùng chung cho engine local
+/// (NghiTTS / VieNeu / vtts) và Extension TTS.
 ///
 /// Lý do tồn tại: cửa sổ prefetch đoạn văn bị chặn cứng ở biên chương
 /// (`idx < paragraphs.count`), nên càng gần cuối chương buffer càng mỏng, và ngay sau
@@ -80,7 +80,7 @@ internal final class TTSNextChapterPrefixCache {
     ///     với `preloadedData` sau khi chuyển chương.
     ///   - capacity: số slot trống của cửa sổ hiện hành. `0` nghĩa là thu hồi hết.
     ///   - prefetchDelayMs: khoảng giãn giữa các request của engine remote
-    ///     (`prefetchDelayMs` của Google / `extPrefetchDelay_<tool>` của extension).
+    ///     (`extPrefetchDelay_<tool>` của extension).
     ///     Bỏ qua với NghiTTS vì engine offline không có cấu hình này.
     internal func request(
         key: TTSPreparedNextChapterKey,
@@ -88,7 +88,6 @@ internal final class TTSNextChapterPrefixCache {
         capacity: Int,
         prefetchDelayMs: Int,
         localService: (any LocalTTSEngine)?,
-        googleService: GoogleTTSService,
         extService: ExtTTSService,
         audioWorker: TTSAudioSynthesisWorker
     ) {
@@ -118,20 +117,6 @@ internal final class TTSNextChapterPrefixCache {
         }
         guard !missing.isEmpty else { return }
 
-        // Google gộp cả prefix vào **một** request; các engine khác một chunk một lượt.
-        if key.tool == "google", missing.count >= 2 {
-            startGoogleBatchSynthesis(
-                key: key,
-                indices: missing,
-                playbackParagraphs: playbackParagraphs,
-                prefetchDelayMs: prefetchDelayMs,
-                googleService: googleService,
-                extService: extService,
-                audioWorker: audioWorker
-            )
-            return
-        }
-
         for index in missing {
             startSynthesis(
                 key: key,
@@ -139,7 +124,6 @@ internal final class TTSNextChapterPrefixCache {
                 paragraph: playbackParagraphs[index],
                 prefetchDelayMs: prefetchDelayMs,
                 localService: localService,
-                googleService: googleService,
                 extService: extService,
                 audioWorker: audioWorker
             )
@@ -208,7 +192,6 @@ internal final class TTSNextChapterPrefixCache {
         paragraph: TTSParagraph,
         prefetchDelayMs: Int,
         localService: (any LocalTTSEngine)?,
-        googleService: GoogleTTSService,
         extService: ExtTTSService,
         audioWorker: TTSAudioSynthesisWorker
     ) {
@@ -225,7 +208,6 @@ internal final class TTSNextChapterPrefixCache {
             finalText: textToSpeak,
             engine: key.tool,
             voice: key.selectedVoice,
-            googlePitch: key.googlePitch,
             extensionFingerprint: key.extensionFingerprint,
             synthesisSpeed: TTSManager.localSynthesisSpeed(forTool: key.tool)
         )
@@ -247,7 +229,6 @@ internal final class TTSNextChapterPrefixCache {
                     offset: index,
                     prefetchDelayMs: prefetchDelayMs,
                     localService: localService,
-                    googleService: googleService,
                     extService: extService,
                     audioWorker: audioWorker
                 )

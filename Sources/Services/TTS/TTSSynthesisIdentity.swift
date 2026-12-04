@@ -12,7 +12,6 @@ internal enum TTSSynthesisIdentity {
         finalText: String,
         engine: String,
         voice: String,
-        googlePitch: Double? = nil,
         extensionFingerprint: String? = nil,
         // 1.3.465: tốc độ **tổng hợp** (thứ truyền vào engine) thay đổi số frame của vòng Euler ⇒
         // hai audio khác tốc độ tổng hợp là **hai kết quả khác nhau**. Thiếu trường này thì khoá trùng
@@ -45,16 +44,10 @@ internal enum TTSSynthesisIdentity {
         appendString(VieNeuModelChoice.synthesisEngineIdentity(forEngine: engine, voice: voice, text: finalText))
         appendString(voice)
 
-        let scaledPitch: Int
-        if let googlePitch {
-            scaledPitch = Int((googlePitch * 100).rounded())
-        } else {
-            scaledPitch = 0
-        }
-        appendInt(scaledPitch)
+        // Ô cũ của cao độ Google TTS (đã gỡ — `GoogleTTSRetirement`): giữ số 0 để khoá của mọi engine còn lại không đổi.
+        appendInt(0)
         appendString(extensionFingerprint ?? "")
-        // Cùng kiểu khung với `googlePitch`: nhân 100 rồi làm tròn để hai giá trị gần nhau không
-        // vô tình rơi vào cùng một khoá vì sai số dấu chấm động.
+        // Nhân 100 rồi làm tròn để hai giá trị gần nhau không vô tình rơi vào cùng một khoá vì sai số dấu chấm động.
         appendInt(Int((synthesisSpeed * 100).rounded()))
 
         let digest = hasher.finalize()

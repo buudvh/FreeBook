@@ -7,7 +7,7 @@ import Foundation
 /// được ngoài `MainActor` và không có đường nào để hai bên lệch trạng thái.
 enum TTSNextChapterPrefixSynthesizer {
 
-    /// Một chunk, một lượt tổng hợp — đúng đường cũ cho cả ba engine.
+    /// Một chunk, một lượt tổng hợp — engine local hoặc TTS tiện ích.
     static func one(
         key: TTSPreparedNextChapterKey,
         textToSpeak: String,
@@ -16,7 +16,6 @@ enum TTSNextChapterPrefixSynthesizer {
         offset: Int,
         prefetchDelayMs: Int,
         localService: (any LocalTTSEngine)?,
-        googleService: GoogleTTSService,
         extService: ExtTTSService,
         audioWorker: TTSAudioSynthesisWorker
     ) async throws -> Data {
@@ -34,25 +33,6 @@ enum TTSNextChapterPrefixSynthesizer {
             )
         }
 
-        if key.tool == "google" {
-            let pitchToUse = key.googlePitch ?? 1.0
-            return try await audioWorker.synthesizeParagraph(
-                synthesisKey: synthesisKey,
-                engine: "google",
-                textLength: textToSpeak.count,
-                priority: .nextChapter,
-                offset: offset,
-                prefetchDelayMs: prefetchDelayMs
-            ) {
-                try await googleService.synthesize(
-                    text: textToSpeak,
-                    voice: key.selectedVoice,
-                    speed: 1.0,
-                    pitch: pitchToUse
-                )
-            }
-        }
-
         return try await audioWorker.synthesizeParagraph(
             synthesisKey: synthesisKey,
             engine: key.tool,
@@ -68,47 +48,5 @@ enum TTSNextChapterPrefixSynthesizer {
                 configJson: key.extensionConfigJson
             )
         }
-    }
-
-    /// Nhiều chunk trong **một** request Google — cùng cơ chế với cửa sổ nạp trước trong chương
-    /// (`TTSManager+RemoteBatchPrefetch`): đi qua coordinator như một job, payload đóng khung bằng
-    /// `TTSBatchAudioPayload`, và số audio **bắt buộc** khớp số đoạn gửi đi.
-    static func googleBatch(
-        key: TTSPreparedNextChapterKey,
-        texts: [String],
-        batchKey: String,
-        offset: Int,
-        prefetchDelayMs: Int,
-        googleService: GoogleTTSService,
-        audioWorker: TTSAudioSynthesisWorker
-    ) async throws -> [Data] {
-        let pitchToUse = key.googlePitch ?? 1.0
-        let totalCharacters = texts.reduce(0) { $0 + $1.count }
-
-        let packed = try await audioWorker.synthesizeParagraph(
-            synthesisKey: batchKey,
-            engine: "google",
-            textLength: totalCharacters,
-            priority: .nextChapter,
-            offset: offset,
-            prefetchDelayMs: prefetchDelayMs
-        ) {
-            let audios = try await googleService.synthesizeBatch(
-                parts: texts,
-                voice: key.selectedVoice,
-                speed: 1.0,
-                pitch: pitchToUse
-            )
-            return TTSBatchAudioPayload.encode(audios)
-        }
-
-        guard let audios = TTSBatchAudioPayload.decode(packed), audios.count == texts.count else {
-            throw NSError(
-                domain: "TTSNextChapterPrefixSynthesizer",
-                code: -1,
-                userInfo: [NSLocalizedDescriptionKey: "Khung payload gộp không hợp lệ"]
-            )
-        }
-        return audios
     }
 }

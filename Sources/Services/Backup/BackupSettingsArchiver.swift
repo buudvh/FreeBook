@@ -34,8 +34,9 @@ public enum BackupSettingsArchiver {
     ///   để phục hồi **gộp** được từng công cụ; để ở đây thì cả mảng bị ghi đè, xoá mất công cụ chỉ
     ///   có trên máy đang phục hồi.
     /// - `LuatNhanRetirement.legacySettingKey`: công tắc của từ điển LuatNhan đã gỡ — khôi phục bản cũ không ghi lại khoá.
-    private static let deniedKeys: Set<String> = [
-        "google_cloud_tts_custom_api_key",
+    /// - `GoogleTTSRetirement.legacySettingKeys` + `perToolSettingKeys`: khoá của trình đọc Google TTS đã gỡ (gồm ô API key
+    ///   cá nhân — vốn đã chặn vì là bí mật).
+    private static let deniedKeys: Set<String> = Set([
         "googleDriveClientId",
         "telegramBotToken",
         "ttsExtensionLocalPath",
@@ -48,7 +49,7 @@ public enum BackupSettingsArchiver {
         SearchEngine.storageKey,
         ReaderSessionRestoreStore.pendingAttemptKey,
         LuatNhanRetirement.legacySettingKey
-    ]
+    ]).union(GoogleTTSRetirement.legacySettingKeys).union(GoogleTTSRetirement.perToolSettingKeys)
 
     /// Tiền tố bị loại:
     /// - `lastChapterIndex_` / `lastParagraphIndex_`: tiến độ đọc, do nhóm `.books` (bảng SwiftData)
@@ -132,7 +133,8 @@ public enum BackupSettingsArchiver {
         let defaults = UserDefaults.standard
         // Lọc lại lần nữa ở chiều đọc: file có thể do bản app khác tạo, không tin danh sách của nó.
         for (key, value) in stored where isExportable(key: key) {
-            defaults.set(value, forKey: key)
+            // `ttsTool` = Google TTS (đã gỡ) của bản sao lưu cũ ⇒ Siri.
+            defaults.set(GoogleTTSRetirement.restoredValue(value, forKey: key), forKey: key)
             report.restoredKeys += 1
         }
 

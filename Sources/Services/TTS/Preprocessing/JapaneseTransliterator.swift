@@ -135,7 +135,7 @@ final class JapaneseTransliterator {
     //
     // **Không có dấu gạch nối** (1.3.1178, anh Bửu: "đảm bảo đừng có dấu gạch nối làm gì nhé"): giá trị nhiều âm
     // tiết viết cách bằng dấu cách ("ki a", "ki ô"), `appendingFinal` tách bằng dấu cách và `transliterateRomaji` ghép
-    // âm tiết bằng dấu cách ⇒ mọi đường dùng bảng này (vtts, NghiTTS, Siri, Google, tiện ích, chip gợi ý, Phiên âm lại)
+    // âm tiết bằng dấu cách ⇒ mọi đường dùng bảng này (vtts, NghiTTS, Siri, tiện ích, chip gợi ý, Phiên âm lại)
     // nhận chữ không có "-".
     private static let romajiToViSyllable: [String: String] = [
         "sha": "sa", "shi": "si", "shu": "su", "she": "sê", "sho": "sô",

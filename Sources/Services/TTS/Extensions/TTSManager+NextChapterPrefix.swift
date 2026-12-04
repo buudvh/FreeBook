@@ -35,13 +35,12 @@ extension TTSManager {
             capacity: capacity,
             prefetchDelayMs: prefetchDelayMs,
             localService: localEngine,
-            googleService: googleService,
             extService: extService,
             audioWorker: audioSynthesisWorker
         )
     }
 
-    /// Google/Ext: mượn đúng số slot mà cửa sổ `[N, N + count]` đang bỏ trống vì chương
+    /// TTS tiện ích: mượn đúng số slot mà cửa sổ `[N, N + count]` đang bỏ trống vì chương
     /// hiện tại đã hết chunk. Trừ thêm 1 slot cho chunk 0 do `TTSChapterPrefetcher` giữ,
     /// nên tổng payload audio vẫn không vượt `count + 1` như lúc đang ở giữa chương.
     internal func requestRemoteNextChapterPrefixIfNeeded(windowCount: Int, inChapterTargetCount: Int) {
@@ -50,7 +49,7 @@ extension TTSManager {
         requestNextChapterPrefix(capacity: max(0, windowCount - inChapterTargetCount - 1))
     }
 
-    /// Google/Ext: `triggerNextChapterPrefetch()` chỉ nạp trước khi đã qua nửa chương hoặc
+    /// TTS tiện ích: `triggerNextChapterPrefetch()` chỉ nạp trước khi đã qua nửa chương hoặc
     /// gần hết chương, nhưng trước đây không có chỗ nào gọi lại nó giữa chương, nên lúc
     /// chuyển chương phải nạp + tổng hợp chunk 0 từ đầu (im lặng 0,5–1,6 s). Hàm này chạy
     /// mỗi chunk remote: kiểm tra điều kiện rẻ trước, chỉ gọi lại khi prefetcher đang rảnh

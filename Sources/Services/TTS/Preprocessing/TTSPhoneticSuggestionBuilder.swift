@@ -75,7 +75,7 @@ public enum TTSPhoneticSuggestionBuilder {
         if let vttsHit, !vttsHit.isEmpty {
             append(vttsHit, .vttsLibrary, isChoice: true)
         }
-        // Từ điển riêng của Siri / Google / TTS tiện ích (1.3.1212) — mỗi trình đọc một chip, badge theo trình đọc.
+        // Từ điển riêng của Siri / TTS tiện ích (1.3.1212) — mỗi trình đọc một chip, badge theo trình đọc.
         for hit in toolHits {
             let text = stripSyllableDashes(hit.reading)
             guard !text.isEmpty, text.lowercased() != key,
@@ -140,7 +140,7 @@ public enum TTSPhoneticSuggestionBuilder {
             let text = stripSyllableDashes(readings.joined(separator: " "))
             guard !text.isEmpty, text.lowercased() != pieces.joined(separator: " ") else { return }
             // Giữ chữ hoa đầu của tên riêng ("Sasuke" → "Xa xư kê"): chuỗi thay thế đi thẳng vào trình đọc nhận chữ
-            // thô (Siri, Google, tiện ích), nơi chữ hoa còn có nghĩa.
+            // thô (Siri, tiện ích), nơi chữ hoa còn có nghĩa.
             let cased = trimmed.first?.isUppercase == true ? text.prefix(1).uppercased() + text.dropFirst() : text
             result.append(TTSPhoneticSuggestion(text: cased, origin: origin, isPipelineChoice: isChoice))
         }

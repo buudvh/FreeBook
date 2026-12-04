@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Mục **"Khi giọng online lỗi"** của Cài đặt TTS (1.3.945) — chỉ khi trình đọc là Google / tiện ích, ngay dưới "Giọng đọc":
+/// Mục **"Khi giọng online lỗi"** của Cài đặt TTS (1.3.945) — chỉ khi trình đọc là TTS tiện ích, ngay dưới "Giọng đọc":
 /// một hàng dẫn tới màn "Giọng dự phòng" (`TTSFallbackVoiceSettingsView`), chữ phụ là giọng dự phòng hoặc "Không dùng".
 /// Giải thích sau nút "?".
 struct TTSFallbackVoiceSection: View {

@@ -65,10 +65,8 @@ extension TTSManager {
         let chapter = playingChapterIndex
         let engineTool = tool
         let voice = selectedVoice
-        let pitchToUse = pitch
         let localPath = extensionLocalPath
         let configJson = extensionConfigJson
-        let google = googleService
         let ext = extService
         let name = onlineFallbackOnlineName
         AppLogger.shared.log("[TTSFallback] Thử lại \(name) (chương \(chapter), đoạn \(index))")
@@ -79,10 +77,7 @@ extension TTSManager {
             let data = try await RemoteTTSSynthesisCoordinator.shared.synthesize(
                 key: "fallback-probe|\(UUID().uuidString)", engine: engineTool, textLength: text.count, priority: .nextChapter
             ) {
-                if engineTool == "google" {
-                    return try await google.synthesize(text: text, voice: voice, speed: 1.0, pitch: pitchToUse)
-                }
-                return try await ext.synthesizeData(text: text, voice: voice, localPath: localPath, configJson: configJson)
+                try await ext.synthesizeData(text: text, voice: voice, localPath: localPath, configJson: configJson)
             }
             guard !data.isEmpty else { return .failed }
             // Online chạy lại; tiếng chỉ giữ khi vẫn đúng phiên / chương / đoạn còn thiếu hoặc đang là tiếng dự phòng.
