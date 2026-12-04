@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1189] - 2026-12-01
+
+### fix: màn Thêm / Sửa tiền tố, hậu tố hết co giãn ngay sau khi mở — nhớ chiều cao lúc mở qua các lần mở app, tách Thêm khỏi Sửa
+
+- Anh Bửu 2026-12-01: "mở thêm hậu tố tiền tố từ sửa từ/quản lý tiền tố hậu tố thì màn hình thêm từ dễ bị nháy (giống như load lại) sau vài giây, tìm nguyên nhân và fix nó" — gửi log phiên bản 1.3.1188 (`TangCongCac-log-1392-20261201-1543`).
+- **Nguyên nhân (từ log)**: màn **không** bị dựng lại — mỗi lần mở chỉ một dòng `⌨️ [DictEdit] #mã mở sheet`, không có "hiện lại", không có `mở sheet` lần hai. Màn trượt lên ở nấc **đoán** rồi ~0,6 s sau, lúc trình bày xong, mới khớp nội dung: `📐 Nấc vừa khít lần đầu (sau khi mở xong): 420 ⇒ 539` (lần đầu mỗi phiên app — 420 = nấc tạm mặc định), `539 ⇒ 520` khi mở Sửa ngay sau Thêm, `544 ⇒ 539` khi mở Thêm ngay sau Sửa. Cú co / giãn đó là "nháy như tải lại". Khoá nhớ nấc của màn **Thêm từ một name** trùng màn **Sửa** (cả hai có chữ gốc khác rỗng ⇒ cùng `edit`) nên hai màn đè nấc của nhau; số nhớ chỉ sống trong phiên app.
+- Sửa: `FittedDetent.init` tách kiểu mở thành `new` (ô chữ gốc trống) · `source` (thêm từ name) · `edit`; nấc lúc mở theo kiểu màn nhớ qua các lần mở app (`DictEntryEditSheet+OpeningHeights`, `UserDefaults` `dictEntryEditOpeningHeights`, bỏ số ngoài 200–1200, chỉ ghi khi đổi) ⇒ chỉ lần mở đầu tiên của mỗi kiểu màn trên máy mới phải co / giãn. Áp cho mọi màn Sửa từ vừa khít (có hàng phụ hoặc chế độ danh sách).
+- Log cũng cho thấy mở màn Sửa từ có hàng phụ thường kẹt main 270–410 ms (`🐢 [MainHang]`); chưa đụng ở bản này.
+- Tài liệu: `translation.md` (đoạn nấc vừa khít).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1188] - 2026-12-01
 
 ### feat: từ điển truyện toàn màn có nút ⌄, nút chuyển từ đủ ba đích, thêm tiền tố / hậu tố hỏi lưu riêng hay chung

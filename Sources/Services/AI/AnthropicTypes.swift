@@ -82,6 +82,18 @@ public struct AnthropicMessageRequest: Codable, Sendable {
         self.temperature = temperature
         self.stream = stream
     }
+
+    /// Bản sao không kèm `temperature` (khoá bị bỏ khỏi JSON) — gửi lại khi model từ chối tham số này (1.3.1219).
+    public func droppingTemperature() -> AnthropicMessageRequest {
+        AnthropicMessageRequest(
+            model: model,
+            system: system,
+            messages: messages,
+            max_tokens: max_tokens,
+            temperature: nil,
+            stream: stream
+        )
+    }
 }
 
 public typealias AnthropicMessageResponse = AnthropicMessageRequest.Response

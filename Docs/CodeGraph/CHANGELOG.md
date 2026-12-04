@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1219] - 2026-12-04
+
+### fix: AI Anthropic tự gửi lại không kèm temperature khi model mới (Opus 4.7 trở lên, Sonnet 5, Fable…) báo lỗi 400
+
+- Anh Bửu 2026-12-04 gửi log 1.3.1218 (build 1421): `❌ 🤖 [AI] Anthropic Claude lỗi: Lỗi Anthropic API (HTTP 400: … "`temperature` is deprecated for this model.")`. Dòng model Claude mới bỏ tham số lấy mẫu (Opus 4.7 / 4.8 / 5 / 5.5, Sonnet 5, Fable trả 400; Sonnet / Haiku 5.5 từ chối giá trị khác mặc định), mà `AnthropicClient` luôn gửi `temperature` của cấu hình (mặc định 0,3) ⇒ mọi lượt chat AI, quét name, tóm tắt ngữ cảnh, "Kiểm tra kết nối" của provider kiểu Anthropic với các model này đều hỏng.
+- Sửa (`AnthropicClient+TemperatureFallback`): `sendChat` đi qua `sendMessages`, `sendChatStreaming` qua `openMessagesStream`. Lỗi HTTP 400 (proxy: 422) mà thân lỗi có chữ "temperature" ⇒ gửi lại **ngay, cùng key** (không tính là lỗi của key, không đổi key), bỏ hẳn khoá `temperature` khỏi JSON (`AnthropicMessageRequest.droppingTemperature`), và nhớ model đó trong phiên app (`temperatureRejectedModels`) ⇒ các lượt sau bỏ tham số từ đầu, mỗi phiên chỉ tốn một lượt hỏng. Lượt gửi lại vẫn lỗi thì báo lỗi như cũ, không vòng lại.
+- Không ghi cứng danh sách model: model cũ (Opus 4.6, Haiku 4.5…) và proxy kiểu Anthropic vẫn nhận `temperature`, nên thanh Temperature ở Cấu hình AI giữ nguyên. Không nâng `anthropic-version` (bản `2026-10-21` từ chối `temperature` ở mọi model). `OpenAIClient` không đổi (GPT-5 / dòng o cũng từ chối `temperature` khác 1 nhưng chưa thấy trong log).
+- Log `⚠️ [AI] Anthropic model <tên> không nhận temperature (HTTP 400) — gửi lại không kèm tham số này` (một lần mỗi model mỗi phiên, chỉ ghi khi bật log).
+- Theo dõi: không còn `temperature`, Opus 5.5 / Sonnet 5.5 mặc định bật suy nghĩ thích ứng, phần suy nghĩ ăn vào `max_tokens: 4096` cố định ⇒ câu trả lời dài (quét name nhiều chương) có thể bị cắt cụt; chưa nâng vì model cũ / proxy giới hạn 4096–8192 sẽ trả 400.
+- Dòng `❌ [google_tts - tts] Response.error: JSON Parse error: Unexpected EOF` cùng log là script tiện ích Google TTS gặp phản hồi rỗng (mạng chập chờn), `RemoteTTSAttemptPolicy` vẫn thử lại — không sửa.
+- Chưa build (máy Windows); chưa thử trên máy. Thử: Cấu hình AI › provider Anthropic chọn model Opus 4.7 trở lên ⇒ "Kiểm tra kết nối" trả lời được; chat AI trong Reader chạy.
+
 ## [1.3.1218] - 2026-12-03
 
 ### fix: token <n> đọc 一百二百 thành "100, 200" thay vì cộng dồn ra 300
@@ -318,15 +330,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Bối cảnh "Sửa từ · lọc name" cho dòng `🐢 [MainHang]` (`MainThreadHangMonitor.noteScreen` ở khối hàng phụ) — còn kẹt thì log chỉ đúng màn.
 - Chưa đo trên máy (không có công cụ đo ở Windows) — xem lại dòng `🐢 [MainHang]` ở log phiên sau.
 - Tài liệu: `translation.md` (hai store danh sách nhớ theo chuỗi lưu).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1189] - 2026-12-01
-
-### fix: màn Thêm / Sửa tiền tố, hậu tố hết co giãn ngay sau khi mở — nhớ chiều cao lúc mở qua các lần mở app, tách Thêm khỏi Sửa
-
-- Anh Bửu 2026-12-01: "mở thêm hậu tố tiền tố từ sửa từ/quản lý tiền tố hậu tố thì màn hình thêm từ dễ bị nháy (giống như load lại) sau vài giây, tìm nguyên nhân và fix nó" — gửi log phiên bản 1.3.1188 (`TangCongCac-log-1392-20261201-1543`).
-- **Nguyên nhân (từ log)**: màn **không** bị dựng lại — mỗi lần mở chỉ một dòng `⌨️ [DictEdit] #mã mở sheet`, không có "hiện lại", không có `mở sheet` lần hai. Màn trượt lên ở nấc **đoán** rồi ~0,6 s sau, lúc trình bày xong, mới khớp nội dung: `📐 Nấc vừa khít lần đầu (sau khi mở xong): 420 ⇒ 539` (lần đầu mỗi phiên app — 420 = nấc tạm mặc định), `539 ⇒ 520` khi mở Sửa ngay sau Thêm, `544 ⇒ 539` khi mở Thêm ngay sau Sửa. Cú co / giãn đó là "nháy như tải lại". Khoá nhớ nấc của màn **Thêm từ một name** trùng màn **Sửa** (cả hai có chữ gốc khác rỗng ⇒ cùng `edit`) nên hai màn đè nấc của nhau; số nhớ chỉ sống trong phiên app.
-- Sửa: `FittedDetent.init` tách kiểu mở thành `new` (ô chữ gốc trống) · `source` (thêm từ name) · `edit`; nấc lúc mở theo kiểu màn nhớ qua các lần mở app (`DictEntryEditSheet+OpeningHeights`, `UserDefaults` `dictEntryEditOpeningHeights`, bỏ số ngoài 200–1200, chỉ ghi khi đổi) ⇒ chỉ lần mở đầu tiên của mỗi kiểu màn trên máy mới phải co / giãn. Áp cho mọi màn Sửa từ vừa khít (có hàng phụ hoặc chế độ danh sách).
-- Log cũng cho thấy mở màn Sửa từ có hàng phụ thường kẹt main 270–410 ms (`🐢 [MainHang]`); chưa đụng ở bản này.
-- Tài liệu: `translation.md` (đoạn nấc vừa khít).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

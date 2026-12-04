@@ -4,7 +4,12 @@ import Foundation
 public actor AnthropicClient {
     public static let shared = AnthropicClient()
 
-    private let session: URLSession
+    /// `+TemperatureFallback` dùng chung nên không `private`.
+    let session: URLSession
+
+    /// Model đã trả lỗi vì `temperature` trong phiên app này ⇒ các lượt sau không gửi tham số đó (1.3.1219). Chỉ
+    /// `AnthropicClient+TemperatureFallback` đọc / ghi.
+    var temperatureRejectedModels: Set<String> = []
 
     public init(session: URLSession = .shared) {
         self.session = session
@@ -197,19 +202,16 @@ public actor AnthropicClient {
                         let payload = prepareAnthropicPayload(
                             messages: messages,
                             model: config.selectedModel,
-                            temperature: config.temperature,
+                            temperature: temperatureToSend(for: config),
                             stream: true
                         )
                         request.httpBody = try JSONEncoder().encode(payload)
 
-                        let (bytes, response) = try await session.bytes(for: request)
-                        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-                            let status = (response as? HTTPURLResponse)?.statusCode ?? -1
-                            var errorBody = ""
-                            for try await line in bytes.lines {
-                                errorBody += line
-                                if errorBody.count > 1000 { break }
-                            }
+                        let bytes: URLSession.AsyncBytes
+                        switch try await openMessagesStream(request: request, payload: payload) {
+                        case .opened(let opened):
+                            bytes = opened
+                        case .failed(let status, let errorBody):
                             let detail = errorBody.isEmpty ? "HTTP \(status)" : "HTTP \(status): \(errorBody)"
                             let err = NSError(domain: "AnthropicClient", code: status, userInfo: [NSLocalizedDescriptionKey: "Lỗi Anthropic API (\(detail))"])
 
@@ -274,13 +276,13 @@ public actor AnthropicClient {
             let payload = prepareAnthropicPayload(
                 messages: messages,
                 model: config.selectedModel,
-                temperature: config.temperature,
+                temperature: temperatureToSend(for: config),
                 stream: false
             )
             request.httpBody = try JSONEncoder().encode(payload)
 
             do {
-                let (data, response) = try await session.data(for: request)
+                let (data, response) = try await sendMessages(request: request, payload: payload)
                 guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
                     let status = (response as? HTTPURLResponse)?.statusCode ?? -1
                     let bodyMsg = String(data: data, encoding: .utf8) ?? ""
