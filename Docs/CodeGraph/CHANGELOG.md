@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1244] - 2026-12-05
+
+### chore: ghi chú rules theo hàng nghĩa viết liền và cụm nút dịch QT · Nhật · Anh · tiện ích (1.3.1242–1243)
+
+- Áp ghi chú bàn giao của session panel Dịch (session con không sửa được `.claude/`): `ui-conventions.md` thêm mục "Hàng nghĩa viết liền + cụm nút dịch" (`TranslatedTokenLine`, dải tô liền vùng rule, `MeaningTranslateButtonRow`), sửa câu thẻ Rule (dòng nghĩa trên, nút ⊕) và câu nút Nhật / Anh (cụm riêng icon 名, có ở mọi màn Sửa từ kể cả chế độ danh sách).
+- `translation.md` đoạn bộ dịch tiện ích: nút EN / VI ở ô nghĩa (dịch đúng phần chọn, mã ngôn ngữ ở `MeaningTranslateEngineSupport`) và nút QT (`translateTerm` theo truyện / `scopeBookId`).
+- `name-filter.md`: hai nút Nhật / Anh của màn Sửa từ nay là cụm trong cụm nút dịch, hành vi giữ.
+- Chỉ tài liệu, không đổi code.
+
 ## [1.3.1243] - 2026-12-05
 
 ### feat: nút đoán Nhật · Anh thành cụm riêng icon 名 sau QT, có ở panel Dịch và mọi màn Sửa từ
@@ -337,14 +346,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Header: "?" bên trái mở Hướng dẫn viết rule (thay nút sách bên phải), tiêu đề, chữ "Lưu" góc phải (`headerTextButton`, xám khi chưa lưu được; vẫn mở popup lưu như nút cũ). Bỏ thanh Lưu dưới đáy (`DefinitionFooterBar`).
 - Thẻ Mẫu: nút ⧉ chép mẫu dời từ header vào hàng đầu thẻ (trước dán / xoá).
 - Thẻ Dịch: hàng đầu "Dịch" + "chạm {i} để chèn" + chép / dán / xoá, ô nhập, dải chip `{i}` một hàng kèm trạng thái ngắn ("đã dùng đủ" / "N chưa dùng" / "vượt số token", `QuickTranslationRuleCaptureChipsView(isCompact:)`), vạch ngăn, aa…AA. Chữ phụ một dòng, dài thì cắt "…".
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1214] - 2026-12-03
-
-### feat: bỏ hộp hỏi "Bỏ thay đổi?" — sheet đang sửa dở vuốt xuống / chạm ra ngoài là đóng luôn
-
-- Anh Bửu 2026-12-03: "tôi muốn bỏ đi việc hỏi lại khi đang sửa lở dở mà đóng nữa".
-- Gỡ `confirmDiscardOnSwipe` (1.3.641–1.3.1213: sheet có nội dung chưa lưu thì chặn vuốt / chạm ngoài và hỏi "Bỏ thay đổi?") ở cả 12 màn: Thêm / Sửa rule dịch, màn Sửa từ (VP / Name / danh sách chữ Hán), Sửa mục từ điển gốc, trình sửa script tiện ích, Bộ lọc tiện ích, Sửa JSON nguồn Legado, Tạo playlist, Ghi chú của Reader, Token tùy chọn, Bộ ngoặc, Nhân bản giọng VieNeu. Nay đóng thẳng, phần đang sửa dở mất như đã chọn "Bỏ thay đổi".
-- Màn Thêm / Sửa rule vẫn xoá bản nháp khi người dùng tự đóng (trước làm trong nút "Bỏ thay đổi"): bộ chặn cũ đổi thành `.onUserDismissSheet { … }` (`SheetUserDismissModifier` + `SheetUserDismissProbe`, delegate trung gian `SheetDismissDelegateProxy` báo `presentationControllerDidDismiss` — chỉ lượt đóng do người dùng, không báo khi màn tự đóng sau khi lưu), không chặn lượt đóng nào nữa. Nhân bản giọng VieNeu vốn dọn mẫu tạm / huỷ lượt lưu dở ở `onDisappear`.
-- Bỏ các thuộc tính `isDirty` chỉ còn dùng cho hộp hỏi. Tài liệu: `ui-conventions.md` (mục Header trang & sheet, Sheet cao vừa nội dung).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
