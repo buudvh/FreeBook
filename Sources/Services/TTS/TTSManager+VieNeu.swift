@@ -224,10 +224,11 @@ extension TTSManager {
         if currentInPlayer { updateNghiPrefetchWindow() } else { speakCurrent() }
     }
 
-    /// Đặt lại tham số "Tải trước dữ liệu" cho **engine đang chọn**.
+    /// Đặt lại tham số **bộ đệm & tải trước** cho **engine đang chọn** — nút ↺ ở Cài đặt TTS: tiêu đề mục "Nâng cao"
+    /// khi trình đọc chỉ có một thiết lập bộ đệm (`TTSSettingsView+Advanced`), header trang "Bộ đệm & tải trước" khi từ
+    /// hai thiết lập (`TTSBufferSettingsView`). Đặt lại cả `prefetchDelayMs` dù trang không hiện hàng đó.
     ///
-    /// Gom về đây (thay vì để chuỗi `if/else` trong header của `Section` ở `TTSSettingsView`) vì hai lý do:
-    /// (1) file đó đang ở trần **519** dòng; (2) chuỗi cũ **thiếu nhánh `vieneu`** nên bấm "Đặt lại" khi
+    /// Gom về đây (thay vì chuỗi `if/else` ở tầng View) vì chuỗi cũ **thiếu nhánh `vieneu`** nên bấm "Đặt lại" khi
     /// đang chọn VieNeu sẽ ghi vào `extPrefetchCount` / `nghittsPrefetchDelay` — tức đặt lại **nhầm engine**.
     internal func resetPrefetchSettings() {
         switch tool {
@@ -236,8 +237,8 @@ extension TTSManager {
             prefetchDelayMs = 350
             setNghiTTSSafeCachedTimeThreshold(8.0)
         case "vieneu":
-            // Giá trị mặc định phải **trùng** với `applyVieNeuParamsIfNeeded()`: 3 đoạn, 200 ký tự,
-            // ngưỡng `NghiSynthesisPolicy.defaultSafeCachedTimeThreshold`, độ trễ 500 ms.
+            // Giá trị mặc định phải **trùng** với `applyVieNeuParamsIfNeeded()`: 3 đoạn, 100 ký tự,
+            // ngưỡng `VieNeuSynthesisPolicy.bufferedSecondsTarget`, độ trễ 500 ms.
             vieneuPrefetchCount = 3
             chunkLength = 100
             setVieNeuSafeCachedTimeThreshold(VieNeuSynthesisPolicy.bufferedSecondsTarget)

@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1236] - 2026-12-05
+
+### docs: sửa chú thích cũ của resetPrefetchSettings theo Cài đặt TTS kiểu thẻ
+
+- `TTSManager+VieNeu.swift` › `resetPrefetchSettings()`: doc còn ghi tên mục cũ "Tải trước dữ liệu" và lý do "`TTSSettingsView` ở trần 519 dòng" (file nay 147 dòng sau 1.3.1234) ⇒ ghi lại đúng hai lối gọi hiện có: ↺ ở tiêu đề mục "Nâng cao" (bộ đệm một thiết lập, `TTSSettingsView+Advanced`) và ↺ ở header trang "Bộ đệm & tải trước" (`TTSBufferSettingsView`); giữ lý do gom về service (chuỗi cũ thiếu nhánh `vieneu` ⇒ đặt lại nhầm engine).
+- Cùng hàm: chú thích nhánh `vieneu` ghi mặc định "200 ký tự, ngưỡng `NghiSynthesisPolicy.defaultSafeCachedTimeThreshold`" sai với code (`applyVieNeuParamsIfNeeded` và chính nhánh đó dùng 100 ký tự, `VieNeuSynthesisPolicy.bufferedSecondsTarget`) ⇒ sửa cho khớp.
+- Chỉ chú thích, không đổi code chạy. CHANGELOG 31 entry ⇒ đẩy 1.3.1206 sang `CHANGELOG.archive.md`.
+
 ## [1.3.1235] - 2026-12-05
 
 ### chore: ghi chú rules theo Cài đặt TTS kiểu thẻ, nút Tốc độ của sheet nghe và lệnh về chương đang đọc
@@ -344,15 +352,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Anh Bửu 2026-12-02: "nút lưu phình quá so với nút ne/vp r/c nhìn khá khó chịu".
 - `AppFilledButtonStyle` thêm `isCompact` (mặc định `false` — mọi nút đặc khác giữ nguyên): cao 32, chữ 14pt nửa đậm, lề ngang 12. Hàng cuối của panel Dịch (`ReaderDefinitionOverlayView+Rows`) và màn Sửa từ / Thêm từ (`DictEntryEditSheet+Layout`) dùng `AppFilledButtonStyle(fullWidth: false, cornerRadius: 8, isCompact: true)` (trước cao 44, chữ 17, bo 10); hàng cuối cao 44 ⇒ 36.
 - Tài liệu: `ui-conventions.md` (mục "Panel Dịch & màn Sửa từ").
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1206] - 2026-12-02
-
-### fix: panel Dịch bớt lề, badge màn Thêm / Sửa từ không còn thành "…", Quản lý nghĩa từ cao vừa nội dung
-
-- Anh Bửu 2026-12-02 (ảnh máy bản 1.3.1205): "Màn dịch padding lớn quá", "Màn quản lý nghĩa phần dưới dư quá nhiều", "Thêm tiền tố hậu tố có dấu ... gì rất lạ".
-- **Panel Dịch** (`ReaderDefinitionOverlayView`): bỏ lề ngang 20 của riêng panel — nơi trình bày (Reader, truyện tranh) đã đệm 16, cộng lại thành 36 mỗi bên; khoảng trên 25 ⇒ 14 (chỉ chừa thanh kéo), bỏ lề dưới 8 thừa.
-- **Badge ở header màn Sửa từ / Thêm từ** (`DictEntryEditSheet+Rows`): 1.3.1205 đặt `layoutPriority(-1)` để badge co trước khi chật, nhưng `Spacer` của `GlassSheetTitleBar` (ưu tiên 0) lấy hết chỗ trước ⇒ badge chỉ còn "…" kể cả khi đủ chỗ. Bỏ ưu tiên âm; tiêu đề `GlassSheetTitleBar` ưu tiên 1 để khi thật sự chật thì badge cắt đuôi, tiêu đề giữ đủ.
-- **Quản lý nghĩa từ** (`ManageDefinitionsView`): `.fittedSheet("Quản lý nghĩa từ", fallbackHeight: 480)` — trước mở toàn màn, dư mảng lớn dưới thẻ. Lần đầu 480 (tiêu đề 56 · chữ + Hán Việt 34 · 5 nhóm × 56 · dòng trạng thái 18 · khoảng cách 28 · lề 28 · vạch home 34), từ lần sau số đã đo; kéo lên toàn màn được.
-- Tài liệu: `ui-conventions.md`.
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

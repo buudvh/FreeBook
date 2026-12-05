@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1206] - 2026-12-02
+
+### fix: panel Dịch bớt lề, badge màn Thêm / Sửa từ không còn thành "…", Quản lý nghĩa từ cao vừa nội dung
+
+- Anh Bửu 2026-12-02 (ảnh máy bản 1.3.1205): "Màn dịch padding lớn quá", "Màn quản lý nghĩa phần dưới dư quá nhiều", "Thêm tiền tố hậu tố có dấu ... gì rất lạ".
+- **Panel Dịch** (`ReaderDefinitionOverlayView`): bỏ lề ngang 20 của riêng panel — nơi trình bày (Reader, truyện tranh) đã đệm 16, cộng lại thành 36 mỗi bên; khoảng trên 25 ⇒ 14 (chỉ chừa thanh kéo), bỏ lề dưới 8 thừa.
+- **Badge ở header màn Sửa từ / Thêm từ** (`DictEntryEditSheet+Rows`): 1.3.1205 đặt `layoutPriority(-1)` để badge co trước khi chật, nhưng `Spacer` của `GlassSheetTitleBar` (ưu tiên 0) lấy hết chỗ trước ⇒ badge chỉ còn "…" kể cả khi đủ chỗ. Bỏ ưu tiên âm; tiêu đề `GlassSheetTitleBar` ưu tiên 1 để khi thật sự chật thì badge cắt đuôi, tiêu đề giữ đủ.
+- **Quản lý nghĩa từ** (`ManageDefinitionsView`): `.fittedSheet("Quản lý nghĩa từ", fallbackHeight: 480)` — trước mở toàn màn, dư mảng lớn dưới thẻ. Lần đầu 480 (tiêu đề 56 · chữ + Hán Việt 34 · 5 nhóm × 56 · dòng trạng thái 18 · khoảng cách 28 · lề 28 · vạch home 34), từ lần sau số đã đo; kéo lên toàn màn được.
+- Tài liệu: `ui-conventions.md`.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1205] - 2026-12-02
 
 ### feat: panel Dịch và màn Sửa từ / Thêm từ bố cục thẻ cao cố định — Tra ở góc trên, nút chép chữ gốc, chip rule "#dòng", Lưu cùng hàng nơi lưu
