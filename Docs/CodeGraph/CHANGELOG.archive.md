@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1209] - 2026-12-02
+
+### perf: mọi sheet không mở toàn màn theo luật nhớ chiều cao — lần đầu cao cố định tính theo phần tử, lần sau mở đúng chiều cao đã đo
+
+- Anh Bửu 2026-12-02: "sửa luôn tất cả sheet chưa sửa theo kiểu cố định lần đầu mở và đo chiều cao lưu lại, lần sau mở thẳng theo chiều cao", chọn "Em tính theo phần tử" cho lần đầu, rồi "Phần chiều cao chỉ làm các sheet không hiển thị full màn hình thôi nhé".
+- Bỏ `.presentationDetents` nấc cứng, gắn `.fittedSheet(<tên>, fallbackHeight: <cộng phần tử>)` (phép cộng ghi ở comment từng chỗ) cho: Hẹn giờ tắt phim / nhạc (0,64 ⇒ 535), Dịch phụ đề / Dịch lời (nửa ⇒ 770), Tra từ điển trình duyệt (nửa ⇒ 440), Kiểu hiển thị danh sách (nửa ⇒ 450; bản gọn 268 ⇒ 218 / 250, đo `.content`), Bản cập nhật mới (490), Có gì mới (344), Nhập kho tiện ích (235), Chọn script của tiện ích (650), Thêm / Sửa công cụ tra cứu (260 ⇒ 235), Thêm / Sửa từ lọc rác (320), Thêm / Sửa quy tắc TOC (340 ⇒ 320), Thử rule (0,6 ⇒ 290), Thêm / Sửa quy tắc thay thế TTS (nửa ⇒ 380), Hẹn giờ · mục lục TTS (0,88 ⇒ 710), Thêm thay thế TTS (nửa ⇒ 500), Cài đặt trình đọc (0,75 ⇒ 610, bật dịch 720 — chuyển từ chỗ mở `ReaderView` vào `ReaderSettingsView`), Cài đặt dịch truyện tranh (nửa ⇒ 390 / 560), Nhập truyện · Chọn cấu trúc (nửa ⇒ 470), Tất cả tập phim (nửa ⇒ theo số hàng / số tập), dòng báo tải nhiều tập (0,2 ⇒ 120). Khoá theo trạng thái lúc mở ở chỗ nội dung khác nhau (bật / tắt dịch, scope, số tập).
+- **Giữ như cũ**: sheet mở toàn màn (Cài đặt tiện ích, Cài đặt trình duyệt, Lịch sử trình duyệt, AI, Sửa rule, Thông báo…), bảng chia sẻ / chọn file, trình duyệt / đăng nhập web, trình sửa script / JSON, mục lục Reader / truyện tranh (0,88), bốn panel bôi đen; danh sách dài hơn màn (Chọn bảng mã, Chọn quy tắc TOC, Tất cả tập của phim > 12 hàng / 16 tập) giữ nửa màn — `.fittedSheet` nhớ số đo dài hơn màn thì lần sau toàn màn mãi.
+- Ba agent làm song song theo ba nhóm thư mục, phiên chính đọc lại diff. Tài liệu: `ui-conventions.md`.
+- Chưa build (máy Windows), chưa thử trên máy. Hẹn giờ · mục lục TTS là `TabView` kiểu trang — đầu dò có thể đo khung trang (số nhớ = chiều cao đang hiện). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1208] - 2026-12-02
 
 ### feat: dòng nghĩa rule của panel Dịch gọn — nghĩa rule đầu dòng, ô phạm vi R / C / T + trạng thái ngắn cuối dòng
