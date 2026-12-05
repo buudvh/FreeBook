@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1230",
+          "buildVersion": "1427",
+          "date": "2026-12-05T13:19:34Z",
+          "localizedDescription": "- chore: ghi chú rules theo sheet nghe TTS mới (popup Hẹn giờ, Mục lục 0,88, Cài đặt TTS toàn màn); đẩy CHANGELOG cũ sang archive\n- chore: rút gọn ghi chú .claude/rules và AGENTS.md — bỏ chi tiết chép lại từ code, trỏ sang doc comment / grep\n- feat: icon Thêm vào kệ thành sách + / sách ✓ (Lucide) ở mọi chỗ — thay dấu ⊕, bookmark và ♡",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1427/TangCongCac-1.3.1230-1427.ipa",
+          "size": 49416764,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1227",
           "buildVersion": "1426",
           "date": "2026-12-05T12:27:55Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1423/TangCongCac-1.3.1221-1423.ipa",
           "size": 49389664,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1219",
-          "buildVersion": "1422",
-          "date": "2026-12-04T05:21:54Z",
-          "localizedDescription": "- fix: AI Anthropic tự gửi lại không kèm temperature khi model mới (Opus 4.7 trở lên, Sonnet 5, Fable…) báo lỗi 400",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1422/TangCongCac-1.3.1219-1422.ipa",
-          "size": 49431652,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1227",
-      "versionDate": "2026-12-05T12:27:55Z",
-      "versionDescription": "- chore: ScheduledAutoJobsRunner import Observation tường minh như các type @Observable khác; ghi chú playlist bỏ câu \"màn xem phim không truyền rowSize\"\n- fix: sheet nghe TTS không còn bị thu nhỏ khi mở Hẹn giờ / Mục lục — hẹn giờ thành popup giữa màn, Mục lục thành sheet riêng nấc cố định 0,88\n- fix: \"Giọng đọc\" của sheet nghe TTS mở Cài đặt TTS toàn màn như màn Trợ lý AI — sheet nghe không còn bị thu nhỏ, giật khi đóng",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1426/TangCongCac-1.3.1227-1426.ipa",
-      "size": 49414896,
+      "version": "1.3.1230",
+      "versionDate": "2026-12-05T13:19:34Z",
+      "versionDescription": "- chore: ghi chú rules theo sheet nghe TTS mới (popup Hẹn giờ, Mục lục 0,88, Cài đặt TTS toàn màn); đẩy CHANGELOG cũ sang archive\n- chore: rút gọn ghi chú .claude/rules và AGENTS.md — bỏ chi tiết chép lại từ code, trỏ sang doc comment / grep\n- feat: icon Thêm vào kệ thành sách + / sách ✓ (Lucide) ở mọi chỗ — thay dấu ⊕, bookmark và ♡",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1427/TangCongCac-1.3.1230-1427.ipa",
+      "size": 49416764,
       "appPermissions": {}
     }
   ],
