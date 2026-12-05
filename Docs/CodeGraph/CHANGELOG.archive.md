@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1201] - 2026-12-02
+
+### perf: sheet cao vừa nội dung không bao giờ đổi chiều cao khi đang mở — lần đầu nấc cố định, đo rồi nhớ cho lần sau
+
+- Anh Bửu 2026-12-02: "lần đầu hiển thị sheet hãy để nó hiển thị cố định một khoảng vừa, sau đó đo và lưu lại chiều cao cần thiết (tuyệt đối không điều chỉnh chiều cao lần đầu để khỏi giật), lần thứ 2 trở đi thì dùng chiều cao đã lưu"; duyệt bản diễn đạt, chọn "giữ nguyên cao" cả khi nội dung đổi do thao tác lúc đang mở, và **bỏ đợt 4** (đo trước panel bôi đen).
+- **Luật mới của `FittedSheetSizer`** (bộ `.fittedSheet` chung): nấc lúc mở = chiều cao đã nhớ của sheet (`SheetHeightMemory`, qua các lần mở app); chưa nhớ ⇒ nấc cố định (`fallbackDetent` — thường nửa màn; Thứ tự ưu tiên rule toàn màn). Số đo sau khi trình bày xong **chỉ ghi nhớ cho lần mở sau** (log `📐 [FitSheet] <tên>: Nhớ cho lần mở sau: A ⇒ B (đang hiện C, giữ nguyên)`), **không** đổi nấc đang hiện — kể cả lần đầu, kể cả khi nội dung đổi; số đo lúc bàn phím hiện không ghi. Người dùng vẫn tự kéo lên toàn màn được. Bỏ luật cũ "theo nội dung cả hai chiều, co giãn mượt sau khi mở" (1.3.1169–1191) và bước "giữ nấc chờ sheet con đóng rồi áp".
+- Áp cho các sheet còn dùng `.fittedSheet`: 4 panel bôi đen (Dịch / Xoá từ rác / Copy gốc của Reader, Dịch truyện tranh), Dịch QT của trình duyệt, Bộ lọc tiện ích (nhớ theo từng tab), Thứ tự ưu tiên rule, và đường lùi `.sheet` của các sheet đo trước. Sheet **đo trước** (hub, đĩa nghe, "+", Tuỳ chọn truyện, Sửa từ, playlist, bộ sưu tập, các sheet có ô nhập…) giữ nguyên — đã đúng chiều cao ngay lần đầu.
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung": luật mới, đợt 4 bỏ).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1200] - 2026-12-02
 
 ### perf: màn Sửa từ / Thêm từ đo nội dung trước khi mở ở mọi chỗ — trượt lên đúng chiều cao ngay lần đầu

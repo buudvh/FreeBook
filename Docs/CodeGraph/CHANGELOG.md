@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1231] - 2026-12-05
+
+### fix: về chương đang đọc từ sheet nghe khi đang ở Từ điển truyện / danh sách con — đóng màn che rồi Reader mới nhảy
+
+- Anh Bửu 2026-12-05: "bấm vào nhảy tới chương đang đọc không hoạt động khi ở từ điển và các danh sách khác thuộc từ điển".
+- Nguyên nhân: Từ điển truyện mở từ Reader là `fullScreenCover` (1.3.1188), danh sách VP / Name / rule… đẩy tiếp bên trong. Chạm bìa / câu đang đọc ở sheet nghe gửi `navigateReaderToPlayingChapter` ⇒ Reader nhảy ở **bên dưới**, màn Từ điển vẫn che nên trông như không có gì xảy ra. Chỉ màn AI toàn màn tự đóng theo lệnh này.
+- `ReaderView.handlePlayingChapterJumpRequest` (`ReaderView+Controls`): Reader đang bị che bởi Từ điển truyện, Tìm trong chương (toàn màn, 1.3.1192) hoặc Chi tiết đẩy vào từ bìa mục lục (Từ điển mở từ Chi tiết đẩy tiếp trên đó) ⇒ gỡ màn đó, giữ cú nhảy trong `pendingPlayingChapterJump` và chạy khi Reader hiện lại (`onDismiss` của cover / `onAppear`) — nhảy lúc đang bị che thì cuộn tới đoạn có thể bị bỏ lượt. Không bị che ⇒ nhảy ngay như cũ. Lọc name local **không** gỡ (có thể đang duyệt dở).
+- `DictionaryHubView` (trình bày riêng: Reader, truyện tranh, phim) tự đóng theo `openCurrentlyPlayingReader` / `navigateReaderToPlayingChapter` như `ReaderAIFullScreenView` — phủ cả đường Reader bị coi là đã đóng (lệnh đi qua Kệ mở lại Reader). Đóng hai lần vô hại.
+- Log `📖 [Reader] Về chương đang đọc (N) ⇒ đóng … trước, nhảy khi Reader hiện lại`, `📖 [Dictionary] Về chương đang đọc ⇒ đóng màn Từ điển` (cần bật log).
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1201 sang `CHANGELOG.archive.md`.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1230] - 2026-12-05
 
 ### feat: icon Thêm vào kệ thành sách + / sách ✓ (Lucide) ở mọi chỗ — thay dấu ⊕, bookmark và ♡
@@ -332,13 +344,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Panel Dịch / Xoá từ rác / Copy gốc của Reader + panel Dịch truyện tranh về đúng như trước 1.3.1201**: `FittedSheetSizer` có thêm **chế độ theo nội dung** (`followsContent`, luật cũ giữ nguyên văn — mở ở số đã nhớ, mở xong khớp theo nội dung cả hai chiều, co giãn mượt, giữ nấc lúc bàn phím / sheet con rồi áp sau); chỉ 4 panel này dùng.
 - Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
 - Chưa build (máy Windows), chưa thử trên máy. Máy đã mở các sheet này trước đây ⇒ đã có số nhớ, con số mới chỉ thấy ở lần đầu trên máy mới / tab Bộ lọc chưa mở bao giờ. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1201] - 2026-12-02
-
-### perf: sheet cao vừa nội dung không bao giờ đổi chiều cao khi đang mở — lần đầu nấc cố định, đo rồi nhớ cho lần sau
-
-- Anh Bửu 2026-12-02: "lần đầu hiển thị sheet hãy để nó hiển thị cố định một khoảng vừa, sau đó đo và lưu lại chiều cao cần thiết (tuyệt đối không điều chỉnh chiều cao lần đầu để khỏi giật), lần thứ 2 trở đi thì dùng chiều cao đã lưu"; duyệt bản diễn đạt, chọn "giữ nguyên cao" cả khi nội dung đổi do thao tác lúc đang mở, và **bỏ đợt 4** (đo trước panel bôi đen).
-- **Luật mới của `FittedSheetSizer`** (bộ `.fittedSheet` chung): nấc lúc mở = chiều cao đã nhớ của sheet (`SheetHeightMemory`, qua các lần mở app); chưa nhớ ⇒ nấc cố định (`fallbackDetent` — thường nửa màn; Thứ tự ưu tiên rule toàn màn). Số đo sau khi trình bày xong **chỉ ghi nhớ cho lần mở sau** (log `📐 [FitSheet] <tên>: Nhớ cho lần mở sau: A ⇒ B (đang hiện C, giữ nguyên)`), **không** đổi nấc đang hiện — kể cả lần đầu, kể cả khi nội dung đổi; số đo lúc bàn phím hiện không ghi. Người dùng vẫn tự kéo lên toàn màn được. Bỏ luật cũ "theo nội dung cả hai chiều, co giãn mượt sau khi mở" (1.3.1169–1191) và bước "giữ nấc chờ sheet con đóng rồi áp".
-- Áp cho các sheet còn dùng `.fittedSheet`: 4 panel bôi đen (Dịch / Xoá từ rác / Copy gốc của Reader, Dịch truyện tranh), Dịch QT của trình duyệt, Bộ lọc tiện ích (nhớ theo từng tab), Thứ tự ưu tiên rule, và đường lùi `.sheet` của các sheet đo trước. Sheet **đo trước** (hub, đĩa nghe, "+", Tuỳ chọn truyện, Sửa từ, playlist, bộ sưu tập, các sheet có ô nhập…) giữ nguyên — đã đúng chiều cao ngay lần đầu.
-- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung": luật mới, đợt 4 bỏ).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

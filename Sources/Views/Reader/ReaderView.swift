@@ -184,7 +184,7 @@ struct ReaderView: View {
     @State private var importedDetailUrl = ""
     @State private var importedSourceName = ""
     @State private var importedHost = ""
-    @State private var navigateToBookDetail = false
+    @State internal var navigateToBookDetail = false
     @State private var navigateToChangeSource = false
     /// Chạm bìa ở mục lục: đẩy Chi tiết (đường `navigateToBookDetail`) khi sheet mục lục đã đóng hẳn.
     @State private var opensBookDetailAfterChapterList = false
@@ -233,12 +233,13 @@ struct ReaderView: View {
     @State internal var chapterListInitialTab: ReaderChapterListTab = .chapters
     @State internal var noteEditorRequest: ReaderNoteEditorSheet.Request?
     @State internal var showingAIFullScreen = false
-    @State private var showingReaderSearch = false
+    @State internal var showingReaderSearch = false
     /// Truy vấn "Tìm trong chương" lần trước — nhớ trong lượt đọc này (đóng Reader là mất).
     @State private var readerSearchQuery = ""
     /// Kết quả tìm vừa được nhảy tới — dùng để tô vệt trên trang. `nil` = không tô gì.
     @State internal var searchHighlight: ReaderSearchMatcher.Highlight? = nil
     @State internal var showingBookDictionary = false
+    @State internal var pendingPlayingChapterJump: (chapterIndex: Int, paragraphIndex: Int)? = nil // `+Controls`
     @State internal var showingLocalNameFilter = false // `ReaderView+LocalNameFilter`
     @State internal var currentOnlineChapters: [ChapterResult] = []
     @State internal var chapterListStore: ReaderChapterListStore? = nil
@@ -431,12 +432,12 @@ struct ReaderView: View {
             ReaderNoteEditorSheet(request: request)
         }
         // Toàn màn (1.3.1188): đóng bằng ⌄ của `DictionaryHubView`, màn con đẩy vào cũng kín màn.
-        .fullScreenCover(isPresented: $showingBookDictionary) {
+        .fullScreenCover(isPresented: $showingBookDictionary, onDismiss: runPendingPlayingChapterJump) {
             NavigationStack {
                 BookDictionaryView(bookId: bookId, bookName: bookTitle ?? "", isPresentedAsSheet: true)
             }
         }
-        .fullScreenCover(isPresented: $showingReaderSearch) { // toàn màn, đóng bằng ⌄ (1.3.1192)
+        .fullScreenCover(isPresented: $showingReaderSearch, onDismiss: runPendingPlayingChapterJump) { // toàn màn, ⌄ (1.3.1192)
             let snapshot = buildReaderSearchSnapshot()
             ReaderSearchView(
                 initialChapters: snapshot.chapters,
@@ -758,6 +759,7 @@ struct ReaderView: View {
             ReaderEnergyDiagnostics.shared.beginReaderSession()
             if ReaderView.activeBookId == nil { ReaderView.activeBookId = bookId }
             if let vm = viewModel { viewModelRelay.observe(vm) }
+            runPendingPlayingChapterJump() // về từ Chi tiết đẩy vào (lệnh nhảy TTS đã gỡ màn đó)
         }
         .onDisappear {
             // Trình duyệt "Mở link lỗi" che màn (không phải rời Reader): không `shutdown`, không tải lại khi hiện lại.
@@ -856,8 +858,7 @@ struct ReaderView: View {
                   let targetIndex = userInfo["chapterIndex"] as? Int else { return }
 
             let paragraphIndex = (userInfo["paragraphIndex"] as? Int).flatMap { $0 >= 0 ? $0 : nil } ?? 0
-            AIRuntimeCoordinator.shared.dismissFullScreen()
-            jumpToPlayingTTSPosition(chapterIndex: targetIndex, paragraphIndex: paragraphIndex)
+            handlePlayingChapterJumpRequest(chapterIndex: targetIndex, paragraphIndex: paragraphIndex)
         }
         .background(ReaderTTSParagraphChangeObserver(reader: ttsHighlight) { newValue in
             guard isSceneActive else { return }

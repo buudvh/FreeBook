@@ -127,6 +127,15 @@ struct DictionaryHubView: View {
         .pageTitle("Từ Điển", style: isPresentedAsSheet ? .leading : .centered, leadingIcon: isPresentedAsSheet
             ? HeaderLeadingIconButton(systemName: "chevron.down", accessibilityLabel: "Đóng Từ điển") { dismiss() }
             : nil)
+        // Lệnh về chương TTS đang đọc (sheet nghe, widget, hub…) ⇒ đóng màn Từ điển toàn màn, kèm mọi danh sách đẩy vào
+        // trên nó — như màn AI toàn màn (`ReaderAIFullScreenView`). Reader còn tự đóng + hoãn cú nhảy
+        // (`ReaderView.handlePlayingChapterJumpRequest`); đường Reader bị coi là đã đóng thì Kệ mở lại Reader.
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("openCurrentlyPlayingReader"))) { _ in
+            closeForPlayingChapter()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("navigateReaderToPlayingChapter"))) { _ in
+            closeForPlayingChapter()
+        }
         .onAppear {
             translationManager.clearBookDictCache(for: bookId)
             mergeTask.refreshFromDisk()
@@ -148,6 +157,13 @@ struct DictionaryHubView: View {
                 break
             }
         }
+    }
+
+    /// Chỉ khi trình bày riêng (toàn màn từ Reader / truyện tranh / phim); đẩy từ Chi tiết thì Reader tự gỡ Chi tiết.
+    private func closeForPlayingChapter() {
+        guard isPresentedAsSheet else { return }
+        AppLogger.shared.log("📖 [Dictionary] Về chương đang đọc ⇒ đóng màn Từ điển")
+        dismiss()
     }
 
     /// Lời của bảng hỏi Gộp: số từ chỉnh sửa / đã xoá của VietPhrase Chung (cùng số ở hàng "VietPhrase Chung").
