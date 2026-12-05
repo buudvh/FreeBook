@@ -2,7 +2,12 @@ import SwiftUI
 import SwiftData
 
 struct TTSSettingsView: View {
+    /// `true` ⇒ màn gốc của vỏ `TTSSettingsSheet` (từ 2026-12-05 là màn **toàn màn** mở từ "Giọng đọc" của sheet nghe,
+    /// không còn là sheet); `false` ⇒ trang đẩy ở tab Cài đặt.
     let isPresentedAsSheet: Bool
+    /// Có ⇒ nút ⌄ trước tiêu đề để đóng màn toàn màn (`TTSSettingsSheet` truyền `dismiss` của nó — cover không vuốt đóng
+    /// được). `nil` ⇒ không có nút (trang đẩy ở tab Cài đặt đã có nút back).
+    var onClose: (() -> Void)? = nil
 
     @Environment(\.presentationMode) var presentationMode
     @Environment(\.modelContext) private var modelContext
@@ -33,6 +38,11 @@ struct TTSSettingsView: View {
     @State private var vieNeuHybridRefreshToken = 0
     /// Sheet chọn giọng của Siri / NghiTTS / tiện ích — mở từ hàng "Giọng đọc".
     @State private var voicePickerEngine: TTSVoiceEngine?
+
+    private var closeButton: HeaderLeadingIconButton? {
+        guard let onClose else { return nil }
+        return HeaderLeadingIconButton(systemName: "chevron.down", accessibilityLabel: "Đóng Cài đặt TTS", action: onClose)
+    }
 
     private var currentExtParams: (preloadSize: Int?, maxLength: Int?) {
         let path = allExtensions.first(where: { $0.packageId == ttsManager.tool })?.localPath ?? ttsManager.extensionLocalPath
@@ -213,8 +223,8 @@ struct TTSSettingsView: View {
                 }
             }
         }.glassSheetRows() }
-        // Sheet (Widget TTS) ⇒ tiêu đề trái, đóng bằng vuốt xuống; đẩy từ Cài đặt ⇒ tiêu đề giữa.
-        .pageTitle("Cài đặt TTS", style: isPresentedAsSheet ? .leading : .centered)
+        // Toàn màn từ sheet nghe ⇒ tiêu đề trái, ⌄ trước tiêu đề để đóng (như màn Trợ lý AI); đẩy từ Cài đặt ⇒ tiêu đề giữa.
+        .pageTitle("Cài đặt TTS", style: isPresentedAsSheet ? .leading : .centered, leadingIcon: closeButton)
         .onAppear {
             // Phải đọc lại mỗi lần mở màn: `@State` chỉ khởi tạo một lần lúc View dựng ⇒ mở lại từ tab
             // Cài đặt hiện giá trị mặc định thay vì giá trị đã lưu (lỗi 1.3.456).

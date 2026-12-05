@@ -12,7 +12,8 @@ import Foundation
 /// - `begin()` ở `onAppear` của `TTSSettingsView`: lần đầu mới dừng + chụp cấu hình; hiện lại sau trang con / đổi tab
 ///   thì bỏ qua.
 /// - `finish()` ở mọi lối **đóng thật**:
-///   - dạng **sheet**: `onDisappear` của vỏ `TTSSettingsSheet` (1.3.907; vỏ chỉ biến mất khi sheet đóng thật, mọi lối
+///   - dạng **toàn màn** từ "Giọng đọc" của sheet nghe (sheet trước 2026-12-05): `onDisappear` của vỏ `TTSSettingsSheet`
+///     (1.3.907; vỏ chỉ biến mất khi màn đóng thật, mọi lối
 ///     mở đều đi qua nó; `TTSSettingsSheetHost` có thêm `onDismiss` đã gỡ cùng nút ⚙ của sheet Hẹn giờ cũ, 2026-12-05);
 ///   - dạng **trang** ở tab Cài đặt: `TTSSettingsView.onDisappear` khi `isPresented == false` (bị gỡ khỏi stack);
 ///   - `onAppear` của `TTSSettingsHubView` và trang gốc Cài đặt, phòng khi bị pop thẳng về gốc.

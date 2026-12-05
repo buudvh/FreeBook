@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1227] - 2026-12-05
+
+### fix: "Giọng đọc" của sheet nghe TTS mở Cài đặt TTS toàn màn như màn Trợ lý AI — sheet nghe không còn bị thu nhỏ, giật khi đóng
+
+- Anh Bửu 2026-12-05: "cho giọng đọc hiển thị full màn, kiểu giống AI ấy" (duyệt bản diễn đạt, chọn tông "Tối như hiện giờ"). Nối tiếp 1.3.1226: Cài đặt TTS mở bằng `.sheet` (`NavigationStack`, nấc `.large`) chồng lên sheet nghe ⇒ iOS đẩy sheet nghe lùi ra sau (thu nhỏ), đóng thì giật — cùng lỗi Hẹn giờ · mục lục cũ.
+- `TTSQuickControlSheet`: nút "Giọng đọc" ⇒ `fullScreenCover` (thay `.sheet` + `.appGlassSheet()`), gắn tường minh `.environment(\.colorScheme, .dark)` để giữ tông tối của sheet nghe. Đóng xong về lại sheet nghe đứng yên bên dưới.
+- `TTSSettingsSheet` (vỏ, giữ tên cho khỏi đổi tên file): truyền `dismiss` của cover xuống `TTSSettingsView(onClose:)`; bỏ `.presentationDragIndicator` (cover không vuốt đóng được); nền đặc `systemGroupedBackground` phủ cả vùng an toàn (luật "Màn toàn màn thay sheet" — màn có sheet con); bỏ `@ObservedObject ttsManager` không dùng (vỏ thôi dựng lại theo mỗi thay đổi của `TTSManager`). Phiên tạm dừng vẫn khép ở `onDisappear` của vỏ.
+- `TTSSettingsView`: thêm `onClose` (mặc định `nil`) ⇒ nút ⌄ `HeaderLeadingIconButton` trước tiêu đề "Cài đặt TTS" (`.pageTitle(_:style:leadingIcon:)`, như màn Trợ lý AI / Lọc name local); trang đẩy ở tab Cài đặt không truyền ⇒ không đổi.
+- Comment cập nhật: `TTSQuickControlSheet`, `TTSSettingsPauseSession`. Ghi chú `.claude/rules/ui-conventions.md` (danh sách "Màn toàn màn thay sheet") cần thêm Cài đặt TTS — đề xuất ở ghi chú chung cho session chính.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1226] - 2026-12-05
 
 ### fix: sheet nghe TTS không còn bị thu nhỏ khi mở Hẹn giờ / Mục lục — hẹn giờ thành popup giữa màn, Mục lục thành sheet riêng nấc cố định 0,88

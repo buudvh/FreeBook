@@ -16,7 +16,8 @@ import SwiftUI
 ///   đóng sheet này rồi đưa Reader tới đầu chương đó — không đóng sheet cha lúc sheet con còn trượt xuống).
 /// - Chương trước · ⏪ đoạn trước · ⏯ · ⏩ đoạn kế · chương kế (`jumpToAdjacentChapter` / `skipBackward` / `pause`/`resume` /
 ///   `skipForward`).
-/// - Hàng dưới: Mục lục (sheet riêng `TTSQuickChapterListSheet`, nấc cố định 0,88) · Giọng đọc (Cài đặt TTS) · Dừng (chữ
+/// - Hàng dưới: Mục lục (sheet riêng `TTSQuickChapterListSheet`, nấc cố định 0,88) · Giọng đọc (Cài đặt TTS **toàn màn**,
+///   `fullScreenCover` — 2026-12-05) · Dừng (chữ
 ///   đỏ, chỗ gọi dừng hẳn; 1.3.818 đổi từ "Tắt đọc").
 ///
 /// Hẹn giờ và Mục lục **tách hai màn** (2026-12-05, anh Bửu: mở từ sheet này thì "màn hình dưới luôn bị thu nhỏ lại …
@@ -70,11 +71,13 @@ struct TTSQuickControlSheet: View {
                 .appGlassSheet()
             }
             .ttsSleepTimerPopup(isPresented: $showingTimerPopup)
-            .sheet(isPresented: $showingSettings) {
-                Group {
-                    settingsSheet
-                }
-                .appGlassSheet()
+            // "Giọng đọc" ⇒ Cài đặt TTS **toàn màn** (2026-12-05, anh Bửu: "cho giọng đọc hiển thị full màn, kiểu giống AI
+            // ấy"): sheet `.large` cũ chồng lên sheet này ⇒ iOS đẩy sheet nghe lùi ra sau (thu nhỏ), đóng thì giật. Cover phủ
+            // kín, đóng bằng ⌄ trước tiêu đề, sheet nghe đứng yên bên dưới. Giữ tông tối của sheet nghe (anh chọn "Tối như
+            // hiện giờ") — ghi tường minh để không phụ thuộc việc environment có lan vào cover hay không.
+            .fullScreenCover(isPresented: $showingSettings) {
+                settingsSheet
+                    .environment(\.colorScheme, .dark)
             }
             .onAppear { refreshCover() }
             .onChange(of: ttsState.snapshot.playingBookId) { _, _ in refreshCover() }
