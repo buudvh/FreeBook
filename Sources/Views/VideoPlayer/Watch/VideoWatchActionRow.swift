@@ -39,7 +39,7 @@ struct VideoWatchActionRow: View {
             HStack(spacing: 8) {
                 pill(
                     title: model.isOnShelf ? "Trên kệ" : "Thêm vào kệ",
-                    systemImage: model.isOnShelf ? "checkmark.circle.fill" : "plus.circle",
+                    glyph: model.isOnShelf ? .bookCheck : .bookPlus,
                     isActive: model.isOnShelf,
                     isEnabled: canCreateBook && !model.isRunningAction,
                     action: toggleShelf
@@ -132,9 +132,11 @@ struct VideoWatchActionRow: View {
 
     // MARK: - Viên thuốc
 
+    /// Viên nút: icon SF Symbol (`systemImage`) hoặc icon tài sản (`glyph`, vẽ 18 pt — bằng mắt SF 15 pt nửa đậm).
     private func pill(
         title: String,
-        systemImage: String,
+        systemImage: String = "",
+        glyph: AppGlyph? = nil,
         isActive: Bool = false,
         isEnabled: Bool = true,
         action: @escaping () -> Void
@@ -142,8 +144,12 @@ struct VideoWatchActionRow: View {
         let shape = RoundedRectangle(cornerRadius: 19, style: .continuous)
         return Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 15, weight: .semibold))
+                if let glyph {
+                    glyph.image(size: 18)
+                } else {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 15, weight: .semibold))
+                }
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)

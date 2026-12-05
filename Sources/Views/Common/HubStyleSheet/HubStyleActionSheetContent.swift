@@ -22,7 +22,9 @@ struct HubStyleActionSheetContent: Identifiable {
         let title: String
         /// Dòng phụ dưới tên (`nil` ⇒ chỉ một dòng).
         var detail: String?
-        let systemImage: String
+        var systemImage: String = ""
+        /// Icon tài sản (`AppGlyph`, vd sách + / sách ✓ của dòng kệ) thay cho `systemImage`.
+        var glyph: AppGlyph? = nil
         /// Màu icon (vd xanh lá cho "Đã ở kệ"); `nil` ⇒ màu chữ chính.
         var tint: Color?
         /// Dòng mở một bước kế tiếp (trang, bộ chọn…) ⇒ có `›` cuối dòng.

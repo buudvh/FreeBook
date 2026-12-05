@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Một dòng của **sheet hành động kiểu hub**: cùng khuôn dòng của sheet hub (`FloatingHubMenuRow`) — ô bo góc nền mờ
-/// (`hubSheetPanelRow`), icon 17 pt nửa đậm trong khung 28, tên 15 pt nửa đậm, dòng phụ 12 pt, cao tối thiểu 56 pt và cả
+/// (`hubSheetPanelRow`), icon 17 pt nửa đậm trong khung 28 (icon `AppGlyph` vẽ 20 pt — bằng mắt SF 17 pt nửa đậm, như
+/// `HeaderMetrics.assetIconSize`), tên 15 pt nửa đậm, dòng phụ 12 pt, cao tối thiểu 56 pt và cả
 /// chiều cao đều bấm được; không vạch ngăn.
 struct HubStyleActionSheetRow: View {
     let item: HubStyleActionSheetContent.Item
@@ -10,10 +11,16 @@ struct HubStyleActionSheetRow: View {
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: 12) {
-                Image(systemName: item.systemImage)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(item.tint ?? Color.primary)
-                    .frame(width: 28, height: 28)
+                Group {
+                    if let glyph = item.glyph {
+                        glyph.image(size: 20)
+                    } else {
+                        Image(systemName: item.systemImage)
+                            .font(.system(size: 17, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(item.tint ?? Color.primary)
+                .frame(width: 28, height: 28)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)

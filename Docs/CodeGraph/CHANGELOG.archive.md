@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1200] - 2026-12-02
+
+### perf: màn Sửa từ / Thêm từ đo nội dung trước khi mở ở mọi chỗ — trượt lên đúng chiều cao ngay lần đầu
+
+- Anh Bửu 2026-12-02: "tiếp tục đợt 3, làm màn Sửa từ" (đợt 3 của kế hoạch 4 đợt; anh đã gạt cách "tra xong rồi mới mở" — "làm vậy chậm lắm").
+- **Khảo sát**: các hàng nạp sau khi mở của `DictEntryEditSheet` (dải token, ô nghĩa, dải chip nghĩa) **vốn đã cao cố định** (32 / 52–56 / 36) ⇒ không cần thêm hàng giữ chỗ. Màn vẫn co / giãn lúc mở vì `FittedSheetSizer` nhớ **một** chiều cao cho cả một kiểu màn (`Sửa từ|list|…|new/source/edit`) trong khi hàng phụ (lọc name), phần riêng của từng danh sách, dòng báo khác nhau theo màn.
+- **Màn Sửa từ** (`DictEntryEditSheet`): bỏ `NavigationStack` (chiếm hết khung, không đo trước được) — tiêu đề "Sửa từ" / "Thêm từ" + badge + bút chì ở `GlassSheetTitleBar`; bỏ hai bộ đo chiều cao (`GeometryReader` + `PreferenceKey`) và nấc vừa khít riêng; `+FittedDetent` chỉ còn `PresentationChrome`: sheet đo trước ⇒ gắn đầu dò (`FittedSheetOpeningProbe` — bộ giữ focus ô nghĩa vẫn biết sheet con phủ lên / sheet đang đóng / mở xong để focus ô chữ gốc của màn Thêm), đường `.sheet` cũ ⇒ nửa màn + lớn. Đóng sau khi lưu: `premeasuredSheetActions.close(fallback: dismiss)` (mới — gọn cho view mở được cả hai đường).
+- **Mọi chỗ mở** đổi sang `.glassPremeasuredSheet`: danh sách VP / Name riêng + chung (`DictionaryListView`, `GlobalBaseDictionaryListView` — cả "Thêm từ mới" nhiều dòng của `DictEntrySheet`, nay `VStack` + ô nhập cao 180), Pronouns / Phiên âm (`BaseDictionaryListView` — "Sửa mục"), màn duyệt tên riêng AI / Lọc name local (`ReaderAINameReviewSheet`), Hậu tố / Tiền tố, Không phải name, Bộ chữ của luật, token tùy chọn, Danh sách họ. Sheet con của màn Sửa từ (`DictEntryEditChildSheet.Host` — Thêm / Sửa tiền tố, hậu tố từ hàng Tiền / Hậu, màn Quản lý tiền tố, hậu tố) cũng là sheet đo trước; màn Quản lý (`LocalNameFilterAffixManagerView`) bỏ `NavigationStack` ⇒ `VStack` + `GlassSheetTitleBar`. Vỏ bọc đóng sheet bằng `close(fallback:)`: `LocalNameFilterSuffixEditorSheet` (+ hộp Lưu riêng / chung), `QuickTranslationSurnameEditorSheet`.
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung"), `translation.md` (đoạn nấc của màn Sửa từ).
+- Chưa build (máy Windows), chưa thử trên máy — kiểm: log `📐 [PreSheet] Sửa từ · …: đo N` thay cho `📐 [FitSheet] Sửa từ|…`; màn Thêm (ô chữ gốc mở sẵn) vẫn tự focus sau khi trượt lên xong; gõ ô nghĩa / AA ở màn Thêm hậu tố không mất chữ, không tắt bàn phím. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1199] - 2026-12-02
 
 ### perf: Thêm / Sửa từ TTS, Nhân bản giọng, Nhập phim / truyện tranh, Thông tin phim đo nội dung trước khi mở; Bộ lọc tiện ích nhớ chiều cao theo tab

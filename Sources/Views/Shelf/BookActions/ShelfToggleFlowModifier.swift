@@ -8,7 +8,7 @@ import SwiftData
 ///   sưu tập và bỏ ghim, nhưng giữ file/tiến độ và về Lịch sử. **Không** dùng `BookDetailView.removeFromShelf`: đường đó
 ///   xoá hẳn truyện (`BookStorageManager.deleteBookAsync`), trong khi truyện đang mở ngay trong Reader.
 /// - Sheet chọn bộ sưu tập gắn ở gốc view của nơi dùng, không gắn trong `ToolbarItem`.
-/// - Icon dùng lại cặp của công tắc kệ ở `BookActionSheet`: `bookmark.fill` / `bookmark.slash.fill` (đỏ).
+/// - Icon dùng chung với công tắc kệ ở `BookActionSheet`: `glyph(isOnShelf:)` — sách + / sách ✓ (xanh lá).
 struct ShelfToggleFlowModifier: ViewModifier {
     @Binding var collectionPickerBook: Book?
     /// Sheet đo trước (1.3.1196) không thừa hưởng environment ⇒ truyền context cho `@Query` của sheet.
@@ -22,8 +22,11 @@ struct ShelfToggleFlowModifier: ViewModifier {
             }
     }
 
-    static func iconName(isOnShelf: Bool) -> String {
-        isOnShelf ? "bookmark.slash.fill" : "bookmark.fill"
+    /// Icon nút kệ (1.3.1230): sách + khi chưa ở kệ, sách ✓ khi đã ở kệ (chạm để bỏ) — chỗ đang ở kệ tô xanh lá.
+    /// Trước là `bookmark.fill` / `bookmark.slash.fill` đỏ — mục lục Reader còn dùng `bookmark.fill` cho dấu trang nên hai
+    /// nghĩa trùng icon.
+    static func glyph(isOnShelf: Bool) -> AppGlyph {
+        isOnShelf ? .bookCheck : .bookPlus
     }
 
     static func accessibilityLabel(isOnShelf: Bool) -> String {

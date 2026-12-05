@@ -2,6 +2,23 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1230] - 2026-12-05
+
+### feat: icon Thêm vào kệ thành sách + / sách ✓ (Lucide) ở mọi chỗ — thay dấu ⊕, bookmark và ♡
+
+- Anh Bửu 2026-12-05: "đổi icon thêm vào kệ khác đi", xem trang icon thật (SF Symbols vẽ trên máy macOS của CI + Lucide / Material / Tabler) rồi chọn "Dùng Sách + / sách ✓".
+- Asset mới `LucideBookPlus` / `LucideBookCheck` (lucide-static v0.400.0, stroke `#000000`, template như `LucideCopy`), case `AppGlyph.bookPlus` / `.bookCheck` (nhãn VoiceOver "Thêm vào kệ" / "Đã ở kệ"); `Docs/ThirdParty/Lucide-LICENSE.txt` ghi thêm hai file.
+- Sáu chỗ đổi icon (sách + khi chưa ở kệ, sách ✓ khi đã ở kệ):
+  - Viên nút "Thêm vào kệ / Trên kệ" màn xem phim (`VideoWatchActionRow`, `pill` nhận thêm `glyph:`), giữ màu nhấn khi đang ở kệ.
+  - Menu ⋮ "Thêm vào kệ" của item âm thanh / phim (`PlaylistListItemMenu`) và của phim đề xuất (`VideoWatchSuggestCard`): `Label(_:image:)`.
+  - Sheet "+" của Chi tiết (`BookDetailFloatingActions`): `HubStyleActionSheetContent.Item` có thêm `glyph:` (khi có thì thay `systemImage`), giữ xanh lá cho "Đã ở kệ".
+  - Nút góc sheet tuỳ chọn truyện (`BookActionSheet`) và nút kệ ở header mục lục Reader / truyện tranh (`ShelfToggleFlowModifier.glyph(isOnShelf:)`, thay `iconName`). Trước là `bookmark.fill` / `bookmark.slash.fill` **đỏ** — icon giờ chỉ trạng thái nên đang ở kệ tô **xanh lá** như Chi tiết (sách ✓ đỏ trông như báo lỗi). Mục lục Reader hết cảnh nút kệ trùng icon `bookmark.fill` với dấu trang.
+  - Trang đĩa của màn nghe (`AudioDiscPage`): ♡ / ♥ ⇒ sách + / sách ✓, giữ màu nhấn khi đang ở kệ.
+- Cỡ: icon Lucide vẽ ≈ 1,18 × cỡ SF cũ như `HeaderMetrics.assetIconSize` (17 → 20, 15 → 18, 14 → 16, 22 → 26), khung chạm giữ nguyên.
+- Tài liệu: doc `AppGlyph`, `ShelfToggleFlowModifier`, `BookActionSheet`, `AudioDiscPage`, `AudioShelfToggle`; `.claude/rules/ui-conventions.md` thêm luật icon kệ, sửa "? · ✎ · 🔖".
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1200 sang `CHANGELOG.archive.md`.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1229] - 2026-12-05
 
 ### chore: rút gọn ghi chú .claude/rules và AGENTS.md — bỏ chi tiết chép lại từ code, trỏ sang doc comment / grep
@@ -325,14 +342,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Áp cho các sheet còn dùng `.fittedSheet`: 4 panel bôi đen (Dịch / Xoá từ rác / Copy gốc của Reader, Dịch truyện tranh), Dịch QT của trình duyệt, Bộ lọc tiện ích (nhớ theo từng tab), Thứ tự ưu tiên rule, và đường lùi `.sheet` của các sheet đo trước. Sheet **đo trước** (hub, đĩa nghe, "+", Tuỳ chọn truyện, Sửa từ, playlist, bộ sưu tập, các sheet có ô nhập…) giữ nguyên — đã đúng chiều cao ngay lần đầu.
 - Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung": luật mới, đợt 4 bỏ).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1200] - 2026-12-02
-
-### perf: màn Sửa từ / Thêm từ đo nội dung trước khi mở ở mọi chỗ — trượt lên đúng chiều cao ngay lần đầu
-
-- Anh Bửu 2026-12-02: "tiếp tục đợt 3, làm màn Sửa từ" (đợt 3 của kế hoạch 4 đợt; anh đã gạt cách "tra xong rồi mới mở" — "làm vậy chậm lắm").
-- **Khảo sát**: các hàng nạp sau khi mở của `DictEntryEditSheet` (dải token, ô nghĩa, dải chip nghĩa) **vốn đã cao cố định** (32 / 52–56 / 36) ⇒ không cần thêm hàng giữ chỗ. Màn vẫn co / giãn lúc mở vì `FittedSheetSizer` nhớ **một** chiều cao cho cả một kiểu màn (`Sửa từ|list|…|new/source/edit`) trong khi hàng phụ (lọc name), phần riêng của từng danh sách, dòng báo khác nhau theo màn.
-- **Màn Sửa từ** (`DictEntryEditSheet`): bỏ `NavigationStack` (chiếm hết khung, không đo trước được) — tiêu đề "Sửa từ" / "Thêm từ" + badge + bút chì ở `GlassSheetTitleBar`; bỏ hai bộ đo chiều cao (`GeometryReader` + `PreferenceKey`) và nấc vừa khít riêng; `+FittedDetent` chỉ còn `PresentationChrome`: sheet đo trước ⇒ gắn đầu dò (`FittedSheetOpeningProbe` — bộ giữ focus ô nghĩa vẫn biết sheet con phủ lên / sheet đang đóng / mở xong để focus ô chữ gốc của màn Thêm), đường `.sheet` cũ ⇒ nửa màn + lớn. Đóng sau khi lưu: `premeasuredSheetActions.close(fallback: dismiss)` (mới — gọn cho view mở được cả hai đường).
-- **Mọi chỗ mở** đổi sang `.glassPremeasuredSheet`: danh sách VP / Name riêng + chung (`DictionaryListView`, `GlobalBaseDictionaryListView` — cả "Thêm từ mới" nhiều dòng của `DictEntrySheet`, nay `VStack` + ô nhập cao 180), Pronouns / Phiên âm (`BaseDictionaryListView` — "Sửa mục"), màn duyệt tên riêng AI / Lọc name local (`ReaderAINameReviewSheet`), Hậu tố / Tiền tố, Không phải name, Bộ chữ của luật, token tùy chọn, Danh sách họ. Sheet con của màn Sửa từ (`DictEntryEditChildSheet.Host` — Thêm / Sửa tiền tố, hậu tố từ hàng Tiền / Hậu, màn Quản lý tiền tố, hậu tố) cũng là sheet đo trước; màn Quản lý (`LocalNameFilterAffixManagerView`) bỏ `NavigationStack` ⇒ `VStack` + `GlassSheetTitleBar`. Vỏ bọc đóng sheet bằng `close(fallback:)`: `LocalNameFilterSuffixEditorSheet` (+ hộp Lưu riêng / chung), `QuickTranslationSurnameEditorSheet`.
-- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung"), `translation.md` (đoạn nấc của màn Sửa từ).
-- Chưa build (máy Windows), chưa thử trên máy — kiểm: log `📐 [PreSheet] Sửa từ · …: đo N` thay cho `📐 [FitSheet] Sửa từ|…`; màn Thêm (ô chữ gốc mở sẵn) vẫn tự focus sau khi trượt lên xong; gõ ô nghĩa / AA ở màn Thêm hậu tố không mất chữ, không tắt bàn phím. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Nút ♡ của màn nghe: bật / tắt "Trên kệ" cho album đang mở — ghi qua `BookTransactionCoordinator` (View không ghi
+/// Nút kệ (sách + / sách ✓) của màn nghe: bật / tắt "Trên kệ" cho album đang mở — ghi qua `BookTransactionCoordinator` (View không ghi
 /// SwiftData). Bỏ kệ = `removeFromShelf` (album về Lịch sử như "Bỏ khỏi kệ" ở Kệ), **không** `setOnShelf(false)` (hạ cả
 /// cờ Lịch sử ⇒ album biến khỏi cả hai tab) — như `VideoWatchModel.toggleShelf`. `Book` do trình nghe tạo khi nạp xong mục
 /// lục; chưa có ⇒ `.notReady` (toast thuộc View).

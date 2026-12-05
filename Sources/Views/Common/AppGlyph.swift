@@ -1,6 +1,11 @@
 import SwiftUI
 
-/// Icon dùng chung cho các nút sao chép / dán / sao chép văn bản gốc, icon bật/tắt dịch và icon bộ lọc.
+/// Icon dùng chung cho các nút sao chép / dán / sao chép văn bản gốc, icon bật/tắt dịch, icon bộ lọc và icon kệ sách.
+///
+/// `bookPlus` / `bookCheck` (Lucide `book-plus` / `book-check`, 1.3.1230, anh Bửu chọn ở trang xem thử: "Dùng Sách + / sách
+/// ✓") là icon **Thêm vào kệ / Đã ở kệ** ở mọi chỗ: viên nút màn xem phim, menu ⋮ của item âm thanh / phim, sheet "+" của Chi
+/// tiết, nút góc sheet tuỳ chọn truyện, nút kệ ở header hai mục lục (`ShelfToggleFlowModifier.glyph`) và trang đĩa âm thanh.
+/// Icon chỉ **trạng thái** (sách ✓ = đang ở kệ, chạm để bỏ); màu trạng thái do từng chỗ quyết định.
 ///
 /// `translate` thay SF Symbol `character.bubble` ở mọi nút dịch (1.3.605). Từ 1.3.607 là Material Symbols
 /// `g_translate` (Rounded, tô đặc, nét 600 — giấy phép Apache 2.0, `Docs/ThirdParty/MaterialSymbols-LICENSE.txt`),
@@ -31,6 +36,10 @@ enum AppGlyph {
     /// Bộ lọc (phễu) — Tabler Icons `filter` (giấy phép MIT, `Docs/ThirdParty/Tabler-Icons-LICENSE.txt`). Thay SF Symbol
     /// `line.3.horizontal.decrease` cho mọi nút lọc (`FilterGlyph`).
     case filter
+    /// Thêm vào kệ — Lucide `book-plus`.
+    case bookPlus
+    /// Đã ở kệ (chạm để bỏ) — Lucide `book-check`.
+    case bookCheck
 
     /// Tên imageset trong `Sources/Assets.xcassets`.
     var assetName: String {
@@ -40,6 +49,8 @@ enum AppGlyph {
         case .originalText: return "LucideLanguages"
         case .translate: return "MaterialGTranslate"
         case .filter: return "TablerFilter"
+        case .bookPlus: return "LucideBookPlus"
+        case .bookCheck: return "LucideBookCheck"
         }
     }
 
@@ -52,6 +63,8 @@ enum AppGlyph {
         case .originalText: return "Sao chép văn bản gốc"
         case .translate: return "Dịch"
         case .filter: return "Bộ lọc"
+        case .bookPlus: return "Thêm vào kệ"
+        case .bookCheck: return "Đã ở kệ"
         }
     }
 

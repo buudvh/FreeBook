@@ -18,7 +18,7 @@ import SwiftUI
 ///
 /// **Bản gọn** (1.3.1195, anh Bửu: "thiết kế lại phần context menu ở kệ sách cho gọn hơn", duyệt mockup): không còn `List`
 /// chia mục (bỏ tiêu đề "Truyện" / "Bộ sưu tập" / "Thao tác" và khoảng hở giữa các mục) — một `ScrollView` + `VStack`; bìa
-/// 46×64; ba nút ? · ✎ · 🔖 vẫn ở góc dưới phải phần đầu (lời "?" gộp lời phần đầu + bộ sưu tập); bộ sưu tập là một hàng chip
+/// 46×64; ba nút ? · ✎ · kệ (sách + / sách ✓) vẫn ở góc dưới phải phần đầu (lời "?" gộp lời phần đầu + bộ sưu tập); bộ sưu tập là một hàng chip
 /// ("📁 Tên ×", cuối hàng "+ Bộ sưu tập"); "Đổi nguồn" là ô đầu của lưới, nhãn ô rút một dòng (nhãn đủ ở trợ năng).
 ///
 /// **Sheet đo trước** (1.3.1198, đợt 2 "hết giật sheet"): chỗ mở dùng `.glassPremeasuredSheet(item:key: "Tuỳ chọn truyện")` +
@@ -187,15 +187,15 @@ struct BookActionSheet: View {
         .accessibilityLabel("Sửa thông tin")
     }
 
-    /// Nút icon thêm/xóa kệ sách ở góc dưới phải phần đầu.
+    /// Nút icon thêm/xóa kệ sách ở góc dưới phải phần đầu: sách + (trắng) / sách ✓ (xanh lá, như "Đã ở kệ" của Chi tiết —
+    /// 1.3.1230 thay `bookmark.fill` / `bookmark.slash.fill` đỏ; icon giờ chỉ trạng thái nên không còn tô đỏ).
     @ViewBuilder
     private var shelfToggleButton: some View {
         Button {
             emit(book.isOnShelf ? .removeFromShelfOnly : .addToShelf)
         } label: {
-            Image(systemName: book.isOnShelf ? "bookmark.slash.fill" : "bookmark.fill")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundColor(book.isOnShelf ? .red : .white)
+            ShelfToggleFlowModifier.glyph(isOnShelf: book.isOnShelf).image(size: 20)
+                .foregroundColor(book.isOnShelf ? .green : .white)
                 .frame(width: 30, height: 30)
                 .contentShape(Rectangle())
         }

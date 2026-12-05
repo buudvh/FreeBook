@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// - Chạm "+" ⇒ **sheet hành động kiểu hub** (anh Bửu duyệt mockup 2026-11-11, thay cụm pill xổ lên của
 ///   `FloatingActionMenu`): dòng đầu tên truyện + "N chương" (1.3.1058 bỏ "Ch. N/tổng"); các dòng Đọc ngay / Đọc
-///   tiếp (kèm tên chương đang đọc), Thêm vào kệ / Đã ở kệ (icon xanh), Tải, Xuất, và **"Về trang gốc" dưới cùng** khi
+///   tiếp (kèm tên chương đang đọc), Thêm vào kệ / Đã ở kệ (sách + / sách ✓ xanh, `AppGlyph`), Tải, Xuất, và **"Về trang gốc" dưới cùng** khi
 ///   trang đủ điều kiện Home (`FloatingHomePlacement`: trang đẩy vào trong tab Kệ / Khám phá / Tiện ích; Chi tiết mở trong
 ///   Reader / truyện tranh / phim thì không có). Sheet nằm trên mọi viên thuốc (`.hubStyleActionSheet`); chạm dòng ⇒ sheet
 ///   đóng xong mới làm việc đó.
@@ -71,7 +71,7 @@ struct BookDetailFloatingActions: View {
                 id: "shelf",
                 title: isOnShelf ? "Đã ở kệ" : "Thêm vào kệ",
                 detail: isOnShelf ? "Chạm để bỏ khỏi kệ" : nil,
-                systemImage: isOnShelf ? "checkmark.circle.fill" : "plus.circle.fill",
+                glyph: isOnShelf ? .bookCheck : .bookPlus,
                 tint: isOnShelf ? Color.green : nil
             ) { onToggleShelf() }
         ]

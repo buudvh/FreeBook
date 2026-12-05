@@ -18,9 +18,8 @@ extension ReaderChapterListView {
                     collectionPickerBook: $collectionPickerBook
                 )
             } label: {
-                Image(systemName: ShelfToggleFlowModifier.iconName(isOnShelf: isOnShelf))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(isOnShelf ? .red : theme.textColor)
+                ShelfToggleFlowModifier.glyph(isOnShelf: isOnShelf).image(size: 16)
+                    .foregroundColor(isOnShelf ? .green : theme.textColor)
                     .frame(width: 32, height: 32)
             }
             .accessibilityLabel(ShelfToggleFlowModifier.accessibilityLabel(isOnShelf: isOnShelf))

@@ -118,9 +118,8 @@ extension ComicChapterListSheet {
                     collectionPickerBook: $collectionPickerBook
                 )
             } label: {
-                Image(systemName: ShelfToggleFlowModifier.iconName(isOnShelf: isOnShelf))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(isOnShelf ? .red : Self.theme.textColor)
+                ShelfToggleFlowModifier.glyph(isOnShelf: isOnShelf).image(size: 16)
+                    .foregroundColor(isOnShelf ? .green : Self.theme.textColor)
                     .frame(width: 32, height: 32, alignment: chapters.isEmpty ? .trailing : .center)
             }
             .accessibilityLabel(ShelfToggleFlowModifier.accessibilityLabel(isOnShelf: isOnShelf))

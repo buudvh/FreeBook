@@ -126,7 +126,7 @@ struct VideoWatchSuggestCard: View {
             Button {
                 addToShelf()
             } label: {
-                Label("Thêm vào kệ", systemImage: "plus.circle")
+                Label("Thêm vào kệ", image: AppGlyph.bookPlus.assetName)
             }
             .disabled(isAddingToShelf)
         } label: {

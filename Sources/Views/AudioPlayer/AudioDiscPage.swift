@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Trang giữa của màn nghe: đĩa bìa xoay (`AudioRotatingCover`, cùng góc với đĩa của đĩa góc dưới), tên bài + nghệ sĩ + ♡
-/// (kệ), một dòng lời đang hát (hoặc khối lỗi), thanh tua, cụm nút và hàng phụ (tốc độ, sang trang Danh sách / Lời).
+/// Trang giữa của màn nghe: đĩa bìa xoay (`AudioRotatingCover`, cùng góc với đĩa của đĩa góc dưới), tên bài + nghệ sĩ + nút
+/// kệ (sách + / sách ✓), một dòng lời đang hát (hoặc khối lỗi), thanh tua, cụm nút và hàng phụ (tốc độ, sang trang Danh sách / Lời).
 ///
 /// Vuốt xuống trên đĩa / dòng tên bài ⇒ thu nhỏ màn (`audioMinimizeDrag`); thanh tua không gắn cử chỉ đó.
 struct AudioDiscPage: View {
@@ -70,8 +70,8 @@ struct AudioDiscPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             Button(action: onToggleShelf) {
-                Image(systemName: isOnShelf ? "heart.fill" : "heart")
-                    .font(.system(size: 22, weight: .semibold))
+                // Sách + / sách ✓ như nút kệ ở mọi chỗ khác (1.3.1230, trước là ♡ / ♥); vẽ 26 pt ≈ SF 22 pt nửa đậm.
+                (isOnShelf ? AppGlyph.bookCheck : AppGlyph.bookPlus).image(size: 26)
                     .foregroundStyle(isOnShelf ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.white.opacity(0.85)))
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
