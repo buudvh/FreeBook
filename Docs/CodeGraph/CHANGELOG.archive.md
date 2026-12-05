@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1207] - 2026-12-02
+
+### fix: nút Lưu / Cập nhật của panel Dịch và màn Sửa từ gọn, cao bằng cụm NE|VP|PN · R|C
+
+- Anh Bửu 2026-12-02: "nút lưu phình quá so với nút ne/vp r/c nhìn khá khó chịu".
+- `AppFilledButtonStyle` thêm `isCompact` (mặc định `false` — mọi nút đặc khác giữ nguyên): cao 32, chữ 14pt nửa đậm, lề ngang 12. Hàng cuối của panel Dịch (`ReaderDefinitionOverlayView+Rows`) và màn Sửa từ / Thêm từ (`DictEntryEditSheet+Layout`) dùng `AppFilledButtonStyle(fullWidth: false, cornerRadius: 8, isCompact: true)` (trước cao 44, chữ 17, bo 10); hàng cuối cao 44 ⇒ 36.
+- Tài liệu: `ui-conventions.md` (mục "Panel Dịch & màn Sửa từ").
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1206] - 2026-12-02
 
 ### fix: panel Dịch bớt lề, badge màn Thêm / Sửa từ không còn thành "…", Quản lý nghĩa từ cao vừa nội dung

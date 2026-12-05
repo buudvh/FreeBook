@@ -90,7 +90,7 @@ final class LocalNameFilterSession {
     @ObservationIgnored var reviewContext: ReviewContext?
     /// Danh sách đang duyệt mới nhất (màn duyệt báo qua `onNamesChange`).
     @ObservationIgnored var latestReviewNames: [AIExtractedName] = []
-    /// Đã bấm Lưu ⇒ đóng sheet không giữ gói (lưu xong mới xoá gói, lưu lỗi thì ghi lại — `LocalNameFilterSheet.save`).
+    /// Đã bấm Lưu ⇒ đóng sheet không tự giữ gói (`LocalNameFilterSheet.save`: lưu xong ghi đè gói, lưu lỗi ghi lại).
     @ObservationIgnored var savePending = false
     /// Hàng "Đuôi" + ghép lại nghĩa sau khi thêm đuôi ở màn duyệt đang mở (`+Drafts.makeReviewSuffixContext`).
     @ObservationIgnored var reviewSuffixContext: LocalNameFilterReviewSuffixContext?

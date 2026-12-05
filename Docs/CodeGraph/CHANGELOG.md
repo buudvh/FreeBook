@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1237] - 2026-12-05
+
+### docs: sửa chú thích cũ "lưu xong mới xoá gói" của Lọc name local
+
+- `LocalNameFilterSession+Drafts.swift` (doc đầu file) và `LocalNameFilterSession.swift` › `savePending` còn ghi "lưu xong mới xoá gói" — từ 1.3.1176 `LocalNameFilterSheet.save` lưu xong **ghi đè** gói (gói rỗng thì xoá), lưu lỗi thì ghi lại ⇒ ghi lại đúng.
+- Lượt `/doctor` 2026-12-05 tìm ra. Chỉ chú thích, không đổi code chạy. CHANGELOG 31 entry ⇒ đẩy 1.3.1207 sang `CHANGELOG.archive.md`.
+
 ## [1.3.1236] - 2026-12-05
 
 ### docs: sửa chú thích cũ của resetPrefetchSettings theo Cài đặt TTS kiểu thẻ
@@ -342,14 +349,5 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Anh Bửu 2026-12-02: "mockup lại hàng hiện nghĩa của rule cho gọn", chọn **kiểu A** ở mockup https://claude.ai/artifact/82tQJqqezsjdkgkodFJ3mW (so với bản hiện tại, kiểu B nhãn đầu dòng, kiểu C chỉ chữ).
 - Thẻ Rule (`ReaderDefinitionOverlayView+Rules`, dùng chung Reader + truyện tranh): dòng dưới chip giờ là chữ rule sinh ra ở đầu dòng (cuộn ngang, bôi chọn được; rule thua ⇒ chữ mờ, rule tắt ⇒ gạch ngang), cuối dòng ô vuông phạm vi **R** riêng (đỏ) · **C** chung (xám) · **T** tên chương (tím) + trạng thái ngắn "áp dụng" (màu nhấn) / "thua #N" (cam) / "tắt" (xám) / "token tắt" / "quá phức tạp". Bỏ chuỗi đầu dòng "dòng 496 · chung · đang áp dụng" — số dòng đã có trên chip "#496". Trợ năng đọc đủ "nghĩa rule, bộ, trạng thái".
 - `ReaderRuleChipStyle` thêm `scopeLetter` / `scopeColor` / `shortLabel` / `statusColor`.
-- Tài liệu: `ui-conventions.md` (mục "Panel Dịch & màn Sửa từ").
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1207] - 2026-12-02
-
-### fix: nút Lưu / Cập nhật của panel Dịch và màn Sửa từ gọn, cao bằng cụm NE|VP|PN · R|C
-
-- Anh Bửu 2026-12-02: "nút lưu phình quá so với nút ne/vp r/c nhìn khá khó chịu".
-- `AppFilledButtonStyle` thêm `isCompact` (mặc định `false` — mọi nút đặc khác giữ nguyên): cao 32, chữ 14pt nửa đậm, lề ngang 12. Hàng cuối của panel Dịch (`ReaderDefinitionOverlayView+Rows`) và màn Sửa từ / Thêm từ (`DictEntryEditSheet+Layout`) dùng `AppFilledButtonStyle(fullWidth: false, cornerRadius: 8, isCompact: true)` (trước cao 44, chữ 17, bo 10); hàng cuối cao 44 ⇒ 36.
 - Tài liệu: `ui-conventions.md` (mục "Panel Dịch & màn Sửa từ").
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

@@ -5,7 +5,8 @@ import Foundation
 /// - sheet đóng lúc đang duyệt mà chưa bấm Lưu (kể cả lượt đã "Dừng") — `keepDraftOnClose`, sheet hiện toast;
 /// - app vào nền lúc đang duyệt — `persistDraftForBackground` (bị tắt app thì không mất), không toast.
 /// Một màn duyệt chỉ có **một** gói (`ReviewContext.draftId`): ghi lần nữa là ghi đè gói đó, không tạo gói mới. Bấm Lưu
-/// ⇒ `beginSave` đánh dấu để lần đóng ngay sau đó không giữ gói; lưu xong mới xoá gói (`LocalNameFilterSheet.save`).
+/// ⇒ `beginSave` đánh dấu để lần đóng ngay sau đó không tự giữ gói; `LocalNameFilterSheet.save` lo gói: lưu xong **ghi đè**
+/// gói (gói rỗng thì xoá — 1.3.1176, trước đó lưu xong là xoá), lưu lỗi thì ghi lại.
 ///
 /// Ghi đồng bộ trên main: file một truyện tối đa 5 gói (vài trăm KB với truyện dài) — tránh việc mở lại sheet ngay sau khi
 /// đóng mà gói chưa kịp ghi.
