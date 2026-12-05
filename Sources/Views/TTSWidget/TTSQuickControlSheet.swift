@@ -17,13 +17,13 @@ import SwiftUI
 /// - Chương trước · ⏪ đoạn trước · ⏯ · ⏩ đoạn kế · chương kế (`jumpToAdjacentChapter` / `skipBackward` / `pause`/`resume` /
 ///   `skipForward`).
 /// - Hàng dưới: Mục lục (sheet riêng `TTSQuickChapterListSheet`, nấc cố định 0,88) · Giọng đọc (Cài đặt TTS **toàn màn**,
-///   `fullScreenCover` — 2026-12-05) · Dừng (chữ
-///   đỏ, chỗ gọi dừng hẳn; 1.3.818 đổi từ "Tắt đọc").
+///   `fullScreenCover` — 2026-12-05) · Tốc độ (số đang dùng; chạm ⇒ **popup Tốc độ phát giữa màn** `TTSSpeedPopup`) · Dừng
+///   (đỏ, chỗ gọi dừng hẳn; 1.3.818 đổi từ "Tắt đọc"). Kiểu icon to trên, chữ nhỏ dưới (`actionButton`).
 ///
-/// Hẹn giờ và Mục lục **tách hai màn** (2026-12-05, anh Bửu: mở từ sheet này thì "màn hình dưới luôn bị thu nhỏ lại …
+/// Hẹn giờ, Tốc độ và Mục lục **tách màn** (2026-12-05, anh Bửu: mở từ sheet này thì "màn hình dưới luôn bị thu nhỏ lại …
 /// khi đóng sheet có độ giật"): sheet Hẹn giờ · mục lục cũ mở được tới toàn màn ⇒ iOS đẩy sheet này lùi ra sau. Nay hẹn
-/// giờ là popup trên `fullScreenCover` nền trong, Mục lục dừng ở 0,88 — không lớp nào chạm nấc toàn màn. Cả hai gắn ở gốc
-/// `body` (sheet con trình bày từ gốc sheet ngoài).
+/// giờ / tốc độ là popup trên `fullScreenCover` nền trong, Mục lục dừng ở 0,88 — không lớp nào chạm nấc toàn màn. Cả ba gắn
+/// ở gốc `body` (sheet con trình bày từ gốc sheet ngoài).
 struct TTSQuickControlSheet: View {
     /// Chạm khối bìa + tên / câu đang đọc: mở chương đang đọc (chỗ gọi đóng sheet trước).
     let onOpenReader: () -> Void
@@ -39,6 +39,7 @@ struct TTSQuickControlSheet: View {
     @StateObject private var info = TTSWidgetBarInfoReader()
     @StateObject private var coverLoader = TTSCoverImageLoader()
     @State private var showingTimerPopup = false
+    @State private var showingSpeedPopup = false
     @State private var showingChapterList = false
     /// Chương vừa chọn ở Mục lục — chờ sheet Mục lục đóng xong rồi mới báo `onOpenChapter`.
     @State private var pendingChapterIndex: Int?
@@ -71,6 +72,7 @@ struct TTSQuickControlSheet: View {
                 .appGlassSheet()
             }
             .ttsSleepTimerPopup(isPresented: $showingTimerPopup)
+            .ttsSpeedPopup(isPresented: $showingSpeedPopup)
             // "Giọng đọc" ⇒ Cài đặt TTS **toàn màn** (2026-12-05, anh Bửu: "cho giọng đọc hiển thị full màn, kiểu giống AI
             // ấy"): sheet `.large` cũ chồng lên sheet này ⇒ iOS đẩy sheet nghe lùi ra sau (thu nhỏ), đóng thì giật. Cover phủ
             // kín, đóng bằng ⌄ trước tiêu đề, sheet nghe đứng yên bên dưới. Giữ tông tối của sheet nghe (anh chọn "Tối như
@@ -271,33 +273,77 @@ struct TTSQuickControlSheet: View {
 
     // MARK: - Hàng dưới
 
+    /// Mục lục · Giọng đọc · Tốc độ · Dừng (2026-12-05, anh Bửu duyệt mockup: "đổi cách hiển thị các nút này kiểu icon to
+    /// phía trên, chữ nhỏ phía dưới căn đều vừa đủ icon"): bốn cột rộng bằng nhau, mỗi nút là vòng tròn nền mờ ôm icon +
+    /// nhãn nhỏ bên dưới — hàng cao cố định (50 + 5 + 13). "Tốc độ" hiện số tốc độ phát đang dùng thay icon (đọc qua
+    /// `TTSWidgetStateReader`), chạm ⇒ popup Tốc độ phát.
     private var actionRow: some View {
-        HStack(spacing: 10) {
-            actionButton(title: "Mục lục", systemImage: "list.bullet", tint: .primary) { showingChapterList = true }
-            actionButton(title: "Giọng đọc", systemImage: "waveform", tint: .primary) { showingSettings = true }
-            actionButton(title: "Dừng", systemImage: "stop.circle", tint: Color.red) { onStop() }
+        HStack(spacing: 0) {
+            actionButton(title: "Mục lục") {
+                showingChapterList = true
+            } icon: {
+                Image(systemName: "list.bullet")
+                    .font(.system(size: 22, weight: .semibold))
+            }
+            actionButton(title: "Giọng đọc") {
+                showingSettings = true
+            } icon: {
+                Image(systemName: "waveform")
+                    .font(.system(size: 22, weight: .semibold))
+            }
+            actionButton(
+                title: "Tốc độ",
+                accessibilityLabel: "Tốc độ phát",
+                accessibilityValue: TTSSpeedPopup.label(ttsState.snapshot.speed)
+            ) {
+                showingSpeedPopup = true
+            } icon: {
+                Text(TTSSpeedPopup.label(ttsState.snapshot.speed))
+                    .font(.system(size: 15, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 4)
+            }
+            actionButton(title: "Dừng", isDestructive: true) {
+                onStop()
+            } icon: {
+                Image(systemName: "stop.fill")
+                    .font(.system(size: 20, weight: .semibold))
+            }
         }
         .buttonStyle(.plain)
     }
 
-    /// Viên thuốc cao 38 pt (chuẩn nút capsule cùng hàng), nền mờ theo màu chữ — không tô nền đặc màu nhấn.
-    private func actionButton(
+    /// Vòng tròn 50 pt nền mờ theo màu chữ (không tô nền đặc màu nhấn) + nhãn 11 pt; cột chia đều hàng, cả cột là vùng chạm.
+    /// `isDestructive` ("Dừng") ⇒ icon, nền, nhãn đỏ.
+    private func actionButton<Icon: View>(
         title: String,
-        systemImage: String,
-        tint: Color,
-        action: @escaping () -> Void
+        isDestructive: Bool = false,
+        accessibilityLabel: String? = nil,
+        accessibilityValue: String = "",
+        action: @escaping () -> Void,
+        @ViewBuilder icon: () -> Icon
     ) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-                .frame(height: 38)
-                .background(Color.primary.opacity(0.12), in: Capsule())
-                .contentShape(Capsule())
+        let tint: Color = isDestructive ? .red : .primary
+        let iconView = icon()
+        return Button(action: action) {
+            VStack(spacing: 5) {
+                iconView
+                    .foregroundStyle(tint)
+                    .frame(width: 50, height: 50)
+                    .background(Circle().fill(tint.opacity(isDestructive ? 0.16 : 0.12)))
+                Text(title)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(isDestructive ? tint : tint.opacity(0.8))
+                    .lineLimit(1)
+                    .frame(height: 13)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
+        .accessibilityLabel(accessibilityLabel ?? title)
+        .accessibilityValue(accessibilityValue)
     }
 
     @ViewBuilder

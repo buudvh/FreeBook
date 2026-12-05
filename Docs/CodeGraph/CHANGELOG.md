@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1232] - 2026-12-05
+
+### feat: sheet nghe TTS thêm nút Tốc độ mở popup chỉnh tốc độ phát; hàng nút đổi kiểu icon tròn trên, chữ nhỏ dưới
+
+- Anh Bửu 2026-12-05: "thêm 1 nút tốc độ, bấm vào hiển thị popup điều chỉnh tốc độ phát / nút tốc độ nằm cùng hàng mục lục/giọng đọc/dừng / đổi cách hiển thị các nút này kiểu icon to phía trên, chữ nhỏ phía dưới căn đều vừa đủ icon"; duyệt mockup ("Duyệt").
+- **Hàng dưới sheet nghe** (`TTSQuickControlSheet.actionRow`): Mục lục · Giọng đọc · **Tốc độ** · Dừng — bốn cột đều, mỗi nút là icon trong vòng tròn 50 + nhãn 11 bên dưới (`actionButton`); Dừng giữ màu đỏ. Nút Tốc độ hiện số đang dùng ("1,2×") thay icon — `TTSWidgetSnapshot.speed` mới, `TTSWidgetStateReader` nghe thêm `TTSManager.$speed`.
+- **Popup Tốc độ phát giữa màn** (`TTSSpeedPopup` + `.ttsSpeedPopup(isPresented:)` ở `TTSSpeedPopupModifier`, khuôn popup Hẹn giờ 1.3.1226; gắn ở gốc sheet nghe): số lớn với nút − / + bước 0,1, thanh kéo theo `TTSSpeedPolicy.playbackRange` (0,5–5,0×), "Mức nhanh" 0,8 / 1,0 / 1,2 / 1,5 / 2,0 / 3,0×, nút "Về 1,0×", giải thích sau nút "?". Chạm ngoài thẻ ⇒ đóng.
+- **Đổi ngay khi đang nghe, không tạm dừng**: popup ghi thẳng `TTSManager.speed` (cùng biến với thanh Tốc độ ở Cài đặt TTS, lưu theo trình đọc như cũ) ⇒ VieNeu / NghiTTS / vtts / TTS tiện ích đổi tốc độ phát ở đoạn đang phát, Siri từ đoạn kế. Không đi đường tạm dừng + dựng lại đoạn của Cài đặt TTS.
+- **vtts tự đọc nhanh** (`TTSManager+LiveSpeed.liveSpeedChangeDidFinish(from:)`, gọi một lần khi popup đóng): trình đọc là vtts và tốc độ tự đọc đổi (chỉ khi "vtts tự đọc nhanh tối đa" > 1,0) ⇒ bỏ tiếng đã đệm sau đoạn đang phát qua `discardVieNeuAudioAfterCurrent` (nay `internal`, cùng đường bỏ đệm khi đổi tốc độ tổng hợp VieNeu). Giới hạn: lúc popup còn mở, vài đoạn vtts đã đệm vẫn mang tốc độ tự đọc cũ. Log `[TTSRoute] popup toc do: …` (cần bật log).
+- Ghi chú `.claude/rules/tts.md` (đoạn vtts "Tốc độ chỉ đổi ở sheet Cài đặt TTS…") và `floating-pills.md` (hàng nút sheet nghe) **chưa** cập nhật: hook không cho session con sửa `.claude/` — nội dung cần thêm đã chuyển cho session chính.
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1202 sang `CHANGELOG.archive.md`.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1231] - 2026-12-05
 
 ### fix: về chương đang đọc từ sheet nghe khi đang ở Từ điển truyện / danh sách con — đóng màn che rồi Reader mới nhảy
@@ -334,13 +347,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Màn Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`) tự trình bày màn Thêm / Sửa (`LocalNameFilterAffixManagerEditor`) bằng `.glassPremeasuredSheet` ở gốc màn — sheet đo trước, UIKit trình bày **chồng** lên, màn Quản lý đứng yên phía dưới; đóng màn Thêm / Sửa (lưu hay vuốt) ⇒ màn Quản lý đọc lại danh sách. Bỏ chuỗi 1.3.1176 (đóng màn Quản lý ⇒ mở Thêm / Sửa ở lớp hai ⇒ đóng thì mở lại màn Quản lý): `LocalNameFilterReviewAffixRows` chỉ còn mở / đóng màn Quản lý (bỏ `pendingEdit`, `managerEdit`, `.sheet` thứ hai, tham số `onEdit`). Lỗi "hiện rồi tự đóng" mà chuỗi cũ né là của `.sheet` SwiftUI lồng; sheet đo trước là `UIHostingController` riêng nên không dính.
 - **Hai luật thiết kế** ghi vào `ui-conventions.md` (mục mới "Luật thiết kế màn / sheet" + đoạn "Sheet con phủ lên, sheet cha đứng yên" thay luật "Không trình bày sheet lớp ba"): (1) mọi thành phần luôn có mặt, chiều cao cố định — không xổ ra / chèn thêm; (2) không đóng sheet cha để mở sheet con. Sửa ghi chú màn Quản lý ở `translation.md`, comment `DictEntryEditChildSheet`.
 - Chưa build (máy Windows), chưa thử trên máy — nhất là chồng ba lớp (Sửa từ ⇒ Quản lý ⇒ Thêm / Sửa) với bàn phím. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1202] - 2026-12-02
-
-### perf: chiều cao lần đầu tính riêng cho từng sheet (Dịch QT 400, Bộ lọc 320, Thứ tự rule 230); panel bôi đen về như cũ — khớp theo nội dung
-
-- Anh Bửu 2026-12-02: "nên tính toán kỹ 'Khoảng vừa' cho từng màn sheet, dùng giữa màn hình là quá ẩu", "ý tôi là claude tự tính xem với chừng đó phần tử trong sheet thì cho con số cố định ban đầu mỗi sheet bao nhiêu", rồi "panel Dịch, Copy gốc … đang đặt rất ổn rồi (bản cũ)"; duyệt bản chốt.
-- **Chiều cao lần đầu cố định, tính theo phần tử** (`.fittedSheet(_:fallbackHeight:)` — mới; luật 1.3.1201 giữ: từ lần sau số đã nhớ, không đổi nấc khi đang mở): Dịch QT trình duyệt **400** (tiêu đề 56 · "Bản gốc" 2 dòng 91 · "Bản dịch" 3 dòng 131 · hàng nút 36 · khoảng cách 28 · lề dưới 24 · vạch home 34); Bộ lọc tiện ích **320** cho lần đầu của mỗi tab (tiêu đề 56 · khung nhóm 35 · ~3 mục lọc × 60 · vạch home 34); Thứ tự ưu tiên rule **230** khi mở lúc truyện chưa "Đặt riêng" (tiêu đề 56 · nhóm 40 · hàng công tắc 44 · vạch home 34), đã đặt riêng ⇒ toàn màn (danh sách tiêu chí dài) — nhớ riêng theo hai trạng thái.
-- **Panel Dịch / Xoá từ rác / Copy gốc của Reader + panel Dịch truyện tranh về đúng như trước 1.3.1201**: `FittedSheetSizer` có thêm **chế độ theo nội dung** (`followsContent`, luật cũ giữ nguyên văn — mở ở số đã nhớ, mở xong khớp theo nội dung cả hai chiều, co giãn mượt, giữ nấc lúc bàn phím / sheet con rồi áp sau); chỉ 4 panel này dùng.
-- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
-- Chưa build (máy Windows), chưa thử trên máy. Máy đã mở các sheet này trước đây ⇒ đã có số nhớ, con số mới chỉ thấy ở lần đầu trên máy mới / tab Bộ lọc chưa mở bao giờ. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

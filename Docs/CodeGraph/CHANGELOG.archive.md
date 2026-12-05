@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1202] - 2026-12-02
+
+### perf: chiều cao lần đầu tính riêng cho từng sheet (Dịch QT 400, Bộ lọc 320, Thứ tự rule 230); panel bôi đen về như cũ — khớp theo nội dung
+
+- Anh Bửu 2026-12-02: "nên tính toán kỹ 'Khoảng vừa' cho từng màn sheet, dùng giữa màn hình là quá ẩu", "ý tôi là claude tự tính xem với chừng đó phần tử trong sheet thì cho con số cố định ban đầu mỗi sheet bao nhiêu", rồi "panel Dịch, Copy gốc … đang đặt rất ổn rồi (bản cũ)"; duyệt bản chốt.
+- **Chiều cao lần đầu cố định, tính theo phần tử** (`.fittedSheet(_:fallbackHeight:)` — mới; luật 1.3.1201 giữ: từ lần sau số đã nhớ, không đổi nấc khi đang mở): Dịch QT trình duyệt **400** (tiêu đề 56 · "Bản gốc" 2 dòng 91 · "Bản dịch" 3 dòng 131 · hàng nút 36 · khoảng cách 28 · lề dưới 24 · vạch home 34); Bộ lọc tiện ích **320** cho lần đầu của mỗi tab (tiêu đề 56 · khung nhóm 35 · ~3 mục lọc × 60 · vạch home 34); Thứ tự ưu tiên rule **230** khi mở lúc truyện chưa "Đặt riêng" (tiêu đề 56 · nhóm 40 · hàng công tắc 44 · vạch home 34), đã đặt riêng ⇒ toàn màn (danh sách tiêu chí dài) — nhớ riêng theo hai trạng thái.
+- **Panel Dịch / Xoá từ rác / Copy gốc của Reader + panel Dịch truyện tranh về đúng như trước 1.3.1201**: `FittedSheetSizer` có thêm **chế độ theo nội dung** (`followsContent`, luật cũ giữ nguyên văn — mở ở số đã nhớ, mở xong khớp theo nội dung cả hai chiều, co giãn mượt, giữ nấc lúc bàn phím / sheet con rồi áp sau); chỉ 4 panel này dùng.
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
+- Chưa build (máy Windows), chưa thử trên máy. Máy đã mở các sheet này trước đây ⇒ đã có số nhớ, con số mới chỉ thấy ở lần đầu trên máy mới / tab Bộ lọc chưa mở bao giờ. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1201] - 2026-12-02
 
 ### perf: sheet cao vừa nội dung không bao giờ đổi chiều cao khi đang mở — lần đầu nấc cố định, đo rồi nhớ cho lần sau

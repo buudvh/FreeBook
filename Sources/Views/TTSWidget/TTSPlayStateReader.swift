@@ -8,6 +8,8 @@ struct TTSWidgetSnapshot: Equatable {
     var playingCoverUrl = ""
     var timerMode: TTSManager.SleepTimerMode = .off
     var sleepTimerBadgeText = ""
+    /// Tốc độ phát (`TTSManager.speed`) — số trên nút "Tốc độ" của sheet nghe mini và popup Tốc độ phát.
+    var speed = 1.0
 }
 
 /// Projects only the state rendered by the floating widget. Paragraph/highlight,
@@ -42,6 +44,9 @@ final class TTSWidgetStateReader: ObservableObject {
         manager.$isTimerRunning.map { _ in () }.receive(on: RunLoop.main).sink { [weak self, weak manager] in
             self?.refresh(from: manager)
         }.store(in: &cancellables)
+        manager.$speed.map { _ in () }.receive(on: RunLoop.main).sink { [weak self, weak manager] in
+            self?.refresh(from: manager)
+        }.store(in: &cancellables)
     }
 
     private func refresh(from manager: TTSManager?) {
@@ -58,7 +63,8 @@ final class TTSWidgetStateReader: ObservableObject {
             playingBookId: manager.playingBookId,
             playingCoverUrl: manager.playingCoverUrl,
             timerMode: manager.timerMode,
-            sleepTimerBadgeText: manager.sleepTimerBadgeText
+            sleepTimerBadgeText: manager.sleepTimerBadgeText,
+            speed: manager.speed
         )
     }
 }

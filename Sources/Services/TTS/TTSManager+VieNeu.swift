@@ -167,7 +167,8 @@ extension TTSManager {
     /// Tốc độ truyền vào engine cho một lượt tổng hợp local: VieNeu dùng **tốc độ tổng hợp**, vtts tự đọc nhanh theo
     /// thanh Tốc độ (`vttsSynthesisSpeed`, 1.3.1036), NghiTTS giữ 1,0. **Không** có cache nào tự vô hiệu theo giá trị này
     /// (khoá prefix chương kế không chứa nó) ⇒ đổi tốc độ tổng hợp của VieNeu phải đi qua `invalidateVieNeuSynthesisSpeed()`;
-    /// tốc độ của vtts chỉ đổi ở sheet Cài đặt TTS (`speed` nằm trong `TTSSettingsSnapshot` ⇒ đóng sheet là xoá hết đệm).
+    /// tốc độ của vtts đổi ở sheet Cài đặt TTS (`speed` nằm trong `TTSSettingsSnapshot` ⇒ đóng sheet là xoá hết đệm) hoặc ở
+    /// popup Tốc độ phát của sheet nghe (`TTSManager+LiveSpeed`: tốc độ tự đọc đổi ⇒ bỏ đệm sau đoạn đang phát).
     ///
     /// Turbo **không** có tốc độ tổng hợp ⇒ 1,0 — nếu không thì tốc độ đã lưu của Nano lọt vào khoá tổng hợp của Turbo.
     nonisolated static func localSynthesisSpeed(forTool tool: String) -> Double {
@@ -207,7 +208,8 @@ extension TTSManager {
 
     /// Bỏ audio đã nạp trước từ đoạn sau đoạn đang phát + prefix chương kế, giữ đoạn đang phát (không khựng) — chung cho
     /// đổi tốc độ tổng hợp và đổi công tắc đọc lai. Đoạn hiện tại chưa vào player ⇒ bỏ luôn và tổng hợp lại.
-    private func discardVieNeuAudioAfterCurrent(reason: String) {
+    /// `internal`: vtts đổi tốc độ tự đọc giữa lúc đọc (`TTSManager+LiveSpeed`) dùng chung — cùng đường `NghiAudioPlayerQueue`.
+    internal func discardVieNeuAudioAfterCurrent(reason: String) {
         let currentInPlayer = nghiAudioPlayerQueue.currentItem?.paragraphIndex == currentParagraphIndex
         AppLogger.shared.log("[TTSRoute] \(reason) (doan \(currentParagraphIndex) \(currentInPlayer ? "giu" : "tong hop lai"))")
         cancelNghiRefill()
