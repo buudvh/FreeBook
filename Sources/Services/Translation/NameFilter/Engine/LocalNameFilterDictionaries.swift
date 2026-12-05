@@ -5,7 +5,7 @@ import Foundation
 /// đọc ngoài main được, nên sửa từ điển giữa chừng không đổi kết quả của lượt đang chạy.
 ///
 /// - "Có trong VP" (luật glue, `in d.vp` của Python): khớp **trọn** chuỗi ở bất kỳ lớp VietPhrase nào — riêng truyện,
-///   Chung đã sửa, gốc (bỏ từ đã xoá `deletedVietPhrase`) — như `AIBookDataInspector.checkWordInVietPhrase`.
+///   Chung đã sửa, gốc (bỏ từ đã xoá `deletedVietPhrase`) — như `AIBookDataInspector.vietPhraseMeaning`.
 /// - `status` (`Dicts.status`): có trong bất kỳ lớp Name nào (riêng / Chung / gốc trừ `deletedNames`) ⇒ `known`; không thì
 ///   nghĩa VP hiệu lực theo thứ tự riêng > Chung đã sửa > gốc, nghĩa đầu (`TranslateUtils.getFirstMeaning`) viết hoa chữ
 ///   đầu ⇒ `known`, còn lại ⇒ `common`; không có ⇒ `nil`.
@@ -197,7 +197,7 @@ final class LocalNameFilterDictionaries {
         return Self.exactValue(baseNames, word) != nil
     }
 
-    /// Khớp **trọn** chuỗi: khớp dài nhất từ đầu dài đúng bằng chuỗi (cách `checkWordInVietPhrase` / `existsInBaseDictionary`).
+    /// Khớp **trọn** chuỗi: khớp dài nhất từ đầu dài đúng bằng chuỗi (cách `AIBookDataInspector.vietPhraseMeaning` / `existsInBaseDictionary`).
     private static func exactValue(_ dictionary: FrozenTrieDictionary?, _ word: String) -> String? {
         guard let dictionary, let match = dictionary.findLongestMatch(text: word, startIndex: 0),
               match.length == word.utf16.count else { return nil }

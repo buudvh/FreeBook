@@ -155,51 +155,68 @@ final class AIBookDataInspector: Sendable {
         return (Set(names), Set(vps))
     }
 
-    /// Kiểm tra từ/tên riêng đã có trong từ điển Name (riêng, custom, hoặc chung).
-    func checkWordInNames(word: String, bookNames: Set<String>) -> Bool {
-        if bookNames.contains(word) { return true }
-        let tm = TranslationManager.shared
-        let utf16Len = word.utf16.count
-        if let customNames = tm.customNamesDict,
-           let match = customNames.findLongestMatch(text: word, startIndex: 0),
-           match.length == utf16Len {
-            return true
-        }
-        if !tm.deletedNames.contains(word), tm.existsInBaseDictionary(word: word, isName: true) {
-            return true
-        }
-        return false
+    /// Name / VP riêng của truyện dạng khoá → nghĩa (`Names.txt` / `VietPhrase.txt`) — trùng khoá ⇒ dòng sau thắng.
+    func fetchBookDictionaryValues(bookId: String) -> (names: [String: String], vps: [String: String]) {
+        let translateDir = TranslationManager.shared.translateDirectory
+        let bookDir = translateDir.appendingPathComponent("books").appendingPathComponent(bookId)
+        let names = DictionaryTextFileStore.loadEntries(from: bookDir.appendingPathComponent("Names.txt"))
+        let vps = DictionaryTextFileStore.loadEntries(from: bookDir.appendingPathComponent("VietPhrase.txt"))
+        return (
+            Dictionary(names.map { ($0.key, $0.value) }, uniquingKeysWith: { _, last in last }),
+            Dictionary(vps.map { ($0.key, $0.value) }, uniquingKeysWith: { _, last in last })
+        )
     }
 
-    /// Kiểm tra từ/tên riêng đã có trong từ điển VietPhrase (riêng, custom, hoặc chung).
-    func checkWordInVietPhrase(word: String, bookVPs: Set<String>) -> Bool {
-        if bookVPs.contains(word) { return true }
-        let tm = TranslationManager.shared
-        let utf16Len = word.utf16.count
-        if let customVP = tm.customVietPhraseDict,
-           let match = customVP.findLongestMatch(text: word, startIndex: 0),
-           match.length == utf16Len {
-            return true
-        }
-        if !tm.deletedVietPhrase.contains(word), tm.existsInBaseDictionary(word: word, isName: false) {
-            return true
-        }
-        return false
+    /// Nghĩa thô của `word` (khớp trọn) ở lớp **Name** cao nhất có nó: riêng truyện › Chung › gốc (trừ từ đã xoá). `nil` =
+    /// không có trong Name; `""` = có trong Name gốc nhưng từ điển gốc chưa nạp (không đọc được nghĩa).
+    func nameMeaning(word: String, bookNames: [String: String]) -> String? {
+        if let value = bookNames[word] { return value }
+        if let value = Self.exactValue(TranslationManager.shared.customNamesDict, word) { return value }
+        guard !TranslationManager.shared.deletedNames.contains(word) else { return nil }
+        return baseMeaning(word: word, isName: true)
     }
 
-    /// Bổ sung trạng thái từ điển đã có cho danh sách tên riêng trích xuất được.
-    /// Kiểm tra cả từ điển riêng và chung; nếu từ đã có trong Names hoặc VP thì gắn cờ tương ứng và tự bỏ chọn ban đầu.
+    /// Như `nameMeaning`, cho lớp **VietPhrase**: riêng truyện › Chung › gốc (trừ từ đã xoá).
+    func vietPhraseMeaning(word: String, bookVPs: [String: String]) -> String? {
+        if let value = bookVPs[word] { return value }
+        if let value = Self.exactValue(TranslationManager.shared.customVietPhraseDict, word) { return value }
+        guard !TranslationManager.shared.deletedVietPhrase.contains(word) else { return nil }
+        return baseMeaning(word: word, isName: false)
+    }
+
+    /// Nghĩa ở từ điển gốc (`Names.dat` / `VietPhrase.dat`). Gốc chưa nạp ⇒ hỏi `existsInBaseDictionary` (đọc file) chỉ để
+    /// biết có hay không — có thì trả `""`.
+    private func baseMeaning(word: String, isName: Bool) -> String? {
+        let manager = TranslationManager.shared
+        if let loaded = isName ? manager.namesDict : manager.vietPhraseDict {
+            return Self.exactValue(loaded, word)
+        }
+        return manager.existsInBaseDictionary(word: word, isName: isName) ? "" : nil
+    }
+
+    /// Khớp **trọn** chuỗi: khớp dài nhất từ đầu dài đúng bằng chuỗi (đơn vị UTF-16, như `existsInBaseDictionary`).
+    private static func exactValue(_ dictionary: TrieDictionary?, _ word: String) -> String? {
+        guard let dictionary, let match = dictionary.findLongestMatch(text: word, startIndex: 0),
+              match.length == word.utf16.count else { return nil }
+        return match.value
+    }
+
+    /// Bổ sung trạng thái từ điển cho danh sách tên riêng trích xuất được (lọc name local + AI): cờ NE (có trong Name riêng /
+    /// Chung / gốc), VP (có trong VietPhrase riêng / Chung / gốc) và `appliedMeaning` = vế đầu nghĩa đang áp dụng (Name
+    /// thắng VP). Bỏ chọn **chỉ** name đã có mà trùng nghĩa (`AIExtractedName.isPreselectedForReview`, anh Bửu 2026-12-05:
+    /// khác nghĩa thì "chọn luôn"); không tự tích — nơi gọi đặt ô tích ban đầu (thường tích hết).
     func decorateExtractedNames(names: [AIExtractedName], bookId: String) -> [AIExtractedName] {
-        let (bookNames, bookVPs) = fetchBookDictionarySets(bookId: bookId)
+        let book = fetchBookDictionaryValues(bookId: bookId)
         return names.map { item in
             var copy = item
             let orig = item.original.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !orig.isEmpty else { return copy }
-            let inNames = checkWordInNames(word: orig, bookNames: bookNames)
-            let inVP = checkWordInVietPhrase(word: orig, bookVPs: bookVPs)
-            copy.hasInBookNames = inNames
-            copy.hasInBookVP = inVP
-            if inNames || inVP {
+            let nameValue = nameMeaning(word: orig, bookNames: book.names)
+            let vpValue = vietPhraseMeaning(word: orig, bookVPs: book.vps)
+            copy.hasInBookNames = nameValue != nil
+            copy.hasInBookVP = vpValue != nil
+            copy.appliedMeaning = (nameValue ?? vpValue).map { TranslateUtils.getFirstMeaning(of: $0) }
+            if !copy.isPreselectedForReview {
                 copy.isSelected = false
             }
             return copy

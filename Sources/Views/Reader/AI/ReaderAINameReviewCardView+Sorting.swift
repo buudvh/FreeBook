@@ -9,16 +9,18 @@ extension ReaderAINameReviewCardView {
         case alphabetical
         /// "Nhiều lần nhất": số lần giảm dần, rồi chữ Hán tăng dần (đúng thứ tự bộ lọc name local trả).
         case mostFrequent
-        /// "Chưa có trước" (mặc định luồng lọc local, kể cả khi mở lại gói tạm — anh Bửu 2026-11-27, thay kiểu "Chưa chọn
-        /// trước" của 1.3.1092 mà anh nói đã yêu cầu nhầm): name **chưa có** trong từ điển — không badge NE (Name riêng /
-        /// chung) hay VP — lên đầu; mỗi nhóm số lần giảm dần, hoà thì chữ Hán tăng dần.
-        /// Vd 炽翎 735 → 赤玄子 43 → 李印生 (NE) 4284 → 穆小鱼 (NE) 1287.
-        case notInDictionaryFirst
+        /// "Mới, khác nghĩa trước" (mặc định **cả hai** luồng, kể cả khi mở lại gói tạm — anh Bửu 2026-12-05: "mặc định sắp
+        /// xếp hãy cho từ mới trước từ khác nghĩa trước từ còn lại"): từ mới (không badge NE / VP) → khác nghĩa (badge KHÁC,
+        /// `AIExtractedName.meaningStatus`) → trùng nghĩa; mỗi nhóm số lần giảm dần, hoà thì chữ Hán tăng dần.
+        /// Vd 炽翎 735 → 赤玄子 43 → 林动 (VP, KHÁC) 42 → 李印生 (NE) 4284. Thay "Chưa có trước" (2026-11-27 – 1.3.1240:
+        /// hai nhóm chưa có / đã có, luồng AI mặc định "Đã chọn trước").
+        case newThenDifferentFirst
     }
 
-    /// Hai kiểu theo số lần chỉ có trong menu khi thẻ mở với một trong hai kiểu đó (luồng lọc local) — luồng AI giữ menu cũ.
+    /// "Nhiều lần nhất" chỉ có trong menu ở luồng lọc local (`showsCategoryFilter`) hoặc khi thẻ mở với kiểu đó — tên của
+    /// luồng AI thường chỉ có một lần.
     var offersFrequencySorts: Bool {
-        initialSortMode == .notInDictionaryFirst || initialSortMode == .mostFrequent
+        showsCategoryFilter || initialSortMode == .mostFrequent
     }
 
     var sortChipLabel: String {
@@ -26,15 +28,15 @@ extension ReaderAINameReviewCardView {
         case .selectedFirst: return "Đã chọn"
         case .alphabetical: return "A-Z"
         case .mostFrequent: return "Nhiều lần"
-        case .notInDictionaryFirst: return "Chưa có"
+        case .newThenDifferentFirst: return "Mới trước"
         }
     }
 
     /// Nút ⇅ trên đầu thẻ: menu các kiểu sắp + "Sắp xếp lại ngay".
     var sortMenu: some View {
         Menu {
+            sortMenuButton(.newThenDifferentFirst, title: "Mới, khác nghĩa trước")
             if offersFrequencySorts {
-                sortMenuButton(.notInDictionaryFirst, title: "Chưa có trước")
                 sortMenuButton(.mostFrequent, title: "Nhiều lần nhất")
             }
             sortMenuButton(.selectedFirst, title: "Đã chọn trước")
@@ -76,6 +78,15 @@ extension ReaderAINameReviewCardView {
         }
     }
 
+    /// Thứ hạng nhóm của kiểu "Mới, khác nghĩa trước": từ mới 0, khác nghĩa 1, trùng nghĩa 2.
+    private static func reviewRank(_ item: AIExtractedName) -> Int {
+        switch item.meaningStatus {
+        case .new: return 0
+        case .different: return 1
+        case .same: return 2
+        }
+    }
+
     /// Sắp cả `names` (kể cả mục đang bị ô tìm / chip ẩn) theo `sortMode`.
     func applySorting() {
         switch sortMode {
@@ -86,12 +97,12 @@ extension ReaderAINameReviewCardView {
                 }
                 return a.original < b.original
             }
-        case .notInDictionaryFirst:
+        case .newThenDifferentFirst:
             names.sort { (a, b) -> Bool in
-                let aKnown = a.hasInBookNames || a.hasInBookVP
-                let bKnown = b.hasInBookNames || b.hasInBookVP
-                if aKnown != bKnown {
-                    return !aKnown
+                let aRank = Self.reviewRank(a)
+                let bRank = Self.reviewRank(b)
+                if aRank != bRank {
+                    return aRank < bRank
                 }
                 if a.occurrenceCount != b.occurrenceCount {
                     return a.occurrenceCount > b.occurrenceCount

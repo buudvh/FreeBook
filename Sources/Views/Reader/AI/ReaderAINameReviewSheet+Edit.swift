@@ -250,8 +250,9 @@ extension ReaderAINameReviewSheet {
         if edit.mayIntroduceKey { refreshDictionaryFlags() }
     }
 
-    /// Tra lại cờ NE/VP (đã có trong Name / VP riêng của truyện) cho cả danh sách, ngoài main. Chỉ chép hai cờ:
-    /// `decorateExtractedNames` còn bỏ chọn từ đã có, nhưng trạng thái chọn là của người dùng. Mục đã đổi khoá trong
+    /// Tra lại cờ NE/VP (đã có trong Name / VP riêng của truyện) + nghĩa đang áp dụng (badge KHÁC) cho cả danh sách, ngoài
+    /// main. Chỉ chép hai cờ và `appliedMeaning`: `decorateExtractedNames` còn bỏ chọn từ trùng nghĩa, nhưng trạng thái
+    /// chọn là của người dùng. Mục đã đổi khoá trong
     /// lúc tra ⇒ bỏ qua (lần sửa đó tự tra lại).
     func refreshDictionaryFlags() {
         let snapshot = names
@@ -267,6 +268,7 @@ extension ReaderAINameReviewSheet {
                       updated[index].original == item.original else { continue }
                 updated[index].hasInBookNames = item.hasInBookNames
                 updated[index].hasInBookVP = item.hasInBookVP
+                updated[index].appliedMeaning = item.appliedMeaning
             }
             names = updated
         }

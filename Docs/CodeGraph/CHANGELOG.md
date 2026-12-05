@@ -2,6 +2,20 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1241] - 2026-12-05
+
+### feat: màn duyệt name so nghĩa với Name / VP đang áp dụng — badge KHÁC, chọn sẵn từ mới và khác nghĩa, menu Chọn theo nhóm, sắp từ mới → khác nghĩa → còn lại
+
+- Anh Bửu: "Ở danh sách name của lọc name và AI hãy thêm so sánh nghĩa của kết quả thu được với của vp/name cao nhất đang áp dụng. Nếu có khác nhau hãy chọn luôn. Thêm option chọn/bỏ chọn nghĩa khác, từ mới, tất cả" — mockup https://claude.ai/artifact/1Wa6YRT7dqDbyJroLRHQw3. Áp cả luồng Lọc name local lẫn AI (chung thẻ `ReaderAINameReviewCardView`).
+- `AIBookDataInspector.decorateExtractedNames` ghi thêm `AIExtractedName.appliedMeaning` = vế đầu nghĩa ở lớp cao nhất có name: Name riêng › Name Chung › Name gốc › VP riêng › VP Chung › VP gốc (`nameMeaning` / `vietPhraseMeaning` thay `checkWordInNames` / `checkWordInVietPhrase`). Trường mới tuỳ chọn trong JSON (gói tạm / tin cũ đọc được, thiếu ⇒ coi như trùng nghĩa).
+- Luật so anh chốt (`AIExtractedName+MeaningComparison`): chỉ so vế đầu ("khi dịch chỉ dùng vế đầu tiên"), khác chữ hoa / thường không tính là khác, dấu thanh vẫn tính.
+- Hàng khác nghĩa: badge **KHÁC** viền hồng, dòng nghĩa "<nghĩa mới> · đang: <nghĩa đang dùng>" cùng một dòng — hàng vẫn hai dòng cao cố định.
+- Ô tích lúc vào màn duyệt (vừa lọc / quét xong, mở lại gói tạm, ↶ Hoàn tác hàng gạch): từ mới + khác nghĩa chọn sẵn, chỉ trùng nghĩa bỏ chọn (trước: mọi name đã có trong Name / VP đều bỏ chọn).
+- Nút "Chọn hết / Bỏ chọn" ⇒ menu **"Chọn ⌄"** (`ReaderAINameReviewCardView+MeaningCompare`): nghĩa khác · từ mới · tất cả, mỗi nhóm "Chọn … (N)" / "Bỏ chọn …"; áp lên hàng đang hiện (ô tìm + chip), bỏ hàng gạch. Nút "?" cạnh "Tên riêng (N)" giải thích thứ tự ưu tiên và ba nhóm.
+- Sắp mặc định cả hai luồng "Mới, khác nghĩa trước" (anh Bửu: "mặc định sắp xếp hãy cho từ mới trước từ khác nghĩa trước từ còn lại"; `SortMode.newThenDifferentFirst` thay `notInDictionaryFirst`, luồng AI trước đây "Đã chọn trước"); mỗi nhóm số lần giảm dần rồi chữ Hán. "Nhiều lần nhất" chỉ ở luồng local.
+- Lưu giữ popup ghi đè như cũ (anh chọn "để popup như cũ"). Log `🔎 [LọcName] Màn duyệt` ghi thêm số name khác nghĩa. Ghi chú: `.claude/rules/name-filter.md` đoạn "So nghĩa với từ điển ở màn duyệt name".
+- Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1240] - 2026-12-05
 
 ### chore: ghi chú rules theo màn Giọng dự phòng kiểu thẻ (1.3.1238)
@@ -335,15 +349,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Nhãn đầu hàng không xuống dòng** (`definitionRowLabel()`): một dòng, nhãn dài hơn 36pt ("Từ gốc") giãn theo chữ — áp cho mọi màn kiểu panel Dịch.
 - Tài liệu: `ui-conventions.md` (mục mới "Menu bôi đen của Reader", bỏ Copy gốc khỏi danh sách panel), `tts.md`, `reader-text-pipeline.md`.
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1211] - 2026-12-02
-
-### feat: từ điển phiên âm riêng cho Siri / Google / từng TTS tiện ích, popup lưu phiên âm chọn nhiều, NghiTTS / VieNeu khớp giữ dấu, gỡ TTS tiện ích xoá sạch dữ liệu của nó
-
-- Anh Bửu 2026-12-02: "thêm từ điển phiên âm cho riêng mỗi tts (kiểu giống vieneutts, vtts, nghitts), các ext tts nếu bị gỡ đi thì hãy [xoá] tất cả dữ liệu lưu quan đến nó (bao gồm config, từ điển phiên âm,...)", "popup lưu phiên âm, cho chọn nhiều option"; duyệt bản diễn đạt, chọn khớp "mọi từ, giữ dấu", "Đổi cả ba sang giữ dấu", ô tích sẵn "Trình đọc đang dùng".
-- **Từ điển phiên âm riêng của Siri, Google và mỗi TTS tiện ích** (`TTSToolPhoneticDictionary`, file `FreeBook/TTS/phien-am-trinh-doc.plist` theo trình đọc): khớp cả từ, giữ dấu (như vtts), áp ở tầng service trước "Phiên âm tiếng Nhật" — mục người dùng đi nguyên văn. Cài đặt TTS › "Quản lý riêng của trình đọc" có hai hàng mới khi trình đọc là Siri / Google / tiện ích: "Từ điển phiên âm ›" (màn `TTSToolPhoneticDictionaryView`: tìm, thêm, sửa, xoá, nhập 3 cách, xuất .plist / .json, xoá tất cả) và công tắc "Áp dụng từ điển phiên âm" (mặc định bật). Có trong Sao lưu / Khôi phục (gộp theo trình đọc).
-- **Popup "Lưu từ phiên âm" chọn nhiều**: ô vuông cho NghiTTS, VieNeu-TTS, vtts, Siri, Google và từng TTS tiện ích đã cài; "Chọn hết / Bỏ chọn hết"; bỏ mục "Tất cả"; không tích gì ⇒ nút Lưu mờ; quá 6 hàng thì cuộn trong thẻ. Ô tích sẵn = từ điển của màn đang mở, mở từ Reader ⇒ trình đọc đang chọn ở Cài đặt TTS (trước luôn NghiTTS). Toast ghi đúng các từ điển đã ghi được. `PhoneticDictionaryWriter` nhận tập đích (`Target`) thay enum `Destination`.
-- **NghiTTS và VieNeu khớp giữ dấu tiếng Việt** (`PhoneticDictionaryKey`: NFC, chỉ gấp `ā ī ū ē ō`, chữ thường — lưu và tra cùng một hàm): mục "ban" không còn đọc thay "bàn" / "bán"; mục NghiTTS có dấu ("mangekyō") nay khớp (trước lưu có dấu mà tra bằng khoá gấp dấu nên không bao giờ khớp). Mục VieNeu cũ đã bị gấp dấu lúc lưu ("hà" thành "ha") chỉ còn khớp chữ không dấu — không chuyển đổi được.
-- **Gỡ TTS tiện ích xoá sạch**: ngoài thư mục, cấu hình, ghim, `localStorage` như cũ, nay xoá cả giọng, tốc độ, cao độ, độ dài đoạn, tải trước, công tắc "Phiên âm tiếng Nhật", công tắc + từ điển phiên âm riêng (`TTSToolDataCleaner`, gọi trong `ExtensionTransactionCoordinator.uninstallExtension` — mọi lối gỡ). Câu xác nhận gỡ ghi rõ.
-- Tài liệu: `tts.md` (đoạn mới "Từ điển phiên âm — mỗi trình đọc một bộ, khớp giữ dấu"), `ui-conventions.md` (popup chọn nhiều).
-- Chưa build (máy Windows), chưa thử trên máy. Chip gợi ý ở màn Thêm từ vẫn chỉ tra ba từ điển offline. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

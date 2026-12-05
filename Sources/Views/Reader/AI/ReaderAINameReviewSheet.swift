@@ -41,8 +41,8 @@ public struct ReaderAINameReviewSheet: View {
     /// Danh sách có sẵn (luồng "Lọc name local", `LocalNameFilterSheet`): bỏ bước tách dòng `từ=nghĩa` khỏi tin AI.
     /// `nil` = luồng AI.
     let prefilledNames: [AIExtractedName]?
-    /// Kiểu sắp lúc mở card: luồng AI "Đã chọn trước", luồng lọc local "Chưa có trước" (name chưa có trong Name / VP lên
-    /// đầu, rồi số lần — `ReaderAINameReviewCardView.SortMode.notInDictionaryFirst`).
+    /// Kiểu sắp lúc mở card: cả hai luồng "Mới, khác nghĩa trước" (từ mới → khác nghĩa → trùng nghĩa, rồi số lần —
+    /// `ReaderAINameReviewCardView.SortMode.newThenDifferentFirst`, 1.3.1241; trước đó luồng AI "Đã chọn trước").
     let initialSortMode: ReaderAINameReviewCardView.SortMode
     /// Thùng rác › "Không phải name · riêng truyện / mọi truyện" — chỉ luồng lọc local truyền (trả `true` khi đã thêm vào
     /// danh sách ⇒ card gạch hàng, 1.3.1181); luồng AI gạch hàng (`onStrikeName`).
@@ -103,7 +103,7 @@ public struct ReaderAINameReviewSheet: View {
         self.onEditName = onEditName
         self.exportBookTitle = exportBookTitle
         self.prefilledNames = nil
-        self.initialSortMode = .selectedFirst
+        self.initialSortMode = .newThenDifferentFirst
         self.onBlockName = nil
         self.onUnblockName = nil
         self.onNamesChange = nil
@@ -113,7 +113,7 @@ public struct ReaderAINameReviewSheet: View {
     }
 
     /// Luồng "Lọc name local": nhận sẵn danh sách (đã gắn cờ NE / VP, name đã có bỏ chọn sẵn; `occurrenceCount` = số lần
-    /// thấy; mở lại gói tạm ⇒ đúng trạng thái đã giữ), sắp "Chưa có trước", chip lọc theo loại + badge loại có màu
+    /// thấy; mở lại gói tạm ⇒ đúng trạng thái đã giữ), sắp "Mới, khác nghĩa trước", chip lọc theo loại + badge loại có màu
     /// (`ReaderAINameReviewCardView.showsCategoryFilter`), ✕ có "Không phải name" (`onBlockName`), nút ‹ về trang đầu
     /// (`onBack`). Sửa một name chỉ đổi danh sách đang duyệt (không có tin nguồn).
     public init(
@@ -133,7 +133,7 @@ public struct ReaderAINameReviewSheet: View {
         self.onEditName = { _ in }
         self.exportBookTitle = nil
         self.prefilledNames = names
-        self.initialSortMode = .notInDictionaryFirst
+        self.initialSortMode = .newThenDifferentFirst
         self.onBlockName = onBlockName
         self.onUnblockName = onUnblockName
         self.onNamesChange = onNamesChange
@@ -270,7 +270,7 @@ public struct ReaderAINameReviewSheet: View {
             }
             .task {
                 if prefilledNames != nil {
-                    // Danh sách có sẵn: chỉ tra cờ NE/VP (badge + kiểu sắp "Chưa có trước"), giữ nguyên trạng thái chọn.
+                    // Danh sách có sẵn: chỉ tra lại cờ NE/VP + nghĩa đang áp dụng (badge, KHÁC), giữ nguyên trạng thái chọn.
                     refreshDictionaryFlags()
                     affixHighlight = LocalNameFilterAffixHighlight(bookId: bookId)
                 } else {

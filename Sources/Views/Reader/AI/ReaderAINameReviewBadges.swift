@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Cụm badge sau chữ Hán của một hàng thẻ duyệt (`ReaderAINameReviewCardView`): badge loại, NE (đã có trong Name riêng /
-/// chung), VP (đã có trong VietPhrase), "đoán" (nghĩa do máy đoán), "N lần". Tách khỏi thẻ để thẻ giữ dưới 400 dòng.
+/// chung), VP (đã có trong VietPhrase), KHÁC (đã có nhưng nghĩa khác nghĩa đang áp dụng, 1.3.1241), "đoán" (nghĩa do máy
+/// đoán), "N lần". Tách khỏi thẻ để thẻ giữ dưới 400 dòng.
 ///
 /// `colorsCategory` (chỉ luồng "Lọc name local"): badge loại có màu theo nhóm (`LocalNameFilterCategoryBadge`) với bốn
 /// nhãn Nhân danh / Địa danh / Tổ chức / Thuật ngữ, nhãn khác giữ xám. Luồng AI (`false`): badge xám như cũ — nhãn AI có
@@ -9,6 +10,9 @@ import SwiftUI
 struct ReaderAINameReviewBadges: View {
     let item: AIExtractedName
     let colorsCategory: Bool
+
+    /// Màu nhóm "khác nghĩa" — badge KHÁC và chữ "· đang:" ở dòng nghĩa của thẻ.
+    static let differentMeaningColor = Color(red: 1.0, green: 122 / 255.0, blue: 184 / 255.0)
 
     var body: some View {
         if colorsCategory {
@@ -52,6 +56,22 @@ struct ReaderAINameReviewBadges: View {
                 )
                 .cornerRadius(4)
                 .fixedSize(horizontal: true, vertical: false)
+        }
+
+        // Đã có trong Name / VP nhưng nghĩa khác (anh Bửu 2026-12-05, mockup https://claude.ai/artifact/1Wa6YRT7dqDbyJroLRHQw3):
+        // viền hồng — tránh cam (Tổ chức), vàng ("đoán"), đỏ (NE), xanh (VP). Nghĩa đang dùng ghi ở dòng nghĩa ("· đang: …").
+        if item.meaningDiffers {
+            Text("KHÁC")
+                .font(.system(size: 9, weight: .bold))
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1.5)
+                .foregroundColor(Self.differentMeaningColor)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 4)
+                        .stroke(Self.differentMeaningColor.opacity(0.75), lineWidth: 0.8)
+                )
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("nghĩa khác từ điển")
         }
 
         // Nghĩa do máy đoán (Lọc name local, "Ưu tiên tên Latin": 伽罗斯 ⇒ Garos) — nhãn viền vàng để anh kiểm lại (mockup

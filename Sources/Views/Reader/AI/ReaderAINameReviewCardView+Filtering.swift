@@ -5,8 +5,8 @@ import SwiftUI
 /// https://claude.ai/artifact/UjY2CA9eEaThdo96xSgoiz khung 2. Có ở **cả hai** luồng (lọc name local và AI).
 ///
 /// - Mục đang hiện = khớp chip loại (chỉ luồng lọc local) **và** khớp ô tìm (chữ Hán hoặc nghĩa).
-/// - "Chọn hết" / "Bỏ chọn" chỉ áp lên mục đang hiện (bỏ qua hàng gạch của luồng AI) — trước đây chip loại tính cả danh
-///   sách.
+/// - Menu "Chọn ⌄" (nhóm nghĩa khác / từ mới / tất cả, `+MeaningCompare`; trước 1.3.1241 là nút "Chọn hết" / "Bỏ chọn")
+///   chỉ áp lên mục đang hiện (bỏ qua hàng gạch) — trước đây chip loại tính cả danh sách.
 /// - Ô tìm / chip **chỉ ẩn hàng**: số ở tiêu đề thẻ, số trên chip và nút Lưu của sheet vẫn tính trên cả `names`; Lưu lưu
 ///   mọi mục đang chọn, kể cả mục đang bị ẩn (`ReaderAINameReviewSheet.executeSave`).
 extension ReaderAINameReviewCardView {
@@ -43,32 +43,12 @@ extension ReaderAINameReviewCardView {
         return ids
     }
 
-    /// Chỉ số các hàng chọn được đang hiện (bỏ hàng gạch của luồng AI).
-    private func selectableVisibleIndices(_ visible: Set<UUID>?) -> [Int] {
+    /// Chỉ số các hàng chọn được đang hiện (bỏ hàng gạch). `internal`: menu "Chọn ⌄" (`+MeaningCompare`) dùng.
+    func selectableVisibleIndices(_ visible: Set<UUID>?) -> [Int] {
         let current = names
         return current.indices.filter { index in
             !isStruck(current[index]) && (visible?.contains(current[index].id) ?? true)
         }
-    }
-
-    /// Mọi hàng chọn được đang hiện đều đã chọn ⇒ nút hiện "Bỏ chọn". Không còn hàng nào (gạch hết / không khớp) ⇒
-    /// "Chọn hết".
-    func allSelected(visible: Set<UUID>?) -> Bool {
-        let indices = selectableVisibleIndices(visible)
-        let current = names
-        return !indices.isEmpty && indices.allSatisfy { current[$0].isSelected }
-    }
-
-    /// "Chọn hết" / "Bỏ chọn": đổi các hàng chọn được **đang hiện**, ghi `names` một lần.
-    func toggleSelectAll() {
-        let indices = selectableVisibleIndices(visibleNameIDs(activeFilter: activeCategoryFilter))
-        guard !indices.isEmpty else { return }
-        var updated = names
-        let target = !indices.allSatisfy { updated[$0].isSelected }
-        for index in indices {
-            updated[index].isSelected = target
-        }
-        names = updated
     }
 
     /// Ô tìm theo mockup khung 2 (cao 36, bo 10, nền ô tìm hệ thống) + nút ⓧ xoá chữ khi có chữ.

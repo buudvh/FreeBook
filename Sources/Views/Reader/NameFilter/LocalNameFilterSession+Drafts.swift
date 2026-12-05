@@ -62,8 +62,9 @@ extension LocalNameFilterSession {
 
     /// Màn duyệt báo danh sách đang duyệt mỗi lần đổi (chọn / bỏ chọn, sửa, bỏ mục, cờ NE / VP tra lại).
     /// Ô tích lúc **vào** màn duyệt từ một gói tạm (anh Bửu 2026-11-28: "mỗi lần vào danh sách duyệt hãy bỏ tick và chỉ tick
-    /// lại các name chưa có trong vp/name riêng chung"): tích mọi name rồi để `decorateExtractedNames` bỏ tích + gắn lại
-    /// badge NE / VP cho name đã có trong Name hoặc VP (riêng truyện, Chung, gốc) — cùng luật với lúc vừa lọc xong, nên
+    /// lại các name chưa có trong vp/name riêng chung"; từ 1.3.1241 name khác nghĩa cũng được tích lại): tích mọi name rồi để
+    /// `decorateExtractedNames` bỏ tích name trùng nghĩa + gắn lại badge NE / VP / KHÁC cho name đã có trong Name hoặc VP
+    /// (riêng truyện, Chung, gốc) — cùng luật với lúc vừa lọc xong, nên
     /// name anh đã lưu sau lần lọc đó tự bỏ tích, name chưa có tự được tích lại dù lần trước anh đã bỏ tích. Chạy ngoài
     /// main (đọc file từ điển riêng của truyện).
     static func resettingSelection(_ names: [AIExtractedName], bookId: String) async -> [AIExtractedName] {

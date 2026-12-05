@@ -4,7 +4,8 @@ import SwiftUI
 ///
 /// Từ 1.3.469 card **không** còn nút Lưu: nút Lưu là `Menu` 2 mục trên thanh điều hướng của
 /// `ReaderAINameReviewSheet` (đúng khuôn `AddWordSheet`). Card chỉ còn hiển thị danh sách, ô tìm, sắp xếp,
-/// chọn/bỏ chọn, sửa và xoá từng mục. Sắp xếp ở `+Sorting`, ô tìm + phần đang hiện + "Chọn hết" ở `+Filtering`.
+/// chọn/bỏ chọn, sửa và xoá từng mục. Sắp xếp ở `+Sorting`, ô tìm + phần đang hiện ở `+Filtering`, so nghĩa + menu
+/// "Chọn ⌄" ở `+MeaningCompare`.
 ///
 /// Hàng theo khuôn hàng VP/Name (`DictionaryEntryRow`, 1.3.1060): dòng 2 là **chữ** nghĩa (không còn ô nhập), không
 /// còn nút bút chì — chạm khối chữ (tên + badge + nghĩa) ⇒ nơi dùng mở màn Sửa từ. Ô vuông chọn và ✕ là nút riêng
@@ -12,7 +13,7 @@ import SwiftUI
 ///
 /// Khối đầu **dính** (plan `2026-11-27-phan-loai-name` mục L14, anh Bửu: "các chip và search hiển thị kiểu sticky để
 /// scroll xuống vẫn thấy"): cả thẻ là **một** `LazyVStack(pinnedViews: [.sectionHeaders])` với một `Section` — đầu thẻ
-/// (số name, sắp xếp, Chọn hết / Bỏ chọn) + ô tìm + hàng chip loại (chỉ luồng lọc local) là tiêu đề section, cuộn xuống vẫn
+/// (số name, "?", sắp xếp, menu "Chọn ⌄") + ô tìm + hàng chip loại (chỉ luồng lọc local) là tiêu đề section, cuộn xuống vẫn
 /// nằm trên cùng vùng cuộn của sheet. Thẻ phải là con trực tiếp của `ScrollView` (`ReaderAINameReviewSheet`) — bọc thêm
 /// `VStack` / `List` là mất ghim. Tiêu đề tô nền đặc bằng nền thẻ (`cardBackground`, gồm cả dải đệm 12 pt phía trên) để
 /// hàng cuộn qua bên dưới không lộ chữ. Không đổ bóng lúc dính (đo vị trí cần `onGeometryChange` — iOS 18).
@@ -38,10 +39,10 @@ public struct ReaderAINameReviewCardView: View {
     /// Luồng AI (anh Bửu 2026-11-27): có ⇒ thùng rác **gạch** hàng thay cho xoá; hàng gạch hiện ↶ Hoàn tác (bấm = bỏ gạch).
     /// Trạng thái gạch do nơi dùng giữ (`struckKeys`, khoá = vế trái đã trim) và lưu vào tin nguồn.
     public var onToggleStrike: ((UUID) -> Void)? = nil
-    /// Khoá đang gạch — hàng gạch ngang + mờ, ô chọn khoá, không mở màn sửa, "Chọn hết" bỏ qua.
+    /// Khoá đang gạch — hàng gạch ngang + mờ, ô chọn khoá, không mở màn sửa, menu "Chọn ⌄" bỏ qua.
     public var struckKeys: Set<String> = []
     /// Luồng "Lọc name local" (mockup LAC khung 3): hàng chip lọc theo loại (`ReaderAINameReviewCategoryBar`) + badge loại
-    /// có màu. Chip (cùng ô tìm) **chỉ ẩn hàng**: "Chọn hết" / "Bỏ chọn" áp lên mục đang hiện, còn số ở tiêu đề và nút Lưu
+    /// có màu. Chip (cùng ô tìm) **chỉ ẩn hàng**: menu "Chọn ⌄" áp lên mục đang hiện, còn số ở tiêu đề và nút Lưu
     /// của sheet vẫn tính trên cả `names`, kể cả mục đang bị ẩn (`+Filtering`). Luồng AI: `false` (không chip, badge xám).
     public var showsCategoryFilter: Bool = false
 
@@ -58,7 +59,7 @@ public struct ReaderAINameReviewCardView: View {
         names: Binding<[AIExtractedName]>,
         onDelete: ((UUID) -> Void)? = nil,
         onEdit: ((UUID) -> Void)? = nil,
-        initialSortMode: SortMode = .selectedFirst,
+        initialSortMode: SortMode = .newThenDifferentFirst,
         onBlock: ((UUID, LocalNameFilter.BlockScope) -> Bool)? = nil,
         struckKeys: Set<String> = [],
         onToggleStrike: ((UUID) -> Void)? = nil,
@@ -101,7 +102,7 @@ public struct ReaderAINameReviewCardView: View {
 
     public var body: some View {
         let activeFilter = activeCategoryFilter
-        // Một tập cho cả ba chỗ: hàng nào hiện, dòng "Không có name khớp", "Chọn hết" / "Bỏ chọn".
+        // Một tập cho cả ba chỗ: hàng nào hiện, dòng "Không có name khớp", menu "Chọn ⌄".
         let visible = visibleNameIDs(activeFilter: activeFilter)
         // Danh sách tên riêng. `LazyVStack`: mỗi lần chọn/bỏ chọn (hay sửa nghĩa) `names` đổi, `VStack` thường
         // cập nhật lại MỌI hàng — vài trăm tên là giật; lazy chỉ dựng hàng đang hiện. `pinnedViews` ghim khối đầu (L14).
@@ -144,7 +145,8 @@ public struct ReaderAINameReviewCardView: View {
                                     if let reason = item.localStrike { strikeReasonLabel(reason) }
                                 }
 
-                                meaningText(item)
+                                // Hàng khác nghĩa: "<nghĩa mới> · đang: <nghĩa đang dùng>" cùng một dòng (`+MeaningCompare`).
+                                (meaningText(item) + appliedMeaningSuffix(item))
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                                     .strikethrough(isStruck(item))
@@ -211,18 +213,13 @@ public struct ReaderAINameReviewCardView: View {
                             .foregroundColor(.secondary)
                             .lineLimit(1)
                     }
+                    meaningCompareHelp
                 }
                 Spacer()
 
                 sortMenu
 
-                Button(allSelected(visible: visible) ? "Bỏ chọn" : "Chọn hết") {
-                    toggleSelectAll()
-                }
-                .font(.system(size: 11))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .disabled(visible?.isEmpty == true)
+                selectionMenu(visible: visible)
             }
             .padding(.bottom, 2)
 
@@ -330,7 +327,8 @@ public struct ReaderAINameReviewCardView: View {
     }
 
     /// ↶ Hoàn tác của hàng gạch luồng lọc local: "Không phải name" ⇒ nơi dùng gỡ cụm khỏi danh sách trước (gỡ lỗi ⇒ giữ
-    /// gạch). Bỏ gạch ⇒ tích lại khi name chưa có trong Name / VP (luật tích lúc vào màn duyệt, 1.3.1142).
+    /// gạch). Bỏ gạch ⇒ tích lại theo luật tích lúc vào màn duyệt (1.3.1142; từ 1.3.1241 từ mới + khác nghĩa —
+    /// `AIExtractedName.isPreselectedForReview`).
     private func restoreLocal(id: UUID) {
         guard let index = names.firstIndex(where: { $0.id == id }), let reason = names[index].localStrike else { return }
         switch reason {
@@ -341,7 +339,7 @@ public struct ReaderAINameReviewCardView: View {
         guard let current = names.firstIndex(where: { $0.id == id }) else { return }
         var updated = names
         updated[current].localStrike = nil
-        updated[current].isSelected = !updated[current].hasInBookNames && !updated[current].hasInBookVP
+        updated[current].isSelected = updated[current].isPreselectedForReview
         names = updated
     }
 

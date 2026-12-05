@@ -59,6 +59,7 @@ public enum AINameEdit: Sendable, Equatable {
                 item.original = newKey
                 item.hasInBookNames = false
                 item.hasInBookVP = false
+                item.appliedMeaning = nil
             }
             item.suggestedMeaning = meaning
             item.isSelected = true

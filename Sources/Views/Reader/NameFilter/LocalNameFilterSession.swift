@@ -10,8 +10,9 @@ import Observation
 ///   (`modelStep`); sự kiện đọc chương đầu tiên đánh dấu xong (✓).
 /// - "Dừng" (`stop`): bộ lọc thôi đọc, phân tích nốt phần đã đọc rồi phát `.finished` ⇒ sang màn duyệt như khi đọc hết.
 /// - Đóng sheet (`cancel`): huỷ ngay, không duyệt. Gọi lại nhiều lần / sau khi đã xong đều vô hại.
-/// - `.finished`: có name ⇒ tra cờ NE / VP ngoài main (`decorateExtractedNames`, như luồng AI: name đã có trong Name / VP
-///   của truyện bỏ chọn sẵn) rồi sang màn duyệt + toast; không có ⇒ về bước chọn với dòng báo.
+/// - `.finished`: có name ⇒ tra cờ NE / VP + nghĩa đang áp dụng ngoài main (`decorateExtractedNames`, như luồng AI: name đã
+///   có trong Name / VP mà trùng nghĩa bỏ chọn sẵn, khác nghĩa vẫn chọn — 1.3.1241) rồi sang màn duyệt + toast; không có ⇒
+///   về bước chọn với dòng báo.
 /// - `.failed(msg)` (kể cả tải model lỗi) ⇒ `.failed`: màn đang lọc hiện lỗi + "Thử lại" (`retry`, chạy lại đúng cấu hình).
 /// Gói tạm khi đóng màn duyệt chưa Lưu: `+Drafts`; mỗi lần bấm "Bắt đầu lọc" ghi một mục Lịch sử lọc, kết thúc thế nào
 /// cũng cập nhật: `+History`. Không chạy nền khi sheet đóng, không lên hub (anh Bửu chốt).
@@ -323,6 +324,7 @@ final class LocalNameFilterSession {
         guard !Task.isCancelled, phase == .running || phase == .stopping else { return }
         consumeTask = nil
         let known = decorated.filter { $0.hasInBookNames || $0.hasInBookVP }.count
+        let differing = decorated.filter(\.meaningDiffers).count
         let numbers = runChapterIndices.prefix(snapshot.chaptersRead).map { request.chapterNumbers[$0] ?? $0 + 1 }
         reviewNames = decorated
         latestReviewNames = decorated
@@ -347,7 +349,7 @@ final class LocalNameFilterSession {
         savePending = false
         endHistory(.reviewed(filteredCount: decorated.count), chaptersRead: snapshot.chaptersRead, wasStopped: wasStopped)
         phase = .review
-        AppLogger.shared.log("🔎 [LọcName] Màn duyệt: \(decorated.count) name, \(known) đã có trong Name / VP (bỏ chọn sẵn)")
+        AppLogger.shared.log("🔎 [LọcName] Màn duyệt: \(decorated.count) name, \(known) đã có trong Name / VP, \(differing) trong đó khác nghĩa (chọn sẵn)")
         ToastManager.shared.show(
             message: known > 0 ? "Lọc xong: \(decorated.count) name · \(known) đã có" : "Lọc xong: \(decorated.count) name",
             type: .success

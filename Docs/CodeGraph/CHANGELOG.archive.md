@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1211] - 2026-12-02
+
+### feat: từ điển phiên âm riêng cho Siri / Google / từng TTS tiện ích, popup lưu phiên âm chọn nhiều, NghiTTS / VieNeu khớp giữ dấu, gỡ TTS tiện ích xoá sạch dữ liệu của nó
+
+- Anh Bửu 2026-12-02: "thêm từ điển phiên âm cho riêng mỗi tts (kiểu giống vieneutts, vtts, nghitts), các ext tts nếu bị gỡ đi thì hãy [xoá] tất cả dữ liệu lưu quan đến nó (bao gồm config, từ điển phiên âm,...)", "popup lưu phiên âm, cho chọn nhiều option"; duyệt bản diễn đạt, chọn khớp "mọi từ, giữ dấu", "Đổi cả ba sang giữ dấu", ô tích sẵn "Trình đọc đang dùng".
+- **Từ điển phiên âm riêng của Siri, Google và mỗi TTS tiện ích** (`TTSToolPhoneticDictionary`, file `FreeBook/TTS/phien-am-trinh-doc.plist` theo trình đọc): khớp cả từ, giữ dấu (như vtts), áp ở tầng service trước "Phiên âm tiếng Nhật" — mục người dùng đi nguyên văn. Cài đặt TTS › "Quản lý riêng của trình đọc" có hai hàng mới khi trình đọc là Siri / Google / tiện ích: "Từ điển phiên âm ›" (màn `TTSToolPhoneticDictionaryView`: tìm, thêm, sửa, xoá, nhập 3 cách, xuất .plist / .json, xoá tất cả) và công tắc "Áp dụng từ điển phiên âm" (mặc định bật). Có trong Sao lưu / Khôi phục (gộp theo trình đọc).
+- **Popup "Lưu từ phiên âm" chọn nhiều**: ô vuông cho NghiTTS, VieNeu-TTS, vtts, Siri, Google và từng TTS tiện ích đã cài; "Chọn hết / Bỏ chọn hết"; bỏ mục "Tất cả"; không tích gì ⇒ nút Lưu mờ; quá 6 hàng thì cuộn trong thẻ. Ô tích sẵn = từ điển của màn đang mở, mở từ Reader ⇒ trình đọc đang chọn ở Cài đặt TTS (trước luôn NghiTTS). Toast ghi đúng các từ điển đã ghi được. `PhoneticDictionaryWriter` nhận tập đích (`Target`) thay enum `Destination`.
+- **NghiTTS và VieNeu khớp giữ dấu tiếng Việt** (`PhoneticDictionaryKey`: NFC, chỉ gấp `ā ī ū ē ō`, chữ thường — lưu và tra cùng một hàm): mục "ban" không còn đọc thay "bàn" / "bán"; mục NghiTTS có dấu ("mangekyō") nay khớp (trước lưu có dấu mà tra bằng khoá gấp dấu nên không bao giờ khớp). Mục VieNeu cũ đã bị gấp dấu lúc lưu ("hà" thành "ha") chỉ còn khớp chữ không dấu — không chuyển đổi được.
+- **Gỡ TTS tiện ích xoá sạch**: ngoài thư mục, cấu hình, ghim, `localStorage` như cũ, nay xoá cả giọng, tốc độ, cao độ, độ dài đoạn, tải trước, công tắc "Phiên âm tiếng Nhật", công tắc + từ điển phiên âm riêng (`TTSToolDataCleaner`, gọi trong `ExtensionTransactionCoordinator.uninstallExtension` — mọi lối gỡ). Câu xác nhận gỡ ghi rõ.
+- Tài liệu: `tts.md` (đoạn mới "Từ điển phiên âm — mỗi trình đọc một bộ, khớp giữ dấu"), `ui-conventions.md` (popup chọn nhiều).
+- Chưa build (máy Windows), chưa thử trên máy. Chip gợi ý ở màn Thêm từ vẫn chỉ tra ba từ điển offline. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1210] - 2026-12-02
 
 ### feat: màn Thêm / Sửa phiên âm, Thêm thay thế TTS, Thêm / Sửa rule dịch, panel Xoá từ rác và Copy gốc theo khuôn thẻ panel Dịch — Lưu mở popup chọn nơi lưu; nút Lưu cỡ thường canh mép trên
