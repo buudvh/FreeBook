@@ -131,6 +131,14 @@ struct LocalNameFilterSheet: View {
         // UIKit chưa xác nhận, log `🧭 [PresentChain]`. Nền ở đây không để gì phía sau lộ ra.
         .background(Color(uiColor: .systemBackground).ignoresSafeArea())
         .onDisappear { closeSheet() }
+        // Lệnh về chương TTS đang đọc (sheet nghe, widget…) ⇒ đóng màn như ⌄ (giữ gói tạm nếu đang duyệt) để thấy chỗ đang
+        // đọc — Reader còn tự đóng + hoãn cú nhảy (`ReaderView.handlePlayingChapterJumpRequest`).
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("openCurrentlyPlayingReader"))) { _ in
+            closeForPlayingChapter()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("navigateReaderToPlayingChapter"))) { _ in
+            closeForPlayingChapter()
+        }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
                 session.persistDraftForBackground()
@@ -233,6 +241,11 @@ struct LocalNameFilterSheet: View {
             configuration: configuration,
             chapterNumbers: numbers
         ))
+    }
+
+    private func closeForPlayingChapter() {
+        AppLogger.shared.log("🧩 [LọcName] Về chương đang đọc ⇒ đóng màn Lọc name local")
+        dismiss()
     }
 
     /// Màn đóng (⌄): đang duyệt mà chưa Lưu ⇒ giữ gói tạm; rồi huỷ lượt lọc nếu còn chạy.

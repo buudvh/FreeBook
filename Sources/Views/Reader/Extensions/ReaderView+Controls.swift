@@ -319,12 +319,12 @@ extension ReaderView {
 
     /// Lệnh `navigateReaderToPlayingChapter` (chạm bìa / câu đang đọc ở sheet nghe, widget TTS) cho truyện này.
     ///
-    /// Màn do Reader mở mà che kín Reader — Từ điển truyện và Tìm trong chương (toàn màn, 1.3.1188 / 1.3.1192), Chi tiết
-    /// đẩy vào từ bìa mục lục (Từ điển mở từ Chi tiết là màn đẩy tiếp trên đó) — thì gỡ màn đó, rồi mới nhảy khi Reader
+    /// Màn do Reader mở mà che kín Reader — Từ điển truyện, Tìm trong chương, Lọc name local (toàn màn), Chi tiết đẩy vào
+    /// từ bìa mục lục (Từ điển mở từ Chi tiết là màn đẩy tiếp trên đó) — thì gỡ màn đó, rồi mới nhảy khi Reader
     /// hiện lại (`onDismiss` của cover / `onAppear`): nhảy lúc đang bị che thì Reader nhảy ở bên dưới, người dùng không
     /// thấy gì (lỗi anh Bửu báo 2026-12-05), và cuộn tới đoạn có thể bị bỏ lượt khi Reader đang tách khỏi cửa sổ.
-    /// `DictionaryHubView` cũng tự đóng theo lệnh này (cả ở truyện tranh / phim); đóng hai lần vô hại. Lọc name local
-    /// **không** gỡ — có thể đang duyệt dở.
+    /// `DictionaryHubView` và `LocalNameFilterSheet` cũng tự đóng theo lệnh này; đóng hai lần vô hại. Lọc name local đang
+    /// duyệt dở ⇒ đóng màn giữ gói tạm như bấm ⌄ (anh Bửu: "Đóng luôn Lọc name local đi").
     internal func handlePlayingChapterJumpRequest(chapterIndex: Int, paragraphIndex: Int) {
         AIRuntimeCoordinator.shared.dismissFullScreen()
         let covering: String?
@@ -334,6 +334,9 @@ extension ReaderView {
         } else if showingReaderSearch {
             covering = "Tìm trong chương"
             showingReaderSearch = false
+        } else if showingLocalNameFilter {
+            covering = "Lọc name local"
+            showingLocalNameFilter = false
         } else if navigateToBookDetail {
             covering = "Chi tiết"
             navigateToBookDetail = false

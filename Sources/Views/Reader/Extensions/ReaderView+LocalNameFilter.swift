@@ -11,7 +11,8 @@ import SwiftUI
 @MainActor
 extension ReaderView {
     func withLocalNameFilterSheet<Base: View>(_ base: Base) -> some View {
-        base.fullScreenCover(isPresented: $showingLocalNameFilter) {
+        // `onDismiss`: cú nhảy về chương TTS đang đọc hoãn lúc màn này đang che Reader (`handlePlayingChapterJumpRequest`).
+        base.fullScreenCover(isPresented: $showingLocalNameFilter, onDismiss: runPendingPlayingChapterJump) {
             LocalNameFilterSheet(
                 bookId: bookId,
                 chapterIndex: readerPresentedChapterIndex,

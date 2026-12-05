@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1233] - 2026-12-05
+
+### fix: về chương đang đọc từ sheet nghe cũng đóng màn Lọc name local
+
+- Anh Bửu 2026-12-05: "Đóng luôn Lọc name local đi" (1.3.1231 cố ý để màn này đứng yên vì có thể đang duyệt dở).
+- `ReaderView.handlePlayingChapterJumpRequest`: Lọc name local đang che Reader ⇒ gỡ như Từ điển truyện / Tìm trong chương, cú nhảy chạy ở `onDismiss` của cover (`ReaderView+LocalNameFilter`).
+- `LocalNameFilterSheet` tự đóng theo `openCurrentlyPlayingReader` / `navigateReaderToPlayingChapter` như ⌄: đang duyệt chưa Lưu ⇒ giữ gói tạm + toast "Đã giữ gói tạm (N name)", lượt lọc đang chạy bị huỷ (ghi Lịch sử lọc "Đã huỷ"). Log `🧩 [LọcName] Về chương đang đọc ⇒ đóng màn Lọc name local`.
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1203 sang `CHANGELOG.archive.md`.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1232] - 2026-12-05
 
 ### feat: sheet nghe TTS thêm nút Tốc độ mở popup chỉnh tốc độ phát; hàng nút đổi kiểu icon tròn trên, chữ nhỏ dưới
@@ -338,12 +348,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Log chẩn đoán `🧭 [PresentChain]`** (`PresentationChainProbe`, file mới ở `Views/Common/FittedSheet/`): sheet đo trước mở từ màn đã được trình bày ⇒ ghi chuỗi màn từ gốc cửa sổ lúc mở xong, đóng xong / vuốt đóng (và lại sau 0,4 s): tên type · kiểu trình bày · có trong cửa sổ không · khung thật trong cửa sổ · độ mờ nền / alpha. Chỉ khi bật Ghi log.
 - Tài liệu: `ui-conventions.md` (mục "Màn toàn màn thay sheet").
 - Chưa build (máy Windows), chưa thử trên máy. Còn bị thì xin anh log phiên có bật Ghi log (dòng `🧭`). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1203] - 2026-12-02
-
-### fix: Thêm / Sửa từ màn Quản lý tiền tố, hậu tố phủ lên — màn Quản lý đứng yên, không đóng rồi chạy lên lại
-
-- Anh Bửu 2026-12-02: "mở thêm tiền tố hậu tố từ quản lý tiền tố hậu tố rồi đóng sẽ có hiệu ứng quản lý tiền tố hậu tố chạy lên lại khá khó chịu. Hãy làm nó đứng nguyên đó, chỉ là bị che bởi sheet mới như sửa từ ấy, chứ đừng đóng lại … Nhớ rule thiết kế này"; duyệt bản diễn giải.
-- **Màn Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`) tự trình bày màn Thêm / Sửa (`LocalNameFilterAffixManagerEditor`) bằng `.glassPremeasuredSheet` ở gốc màn — sheet đo trước, UIKit trình bày **chồng** lên, màn Quản lý đứng yên phía dưới; đóng màn Thêm / Sửa (lưu hay vuốt) ⇒ màn Quản lý đọc lại danh sách. Bỏ chuỗi 1.3.1176 (đóng màn Quản lý ⇒ mở Thêm / Sửa ở lớp hai ⇒ đóng thì mở lại màn Quản lý): `LocalNameFilterReviewAffixRows` chỉ còn mở / đóng màn Quản lý (bỏ `pendingEdit`, `managerEdit`, `.sheet` thứ hai, tham số `onEdit`). Lỗi "hiện rồi tự đóng" mà chuỗi cũ né là của `.sheet` SwiftUI lồng; sheet đo trước là `UIHostingController` riêng nên không dính.
-- **Hai luật thiết kế** ghi vào `ui-conventions.md` (mục mới "Luật thiết kế màn / sheet" + đoạn "Sheet con phủ lên, sheet cha đứng yên" thay luật "Không trình bày sheet lớp ba"): (1) mọi thành phần luôn có mặt, chiều cao cố định — không xổ ra / chèn thêm; (2) không đóng sheet cha để mở sheet con. Sửa ghi chú màn Quản lý ở `translation.md`, comment `DictEntryEditChildSheet`.
-- Chưa build (máy Windows), chưa thử trên máy — nhất là chồng ba lớp (Sửa từ ⇒ Quản lý ⇒ Thêm / Sửa) với bàn phím. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
