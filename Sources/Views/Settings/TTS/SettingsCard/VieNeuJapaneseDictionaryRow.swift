@@ -3,7 +3,7 @@ import SwiftUI
 /// Hàng **"Từ điển tiếng Nhật"** của mục Phát âm khi trình đọc là VieNeu (Cài đặt TTS kiểu thẻ, 2026-12-05, mockup anh Bửu
 /// duyệt) — **một hàng cao cố định** ở cả hai trạng thái: đã tải ⇒ lối vào `VieNeuJapaneseDictionaryView`, chữ phụ "Đã tải";
 /// chưa tải ⇒ chữ phụ cam "Chưa tải" + nút chữ "Tải" cuối hàng (đang tải ⇒ vòng xoay đúng chỗ nút). Thay cặp "cảnh báo + nút
-/// tải" chèn thêm hàng của `VieNeuReaderManagementRows` (màn Giọng dự phòng vẫn dùng cặp đó).
+/// tải" chèn thêm hàng cũ. Dùng ở `TTSReaderPronunciationRows` (Cài đặt TTS và màn Giọng dự phòng).
 struct VieNeuJapaneseDictionaryRow: View {
     @ObservedObject var flags: VieNeuJapaneseFlags
     @State private var isDownloading = false
@@ -56,8 +56,7 @@ struct VieNeuJapaneseDictionaryRow: View {
         }
     }
 
-    /// Tải từ điển rồi làm mới cờ "đã tải" (hàng đổi thành lối vào ngay) + toast kết quả. Dùng chung với
-    /// `VieNeuReaderManagementRows` (màn Giọng dự phòng).
+    /// Tải từ điển rồi làm mới cờ "đã tải" (hàng đổi thành lối vào ngay) + toast kết quả.
     @MainActor
     static func download(flags: VieNeuJapaneseFlags) async {
         do {

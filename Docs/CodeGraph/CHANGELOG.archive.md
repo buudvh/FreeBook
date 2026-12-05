@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1208] - 2026-12-02
+
+### feat: dòng nghĩa rule của panel Dịch gọn — nghĩa rule đầu dòng, ô phạm vi R / C / T + trạng thái ngắn cuối dòng
+
+- Anh Bửu 2026-12-02: "mockup lại hàng hiện nghĩa của rule cho gọn", chọn **kiểu A** ở mockup https://claude.ai/artifact/82tQJqqezsjdkgkodFJ3mW (so với bản hiện tại, kiểu B nhãn đầu dòng, kiểu C chỉ chữ).
+- Thẻ Rule (`ReaderDefinitionOverlayView+Rules`, dùng chung Reader + truyện tranh): dòng dưới chip giờ là chữ rule sinh ra ở đầu dòng (cuộn ngang, bôi chọn được; rule thua ⇒ chữ mờ, rule tắt ⇒ gạch ngang), cuối dòng ô vuông phạm vi **R** riêng (đỏ) · **C** chung (xám) · **T** tên chương (tím) + trạng thái ngắn "áp dụng" (màu nhấn) / "thua #N" (cam) / "tắt" (xám) / "token tắt" / "quá phức tạp". Bỏ chuỗi đầu dòng "dòng 496 · chung · đang áp dụng" — số dòng đã có trên chip "#496". Trợ năng đọc đủ "nghĩa rule, bộ, trạng thái".
+- `ReaderRuleChipStyle` thêm `scopeLetter` / `scopeColor` / `shortLabel` / `statusColor`.
+- Tài liệu: `ui-conventions.md` (mục "Panel Dịch & màn Sửa từ").
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1207] - 2026-12-02
 
 ### fix: nút Lưu / Cập nhật của panel Dịch và màn Sửa từ gọn, cao bằng cụm NE|VP|PN · R|C

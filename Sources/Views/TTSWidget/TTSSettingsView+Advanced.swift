@@ -33,18 +33,13 @@ extension TTSSettingsView {
         }
     }
 
-    /// Lối vào trang cài đặt riêng của trình đọc — Siri và vtts không có.
+    /// Lối vào trang cài đặt riêng của trình đọc — Siri và vtts không có. VieNeu / NghiTTS qua hàng dùng chung với màn Giọng
+    /// dự phòng (`TTSReaderSettingsLinkRow`).
     @ViewBuilder
     private var readerSettingsEntry: some View {
         let tool = ttsManager.tool
-        if tool == "vieneu" {
-            NavigationLink(destination: VieNeuTTSSettingsView()) {
-                TTSSettingsIconLabel("Cài đặt VieNeu TTS", icon: .system("slider.horizontal.3"))
-            }
-        } else if tool == "nghitts" {
-            NavigationLink(destination: NghiTTSSettingsHubView()) {
-                TTSSettingsIconLabel("Cài đặt NghiTTS", icon: .system("slider.horizontal.3"))
-            }
+        if TTSReaderSettingsLinkRow.hasLink(forTool: tool) {
+            TTSReaderSettingsLinkRow(tool: tool)
         } else if TTSManager.isExtensionTool(tool),
                   let ext = allExtensions.first(where: { $0.packageId == tool }) {
             Button { selectedExtForConfig = ext } label: {
@@ -62,7 +57,7 @@ extension TTSSettingsView {
     private var advancedHelpParagraphs: [LocalizedStringKey] {
         guard ttsManager.tool == "vieneu" else { return [] }
         return [
-            VieNeuReaderManagementRows.engineConfigHelp,
+            TTSReaderSettingsLinkRow.vieNeuEngineConfigHelp,
             "**Bộ đệm & tải trước**: số đoạn nạp sẵn, độ dài mỗi đoạn và ngưỡng nạp thêm — mở trang riêng."
         ]
     }

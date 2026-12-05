@@ -10,8 +10,8 @@ import UniformTypeIdentifiers
 ///
 /// Ghi qua `VttsPhoneticDictionary` (actor). Khoá giữ dấu, hạ chữ thường — xem type đó.
 ///
-/// Mở từ Cài đặt TTS kiểu thẻ (2026-12-05) ⇒ `showsApplyToggle`: đầu danh sách có công tắc "Áp dụng từ điển phiên âm vtts"
-/// (hàng ở Cài đặt TTS chỉ hiện Bật / Tắt). Màn Giọng dự phòng vẫn có công tắc ở `VttsReaderManagementRows` nên không bật cờ.
+/// Mở từ mục Phát âm của Cài đặt TTS / màn Giọng dự phòng kiểu thẻ (2026-12-05, `TTSReaderPronunciationRows`) ⇒
+/// `showsApplyToggle`: đầu danh sách có công tắc "Áp dụng từ điển phiên âm vtts" (hàng ngoài kia chỉ hiện Bật / Tắt).
 struct VttsPhoneticDictionaryView: View {
     struct ExportDocument: Identifiable {
         var id: String { url.absoluteString }

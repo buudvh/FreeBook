@@ -37,16 +37,11 @@ extension TTSSettingsView {
     }
 
     private var speedHelpParagraphs: [LocalizedStringKey] {
-        if ttsManager.tool == "vieneu" { return Self.vieNeuSpeedHelp }
-        if ttsManager.tool == TTSManager.VttsSettings.tool { return VttsNativeSpeedRow.helpParagraphs }
+        // Chữ chung với màn Giọng dự phòng — nằm cạnh hàng của nó.
+        if ttsManager.tool == "vieneu" { return VieNeuSynthesisSpeedRow.helpParagraphs }
+        if ttsManager.tool == TTSManager.VttsSettings.tool { return VttsNativeSpeedSliderRow.helpParagraphs }
         return []
     }
-
-    /// Giải thích của mục Tốc độ khi trình đọc là VieNeu (chữ của nút "?" "Cấu hình giọng nói" cũ).
-    private static let vieNeuSpeedHelp: [LocalizedStringKey] = [
-        "Turbo luôn tổng hợp ở tốc độ gốc, tốc độ nghe chỉnh bằng thanh Tốc độ. Turbo theo kịp tới khoảng 2,0×. Giọng Nano có thêm Tốc độ tổng hợp.",
-        "**Tốc độ tổng hợp (Nano)**: model nói nhanh hơn, máy mát hơn. 1,15× ít lặp chữ nhất, quá 1,25× mất chữ. Tốc độ nghe thực tế = tốc độ tổng hợp × Tốc độ."
-    ]
 
     /// ↺ của mục Tốc độ — như nút "Đặt lại" của "Cấu hình giọng nói" cũ.
     private func resetSpeedSettings() {

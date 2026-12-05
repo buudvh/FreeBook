@@ -4,15 +4,15 @@ import SwiftUI
 /// Bửu: "sửa lại nút phiên âm tiếng nhật cho tất cả tts, config lưu riêng mỗi loại tts").
 ///
 /// `tool` đúng bằng `TTSManager.tool` (`system` / `nghitts` / `vieneu` / `vtts` / `packageId` của tiện ích TTS). Đặt
-/// **bên trong** một `Section`: Cài đặt TTS › mục "Phát âm" (mọi trình đọc, `showsIcon: true`), màn Giọng dự phòng (VieNeu
-/// qua `VieNeuReaderManagementRows`), và "Tiền xử lý text" của Cấu hình NghiTTS.
+/// **bên trong** một `Section`: mục "Phát âm" của Cài đặt TTS (mọi trình đọc) và màn Giọng dự phòng — cả hai qua
+/// `TTSReaderPronunciationRows`, `showsIcon: true` —, và "Tiền xử lý text" của Cấu hình NghiTTS (nhãn chữ trơn).
 ///
 /// Giá trị thật nằm ở `TTSJapaneseTransliterationSettings`. `@State` chỉ khởi tạo một lần lúc View dựng nên đọc lại
 /// mỗi lần hàng hiện và mỗi lần `tool` đổi (bài học 1.3.456) — chuyển trình đọc là công tắc hiện đúng giá trị của nó.
 struct TTSJapaneseTransliterationRow: View {
     let tool: String
-    /// `true` ⇒ nhãn có ô icon "あ" (Cài đặt TTS kiểu thẻ, 2026-12-05); mặc định giữ nhãn chữ trơn cho màn Giọng dự phòng
-    /// và Cấu hình NghiTTS.
+    /// `true` ⇒ nhãn có ô icon "あ" (Cài đặt TTS và màn Giọng dự phòng kiểu thẻ, 2026-12-05); mặc định giữ nhãn chữ trơn cho
+    /// Cấu hình NghiTTS.
     let showsIcon: Bool
     @State private var isOn: Bool
 
@@ -43,8 +43,7 @@ struct TTSJapaneseTransliterationRow: View {
         }
     }
 
-    /// Đoạn giải thích sau nút "?" (mục "Phát âm" của Cài đặt TTS, "Quản lý riêng của trình đọc" của màn Giọng dự phòng) —
-    /// mỗi trình đọc phiên âm một kiểu.
+    /// Đoạn giải thích sau nút "?" của mục "Phát âm" (Cài đặt TTS và màn Giọng dự phòng) — mỗi trình đọc phiên âm một kiểu.
     static func helpParagraph(forTool tool: String) -> LocalizedStringKey {
         switch tool {
         case TTSJapaneseTransliterationSettings.nghiTool:

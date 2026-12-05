@@ -1,18 +1,25 @@
 import SwiftUI
 
 /// Màn **"Giọng dự phòng"** (1.3.945, anh Bửu duyệt mockup: "nav tới màn tương tự chọn engine vieneu hoặc piper tts") — mở từ
-/// hàng "Giọng dự phòng" của Cài đặt TTS khi trình đọc là TTS tiện ích (`TTSFallbackVoiceSection`). Dựng y các mục
-/// Cài đặt TTS hiện khi chọn engine đó làm trình đọc: Picker "Trình đọc" (Không dùng / NghiTTS / VieNeu / vtts) · "Giọng
-/// đọc" (cùng hàng + sheet chọn giọng) · "Quản lý riêng của trình đọc" · "Cấu hình giọng nói" (Tốc độ; VieNeu Nano thêm Tốc
-/// độ tổng hợp). vtts (2026-11-20): giọng chọn ở đây chỉ ghi `vttsVoice` (`TTSManager.selectVttsVoice`), mục Quản lý riêng
-/// chỉ có "Phiên âm tiếng Nhật".
+/// hàng "Giọng dự phòng" của mục "Khi giọng online lỗi" ở Cài đặt TTS khi trình đọc là TTS tiện ích
+/// (`TTSFallbackVoiceSection`). **Kiểu thẻ** như Cài đặt TTS (2026-12-05, anh Bửu: "bạn sót chưa chuẩn hóa cài đặt cho giọng
+/// dư phòng của tts online"): các thẻ y như Cài đặt TTS khi engine đó là trình đọc chính, dùng chung các mảnh ở
+/// `Views/Settings/TTS/SettingsCard/`:
+/// 1. "Trình đọc dự phòng": menu Không dùng / NghiTTS / VieNeu / vtts, rồi hàng giọng đọc (cùng hàng + sheet chọn giọng) —
+///    menu đứng **trước** (thẻ đầu Cài đặt TTS để giọng trước) để chọn engine từ "Không dùng" không đẩy menu xuống;
+/// 2. "Tốc độ": Tốc độ nghe, VieNeu Nano thêm Tốc độ tổng hợp, vtts thêm Tự đọc nhanh tối đa; ↺ = "Đặt lại" cũ;
+/// 3. "Phát âm": hàng riêng của trình đọc (`TTSReaderPronunciationRows`, chung với Cài đặt TTS) + "Chuẩn hóa cách đọc số";
+/// 4. "Nâng cao": Cài đặt VieNeu TTS / Cài đặt NghiTTS (`TTSReaderSettingsLinkRow`) — vtts không có nên không có thẻ.
+/// Giải thích chỉ sau nút "?" của từng thẻ.
 ///
-/// Không có: "Tải trước dữ liệu" (đoạn dự phòng nạp theo cửa sổ của trình đọc online), Cao độ (engine offline không chỉnh
-/// được), "Quản lý thay thế ký tự" + "Tiền xử lý số" (chung mọi trình đọc, đã ở Cài đặt TTS), "Đọc lai Nano · Turbo".
+/// Không có: bộ đệm / tải trước (đoạn dự phòng nạp theo cửa sổ của trình đọc online), Cao độ (engine offline không chỉnh
+/// được), "Thay thế ký tự" + "Ngắt cụm số" (chung mọi trình đọc, đã ở Cài đặt TTS), "Đọc lai Nano · Turbo", dòng "Turbo theo
+/// kịp tới…" dưới thanh Tốc độ.
 ///
 /// Giọng + cài đặt ở đây là **của chính engine** (chung với lúc engine đó là trình đọc chính). Chọn giọng VieNeu ở đây chỉ lưu
 /// lựa chọn, **không** chuyển trình đọc chính sang VieNeu (`vieNeuVoicePickerSheet(selectsForFallback: true)`; trang
-/// Cài đặt VieNeu TTS mở từ đây cũng vậy). NghiTTS vốn chỉ ghi `nghittsVoice` khi trình đọc không phải NghiTTS.
+/// Cài đặt VieNeu TTS mở từ đây cũng vậy). NghiTTS vốn chỉ ghi `nghittsVoice` khi trình đọc không phải NghiTTS. vtts
+/// (2026-11-20): giọng chọn ở đây chỉ ghi `vttsVoice` (`TTSManager.selectVttsVoice`).
 struct TTSFallbackVoiceSettingsView: View {
     typealias Engine = TTSOnlineFallbackSettings.Engine
 
@@ -36,26 +43,17 @@ struct TTSFallbackVoiceSettingsView: View {
     var body: some View {
         Form { Group {
             Section {
-                Picker("Trình đọc", selection: engineBinding) {
-                    Text("Không dùng").tag(Engine?.none)
-                    ForEach(Engine.allCases) { option in
-                        Text(option.pickerTitle).tag(Engine?.some(option))
-                    }
-                }
-                .pickerStyle(.menu)
+                engineMenuRow
+                if let engine { voiceRow(engine) }
             } header: {
-                SectionHelpHeader("Trình đọc dự phòng", paragraphs: Self.helpParagraphs)
+                TTSSettingsSectionHeader("Trình đọc dự phòng", help: Self.helpParagraphs)
             }
             if let engine {
-                Section("Giọng đọc") { voiceRow(engine) }
-                managementSection(engine)
-                // Công tắc chung của mọi trình đọc offline (cùng hàng ở mục số của Cài đặt TTS).
-                Section {
-                    TTSNumericNormalizationRow()
-                } header: {
-                    SectionHelpHeader("Đọc số", paragraphs: TTSNumericNormalizationRow.helpParagraphs)
+                speedSection(engine)
+                pronunciationSection(engine)
+                if TTSReaderSettingsLinkRow.hasLink(forTool: engine.rawValue) {
+                    advancedSection(engine)
                 }
-                voiceConfigSection(engine)
             }
         }.glassSheetRows() }
         .backPageTitle("Giọng dự phòng")
@@ -104,7 +102,19 @@ struct TTSFallbackVoiceSettingsView: View {
         return VieNeuModelChoice.current == .nano
     }
 
-    // MARK: - Mục
+    // MARK: - Thẻ
+
+    /// Menu "Trình đọc": nhãn đầy đủ trong menu (chữ Picker cũ), cuối hàng tên ngắn.
+    private var engineMenuRow: some View {
+        TTSSettingsMenuRow(
+            "Trình đọc",
+            icon: .system("lifepreserver"),
+            selection: engineBinding,
+            options: [Engine?.none] + Engine.allCases.map { Engine?.some($0) },
+            optionTitle: { $0?.pickerTitle ?? "Không dùng" },
+            valueText: { $0?.title ?? "Không dùng" }
+        )
+    }
 
     @ViewBuilder
     private func voiceRow(_ engine: Engine) -> some View {
@@ -118,92 +128,59 @@ struct TTSFallbackVoiceSettingsView: View {
         }
     }
 
-    @ViewBuilder
-    private func managementSection(_ engine: Engine) -> some View {
-        switch engine {
-        case .vieneu:
-            // Cùng các hàng của Cài đặt TTS (`VieNeuReaderManagementRows`, 1.3.961).
-            Section {
-                VieNeuReaderManagementRows(flags: japaneseFlags, selectsForFallback: true)
-            } header: {
-                SectionHelpHeader("Quản lý riêng của trình đọc", paragraphs: VieNeuReaderManagementRows.helpParagraphs)
-            }
-        case .nghitts:
-            Section {
-                NavigationLink(destination: NghiTTSSettingsHubView()) {
-                    Label("Cài đặt NghiTTS", systemImage: "waveform.and.mic")
-                }
-                NavigationLink(destination: NghiTTSSettingsView()) {
-                    Label("Cấu hình tiền xử lý & ngắt nghỉ", systemImage: "slider.horizontal.3")
-                }
-                NavigationLink(destination: TTSDictionaryEditView()) {
-                    Label("Từ điển phiên âm cá nhân", systemImage: "character.book.closed")
-                }
-                // Cùng công tắc "Phiên âm tiếng Nhật" của NghiTTS ở Cài đặt TTS (1.3.973) — cài đặt của chính engine.
-                TTSJapaneseTransliterationRow(tool: TTSJapaneseTransliterationSettings.nghiTool)
-            } header: {
-                SectionHelpHeader("Quản lý riêng của trình đọc", paragraphs: [
-                    TTSJapaneseTransliterationRow.helpParagraph(forTool: TTSJapaneseTransliterationSettings.nghiTool)
-                ])
-            }
-        case .vtts:
-            // Như Cài đặt TTS khi chọn vtts: từ điển phiên âm vtts (1.3.1041) + "Phiên âm tiếng Nhật" của vtts.
-            Section {
-                VttsReaderManagementRows()
-                TTSJapaneseTransliterationRow(tool: TTSJapaneseTransliterationSettings.vttsTool)
-            } header: {
-                SectionHelpHeader("Quản lý riêng của trình đọc", paragraphs: VttsReaderManagementRows.helpParagraphs)
-            }
-        }
-    }
-
-    private func voiceConfigSection(_ engine: Engine) -> some View {
-        Section(header: HStack(spacing: 6) {
-            Text("Cấu hình giọng nói")
-            if engine == .vieneu {
-                SectionHelpButton(accessibilityLabel: "Giải thích Cấu hình giọng nói", paragraphs: [
-                    "Turbo luôn tổng hợp ở tốc độ gốc, tốc độ nghe chỉnh bằng thanh Tốc độ. Turbo theo kịp tới khoảng 2,0×. Giọng Nano có thêm Tốc độ tổng hợp.",
-                    "Tốc độ tổng hợp (Nano): model nói nhanh hơn, máy mát hơn. 1,15× ít lặp chữ nhất, quá 1,25× mất chữ. Tốc độ nghe thực tế = tốc độ tổng hợp × Tốc độ."
-                ])
-            } else if engine == .vtts {
-                SectionHelpButton(accessibilityLabel: "Giải thích Cấu hình giọng nói", paragraphs: VttsNativeSpeedRow.helpParagraphs)
-            }
-            Spacer()
-            Button(action: { reset(engine) }) {
-                HStack(spacing: 3) {
-                    Image(systemName: "arrow.counterclockwise")
-                    Text("Đặt lại")
-                }
-                .font(.caption)
-                .foregroundColor(.white)
-            }
-        }) {
-            VStack(alignment: .leading, spacing: 6) {
-                Stepper(value: speedBinding(engine), in: TTSSpeedPolicy.playbackRange, step: 0.1) {
-                    HStack {
-                        Text("Tốc độ:")
-                        Spacer()
-                        Text(String(format: "%.1fx", speed))
-                            .font(.system(.body, design: .monospaced))
-                    }
-                }
-                Slider(value: speedBinding(engine), in: TTSSpeedPolicy.playbackRange, step: 0.1)
-            }
+    /// Dải và bước như mục Tốc độ của Cài đặt TTS (`TTSSettingsView+Speed`).
+    private func speedSection(_ engine: Engine) -> some View {
+        Section {
+            TTSSettingsSliderRow(
+                "Tốc độ nghe",
+                value: speedBinding(engine),
+                range: TTSSpeedPolicy.playbackRange,
+                step: 0.1,
+                decimals: 1
+            )
             if engine == .vieneu && isNanoSelected {
-                synthesisSpeedRow
+                // Không truyền `onSaved` (khác Cài đặt TTS, nơi bỏ phần đệm ngay): cài đặt dự phòng nằm trong
+                // `TTSSettingsSnapshot` nên đóng Cài đặt là dựng lại đoạn.
+                VieNeuSynthesisSpeedRow(synthesisSpeed: $synthesisSpeed, playbackSpeed: speed)
             }
             if engine == .vtts {
-                VttsNativeSpeedRow(playbackSpeed: speed)
+                VttsNativeSpeedSliderRow(playbackSpeed: speed)
             }
+        } header: {
+            TTSSettingsSectionHeader("Tốc độ", help: speedHelp(engine), resetLabel: "Đặt lại tốc độ", onReset: { reset(engine) })
         }
     }
 
-    /// Hàng "Tốc độ tổng hợp (VieNeu)" dùng chung với Cài đặt TTS (`VieNeuSynthesisSpeedRow`, 1.3.961). Không bỏ phần đệm
-    /// ở đây: cài đặt dự phòng nằm trong `TTSSettingsSnapshot` nên đóng Cài đặt là dựng lại đoạn.
-    private var synthesisSpeedRow: some View {
-        VieNeuSynthesisSpeedRow(synthesisSpeed: $synthesisSpeed, playbackSpeed: speed)
+    private func speedHelp(_ engine: Engine) -> [LocalizedStringKey] {
+        switch engine {
+        case .vieneu: return VieNeuSynthesisSpeedRow.helpParagraphs
+        case .vtts: return VttsNativeSpeedSliderRow.helpParagraphs
+        case .nghitts: return []
+        }
     }
 
+    private func pronunciationSection(_ engine: Engine) -> some View {
+        Section {
+            TTSReaderPronunciationRows(tool: engine.rawValue, vieNeuFlags: japaneseFlags)
+            // Công tắc chung của mọi trình đọc offline (cùng hàng ở mục "Phát âm" của Cài đặt TTS).
+            TTSNumericNormalizationRow()
+        } header: {
+            TTSSettingsSectionHeader(
+                "Phát âm",
+                help: TTSReaderPronunciationRows.helpParagraphs(forTool: engine.rawValue) + TTSNumericNormalizationRow.helpParagraphs
+            )
+        }
+    }
+
+    private func advancedSection(_ engine: Engine) -> some View {
+        Section {
+            TTSReaderSettingsLinkRow(tool: engine.rawValue, selectsForFallback: true)
+        } header: {
+            TTSSettingsSectionHeader("Nâng cao", help: engine == .vieneu ? [TTSReaderSettingsLinkRow.vieNeuEngineConfigHelp] : [])
+        }
+    }
+
+    /// ↺ của thẻ Tốc độ — như nút "Đặt lại" cũ.
     private func reset(_ engine: Engine) {
         speed = 1.0
         TTSOnlineFallbackSettings.setPlaybackSpeed(1.0, for: engine)
