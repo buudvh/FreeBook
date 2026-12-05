@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1228] - 2026-12-05
+
+### chore: ghi chú rules theo sheet nghe TTS mới (popup Hẹn giờ, Mục lục 0,88, Cài đặt TTS toàn màn); đẩy CHANGELOG cũ sang archive
+
+- Session sửa 1.3.1226–1227 không sửa được thư mục `.claude/` ⇒ session chính ghi hộ theo ghi chú của nó (đã đối chiếu tên type trong `Sources/`):
+  - `ui-conventions.md` › "Sheet cao vừa nội dung": sheet Mục lục TTS (`TTSQuickChapterListSheet`, chỉ nấc 0,88, không đo) vào nhóm không đổi, kèm lý do lỗi cũ (đầu dò đo nhầm khung trang ngang ⇒ nhớ toàn màn ⇒ sheet nghe lùi, giật); bỏ "Hẹn giờ · mục lục TTS 710" khỏi danh sách số đo. "Màn toàn màn thay sheet": thêm Cài đặt TTS mở từ "Giọng đọc" của sheet nghe.
+  - `floating-pills.md` › "Đĩa nghe": ⏱ ⇒ popup `TTSSleepTimerPopup`; Mục lục ⇒ `TTSQuickChapterListSheet` (thay tên cũ `TTSQuickTimerSheet`); "(sheet Hẹn giờ, hub…)" ⇒ "(sheet Mục lục TTS, hub…)".
+  - `tts.md` › "Widget TTS chỉ một kiểu": `modelContainer` lấy từ `MediaDiscWindowManager` giờ chỉ còn cho màn Cài đặt TTS toàn màn.
+- CHANGELOG 33 entry ⇒ đẩy 1.3.1196–1.3.1198 sang `CHANGELOG.archive.md`.
+- Không đổi code. Các thay đổi chưa commit khác đang có trong `.claude/rules/` và `AGENTS.md` không thuộc commit này.
+
 ## [1.3.1227] - 2026-12-05
 
 ### fix: "Giọng đọc" của sheet nghe TTS mở Cài đặt TTS toàn màn như màn Trợ lý AI — sheet nghe không còn bị thu nhỏ, giật khi đóng
@@ -328,36 +339,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Không chuyển (ghi lý do): Dịch QT của trình duyệt (bản dịch tính sau khi mở, sheet dùng chung chỗ trình bày với Tra từ điển), Thứ tự ưu tiên rule (kéo đổi thứ tự cần `List`), "Sửa mục" của từ điển gốc (chung chỗ trình bày với màn Sửa từ Pronouns — đợt 3).
 - Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung"), `tts.md` (chip gợi ý `.singleRow`).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1198] - 2026-12-02
-
-### fix: Sửa thông tin truyện không còn hiện 2 lần; sheet tuỳ chọn truyện (⋮) đo nội dung trước khi mở — hết giật
-
-- Anh Bửu 2026-12-02 (thử 1.3.1197, log `TangCongCac-log-1400-20261202-1054`): "sửa thông tin truyện hiển thị 2 lần", "context menu truyện bị giật"; duyệt bản diễn đạt + "làm tiếp, commit riêng" các sheet còn lại.
-- **Hiện 2 lần — nguyên nhân** (log): bấm ✎ ở sheet tuỳ chọn truyện ⇒ sheet đó đóng, ngay sau đó sheet đo trước "Sửa thông tin truyện" gọi `present` lúc màn kia còn trượt xuống ⇒ UIKit **hoãn** lượt trình bày (không từ chối) nên `presentingViewController` còn `nil`; `PremeasuredSheetAnchor` tưởng bị từ chối, dựng thêm controller mới mỗi 0,1 s (log 11 lần `đo 492` trong 1,3 s rồi `❌ UIKit chưa nhận trình bày — bỏ, hạ cờ`) ⇒ vài bản được UIKit mở muộn, sheet mồ côi (Lưu / vuốt không còn ai giữ).
-- **Sửa** (`PremeasuredSheetModifier`, chung mọi sheet đo trước): còn màn nào trong chuỗi trình bày đang mở / đóng (`isBeingPresented` / `isBeingDismissed`) ⇒ **chưa** `present`, chờ (thử lại mỗi 0,1 s, nay tối đa 2 s); đã `present` mà UIKit chưa nhận ⇒ giữ đúng controller đó (`pendingSheet`), lần sau thấy nó đã lên (`presentingViewController` / `isBeingPresented`) thì nhận, không dựng bản thứ hai; bỏ cuộc / nơi trình bày đổi mục / hạ cờ ⇒ bỏ lượt chờ, UIKit đã mở muộn thì đóng luôn (log `❌ [PreSheet] … UIKit mở muộn lượt đã bỏ — đóng`).
-- **Giật — sheet tuỳ chọn truyện** (`BookActionSheet`, log `📐 [FitSheet] Tuỳ chọn truyện: … 399 ⇒ 377`): nay là sheet đo trước (`.glassPremeasuredSheet(item:key: "Tuỳ chọn truyện")` ở Kệ, Tìm trên kệ, Bộ sưu tập, kèm `.modelContext` cho hàng bộ sưu tập + "Chuyển sang nguồn") ⇒ trượt lên đúng chiều cao ngay lần đầu dù bìa / số dòng tên / số ô lưới / dải mất nguồn đổi theo truyện. Thân bỏ `ScrollView` riêng + `.fittedSheet`. Thao tác (Sửa thông tin, Đổi nguồn, Tải, Xoá…) phát **sau khi sheet đóng xong**, ngay trước `onDismiss` của chỗ mở (`premeasuredSheetActions.dismissThen` — mới, `PremeasuredSheetController.afterDismiss`) ⇒ sheet / trang kế mở khi không còn gì đang trượt; "Đọc tiếp" xếp hàng reader như cũ (onDismiss mở).
-- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
-- Chưa build (máy Windows), chưa thử trên máy — kiểm: bấm ✎ ⇒ một sheet Sửa thông tin, log chỉ một dòng `📐 [PreSheet] Sửa thông tin truyện: đo …`; mở ⋮ ⇒ log `📐 [PreSheet] Tuỳ chọn truyện: đo …`, không còn `📐 [FitSheet] Tuỳ chọn truyện`. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1197] - 2026-12-02
-
-### perf: các sheet có ô nhập (Playlist mới, Ghi chú, Sửa thông tin truyện, token, cặp ngoặc, mục từ điển gốc, nhập nguồn URL) đo nội dung trước khi mở
-
-- Anh Bửu 2026-12-02: "tiếp tục đợt 2, làm các sheet có ô nhập" (sau khi đợt 2 phần đầu 1.3.1196 CI xanh).
-- **Sheet đo trước có ô nhập**: nội dung của `.glassPremeasuredSheet` nay **luôn** nằm trong một `ScrollView` (`alwaysScrolls`, mới ở `PremeasuredSheetAnchor` / `PremeasuredSheetController`; thay `scrollsWhenTall` cho sheet kính). Lý do: bàn phím làm khung sheet thấp đi ⇒ `ViewThatFits` của `scrollsWhenTall` đổi nhánh ⇒ nội dung bị dựng lại, ô nhập mất focus. `ScrollView` có chiều cao tự nhiên bằng nội dung nên đo trước vẫn đúng; cao hơn khung thì cuộn, kéo xuống ẩn bàn phím (`scrollDismissesKeyboard(.interactively)`). Sheet đợt 2 phần đầu (Thêm vào playlist, bộ sưu tập) dùng chung đường này.
-- **Bảy sheet** đổi `NavigationStack` + `Form` ⇒ `VStack` các ô (`GlassSheetTitleBar` có nút Lưu / Tạo / Nhập, `GlassSheetSection`, `.glassSheetCell()`, lề chung `.glassSheetContentPadding()` — mới), giữ nguyên ô, chữ, thứ tự, focus lúc mở, kiểm lỗi, hỏi bỏ khi vuốt; đóng bằng `close()` (đo trước ⇒ `premeasuredSheetActions.dismiss()`): `PlaylistCreateSheet` (tab Playlist), `ReaderNoteEditorSheet` (Reader + mục Ghi chú của danh sách chương), `BookInfoEditView` (Kệ, Tìm trên kệ, Bộ sưu tập — chỗ mở truyền `.modelContext`), `QuickTranslationCustomTokenEditorSheet` (màn Token tùy chọn, danh sách từ của token, bảng token màn sửa rule), `QuickTranslationRuleBracketEditorSheet` (Bộ ngoặc), `BaseDictionaryEntrySheet` ("Thêm mục" của Phiên âm / Pronouns; "Sửa mục" vẫn `.sheet` vì dùng chung chỗ trình bày với màn Sửa từ của Pronouns ⇒ thân gắn `.premeasuredFallbackFitted`), `LegadoURLImportSheet` (tab Nguồn Legado, việc nhập vẫn chạy ở `onDismiss`).
-- **Hỏi bỏ khi vuốt** (`confirmDiscardOnSwipe` / `SheetDismissGuardModifier`): bấm "Bỏ thay đổi" trong sheet đo trước ⇒ đóng qua `premeasuredSheetActions.dismiss()` (trước chỉ gọi `dismiss()` của SwiftUI — không quản lượt trình bày UIKit).
-- Chưa làm (đợt 2 còn lại): Thêm từ / Sửa từ của từ điển TTS (`AddWordSheet`, `EditWordSheet` — dải chip gợi ý tải **sau** khi mở, cần giữ chỗ cố định trước), Nhập phim / truyện tranh, Nhân bản giọng, Tuỳ chọn truyện, Bộ lọc tiện ích, Thông tin phim, Thứ tự ưu tiên rule, Dịch QT trình duyệt.
-- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
-- Chưa build (máy Windows), chưa thử trên máy — kiểm: gõ trong các sheet trên, bàn phím không tự tắt, chữ không mất; log `📐 [PreSheet] <tên>: đo N`. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1196] - 2026-12-02
-
-### perf: sheet Thêm vào playlist, Chọn / Thêm vào bộ sưu tập đo nội dung trước khi mở — trượt lên đúng chiều cao ngay lần đầu
-
-- Anh Bửu 2026-12-02: "tiếp tục fix giật sheet" — đợt 2 của kế hoạch 4 đợt (anh duyệt 2026-12-01: đổi sheet `Form` sang hàng thường để đo trước được). Làm trước ba sheet chọn danh sách; sheet có ô nhập (Playlist mới, Ghi chú, các màn thêm / sửa một mục) để đợt sau, khi anh thử xong đợt này trên máy.
-- **Hạ tầng** (`Views/Common/FittedSheet/`): `.glassPremeasuredSheet(item:key:onDismiss:)` / `(isPresented:key:onDismiss:)` (`GlassPremeasuredSheetChrome`) = `.premeasuredSheet` + nền kính `DrawerGlassSheetBackground` + kiểu kính cho nội dung (nền ô ẩn, `isGlassSheet`, màu nhấn `.appAccentTint()`, tông tối) + `scrollsWhenTall` (danh sách dài hơn màn tự cuộn). `GlassSheetTitleBar` (tiêu đề 22pt đậm trái + nút phải, thay `.pageTitle` + `.toolbar` — sheet đo trước không dùng `NavigationStack`), `GlassSheetSection` (thay `Section`) + `.glassSheetCell()` (ô bo 12 nền mờ như hàng sheet hub). Đóng từ trong sheet: `premeasuredSheetActions.dismiss()` (mới — hạ cờ ở nơi trình bày ⇒ đóng có hiệu ứng rồi `onDismiss`); `PremeasuredSheetController.viewDidDisappear` coi sheet bị đóng bằng đường khác (vd `dismiss` của SwiftUI) như vuốt đóng ⇒ cờ không kẹt "đang mở".
-- **`PlaylistAddSheet`, `CollectionPickerSheet`, `CollectionBatchAddSheet`**: bỏ `NavigationStack` + `List` ⇒ `VStack` các ô (cùng nội dung, cùng thứ tự; "Xong" của Chọn bộ sưu tập ở thanh tiêu đề), đóng bằng `close()` (đo trước ⇒ `sheetActions.dismiss()`, đường `.sheet` cũ ⇒ `dismiss()`). Mọi chỗ mở (17) đổi sang `.glassPremeasuredSheet`: màn nghe (`AudioPlayerScreen`, trang Danh sách, nút phụ), màn xem phim (`VideoPlayerScreen`, dải tập, sheet Tất cả tập, thẻ đề xuất), `PlaylistAlbumAddButton`, `PlaylistListItemMenu`, `PlaylistAddBookActionRow`, thanh chọn nhiều của Kệ (`ShelfSelectionActionBar`), Chi tiết truyện, Kệ, Tìm trên kệ, nút kệ trong Reader / mục lục comic (`ShelfToggleFlowModifier`), hàng nút màn xem phim. Sheet đo trước là `UIHostingController` riêng ⇒ chỗ mở sheet bộ sưu tập truyền `.modelContext(modelContext)` cho `@Query`.
-- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
-- Chưa build (máy Windows), chưa thử trên máy — kiểm bằng log `📐 [PreSheet] Thêm vào playlist / Chọn bộ sưu tập: đo N` (không còn `📐 [FitSheet]` cho ba sheet này). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
