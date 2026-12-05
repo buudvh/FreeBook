@@ -1,15 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// Tab "Danh sách chương" của sheet Hẹn giờ TTS (`TTSQuickTimerSheet`).
+/// Danh sách chương của sheet Mục lục TTS (`TTSQuickChapterListSheet`, mở từ nút "Mục lục" của sheet nghe mini).
 ///
+/// - Ô tìm + nút đảo thứ tự ↓↑ ở `ChapterTOCPanelHeader` của sheet (2026-12-05, như mục lục Reader — trước đó ô tìm ẩn,
+///   mở bằng nút kính 🔍 nổi góc dưới phải): sheet giữ chữ tìm + thứ tự, danh sách nhận `searchQuery` / `isAscending`.
 /// - Cột số thứ tự như các mục lục khác (`ChapterOrdinalLabel`, công tắc `ChapterOrdinalNumbering.showsOrdinalKey`):
-///   `chaptersQueue` là mục lục đủ theo thứ tự gốc (chỉ số = vị trí) ⇒ số = `index + 1`, giữ nguyên khi đang lọc. Bề
-///   rộng cột tính một lần cho cả danh sách, không trong từng hàng.
-/// - Ô tìm ẩn mặc định (vùng danh sách nhỏ ở nấc 0.88): nút kính nổi góc dưới phải (cùng kiểu nút "+" ở Kệ) mở ô và
-///   bật bàn phím, mở rồi thì nút thành ✕ (xoá từ khoá + ẩn ô). Bàn phím đóng khi ô trống ⇒ ô tự ẩn.
+///   `chaptersQueue` là mục lục đủ theo thứ tự gốc (chỉ số = vị trí) ⇒ số = `index + 1`, giữ nguyên khi đang lọc hay đảo
+///   thứ tự. Bề rộng cột tính một lần cho cả danh sách, không trong từng hàng.
 /// - Lọc giống ô tìm mục lục Reader: `ChapterTitleSearchMatcher` trên tên đang hiển thị (bản dịch nếu phiên TTS bật
-///   dịch) và tên gốc; chờ 250 ms sau phím cuối, chạy ngoài main (dịch cả mục lục), phím mới huỷ lượt cũ.
+///   dịch) và tên gốc; chờ 250 ms sau phím cuối, chạy ngoài main (dịch cả mục lục), phím mới huỷ lượt cũ. Đảo thứ tự làm
+///   **sau** khi lọc; đổi thứ tự / xoá chữ tìm ⇒ cuộn lại tới chương đang phát.
 /// - Chương đang phát chỉ đổi màu nền + chữ đậm, không có chip hay icon.
 /// - `List` (ô tái dùng) chứ không `ScrollView` + `LazyVStack` (1.3.1053, anh Bửu: mở mục lục từ sheet nghe mini hơi đơ
 ///   khi truyện nhiều chương): cuộn tới chương đang phát lúc mở, `LazyVStack` phải dựng + đo **mọi** hàng phía trước
@@ -21,23 +22,23 @@ import UIKit
 ///   `body` của hàng (chỉ ô đang hiện); `scrollTo` dùng id của `ForEach`.
 /// - Chạm một chương ⇒ TTS chuyển sang chương đó (`jumpToChapter`) rồi báo `onSelect` (sheet nghe đóng các sheet và đưa
 ///   Reader tới đầu chương đó — anh Bửu 2026-12-01: "chọn chương trong mục lục của sheet cũng nhảy tới phần đang đọc trong
-///   reader"); `nil` ⇒ chỉ chuyển chương như trước.
-struct TTSQuickTimerChapterList: View {
+///   reader").
+struct TTSQuickChapterList: View {
     /// Danh sách chương + chương đang phát của phiên — không theo nhịp đọc từng câu.
     @ObservedObject var reader: TTSChapterListReader
+    /// Chữ trong ô tìm của `ChapterTOCPanelHeader` (chưa cắt khoảng trắng).
+    let searchQuery: String
+    let isAscending: Bool
     /// Chương vừa chọn (sau khi đã gọi `jumpToChapter`).
-    var onSelect: ((Int) -> Void)? = nil
+    let onSelect: (Int) -> Void
 
     @AppStorage(ChapterOrdinalNumbering.showsOrdinalKey)
     private var showsChapterOrdinal = ChapterOrdinalNumbering.showsOrdinalDefault
-    @State private var isSearchVisible = false
-    @State private var searchQuery = ""
     /// `nil` = không lọc (hiện cả mục lục).
     @State private var filteredChapters: [TTSChapterInfo]? = nil
     @State private var searchTask: Task<Void, Never>? = nil
-    /// Tăng để cuộn lại tới chương đang phát (sau khi đóng ô tìm).
+    /// Tăng để cuộn lại tới chương đang phát (xoá chữ tìm, đảo thứ tự).
     @State private var scrollToPlayingRequest = 0
-    @FocusState private var isSearchFocused: Bool
 
     private static let rowFont = Font.system(size: 14)
     /// Hai thẻ cách nhau 8 (4 + 4) như `LazyVStack(spacing: 8)` cũ; lề ngang 16.
@@ -46,54 +47,33 @@ struct TTSQuickTimerChapterList: View {
     private static let hangScreenName = "mục lục TTS mini"
 
     var body: some View {
-        VStack(spacing: 0) {
-            if isSearchVisible {
-                ChapterTOCSearchField(
-                    text: $searchQuery,
-                    placeholder: "Tìm kiếm \(reader.chapters.count) chương",
-                    palette: .system,
-                    onSubmit: { isSearchFocused = false },
-                    focus: $isSearchFocused
-                )
-                // Ô tự chừa 6pt bên phải (cân với nút sắp xếp của panel Mục lục) ⇒ lề phải 10 để hai bên đều 16.
-                .padding(.leading, 16)
-                .padding(.trailing, 10)
-                .padding(.bottom, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
+        chapterList
+            .onChange(of: searchQuery) { _, newValue in
+                scheduleFilter(newValue)
             }
-            chapterList
-        }
-        .onChange(of: searchQuery) { _, newValue in
-            scheduleFilter(newValue)
-        }
-        .onChange(of: reader.chapters.count) { _, _ in
-            // Mục lục làm mới khi đang lọc ⇒ lọc lại trên bản mới.
-            if filteredChapters != nil { scheduleFilter(searchQuery) }
-        }
-        .onChange(of: isSearchFocused) { _, focused in
-            if !focused && trimmedQuery.isEmpty && isSearchVisible {
-                withAnimation(.easeInOut(duration: 0.2)) { isSearchVisible = false }
+            .onChange(of: isAscending) { _, _ in
+                scrollToPlayingRequest += 1
             }
-        }
-        .onAppear {
-            // Bối cảnh cho log đo main kẹt (khuôn mục lục Reader): dòng `🐢 [MainHang]` ghi kèm tên màn này khi đang mở.
-            MainThreadHangMonitor.shared.noteScreen(Self.hangScreenName, visible: true)
-            AppLogger.shared.log("📑 [TTSTOC] Mở mục lục sheet nghe (\(reader.chapters.count) chương, đang nghe chương \(reader.playingChapterIndex + 1))")
-        }
-        .onDisappear {
-            searchTask?.cancel()
-            MainThreadHangMonitor.shared.noteScreen(Self.hangScreenName, visible: false)
-            AppLogger.shared.log("📑 [TTSTOC] Đóng mục lục sheet nghe")
-        }
-    }
-
-    private var trimmedQuery: String {
-        searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+            .onChange(of: reader.chapters.count) { _, _ in
+                // Mục lục làm mới khi đang lọc ⇒ lọc lại trên bản mới.
+                if filteredChapters != nil { scheduleFilter(searchQuery) }
+            }
+            .onAppear {
+                // Bối cảnh cho log đo main kẹt (khuôn mục lục Reader): dòng `🐢 [MainHang]` ghi kèm tên màn này khi đang mở.
+                MainThreadHangMonitor.shared.noteScreen(Self.hangScreenName, visible: true)
+                AppLogger.shared.log("📑 [TTSTOC] Mở mục lục sheet nghe (\(reader.chapters.count) chương, đang nghe chương \(reader.playingChapterIndex + 1))")
+            }
+            .onDisappear {
+                searchTask?.cancel()
+                MainThreadHangMonitor.shared.noteScreen(Self.hangScreenName, visible: false)
+                AppLogger.shared.log("📑 [TTSTOC] Đóng mục lục sheet nghe")
+            }
     }
 
     private var chapterList: some View {
         let chapters = reader.chapters
-        let rows = filteredChapters ?? chapters
+        let filtered = filteredChapters ?? chapters
+        let rows = isAscending ? filtered : Array(filtered.reversed())
         // Bề rộng cột số theo số lớn nhất của mục lục đủ (không theo kết quả lọc) ⇒ tên không nhảy ngang khi gõ.
         let ordinalDigits = showsChapterOrdinal
             ? ChapterOrdinalNumbering(chapterCount: max(chapters.count, (chapters.last?.index ?? -1) + 1)).digits
@@ -128,11 +108,6 @@ struct TTSQuickTimerChapterList: View {
             .contentMargins(.vertical, 4, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, 0)
             .scrollDismissesKeyboard(.immediately)
-            .floatingAddButton(
-                isSearchVisible ? "Đóng tìm chương" : "Tìm chương",
-                systemImage: isSearchVisible ? "xmark" : "magnifyingglass",
-                action: toggleSearch
-            )
             .onAppear { scrollToPlaying(proxy) }
             .onChange(of: scrollToPlayingRequest) { _, _ in scrollToPlaying(proxy) }
         }
@@ -144,17 +119,17 @@ struct TTSQuickTimerChapterList: View {
         let chapter: TTSChapterInfo
         let isPlaying: Bool
         let ordinalDigits: Int
-        let onSelect: ((Int) -> Void)?
+        let onSelect: (Int) -> Void
 
         var body: some View {
             // Tên đi qua từ điển / rule / cấu hình dịch ⇒ đọc mốc ở **hàng** để vẽ lại khi chúng đổi (đọc ở danh sách thì
             // hàng có đầu vào không đổi bỏ qua `body`, tên cũ nằm lại).
             _ = TranslationDisplayRevision.shared.value
-            let rowFont = TTSQuickTimerChapterList.rowFont
+            let rowFont = TTSQuickChapterList.rowFont
             return Button(action: {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 TTSManager.shared.jumpToChapter(at: chapter.index)
-                onSelect?(chapter.index)
+                onSelect(chapter.index)
             }) {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     if ordinalDigits > 0 {
@@ -192,22 +167,6 @@ struct TTSQuickTimerChapterList: View {
     }
 
     // MARK: - Tìm chương
-
-    private func toggleSearch() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        if isSearchVisible {
-            searchTask?.cancel()
-            searchQuery = ""
-            filteredChapters = nil
-            isSearchFocused = false
-            withAnimation(.easeInOut(duration: 0.2)) { isSearchVisible = false }
-            scrollToPlayingRequest += 1
-        } else {
-            withAnimation(.easeInOut(duration: 0.2)) { isSearchVisible = true }
-            // Ô vừa được dựng ở lượt này: gán focus ở lượt main kế tiếp mới bật được bàn phím.
-            DispatchQueue.main.async { isSearchFocused = true }
-        }
-    }
 
     private func scheduleFilter(_ query: String) {
         searchTask?.cancel()

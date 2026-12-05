@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 
-/// Mục lục của sheet Hẹn giờ TTS (`TTSQuickTimerSheet` giữ, `TTSQuickTimerChapterList` vẽ — mở từ nút "Mục lục" / ⏱ của
+/// Mục lục của sheet Mục lục TTS (`TTSQuickChapterListSheet` giữ, `TTSQuickChapterList` vẽ — mở từ nút "Mục lục" của
 /// sheet nghe mini): chỉ phát **danh sách chương của phiên** và **chỉ số chương đang phát**.
 ///
 /// Trước đây sheet lẫn danh sách `@ObservedObject` thẳng `TTSManager` ⇒ mỗi câu (chỉ số đoạn, highlight), mỗi giây hẹn giờ,

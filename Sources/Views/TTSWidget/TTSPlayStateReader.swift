@@ -65,7 +65,6 @@ final class TTSWidgetStateReader: ObservableObject {
 
 struct TTSRootPresentationSnapshot: Equatable {
     var showFloatingWidget = false
-    var showingSettingsSheet = false
 }
 
 /// Keeps the app root independent from paragraph, highlight and timer ticks.
@@ -81,9 +80,6 @@ final class TTSRootPresentationReader: ObservableObject {
         manager.$showFloatingWidget.map { _ in () }.receive(on: RunLoop.main).sink { [weak self, weak manager] in
             self?.refresh(from: manager)
         }.store(in: &cancellables)
-        manager.$showingSettingsSheet.map { _ in () }.receive(on: RunLoop.main).sink { [weak self, weak manager] in
-            self?.refresh(from: manager)
-        }.store(in: &cancellables)
     }
 
     private func refresh(from manager: TTSManager?) {
@@ -95,8 +91,7 @@ final class TTSRootPresentationReader: ObservableObject {
 
     private static func makeSnapshot(from manager: TTSManager) -> TTSRootPresentationSnapshot {
         TTSRootPresentationSnapshot(
-            showFloatingWidget: manager.showFloatingWidget,
-            showingSettingsSheet: manager.showingSettingsSheet
+            showFloatingWidget: manager.showFloatingWidget
         )
     }
 }

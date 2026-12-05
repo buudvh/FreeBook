@@ -157,7 +157,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     @Published public private(set) var playbackSnapshot: TTSPlaybackSnapshot = TTSPlaybackSnapshot()
     internal var audibleHandoffGeneration: UInt64 = 0
     @Published public var showFloatingWidget: Bool = false
-    @Published public var showingSettingsSheet: Bool = false
 
     // Sleep Timer (Hẹn giờ tạm dừng đọc)
     public enum SleepTimerMode: Equatable {

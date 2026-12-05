@@ -139,7 +139,7 @@ extension TTSManager {
         return ChineseTextPipeline.chapterTitle(raw, sessionTextOptions)
     }
 
-    /// Ô tìm của `TTSQuickTimerChapterList.matchingChapters` chọn tên y như hàm này — sửa một bên thì sửa cả hai.
+    /// Ô tìm của `TTSQuickChapterList.matchingChapters` chọn tên y như hàm này — sửa một bên thì sửa cả hai.
     public func displayTitle(for chapter: TTSChapterInfo) -> String {
         ChineseTextPipeline.chapterTitle(chapter.title, sessionTextOptions)
     }

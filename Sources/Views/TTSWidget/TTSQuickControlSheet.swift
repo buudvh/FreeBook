@@ -7,7 +7,7 @@ import SwiftUI
 /// Nội dung:
 /// - Hàng đầu: đĩa bìa truyện xoay (`TTSCoverView`, góc chung `TTSWidgetCoverRotation` với mặt đĩa nghe) · tên
 ///   truyện + tên chương (`TTSWidgetBarInfoReader`, đã dịch theo phiên TTS) · ⏱ (đang hẹn ⇒ màu nhấn + thời gian còn lại;
-///   chạm mở `TTSQuickTimerSheet` tab Hẹn giờ **đè lên** sheet này; đang hẹn ⇒ viên "Hủy" ngay cạnh, 1.3.816). Chạm
+///   chạm mở **popup Hẹn giờ giữa màn** `TTSSleepTimerPopup` — 2026-12-05; đang hẹn ⇒ viên "Hủy" ngay cạnh, 1.3.816). Chạm
 ///   **khối bìa + tên** ⇒ mở chương đang đọc (`onOpenReader`, chỗ gọi đóng sheet rồi mới mở).
 /// - Câu đang đọc + vạch tiến độ chương + "N/M" đoạn ở bên phải (1.3.817; `TTSQuickControlNowReadingBlock`, chỉ khối này vẽ
 ///   lại theo từng đoạn) + badge mức nhiệt của máy ở bên trái (`TTSThermalBadge`, 1.3.931). Vạch kéo được để tua theo đoạn
@@ -16,11 +16,13 @@ import SwiftUI
 ///   đóng sheet này rồi đưa Reader tới đầu chương đó — không đóng sheet cha lúc sheet con còn trượt xuống).
 /// - Chương trước · ⏪ đoạn trước · ⏯ · ⏩ đoạn kế · chương kế (`jumpToAdjacentChapter` / `skipBackward` / `pause`/`resume` /
 ///   `skipForward`).
-/// - Hàng dưới: Mục lục (`TTSQuickTimerSheet` tab Danh sách chương) · Giọng đọc (Cài đặt TTS) · Dừng (chữ đỏ, chỗ gọi
-///   dừng hẳn; 1.3.818 đổi từ "Tắt đọc").
+/// - Hàng dưới: Mục lục (sheet riêng `TTSQuickChapterListSheet`, nấc cố định 0,88) · Giọng đọc (Cài đặt TTS) · Dừng (chữ
+///   đỏ, chỗ gọi dừng hẳn; 1.3.818 đổi từ "Tắt đọc").
 ///
-/// Cài đặt TTS mở bằng state **riêng** của sheet, không qua `TTSManager.showingSettingsSheet`: cờ đó do
-/// `TTSSettingsSheetHost` của `TTSQuickTimerSheet` giữ — hai host cùng nghe một cờ sẽ tranh nhau trình bày.
+/// Hẹn giờ và Mục lục **tách hai màn** (2026-12-05, anh Bửu: mở từ sheet này thì "màn hình dưới luôn bị thu nhỏ lại …
+/// khi đóng sheet có độ giật"): sheet Hẹn giờ · mục lục cũ mở được tới toàn màn ⇒ iOS đẩy sheet này lùi ra sau. Nay hẹn
+/// giờ là popup trên `fullScreenCover` nền trong, Mục lục dừng ở 0,88 — không lớp nào chạm nấc toàn màn. Cả hai gắn ở gốc
+/// `body` (sheet con trình bày từ gốc sheet ngoài).
 struct TTSQuickControlSheet: View {
     /// Chạm khối bìa + tên / câu đang đọc: mở chương đang đọc (chỗ gọi đóng sheet trước).
     let onOpenReader: () -> Void
@@ -35,9 +37,8 @@ struct TTSQuickControlSheet: View {
     @StateObject private var ttsState = TTSWidgetStateReader()
     @StateObject private var info = TTSWidgetBarInfoReader()
     @StateObject private var coverLoader = TTSCoverImageLoader()
-    /// Tab mở của sheet Hẹn giờ (`nil` = đóng). Dùng `.sheet(item:)`: trước đây gán tab rồi bật cờ `isPresented` cùng lúc
-    /// ⇒ sheet dựng với tab cũ, "Mục lục" mở ra tab Hẹn giờ.
-    @State private var timerSheet: TimerSheetTab?
+    @State private var showingTimerPopup = false
+    @State private var showingChapterList = false
     /// Chương vừa chọn ở Mục lục — chờ sheet Mục lục đóng xong rồi mới báo `onOpenChapter`.
     @State private var pendingChapterIndex: Int?
     @State private var showingSettings = false
@@ -59,15 +60,16 @@ struct TTSQuickControlSheet: View {
             .premeasuredFallbackFitted("Sheet nghe truyện")
             .appAccentTint()
             .premeasuredFallbackChrome()
-            .sheet(item: $timerSheet, onDismiss: timerSheetDidDismiss) { tab in
+            .sheet(isPresented: $showingChapterList, onDismiss: chapterListDidDismiss) {
                 Group {
-                    TTSQuickTimerSheet(initialTab: tab.rawValue, onOpenChapter: { index in
+                    TTSQuickChapterListSheet(onOpenChapter: { index in
                         pendingChapterIndex = index
-                        timerSheet = nil
+                        showingChapterList = false
                     })
                 }
                 .appGlassSheet()
             }
+            .ttsSleepTimerPopup(isPresented: $showingTimerPopup)
             .sheet(isPresented: $showingSettings) {
                 Group {
                     settingsSheet
@@ -136,7 +138,7 @@ struct TTSQuickControlSheet: View {
     /// ngoài cùng. `minWidth` chứ không cố định: đang hẹn thì nhãn dài theo thời gian còn lại.
     private var timerButton: some View {
         Button {
-            timerSheet = .timer
+            showingTimerPopup = true
         } label: {
             HStack(spacing: 3) {
                 Image(systemName: "timer")
@@ -155,8 +157,8 @@ struct TTSQuickControlSheet: View {
         .accessibilityLabel(isTimerOn ? "Hẹn giờ tắt: còn \(ttsState.snapshot.sleepTimerBadgeText)" : "Hẹn giờ tắt")
     }
 
-    /// "Hủy" ngay cạnh ⏱ khi đang hẹn (1.3.816, anh Bửu) — huỷ hẹn giờ tắt mà không phải mở sheet Hẹn giờ; cùng kiểu viên
-    /// "Hủy" của `TTSQuickTimerHeader`.
+    /// "Hủy" ngay cạnh ⏱ khi đang hẹn (1.3.816, anh Bửu) — huỷ hẹn giờ tắt mà không phải mở popup Hẹn giờ; cùng kiểu viên
+    /// "Hủy" ở header popup (`TTSSleepTimerPopup`).
     private var cancelTimerButton: some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -268,7 +270,7 @@ struct TTSQuickControlSheet: View {
 
     private var actionRow: some View {
         HStack(spacing: 10) {
-            actionButton(title: "Mục lục", systemImage: "list.bullet", tint: .primary) { timerSheet = .chapters }
+            actionButton(title: "Mục lục", systemImage: "list.bullet", tint: .primary) { showingChapterList = true }
             actionButton(title: "Giọng đọc", systemImage: "waveform", tint: .primary) { showingSettings = true }
             actionButton(title: "Dừng", systemImage: "stop.circle", tint: Color.red) { onStop() }
         }
@@ -306,7 +308,7 @@ struct TTSQuickControlSheet: View {
     }
 
     /// Sheet Mục lục đã đóng hẳn: có chương vừa chọn ⇒ báo chỗ gọi (đóng sheet này rồi đưa Reader tới chương đó).
-    private func timerSheetDidDismiss() {
+    private func chapterListDidDismiss() {
         guard let index = pendingChapterIndex else { return }
         pendingChapterIndex = nil
         onOpenChapter(index)
@@ -317,15 +319,5 @@ struct TTSQuickControlSheet: View {
             bookId: ttsState.snapshot.playingBookId,
             coverURL: ttsState.snapshot.playingCoverUrl
         )
-    }
-
-    // MARK: - Lồng (một type chính mỗi file)
-
-    /// Tab con mở sẵn của `TTSQuickTimerSheet`: ⏱ ⇒ Hẹn giờ tắt, "Mục lục" ⇒ Danh sách chương.
-    private enum TimerSheetTab: Int, Identifiable {
-        case timer = 0
-        case chapters = 1
-
-        var id: Int { rawValue }
     }
 }

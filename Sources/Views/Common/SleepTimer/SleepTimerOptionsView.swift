@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Phần **"Hẹn giờ tắt"** dùng chung: lưới mốc 15/30/45/60/90 phút + ô cuối (Hết chương / Hết tập / Hết bài) và khối
-/// tuỳ chỉnh 1–180 phút. Tách nguyên văn từ tab "Hẹn giờ tắt" của `TTSQuickTimerSheet` — sheet TTS giữ đúng giao diện và
-/// hành vi; phim / nhạc dùng trong `MediaSleepTimerSheet`.
+/// tuỳ chỉnh 1–180 phút. Tách nguyên văn từ tab "Hẹn giờ tắt" của sheet Hẹn giờ · mục lục TTS cũ; nay dùng ở popup Hẹn
+/// giờ TTS (`TTSSleepTimerPopup`, `scrolls: false`) và trong `MediaSleepTimerSheet` của phim / nhạc.
 ///
 /// View chỉ vẽ + gọi closure (rung + hiệu ứng lò xo như bản cũ); chỗ gọi quyết định hẹn giờ của ai. `customMinutes` là
 /// binding để chỗ gọi tự giữ / tự gieo giá trị như trước.
@@ -17,16 +17,27 @@ struct SleepTimerOptionsView: View {
     @Binding var customMinutes: Double
     let onSelectMinutes: (Int) -> Void
     let onSelectEndOfItem: () -> Void
+    /// `false` ⇒ chỉ hai khối, không `ScrollView` và không lề riêng: popup Hẹn giờ TTS tự đệm thẻ và cần chiều cao tự
+    /// nhiên của nội dung (`ScrollView` không có chiều cao tự nhiên ⇒ thẻ sẽ kéo dài hết màn).
+    var scrolls = true
 
     static let presetMinutes = [15, 30, 45, 60, 90]
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                presetGridSection
-                customDurationSection
+        if scrolls {
+            ScrollView {
+                options
+                    .padding(.horizontal, 16).padding(.bottom, 16)
             }
-            .padding(.horizontal, 16).padding(.bottom, 16)
+        } else {
+            options
+        }
+    }
+
+    private var options: some View {
+        VStack(spacing: 12) {
+            presetGridSection
+            customDurationSection
         }
     }
 

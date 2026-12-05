@@ -1151,8 +1151,8 @@ struct ReaderView: View {
         return store
     }
 
-    /// Danh sách chương trình bày bằng sheet gốc — kéo theo ngón tay, detents giống sheet Hẹn giờ
-    /// (`TTSQuickTimerSheet`). Store sống ở `chapterListStore` của Reader nên trang đã nạp, ô tìm và thứ tự sắp xếp
+    /// Danh sách chương trình bày bằng sheet gốc — kéo theo ngón tay, nấc 0,88 (sheet Mục lục của sheet nghe mini
+    /// `TTSQuickChapterListSheet` dùng cùng nấc này). Store sống ở `chapterListStore` của Reader nên trang đã nạp, ô tìm và thứ tự sắp xếp
     /// còn nguyên qua các lần mở; view bên trong thì dựng lại mỗi lần mở.
     @ViewBuilder
     private var readerChapterListSheet: some View {
