@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1235",
+          "buildVersion": "1428",
+          "date": "2026-12-05T14:43:58Z",
+          "localizedDescription": "- fix: về chương đang đọc từ sheet nghe khi đang ở Từ điển truyện / danh sách con — đóng màn che rồi Reader mới nhảy\n- feat: sheet nghe TTS thêm nút Tốc độ mở popup chỉnh tốc độ phát; hàng nút đổi kiểu icon tròn trên, chữ nhỏ dưới\n- fix: về chương đang đọc từ sheet nghe cũng đóng màn Lọc name local\n- feat: Cài đặt TTS kiểu thẻ theo mockup — mục Tốc độ, Phát âm, Nâng cao; giải thích sau nút ?, bộ đệm ở trang con\n- chore: ghi chú rules theo Cài đặt TTS kiểu thẻ, nút Tốc độ của sheet nghe và lệnh về chương đang đọc",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1428/TangCongCac-1.3.1235-1428.ipa",
+          "size": 49476174,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1230",
           "buildVersion": "1427",
           "date": "2026-12-05T13:19:34Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1424/TangCongCac-1.3.1222-1424.ipa",
           "size": 49405335,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1221",
-          "buildVersion": "1423",
-          "date": "2026-12-04T09:59:52Z",
-          "localizedDescription": "- feat: gỡ trình đọc Google Cloud TTS — máy đang chọn Google chuyển sang Siri, dọn sạch cài đặt và từ điển phiên âm riêng của Google\n- docs: README bỏ Google Cloud TTS khỏi bảng engine và dòng API key; allowlist kiến trúc bỏ mục của GoogleTTSService đã xoá",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1423/TangCongCac-1.3.1221-1423.ipa",
-          "size": 49389664,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1230",
-      "versionDate": "2026-12-05T13:19:34Z",
-      "versionDescription": "- chore: ghi chú rules theo sheet nghe TTS mới (popup Hẹn giờ, Mục lục 0,88, Cài đặt TTS toàn màn); đẩy CHANGELOG cũ sang archive\n- chore: rút gọn ghi chú .claude/rules và AGENTS.md — bỏ chi tiết chép lại từ code, trỏ sang doc comment / grep\n- feat: icon Thêm vào kệ thành sách + / sách ✓ (Lucide) ở mọi chỗ — thay dấu ⊕, bookmark và ♡",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1427/TangCongCac-1.3.1230-1427.ipa",
-      "size": 49416764,
+      "version": "1.3.1235",
+      "versionDate": "2026-12-05T14:43:58Z",
+      "versionDescription": "- fix: về chương đang đọc từ sheet nghe khi đang ở Từ điển truyện / danh sách con — đóng màn che rồi Reader mới nhảy\n- feat: sheet nghe TTS thêm nút Tốc độ mở popup chỉnh tốc độ phát; hàng nút đổi kiểu icon tròn trên, chữ nhỏ dưới\n- fix: về chương đang đọc từ sheet nghe cũng đóng màn Lọc name local\n- feat: Cài đặt TTS kiểu thẻ theo mockup — mục Tốc độ, Phát âm, Nâng cao; giải thích sau nút ?, bộ đệm ở trang con\n- chore: ghi chú rules theo Cài đặt TTS kiểu thẻ, nút Tốc độ của sheet nghe và lệnh về chương đang đọc",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1428/TangCongCac-1.3.1235-1428.ipa",
+      "size": 49476174,
       "appPermissions": {}
     }
   ],
