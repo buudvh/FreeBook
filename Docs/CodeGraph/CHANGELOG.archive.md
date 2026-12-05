@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1199] - 2026-12-02
+
+### perf: Thêm / Sửa từ TTS, Nhân bản giọng, Nhập phim / truyện tranh, Thông tin phim đo nội dung trước khi mở; Bộ lọc tiện ích nhớ chiều cao theo tab
+
+- Anh Bửu 2026-12-02: "tiếp tục đợt 2, làm phần còn lại", rồi duyệt "làm tiếp, commit riêng" sau bản sửa 1.3.1198.
+- **Đo trước** (`.glassPremeasuredSheet`, thân `VStack` các ô — `GlassSheetTitleBar` / `GlassSheetSection` / `.glassSheetCell()`, đóng bằng `premeasuredSheetActions.dismiss()`): `AddWordSheet` (Reader + ba màn từ điển phiên âm NghiTTS / VieNeu / vtts; nút Lưu `Menu` 4 đích ở thanh tiêu đề), `EditWordSheet` (ba màn từ điển), `VieNeuVoiceCloneSheet` (sheet chọn giọng VieNeu; khối tiến trình lúc Lưu hiện thêm ⇒ sheet giãn mượt), `LocalComicImportSheet` / `LocalVideoImportSheet` (Kệ › Nhập từ file; vẫn dọn thư mục tạm ở `onDisappear` khi chưa bấm Nhập), `VideoWatchInfoSheet` (màn xem phim — `.premeasuredSheet` nền đen, giới thiệu dài thì cuộn trong sheet).
+- **Chip nạp sau khi mở không làm sheet đổi cao**: hàng "Gợi ý phiên âm" của Thêm từ và hàng "Gợi ý" của Sửa từ luôn hiện, **cao cố định** (đang dựng / "Chưa có gợi ý" / dải chip cuộn ngang) — `TTSReplacementSuggestionSection` thêm kiểu `.singleRow` (mặc định `.section` giữ nguyên cho các sheet thay thế TTS còn dùng `Form`).
+- **Bộ lọc tiện ích** (`ExtensionFilterSheet`): mục lọc đọc **sau** khi mở (quét script) nên không đo trước được ⇒ giữ `.fittedSheet` nhưng nhớ chiều cao **theo từng tab** (khoá có `packageId` + tab) thay vì một số chung cho mọi tiện ích ⇒ từ lần mở thứ hai của mỗi tab mở đúng cao.
+- Không chuyển (ghi lý do): Dịch QT của trình duyệt (bản dịch tính sau khi mở, sheet dùng chung chỗ trình bày với Tra từ điển), Thứ tự ưu tiên rule (kéo đổi thứ tự cần `List`), "Sửa mục" của từ điển gốc (chung chỗ trình bày với màn Sửa từ Pronouns — đợt 3).
+- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung"), `tts.md` (chip gợi ý `.singleRow`).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1198] - 2026-12-02
 
 ### fix: Sửa thông tin truyện không còn hiện 2 lần; sheet tuỳ chọn truyện (⋮) đo nội dung trước khi mở — hết giật
