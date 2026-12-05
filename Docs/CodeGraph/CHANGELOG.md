@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1235] - 2026-12-05
+
+### chore: ghi chú rules theo Cài đặt TTS kiểu thẻ, nút Tốc độ của sheet nghe và lệnh về chương đang đọc
+
+- Hai session con (1.3.1232 nút Tốc độ, 1.3.1234 Cài đặt TTS kiểu thẻ) không sửa được `.claude/` ⇒ session chính áp ghi chú bàn giao của chúng.
+- `ui-conventions.md`: gạch mới "Cài đặt TTS kiểu thẻ" (thứ tự thẻ, mảnh dùng chung ở `Views/Settings/TTS/SettingsCard/`, luật bộ đệm một / từ hai thiết lập, cao độ chỉ Siri, hàng "… · Bật ›" của từ điển phiên âm, màn Giọng dự phòng opt-in `showsIcon`).
+- `tts.md`: tên mục mới ("Khi giọng online lỗi", "Phát âm", "Nâng cao", thanh "Tự đọc nhanh tối đa"); sửa câu sai với code "`isExtensionTool` cũng đúng với vtts" (`TTSManager.isExtensionTool` loại `vtts`); tốc độ vtts đổi được ở popup Tốc độ phát (`TTSManager+LiveSpeed`).
+- `tts-vieneu.md`: hàng Tên riêng kiểu Nhật / Đọc chậm đoạn có tên / Đọc lai theo chỗ mới ở Cài đặt TTS (thêm công tắc VieNeu mới ⇒ thêm cả màn Giọng dự phòng).
+- `floating-pills.md`: hàng nút Mục lục · Giọng đọc · Tốc độ · Dừng + popup Tốc độ phát (1.3.1232); về chương đang đọc khi Reader bị màn toàn màn của nó / Chi tiết che ⇒ gỡ màn rồi mới nhảy (1.3.1231 / 1.3.1233).
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1205 sang `CHANGELOG.archive.md`. Chỉ tài liệu, không đổi code.
+
 ## [1.3.1234] - 2026-12-05
 
 ### feat: Cài đặt TTS kiểu thẻ theo mockup — mục Tốc độ, Phát âm, Nâng cao; giải thích sau nút ?, bộ đệm ở trang con
@@ -345,14 +356,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Quản lý nghĩa từ** (`ManageDefinitionsView`): `.fittedSheet("Quản lý nghĩa từ", fallbackHeight: 480)` — trước mở toàn màn, dư mảng lớn dưới thẻ. Lần đầu 480 (tiêu đề 56 · chữ + Hán Việt 34 · 5 nhóm × 56 · dòng trạng thái 18 · khoảng cách 28 · lề 28 · vạch home 34), từ lần sau số đã đo; kéo lên toàn màn được.
 - Tài liệu: `ui-conventions.md`.
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1205] - 2026-12-02
-
-### feat: panel Dịch và màn Sửa từ / Thêm từ bố cục thẻ cao cố định — Tra ở góc trên, nút chép chữ gốc, chip rule "#dòng", Lưu cùng hàng nơi lưu
-
-- Anh Bửu 2026-12-02: "thiết kế lại màn hình dịch của reader cho gọn gàng và đẹp hơn", "cần cố định đủ thành phần … ô nhập nghĩa cần có 2 hàng", "cần sửa các màn edit khác học theo màn dịch này", "Tôi muốn thêm 1 nút copy từ gốc đã chọn", "hiển thị dòng thứ mấy của mỗi chip rule trên dịch gọn hơn" (chọn "#12 nhỏ"); duyệt mockup https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb.
-- **Panel Dịch** (`ReaderDefinitionOverlayView` + `+Rows` + `+Rules`, dùng chung Reader + truyện tranh) — 6 khối cao cố định: header "Dịch" + ⧉ chép chữ gốc đang chọn + "🔍 Tra ⌄" (menu công cụ tra cứu + "Sửa danh sách", thay dải nút tra cứu cuối panel) · thẻ câu gốc (viên ‹ › hai đầu) + token · thẻ ô nghĩa 2 dòng (dán / xoá luôn có mặt, vòng xoay thay nút xoá khi đang tra) + aa…AA và ⚙ Quản lý nghĩa · hàng "Nghĩa" + chip · thẻ Rule (chip một dòng `#dòng mẫu` + "+ Rule"; dòng nghĩa rule "dòng N · bộ · trạng thái" + chữ rule) · hàng cuối NE|VP|PN, R|C, nút **Lưu** ôm chữ (trước là nút "Cập nhật" rộng một hàng). Chip đang chọn / nút loại đang chọn theo màu nhấn.
-- **Màn Sửa từ / Thêm từ** (`DictEntryEditSheet`, `+Layout` mới, `+Rows`) cùng khung: Tra + ⧉ ở header cạnh badge và bút chì (badge co trước khi hàng chật); bút chì gõ lại chữ gốc **ngay tại hàng chữ gốc** (Return ⇒ về hàng chữ) thay vì chèn ô; thẻ ô nghĩa + aa…AA (+ Nhật | Anh ở chế độ từ điển, ⚙); hàng chip "Nghĩa"; **dòng trạng thái giữ chỗ** — một câu, lỗi đỏ > cảnh báo ghi đè cam > thông tin xám (trước mỗi câu một dòng chèn thêm); hàng cuối R | C của danh sách (trước ở cuối hàng aa…AA) + nút "Cập nhật" / "Thêm".
-- Mảnh dùng chung mới ở `Views/Common/DefinitionPanel/`: `DefinitionHeaderActions` (⧉ qua `ClipboardCopier`, toast "Đã chép …"; menu Tra), `SelectionChevronPill`, `.definitionCard()`, `.definitionRowLabel()`. `ReaderRuleTraceChip` gọn một dòng (phạm vi + trạng thái đọc ở dòng nghĩa rule).
-- Không đổi luật lưu / tra / rule. Tài liệu: `ui-conventions.md` (mục mới "Panel Dịch & màn Sửa từ — bố cục thẻ", sửa mục "Danh sách vế trái chữ Hán").
-- Chưa build (máy Windows), chưa thử trên máy — nhất là chiều cao thật của các khối, menu Tra trong sheet, chỗ badge dài ở header Sửa từ trên máy 375 pt. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
