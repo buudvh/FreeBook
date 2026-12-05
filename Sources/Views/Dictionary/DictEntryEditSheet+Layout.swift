@@ -114,13 +114,11 @@ extension DictEntryEditSheet {
                 TextCaseButtonGroup(isDisabled: isEmpty) { style in
                     editMeaning(TextCaseFormatter.format(meaning, style: style))
                 }
-                // Cụm nút dịch (2026-12-05): QT theo phạm vi của nghĩa gợi ý (`scopeBookId`, như `refreshSelectionData`) +
-                // tiện ích dịch; chế độ từ điển thêm Nhật · Anh dính sau QT (1.3.1181). Danh sách: cụm R | C của nó nằm ở
-                // hàng cuối, cạnh nút lưu.
+                // Cụm nút dịch (2026-12-05): QT theo phạm vi của nghĩa gợi ý (`scopeBookId`, như `refreshSelectionData`),
+                // Nhật · Anh, tiện ích dịch — ở mọi chế độ. Danh sách: cụm R | C của nó nằm ở hàng cuối, cạnh nút lưu.
                 MeaningTranslateButtonRow(
                     sourceText: saveTargetKey,
                     bookId: scopeBookId,
-                    showsPhonetic: listMode == nil,
                     isBusy: $isTranslatingMeaning
                 ) { editMeaning($0) }
                 if manageBookId != nil {

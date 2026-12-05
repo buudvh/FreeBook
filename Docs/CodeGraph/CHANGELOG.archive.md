@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1213] - 2026-12-02
+
+### feat: thay thế TTS khớp cụm nhiều từ (có khoảng trắng, dấu ở giữa); thêm từ điển phiên âm chung cho mọi trình đọc — ô "Tất cả trình đọc" ở popup lưu, từ điển riêng vẫn thắng
+
+- Anh Bửu 2026-12-02: "cho thay thế tts áp dụng khoảng rộng hơn thay vì chỉ token … có thể thay thế với nhiều từ, có khoảng trắng, dấu ở giữa", "thêm một từ điển chung khi chọn lưu option tất cả thì lưu vào đó, vẫn ưu tiên từ điển riêng mỗi tts hơn", lý do "thay thế tts đang bị trùng bởi từ điển phiên âm"; duyệt bản diễn đạt, màn từ điển chung đặt "trong nghe truyện (TTS)", có công tắc mặc định bật.
+- **Thay thế TTS khớp cụm** (`TTSReplacementPlan`, lượt 0 mới trước hai lượt từ / ký hiệu): mẫu nhiều từ, có khoảng trắng, có dấu câu ở giữa ("Hàn Lập", "Mr. Smith", "Taj,") thay cả chuỗi khi các từ / dấu liên tiếp trùng mẫu — không phân biệt hoa thường, nhiều khoảng trắng coi như một, chỉ khớp trọn từ ("Kamar" vẫn không khớp trong "Kamar-Taj"), cụm dài hơn thắng, chữ vừa thay không bị luật khác thay tiếp. Luật một từ / một ký hiệu giữ như cũ. Kiểm tra mẫu (`TTSReplacementRuleValidator`) bỏ lỗi "Không phải 1 token", chỉ còn lỗi mẫu rỗng / có khoảng trắng đầu-cuối; dòng xanh mô tả "Luật cụm". `matchKey` gộp khoảng trắng ⇒ "Hàn  Lập" và "Hàn Lập" là một mẫu.
+- **Từ điển phiên âm chung** (nhánh `*` của `TTSToolPhoneticDictionary`): áp cho NghiTTS, VieNeu, vtts, Siri, Google và mọi TTS tiện ích; khớp mọi từ, giữ dấu; từ nào từ điển riêng của trình đọc có mục thì dùng mục riêng. Cài đặt › Nghe truyện (TTS) › Chung có hai hàng mới: "Từ điển phiên âm chung ›" (tìm, thêm, sửa, xoá, nhập, xuất) và công tắc "Áp dụng từ điển phiên âm chung" (mặc định bật). Popup "Lưu từ phiên âm" có ô **"Tất cả trình đọc"** đầu danh sách; chip gợi ý badge "CHG". Có trong Sao lưu (cùng file).
+- Tài liệu: `tts.md` (luật cụm, từ điển chung).
+- Sửa lỗi biên dịch CI của 1.3.1212: `TTSPhoneticSuggestionBuilder.suggestions` là `public` mà tham số `toolHits` dùng kiểu `internal` ⇒ hạ hàm về `internal` (mọi chỗ gọi trong app).
+- Chưa build (máy Windows), chưa thử trên máy. Luật thay thế một từ cũ không tự chuyển sang từ điển chung. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1212] - 2026-12-02
 
 ### feat: chip gợi ý từ điển Siri / Google / tiện ích ở màn Thêm từ; bỏ ô "Gốc" (sheet Copy gốc) và ô "Đọc" của menu bôi đen; nhãn "Từ gốc" không xuống dòng

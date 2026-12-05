@@ -3,16 +3,18 @@ import SwiftUI
 /// **Cụm nút dịch** ở hàng aa…AA của thẻ ô nghĩa — panel Dịch (Reader + truyện tranh) và mọi màn Sửa từ / Thêm từ có ô
 /// nghĩa (anh Bửu duyệt mockup https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX, 2026-12-05: "thêm các nút dịch chứa
 /// icon của ext dịch khác nếu có … mỗi hàng ext có 2 nút convert sang tiếng anh và tiếng việt", "Nhấn vào nút sẽ dịch và
-/// hiển thị ngay trên ô nhập nghĩa", "thêm nút … đầu nữa để dịch chúng về vp (tất cả màn đều có)", "nút QT hợp hơn").
+/// hiển thị ngay trên ô nhập nghĩa", "thêm nút … đầu nữa để dịch chúng về vp (tất cả màn đều có)", "nút QT hợp hơn"; chọn
+/// kiểu B cho Nhật · Anh và "Cho tất cả (kể cả màn dịch) đều có đoán nhật anh luôn").
 ///
-/// Thứ tự: vạch ngăn, [QT] (icon app, badge QT) — dính ngay sau là [Nhật][Anh] khi `showsPhonetic` (màn Sửa từ chế độ
-/// từ điển; cùng icon app, badge vàng) —, rồi mỗi tiện ích dịch đã cài một cặp [EN][VI] (icon tiện ích, xếp theo tên). Nút
-/// trong một cụm đứng sát nhau, giữa các cụm hở 2 pt; cả dải cuộn ngang, ⚙ của chỗ gọi luôn đứng sau dải.
+/// Thứ tự: vạch ngăn, [QT] (icon app, badge QT), cụm [Nhật][Anh] (icon riêng 名 viền vàng, badge vàng), rồi mỗi tiện ích
+/// dịch đã cài một cặp [EN][VI] (icon tiện ích, xếp theo tên). Nút trong một cụm đứng sát nhau, giữa các cụm hở 2 pt; cả dải
+/// cuộn ngang, ⚙ của chỗ gọi luôn đứng sau dải. Mọi chỗ dùng đều có đủ các cụm.
 ///
 /// - QT = `TranslateUtils.translateTerm` của đúng phần đang chọn — cùng cách ra nghĩa gợi ý tự điền, để quay về QT sau
 ///   khi đã thử tiện ích / phiên âm / gõ tay.
-/// - Nhật / Anh = `DictEntryEditPhoneticButtons.transliterate` (cần chữ Hán; bóc tiền tố / hậu tố theo môi trường
-///   `dictEntryPhoneticAffixes`).
+/// - Nhật / Anh = `DictEntryEditPhoneticButtons.transliterate` (cần chữ Hán). Màn duyệt Lọc name local đặt môi trường
+///   `dictEntryPhoneticAffixes` ⇒ chỉ phiên phần lõi rồi gắn lại tiền tố / hậu tố; nơi khác (panel Dịch, Sửa từ VP / Name,
+///   danh sách Hậu tố, Họ…) phiên **cả phần đang chọn**.
 /// - EN / VI = `translate.js` của tiện ích, dịch từ tiếng Trung (mã ở `MeaningTranslateEngineSupport`), model / kiểu dịch
 ///   theo cấu hình của tiện ích. Tiện ích không có đích đó ⇒ nút mờ. Mỗi lần bấm gọi script (không lấy bản dịch / lỗi đã nhớ).
 /// - Đang chạy: viền màu nhấn ở nút vừa bấm, nút khác chờ; `isBusy` cho chỗ gọi thay nút xoá bằng vòng xoay + làm mờ chữ
@@ -29,7 +31,6 @@ struct MeaningTranslateButtonRow: View {
     let sourceText: String
     /// Truyện cho QT (từ điển / rule riêng truyện) và cache bản dịch tiện ích; `nil` = chung.
     let bookId: String?
-    var showsPhonetic = false
     @Binding var isBusy: Bool
     let onResult: (String) -> Void
 
@@ -51,14 +52,12 @@ struct MeaningTranslateButtonRow: View {
                 .frame(width: 0.5, height: 18)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) {
+                    button(.quickTranslator, icon: .app, badge: .quickTranslator,
+                           label: "Điền nghĩa QT của phần đang chọn", isEnabled: hasText)
                     HStack(spacing: 0) {
-                        button(.quickTranslator, icon: .app, badge: .quickTranslator,
-                               label: "Điền nghĩa QT của phần đang chọn", isEnabled: hasText)
-                        if showsPhonetic {
-                            ForEach([DictEntryEditPhoneticButtons.Kind.japanese, .english], id: \.self) { kind in
-                                button(.phonetic(kind), icon: .app, badge: .phonetic(kind.title),
-                                       label: "Điền nghĩa bằng \(kind.noun)", isEnabled: hasHan)
-                            }
+                        ForEach([DictEntryEditPhoneticButtons.Kind.japanese, .english], id: \.self) { kind in
+                            button(.phonetic(kind), icon: .phonetic, badge: .phonetic(kind.title),
+                                   label: "Điền nghĩa bằng \(kind.noun)", isEnabled: hasHan)
                         }
                     }
                     ForEach(engines, id: \.packageId) { ext in

@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1243] - 2026-12-05
+
+### feat: nút đoán Nhật · Anh thành cụm riêng icon 名 sau QT, có ở panel Dịch và mọi màn Sửa từ
+
+- Anh Bửu (sau 1.3.1242): "Anh chọn kiểu Nhật · Anh nào: tôi chọn B", "Cho tất cả (kể cả màn dịch) đều có đoán nhật anh luôn. Mấy màn khác không có tiền tố hậu tố thì đoán cả cụm được chọn" — kiểu B ở mockup https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX.
+- [Nhật][Anh] thôi dính vào QT (kiểu A dùng chung icon app): thành **cụm riêng** ngay sau [QT], cách 2 pt, icon ô 名 nền xám đậm viền vàng (`MeaningTranslateButton.Icon.phonetic`, chữ hạ sát đáy để badge góc không đè), badge vàng "Nhật" / "Anh" như cũ.
+- Cụm có ở **mọi** chỗ dùng `MeaningTranslateButtonRow` (bỏ tham số `showsPhonetic`): panel Dịch (Reader + truyện tranh) và mọi màn Sửa từ có ô nghĩa, kể cả chế độ danh sách (Hậu tố, Tiền tố, Họ, token tùy chọn) — trước chỉ màn Sửa từ chế độ từ điển.
+- Bóc tiền tố / hậu tố chỉ khi màn duyệt Lọc name local đặt `dictEntryPhoneticAffixes` (như 1.3.1187); nơi khác phiên **cả phần đang chọn**. Phần chọn không có chữ Hán ⇒ hai nút mờ. Kết quả điền ô nghĩa, lỗi mô hình phiên âm Anh ⇒ toast như cũ.
+- `check_architecture.py`: vẫn chỉ violation cũ `JSDom.swift`. Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1242] - 2026-12-05
 
 ### feat: hàng nghĩa viết liền một câu, dải tô liền cho phần chọn và vùng rule, cụm nút dịch QT · Nhật · Anh · tiện ích ở ô nghĩa panel Dịch và màn Sửa từ
@@ -338,14 +348,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Màn Thêm / Sửa rule vẫn xoá bản nháp khi người dùng tự đóng (trước làm trong nút "Bỏ thay đổi"): bộ chặn cũ đổi thành `.onUserDismissSheet { … }` (`SheetUserDismissModifier` + `SheetUserDismissProbe`, delegate trung gian `SheetDismissDelegateProxy` báo `presentationControllerDidDismiss` — chỉ lượt đóng do người dùng, không báo khi màn tự đóng sau khi lưu), không chặn lượt đóng nào nữa. Nhân bản giọng VieNeu vốn dọn mẫu tạm / huỷ lượt lưu dở ở `onDisappear`.
 - Bỏ các thuộc tính `isDirty` chỉ còn dùng cho hộp hỏi. Tài liệu: `ui-conventions.md` (mục Header trang & sheet, Sheet cao vừa nội dung).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1213] - 2026-12-02
-
-### feat: thay thế TTS khớp cụm nhiều từ (có khoảng trắng, dấu ở giữa); thêm từ điển phiên âm chung cho mọi trình đọc — ô "Tất cả trình đọc" ở popup lưu, từ điển riêng vẫn thắng
-
-- Anh Bửu 2026-12-02: "cho thay thế tts áp dụng khoảng rộng hơn thay vì chỉ token … có thể thay thế với nhiều từ, có khoảng trắng, dấu ở giữa", "thêm một từ điển chung khi chọn lưu option tất cả thì lưu vào đó, vẫn ưu tiên từ điển riêng mỗi tts hơn", lý do "thay thế tts đang bị trùng bởi từ điển phiên âm"; duyệt bản diễn đạt, màn từ điển chung đặt "trong nghe truyện (TTS)", có công tắc mặc định bật.
-- **Thay thế TTS khớp cụm** (`TTSReplacementPlan`, lượt 0 mới trước hai lượt từ / ký hiệu): mẫu nhiều từ, có khoảng trắng, có dấu câu ở giữa ("Hàn Lập", "Mr. Smith", "Taj,") thay cả chuỗi khi các từ / dấu liên tiếp trùng mẫu — không phân biệt hoa thường, nhiều khoảng trắng coi như một, chỉ khớp trọn từ ("Kamar" vẫn không khớp trong "Kamar-Taj"), cụm dài hơn thắng, chữ vừa thay không bị luật khác thay tiếp. Luật một từ / một ký hiệu giữ như cũ. Kiểm tra mẫu (`TTSReplacementRuleValidator`) bỏ lỗi "Không phải 1 token", chỉ còn lỗi mẫu rỗng / có khoảng trắng đầu-cuối; dòng xanh mô tả "Luật cụm". `matchKey` gộp khoảng trắng ⇒ "Hàn  Lập" và "Hàn Lập" là một mẫu.
-- **Từ điển phiên âm chung** (nhánh `*` của `TTSToolPhoneticDictionary`): áp cho NghiTTS, VieNeu, vtts, Siri, Google và mọi TTS tiện ích; khớp mọi từ, giữ dấu; từ nào từ điển riêng của trình đọc có mục thì dùng mục riêng. Cài đặt › Nghe truyện (TTS) › Chung có hai hàng mới: "Từ điển phiên âm chung ›" (tìm, thêm, sửa, xoá, nhập, xuất) và công tắc "Áp dụng từ điển phiên âm chung" (mặc định bật). Popup "Lưu từ phiên âm" có ô **"Tất cả trình đọc"** đầu danh sách; chip gợi ý badge "CHG". Có trong Sao lưu (cùng file).
-- Tài liệu: `tts.md` (luật cụm, từ điển chung).
-- Sửa lỗi biên dịch CI của 1.3.1212: `TTSPhoneticSuggestionBuilder.suggestions` là `public` mà tham số `toolHits` dùng kiểu `internal` ⇒ hạ hàm về `internal` (mọi chỗ gọi trong app).
-- Chưa build (máy Windows), chưa thử trên máy. Luật thay thế một từ cũ không tự chuyển sang từ điển chung. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

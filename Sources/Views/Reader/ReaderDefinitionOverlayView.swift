@@ -106,7 +106,7 @@ struct ReaderDefinitionOverlayView: View {
     @State internal var ruleActionTarget: QuickTranslationRuleTrace? = nil
     @State internal var showingRuleActions = false
     @State internal var ruleScrollTrigger: Int = 0
-    /// Một nút của cụm nút dịch (QT / tiện ích) đang chạy ⇒ vòng xoay thay nút xoá, chữ cũ trong ô nghĩa mờ đi.
+    /// Một nút của cụm nút dịch (QT / Nhật · Anh / tiện ích) đang chạy ⇒ vòng xoay thay nút xoá, chữ cũ trong ô nghĩa mờ đi.
     @State private var isTranslatingMeaning = false
 
     /// Bố cục 1.3.1205 (anh Bửu duyệt mockup https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb): **6 khối, khối nào cũng
@@ -272,7 +272,7 @@ struct ReaderDefinitionOverlayView: View {
     // MARK: - Thẻ ô nghĩa + aa…AA
 
     /// Ô nghĩa luôn 2 dòng; dán / xoá luôn có mặt (xoá mờ khi ô trống, đang tra / đang dịch thì thành vòng xoay cùng chỗ);
-    /// hàng dưới aa…AA + cụm nút dịch QT · tiện ích (`MeaningTranslateButtonRow`, 2026-12-05) + ⚙ Quản lý nghĩa.
+    /// hàng dưới aa…AA + cụm nút dịch QT · Nhật · Anh · tiện ích (`MeaningTranslateButtonRow`, 2026-12-05) + ⚙ Quản lý nghĩa.
     private var meaningCardView: some View {
         let isEmpty = customMeaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(spacing: 0) {

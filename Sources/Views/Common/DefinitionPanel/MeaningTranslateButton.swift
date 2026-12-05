@@ -2,12 +2,15 @@ import SwiftUI
 
 /// Một nút của cụm nút dịch ở hàng aa…AA (`MeaningTranslateButtonRow`, mockup
 /// https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX): icon 22 bo 5 giữa khung chạm 30 × 30, badge chữ nhỏ ở góc trên
-/// phải phân biệt nút (anh Bửu: "Phân biệt bằng badge ở góc nút") — QT nền tối, Nhật / Anh nền vàng, EN nền xám, VI nền trắng.
+/// phải phân biệt nút (anh Bửu: "Phân biệt bằng badge ở góc nút") — QT nền tối, Nhật / Anh nền vàng (icon riêng 名), EN nền
+/// xám, VI nền trắng.
 /// Đang chạy ⇒ viền màu nhấn quanh icon; không dùng được ⇒ mờ 35 %; đang chờ nút khác ⇒ khoá, không mờ.
 struct MeaningTranslateButton: View {
     enum Icon {
-        /// Icon app — QT và phiên âm Nhật / Anh (bộ dịch trong máy).
+        /// Icon app — QT.
         case app
+        /// Ô 名 viền vàng — đoán phiên âm tên Nhật / Anh (kiểu B của mockup, anh Bửu chọn 2026-12-05).
+        case phonetic
         case extensionIcon(localPath: String, iconUrl: String?)
     }
 
@@ -71,6 +74,19 @@ struct MeaningTranslateButton: View {
             Image(Self.appIconAssetName)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
+        case .phonetic:
+            // Chữ hạ sát đáy để badge góc trên phải không đè lên.
+            Text(verbatim: "名")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(.white)
+                .padding(.bottom, 1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .background(Color(red: 0.227, green: 0.227, blue: 0.235))  // #3a3a3c
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5)
+                        .strokeBorder(Color(red: 1, green: 0.839, blue: 0.039).opacity(0.75), lineWidth: 1)
+                )
+                .accessibilityHidden(true)
         case .extensionIcon(let localPath, let iconUrl):
             ExtensionIconView(localPath: localPath, iconUrl: iconUrl, size: Self.iconSize)
         }
