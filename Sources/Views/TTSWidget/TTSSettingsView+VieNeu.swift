@@ -1,20 +1,13 @@
 import Combine
 import SwiftUI
 
-/// Phần **VieNeu-TTS** của màn Cài đặt TTS.
-///
-/// Tách khỏi `TTSSettingsView.swift` vì file đó có baseline **519** dòng và lượt nối 2b đẩy nó lên
-/// **540** — tức một vi phạm kiến trúc mới. Cùng khuôn tách `X+Feature.swift` của repo.
+/// Phần **VieNeu-TTS** của màn Cài đặt TTS: hàng giọng đọc, thanh "Tốc độ tổng hợp" (Nano) và các hàng VieNeu của mục
+/// "Phát âm" (Cài đặt TTS kiểu thẻ, 2026-12-05 — trước nằm ở "Quản lý riêng của trình đọc" qua `VieNeuReaderManagementRows`,
+/// màn Giọng dự phòng vẫn dùng bản đó; thêm công tắc VieNeu mới thì thêm **cả hai nơi**). Lối vào Cài đặt VieNeu TTS ở
+/// mục "Nâng cao" (`+Advanced`), bộ đệm ở trang con `TTSBufferSettingsView`.
 extension TTSSettingsView {
-    /// Mục VieNeu của Picker "Trình đọc" — **một** mục cho cả Nano lẫn Turbo (1.3.898): model đi theo giọng chọn ở
-    /// section "Giọng đọc". Luôn hiện: chưa có model nào thì tải ở sheet chọn giọng (nút ⬇ của từng giọng).
-    var vieNeuPickerRows: some View {
-        Text("VieNeu-TTS v3 (Offline)").tag("vieneu")
-    }
-
-    /// Section "Giọng đọc" của VieNeu (1.3.900): **một hàng** tóm tắt giọng đang đọc, bấm ⇒ sheet chọn giọng
-    /// (`VieNeuVoicePickerSheet`, gắn ở gốc `Form` qua `showingVieNeuVoicePicker`). Không còn hàng tải model riêng: mỗi
-    /// giọng trong sheet có nút tải của nó.
+    /// Hàng giọng đọc của VieNeu (1.3.900): tóm tắt giọng đang đọc, bấm ⇒ sheet chọn giọng (`VieNeuVoicePickerSheet`, gắn ở
+    /// gốc `Form` qua `showingVieNeuVoicePicker`). Không có hàng tải model riêng: mỗi giọng trong sheet có nút tải của nó.
     var vieNeuVoicePicker: some View {
         VieNeuVoiceSummaryRow { showingVieNeuVoicePicker = true }
     }
@@ -28,142 +21,79 @@ extension TTSSettingsView {
         vieNeuSynthesisSpeed = VieNeuSynthesisPolicy.synthesisSpeed(from: .standard)
         // Cờ từ điển tiếng Nhật + trạng thái "đã tải từ điển" đọc thẳng kho, cùng lý do.
         vieNeuJapaneseFlags.refresh()
-        // Danh sách giọng + trạng thái tải của hàng "Giọng đọc" / sheet chọn giọng (đọc đĩa ngoài main).
+        // Danh sách giọng + trạng thái tải của hàng giọng đọc / sheet chọn giọng (đọc đĩa ngoài main).
         if ttsManager.tool == "vieneu" { VieNeuVoiceDirectory.shared.reload() }
     }
 
     // MARK: - Tốc độ tổng hợp (1.3.465)
 
-    /// Hàng **"Tốc độ tổng hợp (VieNeu)"** — đặt cạnh thanh Tốc độ trong Section 4 (`VieNeuSynthesisSpeedRow`, dùng chung
-    /// với màn Giọng dự phòng từ 1.3.961).
-    var vieneuSynthesisSpeedRow: some View {
-        VieNeuSynthesisSpeedRow(synthesisSpeed: $vieNeuSynthesisSpeed, playbackSpeed: ttsManager.speed) {
-            // Phần đệm đã tổng hợp ở tốc độ cũ phải bị bỏ: đoạn đang phát được giữ nguyên, các đoạn sau
-            // nạp lại. Không gọi là nghe sai tốc độ mà không có lỗi gì.
+    /// Thanh **"Tốc độ tổng hợp"** của Nano ở mục Tốc độ — cùng khoá, dải, bước, cách lưu với `VieNeuSynthesisSpeedRow` (màn
+    /// Giọng dự phòng). Dòng "Nghe thực tế X×" luôn có mặt dưới thanh, đổi cam khi tích hai thanh vượt 2,0× — kéo thanh này
+    /// lên 1,8× trong khi Tốc độ nghe đang 1,8× là thành 3,24×.
+    var vieNeuSynthesisSpeedSliderRow: some View {
+        let effective = vieNeuSynthesisSpeed * ttsManager.speed
+        // `.orange` là màu cảnh báo literal có chủ ý: màu nhấn do người dùng chọn có thể chính là cam.
+        let effectiveText = Text(TTSSettingsSliderRow.multiplierText(effective, decimals: 2))
+            .foregroundColor(effective > 2.0 ? .orange : .secondary)
+        return TTSSettingsSliderRow(
+            "Tốc độ tổng hợp",
+            value: $vieNeuSynthesisSpeed,
+            range: VieNeuSynthesisPolicy.synthesisSpeedRange,
+            step: 0.05,
+            decimals: 2,
+            footer: Text("Nghe thực tế ") + effectiveText
+        )
+        .onChange(of: vieNeuSynthesisSpeed) { _, newValue in
+            VieNeuSynthesisSpeedRow.store(newValue)
+            // Phần đệm đã tổng hợp ở tốc độ cũ phải bị bỏ: đoạn đang phát được giữ nguyên, các đoạn sau nạp lại.
             ttsManager.invalidateVieNeuSynthesisSpeed()
         }
     }
 
-    /// Đưa tốc độ tổng hợp về 1,0× — dùng cho nút "Đặt lại" của Section 4. Hàng tự lưu + bỏ phần đệm khi giá trị đổi.
+    /// Đưa tốc độ tổng hợp về 1,0× — dùng cho ↺ của mục Tốc độ. Thanh tự lưu + bỏ phần đệm khi giá trị đổi.
     func resetVieNeuSynthesisSpeed() {
         // Turbo không có tốc độ tổng hợp (hàng bị ẩn) ⇒ đừng âm thầm đặt lại giá trị của Nano.
         guard ttsManager.tool == "vieneu", !isVieNeuTurboSelected else { return }
         vieNeuSynthesisSpeed = 1.0
     }
 
-    /// Khối **quản lý riêng của trình đọc** cho VieNeu — hiện thẳng trong Section 3 của màn Cài đặt.
-    ///
-    /// Hàng đầu là lối vào trang **Cài đặt VieNeu TTS** (`VieNeuTTSSettingsView`). Từ 1.3.899 phần còn lại chỉ là công tắc
-    /// từ điển phiên âm + lối vào / nút tải từ điển tiếng Nhật, chung cho Nano lẫn Turbo. Đã
-    /// bỏ (giá trị cũ giữ nguyên, không đọc nữa): "Tiết kiệm pin" / "Chế độ tạo audio" / "Số luồng tổng hợp" (Nano luôn
-    /// Cân bằng 8 bước + 2 luồng — `VieNeuSynthesisPolicy.isPowerSaving`), "Luồng tổng hợp chờ bận (spin)" (luôn tắt),
-    /// "Tự động phiên âm tiếng Nhật" (luôn tắt), hàng "Tổng hợp Turbo" và chú thích. Giải thích nằm sau nút "?" của
-    /// tiêu đề (`readerManagementHeader`).
-    ///
-    /// Tham số *hiệu năng* (số đoạn tải trước, độ dài phân đoạn, ngưỡng nạp bộ đệm) nằm ở Section 5 "Tải trước dữ liệu"
-    /// — xem `vieNeuPrefetchSection` (một nguồn sự thật, bài học 1.3.435).
-    ///
-    /// Các hàng dựng ở `VieNeuReaderManagementRows`, dùng chung với màn Giọng dự phòng (1.3.961). Giọng nhân bản ("Giọng
-    /// của tôi") nằm trong sheet chọn giọng từ 1.3.900.
-    var vieNeuReaderSection: some View {
-        VieNeuReaderManagementRows(flags: vieNeuJapaneseFlags)
-    }
+    // MARK: - Phát âm
 
-    /// Tiêu đề Section 3 "Quản lý riêng của trình đọc": nút "?" giải thích công tắc "Phiên âm tiếng Nhật" của trình đọc
-    /// đang chọn (1.3.973); VieNeu thêm cấu hình cố định của hai model.
-    var readerManagementHeader: some View {
-        SectionHelpHeader(
-            "Quản lý riêng của trình đọc",
-            paragraphs: readerManagementHelpParagraphs
+    /// Các hàng VieNeu đầu mục "Phát âm": công tắc từ điển phiên âm (mặc định **tắt** — VieNeu chỉ gấp macron về ASCII,
+    /// `VieNeuJapanesePreprocessor`), "Phiên âm tiếng Nhật" (chung Nano và Turbo), "Đọc chậm đoạn có tên" (Nano,
+    /// `VieNeuNameFrameBoost`), từ điển tiếng Nhật (một hàng cao cố định: đã tải ⇒ lối vào, chưa tải ⇒ "Chưa tải · Tải").
+    @ViewBuilder
+    var vieNeuPronunciationRows: some View {
+        Toggle(isOn: $vieNeuJapaneseFlags.dictionaryEnabled) {
+            TTSSettingsIconLabel("Từ điển phiên âm VieNeu", icon: .system("book.closed"))
+        }
+        .accessibilityLabel("Áp dụng từ điển phiên âm VieNeu")
+        TTSJapaneseTransliterationRow(tool: TTSJapaneseTransliterationSettings.vieNeuTool, showsIcon: true)
+        TTSSettingsMenuRow(
+            "Đọc chậm đoạn có tên",
+            icon: .system("stopwatch"),
+            selection: $vieNeuJapaneseFlags.nameFrameBoost,
+            options: VieNeuNameFrameBoost.Mode.allCases,
+            optionTitle: { $0.title }
         )
+        VieNeuJapaneseDictionaryRow(flags: vieNeuJapaneseFlags)
     }
 
-    private var readerManagementHelpParagraphs: [LocalizedStringKey] {
-        if ttsManager.tool == "vieneu" { return VieNeuReaderManagementRows.helpParagraphs }
-        if ttsManager.tool == TTSManager.VttsSettings.tool { return VttsReaderManagementRows.helpParagraphs }
-        var paragraphs: [LocalizedStringKey] = []
-        if TTSToolPhoneticDictionaryRows.supports(ttsManager.tool) {
-            paragraphs.append(TTSToolPhoneticDictionaryRows.helpParagraph)
-        }
-        paragraphs.append(TTSJapaneseTransliterationRow.helpParagraph(forTool: ttsManager.tool))
-        return paragraphs
+    /// Giải thích của mục "Phát âm" khi trình đọc là VieNeu (phần riêng của VieNeu).
+    static var vieNeuPronunciationHelp: [LocalizedStringKey] {
+        [
+            TTSJapaneseTransliterationRow.helpParagraph(forTool: TTSJapaneseTransliterationSettings.vieNeuTool),
+            VieNeuJapaneseFlags.nameFrameBoostHelp
+        ]
     }
-
-    /// Hàng "Phiên âm tiếng Nhật" của Section 3 cho Siri / NghiTTS / tiện ích — VieNeu đã có trong
-    /// `VieNeuReaderManagementRows` (dùng chung với màn Giọng dự phòng). Siri / TTS tiện ích có thêm hai hàng từ điển
-    /// phiên âm riêng phía trên (1.3.1211, `TTSToolPhoneticDictionaryRows`; `.id` ⇒ đổi trình đọc là đọc lại công tắc).
-    @ViewBuilder
-    var japaneseTransliterationRow: some View {
-        if ttsManager.tool != "vieneu" {
-            if TTSToolPhoneticDictionaryRows.supports(ttsManager.tool) {
-                TTSToolPhoneticDictionaryRows(tool: ttsManager.tool)
-                    .id(ttsManager.tool)
-            }
-            TTSJapaneseTransliterationRow(tool: ttsManager.tool)
-        }
-    }
-
-    /// Khối "Tải trước dữ liệu" của VieNeu (Section 5).
-    ///
-    /// **Vì sao phải có nhánh riêng**: Section 5 phân nhánh theo engine và **thiếu nhánh `vieneu`**, nên
-    /// VieNeu rơi vào nhánh `else` — nhánh **extension** — và hiện *"Số đoạn tải trước (Extension TTS)"*
-    /// trỏ vào `extPrefetchCount` cùng *"Độ dài đoạn văn (Extension TTS)"* trỏ vào `chunkLength`. Đó chính
-    /// là "2 chỗ config số đoạn tải trước" và nhãn sai. Khoá đúng là `vieneuPrefetchCount` / `vieneuChunk`.
-    ///
-    /// **Độ dài phân đoạn CÓ tác dụng với VieNeu** (không phải thừa): `TTSManager.playbackParagraphs`
-    /// (`:801-803`) cho `vieneu` đi qua `NghiUtteranceSegmenter.expand(baseParagraphs, maximumLength:
-    /// chunkLength)` giống Piper, nên nó quyết định cách chia đoạn để đọc.
-    @ViewBuilder
-    var vieNeuPrefetchSection: some View {
-        Stepper(value: $ttsManager.vieneuPrefetchCount, in: 2...10) {
-            HStack {
-                Text("Số đoạn tải trước (VieNeu):")
-                Spacer()
-                Text("\(ttsManager.vieneuPrefetchCount) đoạn")
-                    .font(.system(.body, design: .monospaced))
-                    .foregroundColor(.secondary)
-            }
-        }
-        Stepper(value: $ttsManager.chunkLength, in: 50...500, step: 10) {
-            HStack {
-                Text("Độ dài phân đoạn (VieNeu):")
-                Spacer()
-                Text("\(ttsManager.chunkLength) ký tự")
-                    .font(.system(.body, design: .monospaced))
-                    .foregroundColor(.secondary)
-            }
-        }
-        VStack(alignment: .leading, spacing: 6) {
-            Stepper(
-                value: Binding(
-                    get: { ttsManager.vieneuSafeCachedTimeThreshold },
-                    set: { ttsManager.setVieNeuSafeCachedTimeThreshold($0) }
-                ),
-                in: 4...20,
-                step: 1
-            ) {
-                HStack {
-                    Text("Ngưỡng nạp bộ đệm (VieNeu):")
-                    Spacer()
-                    Text("\(Int(ttsManager.vieneuSafeCachedTimeThreshold))s")
-                        .font(.system(.body, design: .monospaced))
-                }
-            }
-            Text("Nạp thêm khi đệm còn dưới \(Int(ttsManager.vieneuSafeCachedTimeThreshold)) giây.")
-                .font(.caption)
-                .foregroundColor(.secondary)
-        }
-    }
-
 }
 
 /// Trạng thái của phần **tiếng Nhật** cho VieNeu (công tắc "Tự động phiên âm tiếng Nhật" bỏ ở 1.3.899). Công tắc "Đọc tên
 /// Nhật theo âm tiết" (1.3.950) từ 1.3.973 là hàng chung "Phiên âm tiếng Nhật" (`TTSJapaneseTransliterationRow`, tự giữ
 /// trạng thái, lưu riêng từng trình đọc) nên không còn ở đây.
 ///
-/// **Vì sao không dùng `@AppStorage`**: `TTSSettingsView.swift` chỉ còn **3 dòng** tới trần 519 của
-/// `check_architecture.py`, mà hai `@AppStorage` cộng một `@State` là vừa đúng 3 dòng. Gom vào một
-/// `ObservableObject` tốn **một** dòng ở file chính và vẫn còn chỗ cho lần sau.
+/// **Vì sao gom vào một `ObservableObject`** (thay vì `@AppStorage` ở `TTSSettingsView`): có từ lúc file chính sát trần
+/// dòng của `check_architecture.py`; nay dùng chung với màn Giọng dự phòng (`VieNeuReaderManagementRows`).
 ///
 /// **Vì sao `refresh()` đọc thẳng `UserDefaults`**: đây là bài học lỗi **1.3.456** — *"vào Cài đặt TTS từ
 /// tab Cài đặt thì luôn hiển thị giá trị mặc định dù đã thay đổi cài đặt rồi"*: `@State` chỉ khởi tạo
@@ -179,7 +109,7 @@ final class VieNeuJapaneseFlags: ObservableObject, @unchecked Sendable {
         didSet { VieNeuNameFrameBoost.mode = nameFrameBoost }
     }
 
-    /// Đoạn giải thích sau nút "?" của mục Quản lý riêng — dùng chung Cài đặt TTS và màn Giọng dự phòng.
+    /// Đoạn giải thích sau nút "?" — mục "Phát âm" của Cài đặt TTS và "Quản lý riêng của trình đọc" của màn Giọng dự phòng.
     static let nameFrameBoostHelp: LocalizedStringKey =
         "**Đọc chậm đoạn có tên (Nano)**: đoạn có tên phiên âm theo âm tiết (Gô Cu, Naruto…) được kéo dài tới 30% để không nuốt chữ. **Miễn phí** chỉ dùng phần máy vốn đã tính sẵn, không tốn thêm pin. **Ít nhất 10%** kéo dài thêm cả những đoạn không còn phần miễn phí, tốn thêm chút ít."
 

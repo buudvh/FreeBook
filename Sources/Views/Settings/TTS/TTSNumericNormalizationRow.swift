@@ -5,13 +5,26 @@ import SwiftUI
 /// điều khiển cả VieNeu; nay `OfflineTTSTextPipeline` đọc nó cho cả ba trình đọc (luật `VietnameseReadingRule` có
 /// `isNumeric`). vtts tắt ⇒ bỏ các luật Swift, runtime C vẫn tự đọc số đếm / ngày / giờ.
 ///
-/// Đặt **bên trong** một `Section`: Cài đặt TTS (mục số, khi trình đọc là offline) và màn Giọng dự phòng. Đổi giá trị ⇒
+/// Đặt **bên trong** một `Section`: Cài đặt TTS (mục "Phát âm", khi trình đọc là offline — `showsIcon: true`) và màn Giọng
+/// dự phòng. Đổi giá trị ⇒
 /// `TTSSettingsSnapshot.numericNormalization` khác ⇒ đóng Cài đặt là dựng lại đoạn (cả khi giá trị đổi từ màn Giọng dự phòng).
 struct TTSNumericNormalizationRow: View {
     @AppStorage(PreprocessorSettingKey.numericNormalizationEnabled) private var isOn = true
+    /// `true` ⇒ nhãn có ô icon "123" (Cài đặt TTS kiểu thẻ, 2026-12-05); mặc định nhãn chữ trơn (màn Giọng dự phòng).
+    private let showsIcon: Bool
+
+    init(showsIcon: Bool = false) {
+        self.showsIcon = showsIcon
+    }
 
     var body: some View {
-        Toggle("Chuẩn hóa cách đọc số", isOn: $isOn)
+        Toggle(isOn: $isOn) {
+            if showsIcon {
+                TTSSettingsIconLabel("Chuẩn hóa cách đọc số", icon: .glyph("123"))
+            } else {
+                Text("Chuẩn hóa cách đọc số")
+            }
+        }
             .onChange(of: isOn) { _, newValue in
                 AppLogger.shared.log("[TTSSettings] Chuẩn hóa cách đọc số (mọi trình đọc offline): \(newValue ? "bật" : "tắt")")
             }

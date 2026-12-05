@@ -123,7 +123,7 @@ struct VieNeuTTSSettingsView: View {
                 Label("Từ điển phiên âm tiếng Nhật", systemImage: "character.book.closed")
             }
         } header: {
-            SectionHelpHeader("Tiếng Nhật", paragraphs: ["Từ điển **riêng của VieNeu**, độc lập với từ điển của NghiTTS. Bật/tắt áp dụng ở **Cài đặt TTS → Quản lý riêng của trình đọc**; cả hai công tắc ở đó mặc định **tắt**."])
+            SectionHelpHeader("Tiếng Nhật", paragraphs: ["Từ điển **riêng của VieNeu**, độc lập với từ điển của NghiTTS. Bật/tắt áp dụng ở **Cài đặt TTS → Phát âm**; cả hai công tắc ở đó mặc định **tắt**."])
         }
     }
 

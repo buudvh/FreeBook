@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Hàng **"Giọng đọc"** dạng tóm tắt — cùng dáng `VieNeuVoiceSummaryRow`: vòng tròn 38 pt màu nhấn với `waveform`, tên giọng,
-/// dòng phụ (hoặc dòng cam "Chưa tải dữ liệu giọng · chạm để tải"), badge, chevron. Chỉ vẽ; dữ liệu do
+/// Hàng **"Giọng đọc"** dạng tóm tắt — cùng dáng `VieNeuVoiceSummaryRow`: vòng tròn 44 pt màu nhấn với `waveform`, tên giọng
+/// đậm vừa, dòng phụ (hoặc dòng cam "Chưa tải dữ liệu giọng · chạm để tải"), badge, chevron (cỡ theo thẻ đầu của Cài đặt TTS
+/// kiểu thẻ, 2026-12-05 — màn Giọng dự phòng dùng chung nên đổi theo). Chỉ vẽ; dữ liệu do
 /// `TTSReaderVoiceSummaryRow` tính theo trình đọc.
 struct TTSVoiceSummaryRow: View {
     let name: String
@@ -17,14 +18,14 @@ struct TTSVoiceSummaryRow: View {
                 ZStack {
                     Circle().fill(Color.accentColor.opacity(0.18))
                     Image(systemName: "waveform")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 19, weight: .semibold))
                         .foregroundColor(.accentColor)
                 }
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name)
-                        .font(.body)
+                        .font(.body.weight(.semibold))
                         .foregroundColor(.primary)
                         .lineLimit(1)
                     if isMissing {
@@ -42,10 +43,9 @@ struct TTSVoiceSummaryRow: View {
                 }
                 Spacer(minLength: 8)
                 badge
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                TTSSettingsIconLabel.disclosure
             }
+            .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

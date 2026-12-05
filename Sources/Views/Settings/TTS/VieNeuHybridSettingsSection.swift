@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// Mục **"Đọc lai Nano · Turbo"** (1.3.934) của Cài đặt TTS — dưới hàng "Giọng đọc", chỉ khi trình đọc là VieNeu (1.3.943;
-/// trước đó ở Cài đặt VieNeu TTS): hai công tắc (mặc định bật, `VieNeuHybridSettings`) +
-/// một dòng trạng thái cặp giọng. Giải thích chỉ sau nút "?" (`SectionHelpHeader`).
+/// Mục **"Đọc lai Nano · Turbo"** (1.3.934) của Cài đặt TTS — dưới mục "Tốc độ", chỉ khi trình đọc là VieNeu (1.3.943;
+/// trước đó ở Cài đặt VieNeu TTS): hai công tắc có ô icon (mặc định bật, `VieNeuHybridSettings`) + **một** hàng trạng thái
+/// cặp giọng cao cố định. Giải thích chỉ sau nút "?" (`SectionHelpHeader`).
 ///
 /// Đổi công tắc ⇒ `TTSManager.vieNeuHybridSettingsDidChange()`: phát nốt đoạn đang đọc, nạp lại phần sau bằng engine
 /// mới. Dòng trạng thái tra cặp giọng (đọc hai `voices_custom.json` + kiểm file) ở nền, không trong `body`.
 ///
-/// Tự tạo bản cặp (1.3.938, `VieNeuHybridPairProvisioner`): đang tạo / đang chờ / thiếu file ("Tải và tạo" · "Bỏ qua
-/// giọng này") / lỗi ("Thử lại") thay cho dòng trạng thái cặp.
+/// Tự tạo bản cặp (1.3.938, `VieNeuHybridPairProvisioner`): đang tạo / đang chờ / thiếu file / lỗi thay **chữ** của hàng
+/// trạng thái tại chỗ (Cài đặt TTS kiểu thẻ, 2026-12-05 — không chèn hàng, không thanh tiến độ dài): nút chữ cuối hàng
+/// "Bỏ qua" · "Tải" (thiếu file — nhãn trợ năng "Bỏ qua giọng này" / "Tải và tạo bản …"), "Thử lại" (lỗi), vòng xoay nhỏ
+/// (đang tạo).
 struct VieNeuHybridSettingsSection: View {
     @AppStorage(VieNeuHybridSettings.languageKey) private var languageEnabled = true
     @AppStorage(VieNeuHybridSettings.thermalKey) private var thermalEnabled = true
@@ -21,12 +23,12 @@ struct VieNeuHybridSettingsSection: View {
     var body: some View {
         Section {
             Toggle(isOn: $languageEnabled) {
-                Label("Tiếng nước ngoài đọc bằng Turbo", systemImage: "globe")
+                TTSSettingsIconLabel("Tiếng nước ngoài đọc bằng Turbo", icon: .system("globe"))
             }
             Toggle(isOn: $thermalEnabled) {
-                Label("Máy nóng thì đọc bằng Nano", systemImage: "thermometer.medium")
+                TTSSettingsIconLabel("Máy nóng thì đọc bằng Nano", icon: .system("thermometer.medium"))
             }
-            provisionRows
+            provisionRow
         } header: {
             SectionHelpHeader("Đọc lai Nano · Turbo", paragraphs: [
                 "Chỉ chạy khi giọng đang chọn có **cặp** ở cả hai model: giọng có sẵn trùng tên (Adam, Mai Anh, Trúc Ly, Anh Khôi, Mạnh Dũng, Mỹ Duyên, Đức Trí) hoặc giọng nhân bản tạo cho **Cả hai**. Cần tải đủ Nano, Turbo và giọng Turbo của cặp.",
@@ -42,30 +44,65 @@ struct VieNeuHybridSettingsSection: View {
         .task(id: refreshToken) { await reloadStatus() }
     }
 
-    @ViewBuilder
-    private var provisionRows: some View {
+    /// Hàng trạng thái — **luôn** có mặt, cao cố định (2 dòng chữ nhỏ), chỉ chữ + nút cuối hàng đổi theo trạng thái.
+    private var provisionRow: some View {
+        HStack(spacing: 12) {
+            Text(provisionText)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            provisionActions
+        }
+        .frame(minHeight: 40, maxHeight: 40)
+    }
+
+    private var provisionText: String {
         switch provisioner.state {
         case .running(let source):
-            VStack(alignment: .leading, spacing: 5) {
-                Text("Đang tạo bản \(source.target.label) cho \(source.name) · \(runningStep)")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                ProgressView()
-                    .progressViewStyle(.linear)
-                    .scaleEffect(x: 1, y: 0.6, anchor: .center)
-            }
+            return "Đang tạo bản \(source.target.label) cho \(source.name) · \(runningStep)"
         case .waiting(let source):
-            footnote("Chờ tạo bản \(source.target.label) cho \(source.name) — khi dừng đọc truyện hoặc mở lại app.")
+            return "Chờ tạo bản \(source.target.label) cho \(source.name) — khi dừng đọc truyện hoặc mở lại app."
         case .needsDownload(let source, let bytes):
-            footnote("\(source.name) chưa có bản \(source.target.label) · cần tải \(VieNeuSizeFormatter.megabytes(bytes))")
-            Button("Tải và tạo bản \(source.target.label)") { provisioner.downloadAndCreate() }
-            Button("Bỏ qua giọng này") { provisioner.skip() }
-                .foregroundStyle(.secondary)
+            return "\(source.name) chưa có bản \(source.target.label) · cần tải \(VieNeuSizeFormatter.megabytes(bytes))"
         case .failed(_, let message):
-            footnote(message)
-            Button("Thử lại") { provisioner.retry() }
+            return message
         case .idle:
-            if let status { footnote(status) }
+            // Lượt đọc trạng thái đầu chưa xong ⇒ chữ rỗng, hàng vẫn giữ chỗ.
+            return status ?? ""
+        }
+    }
+
+    /// Nút chữ cuối hàng — `.borderless` để mỗi nút bấm riêng trong hàng của `Form`.
+    @ViewBuilder
+    private var provisionActions: some View {
+        switch provisioner.state {
+        case .running:
+            ProgressView()
+                .controlSize(.small)
+        case .needsDownload(let source, _):
+            Button("Bỏ qua") { provisioner.skip() }
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Bỏ qua giọng này")
+                .modifier(ActionButtonStyle())
+            Button("Tải") { provisioner.downloadAndCreate() }
+                .accessibilityLabel("Tải và tạo bản \(source.target.label)")
+                .modifier(ActionButtonStyle())
+        case .failed:
+            Button("Thử lại") { provisioner.retry() }
+                .modifier(ActionButtonStyle())
+        case .waiting, .idle:
+            EmptyView()
+        }
+    }
+
+    /// Kiểu nút chữ cuối hàng trạng thái.
+    private struct ActionButtonStyle: ViewModifier {
+        func body(content: Content) -> some View {
+            content
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.borderless)
         }
     }
 
@@ -76,12 +113,6 @@ struct VieNeuHybridSettingsSection: View {
         case .creating: return "tạo giọng…"
         case nil: return "chuẩn bị…"
         }
-    }
-
-    private func footnote(_ text: String) -> some View {
-        Text(text)
-            .font(.footnote)
-            .foregroundStyle(.secondary)
     }
 
     private func settingsChanged(_ which: VieNeuHybridPairProvisioner.Switch, isOn: Bool) {

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Hàng **"Tốc độ tổng hợp (VieNeu)"** của Nano — dùng chung cho Cài đặt TTS và màn Giọng dự phòng (1.3.961, trước đó
-/// hai màn chép riêng một bản). Cùng khoá `VieNeuSynthesisPolicy.synthesisSpeedKey`.
+/// Hàng **"Tốc độ tổng hợp (VieNeu)"** của Nano ở màn Giọng dự phòng (1.3.961 dùng chung với Cài đặt TTS; từ 2026-12-05
+/// Cài đặt TTS kiểu thẻ vẽ hàng riêng bằng `TTSSettingsSliderRow` nhưng lưu qua cùng `store(_:)`). Cùng khoá
+/// `VieNeuSynthesisPolicy.synthesisSpeedKey`.
 ///
 /// Khác thanh Tốc độ ở chỗ: giá trị này **đưa vào model** (`secs = exp(log_s)/speed`), không phải tăng tốc lúc phát. Tốc
 /// độ nghe = **tích** hai thanh, nên bắt buộc phải hiện tích đó — nếu không, kéo thanh này lên 1,8× trong khi thanh Tốc độ
@@ -37,9 +38,14 @@ struct VieNeuSynthesisSpeedRow: View {
             .foregroundColor(.secondary)
         }
         .onChange(of: synthesisSpeed) { _, newValue in
-            // Bước 0,05 cộng dồn số thực ra kiểu 1.1500000000000001 ⇒ làm tròn 2 chữ số khi lưu (1.3.502).
-            UserDefaults.standard.set((newValue * 100).rounded() / 100, forKey: VieNeuSynthesisPolicy.synthesisSpeedKey)
+            Self.store(newValue)
             onSaved()
         }
+    }
+
+    /// Lưu tốc độ tổng hợp — dùng chung với hàng "Tốc độ tổng hợp" của Cài đặt TTS kiểu thẻ (`TTSSettingsView+VieNeu`).
+    /// Bước 0,05 cộng dồn số thực ra kiểu 1.1500000000000001 ⇒ làm tròn 2 chữ số khi lưu (1.3.502).
+    static func store(_ value: Double) {
+        UserDefaults.standard.set((value * 100).rounded() / 100, forKey: VieNeuSynthesisPolicy.synthesisSpeedKey)
     }
 }

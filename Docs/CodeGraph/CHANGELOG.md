@@ -2,6 +2,24 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1234] - 2026-12-05
+
+### feat: Cài đặt TTS kiểu thẻ theo mockup — mục Tốc độ, Phát âm, Nâng cao; giải thích sau nút ?, bộ đệm ở trang con
+
+- Anh Bửu 2026-12-05 duyệt mockup https://claude.ai/artifact/SLcxm7nvLcm8XQ5JktKdzX ("mockup Ok"): làm lại giao diện màn Cài đặt TTS, **chỉ đổi cách trình bày** — mọi cài đặt còn lối vào, không đổi khoá `@AppStorage` / logic.
+- **Bố cục** (`TTSSettingsView` + `+Reader` / `+Speed` / `+Pronunciation` / `+Advanced` mới): `Form` nhóm thẻ, tiêu đề mục chữ hoa, giải thích chỉ sau nút "?" (bỏ các chú thích dưới hàng: ngưỡng đệm, ngắt số, cao độ), hàng cao cố định. Mảnh dùng chung ở `Views/Settings/TTS/SettingsCard/` (ô icon, tiêu đề mục có "?" + ↺, hàng thanh trượt − / thanh / +, hàng stepper, hàng menu chữ ngắn, hàng từ điển "… · Bật ›").
+- **Thẻ đầu**: hàng giọng đọc (vòng 44, tên đậm — màn Giọng dự phòng dùng chung nên đổi theo) + "Trình đọc" (menu giữ nhãn và thứ tự Picker cũ, cuối hàng tên ngắn "VieNeu-TTS v3 · Offline"…).
+- **Tốc độ** (thay "Cấu hình giọng nói"): "Tốc độ nghe"; Nano thêm "Tốc độ tổng hợp" với dòng "Nghe thực tế X×" luôn có mặt (cam khi > 2,0×); vtts "Tự đọc nhanh tối đa" (`VttsNativeSpeedSliderRow`, dòng "vtts đọc X× · trình phát kéo thêm Y×"); Turbo: dòng "Turbo theo kịp tới khoảng 2,0×" luôn có mặt, vượt mức đổi thành cảnh báo cam tại chỗ; **Cao độ chỉ Siri** (engine offline / TTS tiện ích không chỉnh được — trước hiện mờ). ↺ = "Đặt lại" cũ. Dải, bước lấy từ `TTSSpeedPolicy`, `VieNeuSynthesisPolicy`, `VttsTTSService`.
+- **Đọc lai Nano · Turbo**: công tắc có ô icon, trạng thái cặp giọng là **một** hàng cao cố định, nút chữ cuối hàng "Bỏ qua" · "Tải" (thiếu file) / "Thử lại" (lỗi) / vòng xoay nhỏ (đang tạo — thay thanh tiến độ), không chèn hàng.
+- **Khi giọng online lỗi** gộp mục "TTS online" cũ: Giọng dự phòng ›, "Số lần thử lại" (khoá ở 1 khi có giọng dự phòng), "Chờ mỗi lượt" (= Timeout mỗi lượt thử). `TTSOnlineSynthesisSection` bỏ.
+- **Phát âm** (gộp phần phát âm của "Quản lý riêng của trình đọc", "Quản lý thay thế ký tự", "Tiền Xử Lý Số Rời Rạc"): VieNeu — công tắc từ điển phiên âm, "Phiên âm tiếng Nhật", "Đọc chậm đoạn có tên" (menu), "Từ điển tiếng Nhật" một hàng ("Đã tải ›" / "Chưa tải · Tải"); NghiTTS — Từ điển phiên âm cá nhân, Tiền xử lý & ngắt nghỉ, "Phiên âm tiếng Nhật"; vtts / Siri / TTS tiện ích — hàng gộp "Từ điển phiên âm … · Bật ›", công tắc **Áp dụng** dời vào đầu trang từ điển (`VttsPhoneticDictionaryView` / `TTSToolPhoneticDictionaryView` `showsApplyToggle`; màn Giọng dự phòng và từ điển chung giữ công tắc ở hàng). Sau đó "Thay thế ký tự", "Chuẩn hoá cách đọc số" (trình đọc offline), "Ngắt cụm số" (`TTSNumberSeparatorMenuRow` — menu nhãn đủ, cuối hàng chữ ngắn; lưu qua `@AppStorage` cùng khoá nên chọn xong hàng vẽ lại ngay).
+- **Nâng cao**: Cài đặt VieNeu TTS / Cài đặt NghiTTS / Cấu hình tiện ích; bộ đệm ("Tải trước dữ liệu" cũ) — trình đọc **một** thiết lập (Siri, vtts, tiện ích tự khai đủ) ⇒ stepper ngay trong mục + ↺ ở tiêu đề; **từ hai** ⇒ "Bộ đệm & tải trước ›" sang trang con `TTSBufferSettingsView` (↺ ở header). Khoá, dải, bước, nhánh theo trình đọc giữ nguyên (`TTSBufferSettingRows.kinds`).
+- Hàng dùng chung với màn Giọng dự phòng / Cấu hình NghiTTS đổi kiểu **opt-in** (`showsIcon`), các màn đó giữ bố cục cũ. Chữ hướng dẫn "Cài đặt TTS → Quản lý riêng của trình đọc" ở màn Từ điển tiếng Nhật và Cài đặt VieNeu TTS đổi thành "→ Phát âm". Bỏ `TTSSettingsView+Voice`, `+Vtts`, `+NumberPreprocessing`.
+- **Lệch mockup**: TTS tiện ích vẫn có hàng "Từ điển phiên âm" (mockup Online không vẽ, nhưng code có từ điển riêng); "Nâng cao" có ↺ khi bộ đệm nằm thẳng trong mục (giữ "Đặt lại"); mục Phát âm của TTS tiện ích có nút "?"; chữ giải thích lấy từ code; nhãn "Đọc chậm đoạn có tên" bỏ "(Nano)" như mockup (giải thích vẫn ghi); chữ cảnh báo Turbo rút còn một dòng; "Chuẩn hóa" giữ chính tả của code.
+- Ghi chú `.claude/rules` (`tts.md`, `tts-vieneu.md`, `ui-conventions.md`) **chưa** cập nhật: hook không cho session con sửa `.claude/` — nội dung cần sửa đã chuyển cho session chính.
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1204 sang `CHANGELOG.archive.md`.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1233] - 2026-12-05
 
 ### fix: về chương đang đọc từ sheet nghe cũng đóng màn Lọc name local
@@ -338,13 +356,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Mảnh dùng chung mới ở `Views/Common/DefinitionPanel/`: `DefinitionHeaderActions` (⧉ qua `ClipboardCopier`, toast "Đã chép …"; menu Tra), `SelectionChevronPill`, `.definitionCard()`, `.definitionRowLabel()`. `ReaderRuleTraceChip` gọn một dòng (phạm vi + trạng thái đọc ở dòng nghĩa rule).
 - Không đổi luật lưu / tra / rule. Tài liệu: `ui-conventions.md` (mục mới "Panel Dịch & màn Sửa từ — bố cục thẻ", sửa mục "Danh sách vế trái chữ Hán").
 - Chưa build (máy Windows), chưa thử trên máy — nhất là chiều cao thật của các khối, menu Tra trong sheet, chỗ badge dài ở header Sửa từ trên máy 375 pt. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1204] - 2026-12-02
-
-### fix: header màn duyệt Lọc name local không còn trong suốt sau khi đóng sheet con của màn Sửa từ; log chuỗi màn khi sheet chồng sheet
-
-- Anh Bửu 2026-12-02: "mở quản lý tiền tố hậu tố rồi đóng đi thì header duyệt tên riêng bị trong suốt dẫn đến title và icon bị đè lên header của reader" — bị ngay lúc đóng màn Quản lý (màn Sửa từ còn mở), cả với màn Thêm / Sửa của hàng Tiền / Hậu; duyệt bản diễn giải, gửi log phiên 1.3.1202 (đúng chuỗi Sửa từ ⇒ Quản lý ⇒ đóng, không dòng lỗi — đầu dò header chỉ ghi lúc màn hiện ra nên không bắt được lúc hỏng).
-- **`LocalNameFilterSheet`** (màn toàn màn chứa màn duyệt) tự vẽ nền đặc `systemBackground` phủ cả vùng an toàn: sheet chồng sheet trên màn này để lộ Reader phía sau qua vùng header (thanh điều hướng iOS 26 không có nền) — có nền đặc thì không gì lộ ra. Nguyên nhân phía UIKit **chưa xác nhận**.
-- **Log chẩn đoán `🧭 [PresentChain]`** (`PresentationChainProbe`, file mới ở `Views/Common/FittedSheet/`): sheet đo trước mở từ màn đã được trình bày ⇒ ghi chuỗi màn từ gốc cửa sổ lúc mở xong, đóng xong / vuốt đóng (và lại sau 0,4 s): tên type · kiểu trình bày · có trong cửa sổ không · khung thật trong cửa sổ · độ mờ nền / alpha. Chỉ khi bật Ghi log.
-- Tài liệu: `ui-conventions.md` (mục "Màn toàn màn thay sheet").
-- Chưa build (máy Windows), chưa thử trên máy. Còn bị thì xin anh log phiên có bật Ghi log (dòng `🧭`). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

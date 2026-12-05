@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Các hàng **"Quản lý riêng của trình đọc"** của VieNeu — dùng chung cho Cài đặt TTS (`TTSSettingsView+VieNeu`) và màn
-/// Giọng dự phòng (`TTSFallbackVoiceSettingsView`). 1.3.961: trước đó hai màn chép riêng một bản, thêm công tắc VieNeu mới
-/// là phải nhớ thêm cả hai nơi.
+/// Các hàng **"Quản lý riêng của trình đọc"** của VieNeu ở màn Giọng dự phòng (`TTSFallbackVoiceSettingsView`). 1.3.961–
+/// 2026-12-05 dùng chung với Cài đặt TTS; từ bản kiểu thẻ Cài đặt TTS chia các hàng này vào mục "Phát âm" / "Nâng cao"
+/// (`TTSSettingsView+VieNeu`, `+Advanced`) — thêm công tắc VieNeu mới thì thêm **cả hai nơi**.
 ///
 /// Gồm: lối vào trang Cài đặt VieNeu TTS, công tắc từ điển phiên âm + "Phiên âm tiếng Nhật" (hàng chung mọi trình đọc,
 /// `TTSJapaneseTransliterationRow`), Picker "Đọc chậm đoạn có
@@ -13,9 +13,13 @@ struct VieNeuReaderManagementRows: View {
     /// Mở từ màn Giọng dự phòng ⇒ trang Cài đặt VieNeu TTS chỉ lưu lựa chọn giọng, không chuyển trình đọc chính.
     var selectsForFallback = false
 
-    /// Đoạn giải thích sau nút "?" của tiêu đề "Quản lý riêng của trình đọc" khi trình đọc là VieNeu.
+    /// Cấu hình cố định của hai model — mục "Nâng cao" của Cài đặt TTS kiểu thẻ dùng riêng câu này.
+    static let engineConfigHelp: LocalizedStringKey =
+        "Nano luôn chạy Cân bằng (8 bước) + 2 luồng, không chờ bận. Turbo luôn 2 luồng trên lõi hiệu năng."
+
+    /// Đoạn giải thích sau nút "?" của tiêu đề "Quản lý riêng của trình đọc" (màn Giọng dự phòng) khi chọn VieNeu.
     static let helpParagraphs: [LocalizedStringKey] = [
-        "Nano luôn chạy Cân bằng (8 bước) + 2 luồng, không chờ bận. Turbo luôn 2 luồng trên lõi hiệu năng.",
+        engineConfigHelp,
         TTSJapaneseTransliterationRow.helpParagraph(forTool: TTSJapaneseTransliterationSettings.vieNeuTool),
         VieNeuJapaneseFlags.nameFrameBoostHelp
     ]
@@ -59,16 +63,9 @@ struct VieNeuReaderManagementRows: View {
         }
     }
 
-    /// Tải từ điển rồi làm mới cờ "đã tải" ⇒ hàng cảnh báo + nút tải đổi thành lối vào ngay.
+    /// Tải từ điển rồi làm mới cờ "đã tải" ⇒ hàng cảnh báo + nút tải đổi thành lối vào ngay (dùng chung với
+    /// `VieNeuJapaneseDictionaryRow` của Cài đặt TTS).
     private func downloadJapaneseDictionary() {
-        Task {
-            do {
-                try await VieNeuJapaneseDictionary.shared.downloadInitialDictionary()
-                flags.refresh()
-                ToastManager.shared.show(message: "Tải từ điển tiếng Nhật thành công!", type: .success)
-            } catch {
-                ToastManager.shared.show(message: "Không thể tải từ điển: \(error.localizedDescription)", type: .error)
-            }
-        }
+        Task { await VieNeuJapaneseDictionaryRow.download(flags: flags) }
     }
 }

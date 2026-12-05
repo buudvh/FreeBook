@@ -20,7 +20,7 @@ extension VieNeuJapaneseDictionaryView {
         } footer: {
             // Cảnh báo trạng thái (đang tắt áp dụng) giữ ở footer; phần giải thích nằm ở nút "?".
             if !JapaneseFlags.dictionaryEnabled {
-                Text("Đang **tắt** áp dụng ⇒ thêm từ ở đây vẫn **chưa** nghe thấy khác. Bật ở **Cài đặt TTS → Quản lý riêng của trình đọc**.")
+                Text("Đang **tắt** áp dụng ⇒ thêm từ ở đây vẫn **chưa** nghe thấy khác. Bật ở **Cài đặt TTS → Phát âm**.")
             }
         }
     }

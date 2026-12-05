@@ -9,6 +9,9 @@ import UniformTypeIdentifiers
 /// đọc tiếng Anh theo bộ đọc của NghiTTS / VieNeu, không dùng cho vtts).
 ///
 /// Ghi qua `VttsPhoneticDictionary` (actor). Khoá giữ dấu, hạ chữ thường — xem type đó.
+///
+/// Mở từ Cài đặt TTS kiểu thẻ (2026-12-05) ⇒ `showsApplyToggle`: đầu danh sách có công tắc "Áp dụng từ điển phiên âm vtts"
+/// (hàng ở Cài đặt TTS chỉ hiện Bật / Tắt). Màn Giọng dự phòng vẫn có công tắc ở `VttsReaderManagementRows` nên không bật cờ.
 struct VttsPhoneticDictionaryView: View {
     struct ExportDocument: Identifiable {
         var id: String { url.absoluteString }
@@ -24,6 +27,8 @@ struct VttsPhoneticDictionaryView: View {
 
     private static let pageSize = 100
 
+    let showsApplyToggle: Bool
+    @AppStorage(VttsPhoneticDictionary.enabledKey) private var dictionaryEnabled = true
     @State private var allWords: [String: String] = [:]
     @State private var sortedKeys: [String] = []
     @State private var searchText = ""
@@ -41,6 +46,10 @@ struct VttsPhoneticDictionaryView: View {
         let query = VttsPhoneticDictionary.normalizedKey(searchText)
         guard !query.isEmpty else { return sortedKeys }
         return sortedKeys.filter { $0.contains(query) }
+    }
+
+    init(showsApplyToggle: Bool = false) {
+        self.showsApplyToggle = showsApplyToggle
     }
 
     var body: some View {
@@ -138,6 +147,11 @@ struct VttsPhoneticDictionaryView: View {
             : []
 
         List { Group {
+            if showsApplyToggle {
+                Section {
+                    Toggle("Áp dụng từ điển phiên âm vtts", isOn: $dictionaryEnabled)
+                }
+            }
             if allWords.isEmpty {
                 Section {
                     Text("Chưa có từ nào. Bấm nút **+** ở góc dưới để thêm từ, hoặc bôi đen một từ trong truyện › **Phiên âm** › **Lưu vào vtts**.")

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Hàng **"Giọng đọc"** của Cài đặt TTS khi trình đọc là VieNeu (1.3.900): vòng tròn icon, tên giọng đang đọc + nhãn nhỏ
-/// "Nano" / "Turbo", dòng phụ thông tin, badge Nhẹ / Vừa / Nặng, chevron. Bấm ⇒ sheet chọn giọng (`onTap`).
+/// Hàng **giọng đọc** ở thẻ đầu Cài đặt TTS khi trình đọc là VieNeu (1.3.900; cỡ theo bản kiểu thẻ 2026-12-05 — vòng tròn
+/// 44 pt, tên đậm vừa): vòng tròn icon, tên giọng đang đọc + nhãn nhỏ "Nano" / "Turbo", dòng phụ thông tin, badge Nhẹ / Vừa /
+/// Nặng, chevron. Bấm ⇒ sheet chọn giọng (`onTap`). Màn Giọng dự phòng dùng chung.
 ///
 /// Giọng hiển thị = giọng trình đọc **đang dùng** (model hiệu lực + `selectedVoice`): lựa chọn Turbo mà máy thiếu file
 /// Turbo thì hiện giọng Nano đang thay. Chưa tải dữ liệu của giọng đó ⇒ dòng phụ cam "Chưa tải dữ liệu giọng".
@@ -21,15 +22,15 @@ struct VieNeuVoiceSummaryRow: View {
                 ZStack {
                     Circle().fill(Color.accentColor.opacity(0.18))
                     Image(systemName: "waveform")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 19, weight: .semibold))
                         .foregroundColor(.accentColor)
                 }
-                .frame(width: 38, height: 38)
+                .frame(width: 44, height: 44)
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(entry?.name ?? selection.voiceId)
-                            .font(.body)
+                            .font(.body.weight(.semibold))
                             .foregroundColor(.primary)
                             .lineLimit(1)
                         modelTag(selection.model)
@@ -59,10 +60,9 @@ struct VieNeuVoiceSummaryRow: View {
                 }
                 Spacer(minLength: 8)
                 VieNeuVoiceWeightBadge(weight: entry?.weight ?? (selection.model == .nano ? .light : .medium))
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                TTSSettingsIconLabel.disclosure
             }
+            .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

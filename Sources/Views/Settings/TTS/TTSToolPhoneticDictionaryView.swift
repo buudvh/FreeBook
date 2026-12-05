@@ -2,13 +2,18 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Màn **"Từ điển phiên âm"** riêng của Siri / một TTS tiện ích (1.3.1211, anh Bửu: "thêm từ điển phiên âm cho
-/// riêng mỗi tts (kiểu giống vieneutts, vtts, nghitts)") — mở từ Cài đặt TTS › "Quản lý riêng của trình đọc"
-/// (`TTSToolPhoneticDictionaryRows`). Khuôn y `VttsPhoneticDictionaryView`: ô tìm, nạp 100 từ / lượt, chạm hàng ⇒
-/// `EditWordSheet`, thùng rác / vuốt để xoá, nút "+" nổi ⇒ `AddWordSheet(target: .tool)` (popup Lưu tích sẵn từ điển này),
+/// riêng mỗi tts (kiểu giống vieneutts, vtts, nghitts)") — mở từ Cài đặt TTS › mục "Phát âm" (hàng gộp
+/// `TTSPhoneticDictionaryLinkRow`); từ điển chung mở từ `TTSToolPhoneticDictionaryRows`. Khuôn y
+/// `VttsPhoneticDictionaryView`: ô tìm, nạp 100 từ / lượt, chạm hàng ⇒ `EditWordSheet`, thùng rác / vuốt để xoá, nút "+" nổi ⇒ `AddWordSheet(target: .tool)` (popup Lưu tích sẵn từ điển này),
 /// ngăn kéo "…": Nhập từ file…, Xuất .plist / .json, Xoá tất cả. Ghi qua `TTSToolPhoneticDictionary` (khoá giữ dấu).
+///
+/// Mở từ Cài đặt TTS kiểu thẻ (2026-12-05) ⇒ `showsApplyToggle`: đầu danh sách có công tắc "Áp dụng từ điển phiên âm"
+/// (hàng gộp "Từ điển phiên âm · Bật ›" ở đó chỉ hiện trạng thái). Từ điển chung ở Cài đặt › Nghe truyện (TTS) vẫn có
+/// công tắc ở `TTSToolPhoneticDictionaryRows` nên không bật cờ.
 struct TTSToolPhoneticDictionaryView: View {
     /// `system` / `packageId` của TTS tiện ích.
     let tool: String
+    let showsApplyToggle: Bool
 
     struct ExportDocument: Identifiable {
         var id: String { url.absoluteString }
@@ -44,6 +49,13 @@ struct TTSToolPhoneticDictionaryView: View {
     @State private var visibleCount = Self.pageSize
     @State private var editingKey: String?
     @State private var editingValue = ""
+    @State private var applyEnabled: Bool
+
+    init(tool: String, showsApplyToggle: Bool = false) {
+        self.tool = tool
+        self.showsApplyToggle = showsApplyToggle
+        _applyEnabled = State(initialValue: TTSToolPhoneticDictionary.isEnabled(forTool: tool))
+    }
 
     private var matchedKeys: [String] {
         let query = TTSToolPhoneticDictionary.normalizedKey(searchText)
@@ -146,6 +158,17 @@ struct TTSToolPhoneticDictionaryView: View {
             : []
 
         List { Group {
+            if showsApplyToggle {
+                Section {
+                    Toggle("Áp dụng từ điển phiên âm", isOn: Binding(
+                        get: { applyEnabled },
+                        set: { newValue in
+                            applyEnabled = newValue
+                            TTSToolPhoneticDictionary.setEnabled(newValue, forTool: tool)
+                        }
+                    ))
+                }
+            }
             if allWords.isEmpty {
                 Section {
                     Text("Chưa có từ nào. Bấm nút **+** ở góc dưới để thêm từ, hoặc bôi đen một từ trong truyện › **Phiên âm** › tích **\(toolName)** khi lưu.")

@@ -4,36 +4,47 @@ import SwiftUI
 /// Bửu: "sửa lại nút phiên âm tiếng nhật cho tất cả tts, config lưu riêng mỗi loại tts").
 ///
 /// `tool` đúng bằng `TTSManager.tool` (`system` / `nghitts` / `vieneu` / `vtts` / `packageId` của tiện ích TTS). Đặt
-/// **bên trong** một `Section`: Cài đặt TTS › "Quản lý riêng của trình đọc" (mọi trình đọc; VieNeu qua
-/// `VieNeuReaderManagementRows`), màn Giọng dự phòng, và "Tiền xử lý text" của Cấu hình NghiTTS.
+/// **bên trong** một `Section`: Cài đặt TTS › mục "Phát âm" (mọi trình đọc, `showsIcon: true`), màn Giọng dự phòng (VieNeu
+/// qua `VieNeuReaderManagementRows`), và "Tiền xử lý text" của Cấu hình NghiTTS.
 ///
 /// Giá trị thật nằm ở `TTSJapaneseTransliterationSettings`. `@State` chỉ khởi tạo một lần lúc View dựng nên đọc lại
 /// mỗi lần hàng hiện và mỗi lần `tool` đổi (bài học 1.3.456) — chuyển trình đọc là công tắc hiện đúng giá trị của nó.
 struct TTSJapaneseTransliterationRow: View {
     let tool: String
+    /// `true` ⇒ nhãn có ô icon "あ" (Cài đặt TTS kiểu thẻ, 2026-12-05); mặc định giữ nhãn chữ trơn cho màn Giọng dự phòng
+    /// và Cấu hình NghiTTS.
+    let showsIcon: Bool
     @State private var isOn: Bool
 
-    init(tool: String) {
+    init(tool: String, showsIcon: Bool = false) {
         self.tool = tool
+        self.showsIcon = showsIcon
         _isOn = State(initialValue: TTSJapaneseTransliterationSettings.isEnabled(forTool: tool))
     }
 
     var body: some View {
-        Toggle("Phiên âm tiếng Nhật", isOn: Binding(
+        Toggle(isOn: Binding(
             get: { isOn },
             set: { newValue in
                 isOn = newValue
                 TTSJapaneseTransliterationSettings.setEnabled(newValue, forTool: tool)
                 AppLogger.shared.log("[TTSSettings] Phiên âm tiếng Nhật (\(tool)): \(newValue ? "bật" : "tắt")")
             }
-        ))
+        )) {
+            if showsIcon {
+                TTSSettingsIconLabel("Phiên âm tiếng Nhật", icon: .glyph("あ"))
+            } else {
+                Text("Phiên âm tiếng Nhật")
+            }
+        }
         .onAppear { isOn = TTSJapaneseTransliterationSettings.isEnabled(forTool: tool) }
         .onChange(of: tool) { _, newTool in
             isOn = TTSJapaneseTransliterationSettings.isEnabled(forTool: newTool)
         }
     }
 
-    /// Đoạn giải thích sau nút "?" của tiêu đề "Quản lý riêng của trình đọc" — mỗi trình đọc phiên âm một kiểu.
+    /// Đoạn giải thích sau nút "?" (mục "Phát âm" của Cài đặt TTS, "Quản lý riêng của trình đọc" của màn Giọng dự phòng) —
+    /// mỗi trình đọc phiên âm một kiểu.
     static func helpParagraph(forTool tool: String) -> LocalizedStringKey {
         switch tool {
         case TTSJapaneseTransliterationSettings.nghiTool:

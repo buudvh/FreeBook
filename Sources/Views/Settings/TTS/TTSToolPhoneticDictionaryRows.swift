@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// Hai hàng **từ điển phiên âm riêng** của Siri / TTS tiện ích (1.3.1211, khuôn `VttsReaderManagementRows`) ở Cài
-/// đặt TTS › "Quản lý riêng của trình đọc", ngay trên hàng "Phiên âm tiếng Nhật": lối vào `TTSToolPhoneticDictionaryView` +
+/// Hai hàng **từ điển phiên âm** (1.3.1211, khuôn `VttsReaderManagementRows`): lối vào `TTSToolPhoneticDictionaryView` +
 /// công tắc "Áp dụng từ điển phiên âm" (`TTSToolPhoneticDictionary.enabledKey(forTool:)`, mặc định bật). Áp ở tầng service
 /// mỗi lượt tổng hợp ⇒ đổi là có hiệu lực từ đoạn tổng hợp kế tiếp.
+///
+/// Từ Cài đặt TTS kiểu thẻ (2026-12-05) chỉ còn dùng cho **từ điển chung** (`common`, Cài đặt › Nghe truyện (TTS)); từ điển
+/// riêng của Siri / TTS tiện ích ở Cài đặt TTS › "Phát âm" là hàng gộp `TTSPhoneticDictionaryLinkRow` (công tắc ở đầu
+/// trang từ điển). `supports` + `helpParagraph` vẫn dùng ở đó.
 struct TTSToolPhoneticDictionaryRows: View {
     let tool: String
     @State private var isEnabled: Bool

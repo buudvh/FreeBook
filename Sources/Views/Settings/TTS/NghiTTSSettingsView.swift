@@ -26,7 +26,7 @@ struct NghiTTSSettingsView: View {
             Section {
                 Toggle("Áp dụng thay thế từ điển", isOn: $preprocessorDictionaryReplacementEnabled)
                 // 1.3.973: công tắc gộp "Phiên âm tiếng Anh/Nhật" tách đôi — khoá cũ chỉ còn là tiếng Anh, tiếng Nhật là hàng
-                // chung mọi trình đọc (lưu riêng từng trình đọc), cũng có ở Cài đặt TTS › Quản lý riêng của trình đọc.
+                // chung mọi trình đọc (lưu riêng từng trình đọc), cũng có ở Cài đặt TTS › Phát âm.
                 Toggle("Phiên âm tiếng Anh", isOn: $preprocessorTransliterationEnabled)
                 TTSJapaneseTransliterationRow(tool: TTSJapaneseTransliterationSettings.nghiTool)
                 Toggle("Dùng IPA của espeak cho tiếng Anh", isOn: $useEspeakIPAForEnglish)
