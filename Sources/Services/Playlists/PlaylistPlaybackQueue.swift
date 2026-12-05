@@ -12,6 +12,8 @@ struct PlaylistPlaybackQueue: Equatable {
     let playlistId: UUID
     let kind: PlaylistKind
     private(set) var name: String
+    /// Lượt phát bắt đầu lúc trang chi tiết đang ở "Chỉ NSFW" ⇒ hàng đợi chỉ gồm mục của nguồn NSFW, kể cả khi làm mới.
+    let onlyNsfw: Bool
     private(set) var items: [PlaylistItem]
     private(set) var order: [UUID]
     private(set) var isShuffled: Bool
@@ -26,11 +28,12 @@ struct PlaylistPlaybackQueue: Equatable {
     var pendingToken: UUID?
 
     /// `nil` khi không còn mục nào để phát. `startingAt` không có trong `items` ⇒ mục đầu của thứ tự phát.
-    init?(playlist: Playlist, items: [PlaylistItem], startingAt startId: UUID?, shuffled: Bool) {
+    init?(playlist: Playlist, items: [PlaylistItem], startingAt startId: UUID?, shuffled: Bool, onlyNsfw: Bool = false) {
         guard !items.isEmpty else { return nil }
         self.playlistId = playlist.id
         self.kind = playlist.kind
         self.name = playlist.name
+        self.onlyNsfw = onlyNsfw
         self.items = items
         self.isShuffled = shuffled
         let start = startId.flatMap { id in items.contains(where: { $0.id == id }) ? id : nil }
@@ -130,7 +133,7 @@ struct PlaylistPlaybackQueue: Equatable {
     mutating func refresh(with playlist: Playlist?, includeNsfw: Bool) -> Bool {
         guard let playlist else { return false }
         name = playlist.name
-        let fresh = PlaylistRepository.visibleItems(of: playlist, includeNsfw: includeNsfw)
+        let fresh = PlaylistRepository.visibleItems(of: playlist, includeNsfw: includeNsfw, onlyNsfw: onlyNsfw)
         let freshIds = fresh.map(\.id)
         let valid = Set(freshIds)
         if let currentItemId, let position = order.firstIndex(of: currentItemId) { anchor = position }

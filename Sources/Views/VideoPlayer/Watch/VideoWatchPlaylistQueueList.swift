@@ -19,7 +19,7 @@ struct VideoWatchPlaylistQueueList: View {
 
     private var items: [PlaylistItem] {
         guard let playlist = PlaylistRepository.shared.playlist(id: queue.playlistId) else { return queue.items }
-        return PlaylistRepository.visibleItems(of: playlist, includeNsfw: includeNsfw)
+        return PlaylistRepository.visibleItems(of: playlist, includeNsfw: includeNsfw, onlyNsfw: queue.onlyNsfw)
     }
 
     var body: some View {

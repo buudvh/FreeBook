@@ -136,8 +136,8 @@ struct ShelfView: View {
         SideDrawerDivider()
         SideDrawerSectionHeader("Hiển thị")
         SideDrawerToggleRow("Dịch nghĩa", glyph: .translate, isOn: $isTranslationEnabled)
-        // Bộ lọc NSFW riêng của Kệ + Lịch sử (1.3.778), không phải công tắc NSFW chung — `ShelfView+NsfwFilter`.
-        shelfNsfwFilterRows()
+        // Bộ lọc NSFW của Kệ + Lịch sử (1.3.778), đồng bộ công tắc NSFW chung — `ShelfNsfwFilterDrawerRows`.
+        ShelfNsfwFilterDrawerRows()
 
         SideDrawerDivider()
         SideDrawerSectionHeader("Thao tác")

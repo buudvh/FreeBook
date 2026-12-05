@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1222] - 2026-12-05
+
+### feat: danh sách bài / tập trong playlist theo Kiểu hiển thị của loại Video / Âm thanh, ngăn kéo playlist thêm Kiểu hiển thị và bộ lọc NSFW
+
+- Anh Bửu 2026-12-05: "danh sách phim, nhạc trong playlist chưa theo config kiểu hiển thị"; duyệt cách hiểu Javis trình lại và thêm "ngăn kéo có các option không hiển thị nsfw/hiển thị tất cả/chỉ nsfw".
+- `PlaylistDetailView` đọc `BookListLayoutPreferences` theo loại playlist: video ⇒ scope Video, nhạc ⇒ scope Âm thanh (cùng cài đặt với Kệ khi chọn chip loại đó, Cài đặt › Kiểu hiển thị danh sách ghi rõ "cả playlist video / nhạc"). Danh sách: `PlaylistItemRow` có `rowSize` — bìa (cao 52 ở nấc mặc định, phóng theo tỉ lệ bìa Kệ) và chữ theo "Cỡ dòng", nấc gọn tên một dòng; panel theo nấc. Lưới / Chỉ bìa: `ScrollView` + `LazyVGrid` theo số cột, thẻ mới `PlaylistItemGridCard` (bìa `RemoteCoverImage` 16:9 / 1:1; Lưới: tên 2 dòng + "số thứ tự · nghệ sĩ / tên phim"; Chỉ bìa: dải chữ `CoverCaptionStrip`; mục đang phát viền màu nhấn + vòng loa), đầu trang + hàng nút phát ở trên lưới, nhấn giữ thẻ ⇒ "Xoá khỏi playlist". Đang "Sắp xếp lại" luôn hiện kiểu danh sách (kéo tay nắm cần `List`).
+- Ngăn kéo `…` của trang chi tiết: thêm "Kiểu hiển thị" (mở `BookListLayoutSheet` của scope tương ứng) và nhóm "NSFW" ba lựa chọn Không hiển thị NSFW / Tất cả / Chỉ NSFW — chính bộ lọc NSFW của Kệ (`ShelfNsfwFilterState`, đồng bộ công tắc NSFW chung như cũ), tách thành view dùng chung `ShelfNsfwFilterDrawerRows` (ngăn kéo Kệ dùng lại; bỏ `ShelfView+NsfwFilter.swift`).
+- Mục playlist hiện theo bộ lọc đó ở trang chi tiết và thẻ tab Playlist (`ShelfNsfwFilter.visibleItems(of:)` → `PlaylistRepository.visibleItems(of:includeNsfw:onlyNsfw:)`; "Chỉ NSFW" mà công tắc chung tắt ⇒ không còn mục). Đầu trang ghi "Đang ẩn N mục không phải NSFW" khi ở Chỉ NSFW; bộ lọc ẩn hết mục ⇒ "Không có … nào để hiện" thay vì "Playlist chưa có …".
+- Phát từ trang đang "Chỉ NSFW" chỉ phát mục NSFW: `PlaylistPlaybackLauncher.play(onlyNsfw:)` → `startAudio` / `startVideo(onlyNsfw:)` → `PlaylistPlaybackQueue.onlyNsfw` (giữ qua `refresh`); `AudioPlaylistQueueList` / `VideoWatchPlaylistQueueList` lọc theo cờ của hàng đợi.
+- Không đổi: lưới thẻ 2 cột của tab Playlist (không theo kiểu hiển thị), dải playlist ở màn nghe / màn xem phim (cỡ hàng cũ).
+- `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`. Chưa build trên macOS (máy Windows) — kiểm bằng CI; chưa thử trên máy.
+
 ## [1.3.1221] - 2026-12-04
 
 ### docs: README bỏ Google Cloud TTS khỏi bảng engine và dòng API key; allowlist kiến trúc bỏ mục của GoogleTTSService đã xoá
@@ -317,13 +329,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Chuyển sang: `OverlaySheetHost` (sheet "+" kiểu hub của Chi tiết / Kệ, "đang đọc chương này" — `OverlaySheetPresenter.present(key:_:)` thêm tên sheet), `MediaDiscSheetHost` (sheet nghe nhạc / nghe truyện — gắn lại `modelContainer` vì sheet là `UIHostingController` riêng, không thừa hưởng environment của host), `FloatingHubSheetHost` (sheet hub — trang nhỏ bỏ `ScrollView` + `.fittedSheet`). Nội dung mở được cả hai đường (sheet "+", "đang đọc chương này", sheet nghe) dùng `.premeasuredFallbackChrome()` / `.premeasuredFallbackFitted(_:)` / `.premeasuredFallbackLargePage()` (`PremeasuredFallbackModifier`): trong sheet đo trước không gắn gì, đường lùi `.sheet` (không trình bày được trên viên thuốc) vẫn `.fittedSheet` + thanh kéo + bo + nền kính như 1.3.1191.
 - Chưa đụng (đợt 2–4 của kế hoạch): sheet `Form` (đợt 2 — dựng lại bằng hàng `VStack`), màn Sửa từ (đợt 3 — hàng giữ chỗ cao cố định), panel bôi đen Reader / truyện tranh (đợt 4) — vẫn `.fittedSheet` của 1.3.1191.
 - Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung" thêm sheet đo trước), `floating-pills.md` (sheet hub / đĩa / sheet phủ trình bày bằng sheet đo trước).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1192] - 2026-12-01
-
-### feat: màn Tìm trong chương của Reader mở toàn màn, nút ⌄ bên trái tiêu đề để đóng
-
-- Anh Bửu 2026-12-01: "cho màn hình tìm trong chương cũng full cái nút mũi tên xuống ở bên trái luôn" (duyệt bản diễn đạt).
-- `ReaderView`: `ReaderSearchView` trình bày bằng `fullScreenCover` (trước là sheet); `ReaderSearchView` thêm ⌄ trước tiêu đề (`pageTitle(_:leadingIcon:)`, như Lọc name local / Từ điển), bỏ thanh kéo. Không vuốt xuống đóng được nữa; mở màn vẫn tự bật bàn phím vào ô tìm; chạm kết quả vẫn tự đóng và nhảy tới đoạn đó.
-- Tài liệu: `ui-conventions.md` (màn toàn màn thay sheet).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

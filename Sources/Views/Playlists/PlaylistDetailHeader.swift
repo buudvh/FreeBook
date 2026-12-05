@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// Đầu trang chi tiết playlist: bìa ghép lớn, tên, "Nhạc · 12 bài" (+ số mục đang ẩn vì NSFW). Hàng nút phát của phần
-/// phát playlist nằm ngay **dưới** khối này trong `PlaylistDetailView` (khối này chỉ trình bày).
+/// Đầu trang chi tiết playlist: bìa ghép lớn, tên, "Nhạc · 12 bài" (+ số mục đang ẩn theo bộ lọc NSFW). Hàng nút phát của
+/// phần phát playlist nằm ngay **dưới** khối này trong `PlaylistDetailView` (khối này chỉ trình bày).
 struct PlaylistDetailHeader: View {
     let playlist: Playlist
-    /// Mục đang hiện (đã bỏ mục của nguồn NSFW khi công tắc tắt).
+    /// Mục đang hiện (đã lọc theo bộ lọc NSFW của Kệ).
     let visibleItems: [PlaylistItem]
+    /// Bộ lọc đang ở "Chỉ NSFW" ⇒ mục bị ẩn là mục **không** thuộc nguồn NSFW.
+    var showsOnlyNsfw = false
 
     private static let coverSize: CGFloat = 168
 
@@ -25,7 +27,7 @@ struct PlaylistDetailHeader: View {
             .font(.subheadline)
             .foregroundColor(.secondary)
             if hiddenCount > 0 {
-                Text("Đang ẩn \(hiddenCount) mục của nguồn NSFW")
+                Text(showsOnlyNsfw ? "Đang ẩn \(hiddenCount) mục không phải NSFW" : "Đang ẩn \(hiddenCount) mục của nguồn NSFW")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

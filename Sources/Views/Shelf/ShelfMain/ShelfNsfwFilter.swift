@@ -27,4 +27,9 @@ enum ShelfNsfwFilter: CaseIterable {
         case .only: return isNsfw
         }
     }
+
+    /// Mục playlist hiện ở tab Playlist / trang chi tiết playlist theo lựa chọn này (1.3.1222; NSFW của mục = nguồn NSFW).
+    func visibleItems(of playlist: Playlist) -> [PlaylistItem] {
+        PlaylistRepository.visibleItems(of: playlist, includeNsfw: self != .hide, onlyNsfw: self == .only)
+    }
 }

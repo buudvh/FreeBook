@@ -11,11 +11,24 @@ import SwiftUI
 @MainActor
 enum PlaylistPlaybackLauncher {
     /// `shuffled`: `false` / `true` của hai nút phát; `nil` = chạm một mục (nhạc giữ xáo đang dùng, phim theo thứ tự).
-    static func play(_ playlist: Playlist, startingAt itemId: UUID?, shuffled: Bool?, modelContainer: ModelContainer) {
+    /// `onlyNsfw`: trang đang ở "Chỉ NSFW" (bộ lọc NSFW của Kệ) ⇒ chỉ phát các mục đang hiện, tức mục của nguồn NSFW.
+    static func play(
+        _ playlist: Playlist,
+        startingAt itemId: UUID?,
+        shuffled: Bool?,
+        onlyNsfw: Bool,
+        modelContainer: ModelContainer
+    ) {
         let coordinator = PlaylistPlaybackCoordinator.shared
         switch playlist.kind {
         case .audio:
-            guard coordinator.startAudio(playlist, startingAt: itemId, shuffled: shuffled, modelContainer: modelContainer) else {
+            guard coordinator.startAudio(
+                playlist,
+                startingAt: itemId,
+                shuffled: shuffled,
+                onlyNsfw: onlyNsfw,
+                modelContainer: modelContainer
+            ) else {
                 showNothingToPlay(playlist)
                 return
             }
@@ -25,6 +38,7 @@ enum PlaylistPlaybackLauncher {
                 playlist,
                 startingAt: itemId,
                 shuffled: shuffled ?? false,
+                onlyNsfw: onlyNsfw,
                 modelContainer: modelContainer
             ) else {
                 showNothingToPlay(playlist)

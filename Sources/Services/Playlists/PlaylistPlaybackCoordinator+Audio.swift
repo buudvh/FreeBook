@@ -29,9 +29,15 @@ extension PlaylistPlaybackCoordinator {
 
     /// Phát `playlist` (loại nhạc) từ `itemId` (`nil` = mục đầu của thứ tự phát). `shuffled`: "Phát tất cả" (`false`) /
     /// "Phát ngẫu nhiên" (`true`) đặt lại xáo của trình nghe; chạm một mục (`nil`) giữ xáo đang dùng. `false` khi playlist
-    /// không còn mục nào để phát.
+    /// không còn mục nào để phát. `onlyNsfw`: trang chi tiết đang ở "Chỉ NSFW" ⇒ hàng đợi chỉ gồm mục của nguồn NSFW.
     @discardableResult
-    func startAudio(_ playlist: Playlist, startingAt itemId: UUID?, shuffled: Bool?, modelContainer: ModelContainer) -> Bool {
+    func startAudio(
+        _ playlist: Playlist,
+        startingAt itemId: UUID?,
+        shuffled: Bool?,
+        onlyNsfw: Bool = false,
+        modelContainer: ModelContainer
+    ) -> Bool {
         let session = AudioPlaybackSession.shared
         // Chạm đúng mục đang phát của playlist này ⇒ phát tiếp (lỗi thì thử lại), không phát lại từ đầu.
         if let itemId, shuffled == nil, let running = audioQueue, running.playlistId == playlist.id,
@@ -40,7 +46,13 @@ extension PlaylistPlaybackCoordinator {
             return true
         }
         let shuffle = shuffled ?? session.isShuffled
-        guard let queue = PlaylistPlaybackQueue(playlist: playlist, items: visibleItems(of: playlist), startingAt: itemId, shuffled: shuffle),
+        guard let queue = PlaylistPlaybackQueue(
+            playlist: playlist,
+            items: visibleItems(of: playlist, onlyNsfw: onlyNsfw),
+            startingAt: itemId,
+            shuffled: shuffle,
+            onlyNsfw: onlyNsfw
+        ),
               let first = queue.currentItem else {
             AppLogger.shared.log("⚠️ [PlaylistPlayback] Playlist nhạc «\(playlist.name)» không có mục nào để phát")
             return false

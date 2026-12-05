@@ -43,11 +43,14 @@ enum BookListLayoutScope: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Tiêu đề nhóm ở màn Cài đặt — nói rõ "Tất cả" áp cho những màn nào.
+    /// Tiêu đề nhóm ở màn Cài đặt — nói rõ "Tất cả" áp cho những màn nào; Video / Âm thanh áp cả trang chi tiết playlist
+    /// cùng loại (1.3.1222).
     var settingsTitle: String {
         switch self {
         case .all: return "Tất cả (Kệ, Lịch sử, Bộ sưu tập, Tìm trên kệ)"
-        default: return label
+        case .video: return "\(label) (cả playlist video)"
+        case .audio: return "\(label) (cả playlist nhạc)"
+        case .text, .comic: return label
         }
     }
 

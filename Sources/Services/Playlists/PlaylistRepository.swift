@@ -31,7 +31,13 @@ final class PlaylistRepository {
     }
 
     /// Mục còn hiện khi công tắc NSFW tắt: bỏ mục của nguồn NSFW (như Bộ sưu tập bỏ truyện của nguồn NSFW).
-    nonisolated static func visibleItems(of playlist: Playlist, includeNsfw: Bool) -> [PlaylistItem] {
+    /// `onlyNsfw` ("Chỉ NSFW" của bộ lọc Kệ, chọn ở ngăn kéo trang chi tiết playlist): chỉ giữ mục của nguồn NSFW — vẫn cần
+    /// `includeNsfw`, công tắc chung tắt (rời app rồi mở lại, bấm Home) ⇒ không còn mục nào.
+    nonisolated static func visibleItems(of playlist: Playlist, includeNsfw: Bool, onlyNsfw: Bool = false) -> [PlaylistItem] {
+        if onlyNsfw {
+            guard includeNsfw else { return [] }
+            return playlist.items.filter { RepositoryFilterPolicy.isNsfwSource(packageId: $0.packageId) }
+        }
         guard !includeNsfw else { return playlist.items }
         return playlist.items.filter { !RepositoryFilterPolicy.isNsfwSource(packageId: $0.packageId) }
     }

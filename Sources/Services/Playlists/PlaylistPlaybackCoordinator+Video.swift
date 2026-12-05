@@ -35,9 +35,16 @@ extension PlaylistPlaybackCoordinator {
         _ playlist: Playlist,
         startingAt itemId: UUID?,
         shuffled: Bool,
+        onlyNsfw: Bool = false,
         modelContainer: ModelContainer
     ) -> (request: VideoWatchRequest, start: VideoWatchModel.PlaylistStart)? {
-        guard var queue = PlaylistPlaybackQueue(playlist: playlist, items: visibleItems(of: playlist), startingAt: itemId, shuffled: shuffled),
+        guard var queue = PlaylistPlaybackQueue(
+            playlist: playlist,
+            items: visibleItems(of: playlist, onlyNsfw: onlyNsfw),
+            startingAt: itemId,
+            shuffled: shuffled,
+            onlyNsfw: onlyNsfw
+        ),
               let first = queue.currentItem else {
             AppLogger.shared.log("⚠️ [PlaylistPlayback] Playlist phim «\(playlist.name)» không có mục nào để phát")
             return nil

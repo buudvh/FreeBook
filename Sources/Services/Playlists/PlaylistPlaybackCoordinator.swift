@@ -56,9 +56,9 @@ final class PlaylistPlaybackCoordinator {
         PlaylistRepository.shared.playlist(id: id)
     }
 
-    /// Mục còn hiện của playlist (đã lọc NSFW) theo thứ tự người dùng xếp.
-    func visibleItems(of playlist: Playlist) -> [PlaylistItem] {
-        PlaylistRepository.visibleItems(of: playlist, includeNsfw: includesNsfw)
+    /// Mục còn hiện của playlist (đã lọc NSFW; `onlyNsfw` ⇒ chỉ mục của nguồn NSFW) theo thứ tự người dùng xếp.
+    func visibleItems(of playlist: Playlist, onlyNsfw: Bool = false) -> [PlaylistItem] {
+        PlaylistRepository.visibleItems(of: playlist, includeNsfw: includesNsfw, onlyNsfw: onlyNsfw)
     }
 
     // MARK: - Background task

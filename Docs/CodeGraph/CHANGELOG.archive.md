@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1192] - 2026-12-01
+
+### feat: màn Tìm trong chương của Reader mở toàn màn, nút ⌄ bên trái tiêu đề để đóng
+
+- Anh Bửu 2026-12-01: "cho màn hình tìm trong chương cũng full cái nút mũi tên xuống ở bên trái luôn" (duyệt bản diễn đạt).
+- `ReaderView`: `ReaderSearchView` trình bày bằng `fullScreenCover` (trước là sheet); `ReaderSearchView` thêm ⌄ trước tiêu đề (`pageTitle(_:leadingIcon:)`, như Lọc name local / Từ điển), bỏ thanh kéo. Không vuốt xuống đóng được nữa; mở màn vẫn tự bật bàn phím vào ô tìm; chạm kết quả vẫn tự đóng và nhảy tới đoạn đó.
+- Tài liệu: `ui-conventions.md` (màn toàn màn thay sheet).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1191] - 2026-12-01
 
 ### refactor: một cơ chế chuẩn cho mọi sheet cao vừa nội dung — nhớ chiều cao qua các lần mở app, đổi nấc mượt, hết giật lúc mở

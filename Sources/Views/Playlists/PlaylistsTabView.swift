@@ -4,8 +4,9 @@ import SwiftUI
 /// mặc định), lưới thẻ playlist của chip đó (bìa ghép từ bìa các mục đầu; ở "Tất cả" dòng số mục của thẻ có icon loại),
 /// nút "+" nổi tạo playlist mới (ở "Tất cả" sheet tạo chọn sẵn Nhạc). Trống ⇒ màn mời tạo.
 ///
-/// Chỉ đọc `PlaylistRepository`; mọi lượt ghi đi qua `PlaylistCoordinator` (sheet tạo, hộp đổi tên / xoá). Công tắc NSFW
-/// tắt ⇒ bìa và số mục bỏ mục của nguồn NSFW, như thẻ Bộ sưu tập.
+/// Chỉ đọc `PlaylistRepository`; mọi lượt ghi đi qua `PlaylistCoordinator` (sheet tạo, hộp đổi tên / xoá). Bìa và số mục
+/// theo bộ lọc NSFW của Kệ (`ShelfNsfwFilterState`, 1.3.1222 — trước chỉ theo công tắc chung): Không hiển thị NSFW ⇒ bỏ mục
+/// của nguồn NSFW, Chỉ NSFW ⇒ chỉ đếm mục NSFW, khớp trang chi tiết.
 ///
 /// Lưới `LazyVGrid` trong `ScrollView` (không lồng trong hàng `List` — xem `CollectionsTabView`).
 struct PlaylistsTabView: View {
@@ -14,7 +15,6 @@ struct PlaylistsTabView: View {
     static let kindDefaultsKey = "shelfPlaylistKind"
 
     @AppStorage(PlaylistsTabView.kindDefaultsKey) private var kindRaw = PlaylistKindFilter.all.rawValue
-    @AppStorage(RepositoryFilterPolicy.includeNsfwDefaultsKey) private var includeNsfw = false
 
     @State private var showingCreateSheet = false
     @State private var renameTarget: Playlist? = nil
@@ -35,13 +35,15 @@ struct PlaylistsTabView: View {
     var body: some View {
         let all = repository.playlists
         let current = filter
+        // Đọc trong `body` (Observation) ⇒ đổi bộ lọc ở ngăn kéo là thẻ vẽ lại.
+        let nsfwFilter = ShelfNsfwFilterState.shared.mode
         let playlists = all.filter { current.matches($0) }
         VStack(spacing: 0) {
             PlaylistKindChipBar(selection: filterBinding, counts: Self.chipCounts(all))
             if playlists.isEmpty {
                 emptyState
             } else {
-                grid(playlists, showsKindIcon: current == .all)
+                grid(playlists, showsKindIcon: current == .all, nsfwFilter: nsfwFilter)
             }
         }
         .floatingAddButton("Tạo playlist") { showingCreateSheet = true }
@@ -67,7 +69,7 @@ struct PlaylistsTabView: View {
 
     // MARK: - Lưới
 
-    private func grid(_ playlists: [Playlist], showsKindIcon: Bool) -> some View {
+    private func grid(_ playlists: [Playlist], showsKindIcon: Bool, nsfwFilter: ShelfNsfwFilter) -> some View {
         GeometryReader { geometry in
             // Cột `.fixed` theo bề rộng đã tính (như `CollectionsTabView`): thẻ và bìa ghép rộng đúng bằng nhau.
             let cardSize = max(80, ((geometry.size.width - horizontalPadding * 2 - columnSpacing) / 2).rounded(.down))
@@ -83,7 +85,7 @@ struct PlaylistsTabView: View {
                     ForEach(playlists) { playlist in
                         PlaylistGridCardView(
                             playlist: playlist,
-                            visibleItems: PlaylistRepository.visibleItems(of: playlist, includeNsfw: includeNsfw),
+                            visibleItems: nsfwFilter.visibleItems(of: playlist),
                             size: cardSize,
                             showsKindIcon: showsKindIcon,
                             onRename: { beginRename(playlist) },
