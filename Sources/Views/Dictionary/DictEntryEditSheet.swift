@@ -68,6 +68,8 @@ struct DictEntryEditSheet: View {
     /// không ghi đè ô nghĩa nữa.
     @State var isSuggestedMeaningEdited = false
     @State var isLoadingMeaning = false
+    /// Một nút của cụm nút dịch đang chạy (`MeaningTranslateButtonRow`) ⇒ vòng xoay thay nút xoá, chữ cũ mờ.
+    @State var isTranslatingMeaning = false
     @State var tokens: [TranslationWordToken] = []
     @State var chips: [SuggestionChip] = []
     @State var dictionaryMatches: [DictionaryMatchInfo] = []

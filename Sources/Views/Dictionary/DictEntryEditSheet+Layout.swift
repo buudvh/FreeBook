@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Bố cục thẻ của màn Sửa từ / Thêm từ theo panel Dịch mới (1.3.1205 — anh Bửu: "cần sửa các màn edit khác học theo màn
 /// dịch này", duyệt mockup https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb): thẻ chữ gốc + token, thẻ ô nghĩa 2 dòng
-/// + aa…AA (+ "Nhật" | "Anh" ở chế độ từ điển, ⚙ quản lý nghĩa), hàng chip "Nghĩa", (hàng phụ của danh sách / màn duyệt),
+/// + aa…AA (+ cụm nút dịch QT · Nhật · Anh · tiện ích, ⚙ quản lý nghĩa), hàng chip "Nghĩa", (hàng phụ của danh sách / màn duyệt),
 /// **một dòng trạng thái giữ chỗ cố định**, hàng cuối cụm R | C của danh sách + nút lưu. Không hàng nào xổ ra / chèn thêm
 /// khi thao tác (luật "thành phần cố định" — `ui-conventions.md`): bút chì gõ lại chữ gốc **ngay tại hàng chữ gốc**, các
 /// câu báo dồn vào dòng trạng thái (một câu, ưu tiên lỗi).
@@ -75,6 +75,7 @@ extension DictEntryEditSheet {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled(false)
                     .padding(.top, 4)
+                    .opacity(isTranslatingMeaning ? 0.45 : 1)
 
                 Button(action: pasteFromClipboard) {
                     AppGlyph.paste.image(size: 17)
@@ -85,7 +86,7 @@ extension DictEntryEditSheet {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dán từ clipboard")
 
-                if isLoadingMeaning {
+                if isLoadingMeaning || isTranslatingMeaning {
                     ProgressView()
                         .controlSize(.small)
                         .frame(width: 32, height: 30)
@@ -113,12 +114,15 @@ extension DictEntryEditSheet {
                 TextCaseButtonGroup(isDisabled: isEmpty) { style in
                     editMeaning(TextCaseFormatter.format(meaning, style: style))
                 }
-                Spacer(minLength: 0)
-                // Chế độ từ điển: phiên âm phần đang chọn bằng tên Nhật / tên Latin (1.3.1181). Danh sách: cụm R | C của nó
-                // nằm ở hàng cuối, cạnh nút lưu.
-                if listMode == nil {
-                    DictEntryEditPhoneticButtons(text: saveTargetKey) { editMeaning($0) }
-                }
+                // Cụm nút dịch (2026-12-05): QT theo phạm vi của nghĩa gợi ý (`scopeBookId`, như `refreshSelectionData`) +
+                // tiện ích dịch; chế độ từ điển thêm Nhật · Anh dính sau QT (1.3.1181). Danh sách: cụm R | C của nó nằm ở
+                // hàng cuối, cạnh nút lưu.
+                MeaningTranslateButtonRow(
+                    sourceText: saveTargetKey,
+                    bookId: scopeBookId,
+                    showsPhonetic: listMode == nil,
+                    isBusy: $isTranslatingMeaning
+                ) { editMeaning($0) }
                 if manageBookId != nil {
                     Button(action: openManageDefinitions) {
                         Image(systemName: "slider.horizontal.3")

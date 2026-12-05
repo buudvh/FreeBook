@@ -106,10 +106,12 @@ struct ReaderDefinitionOverlayView: View {
     @State internal var ruleActionTarget: QuickTranslationRuleTrace? = nil
     @State internal var showingRuleActions = false
     @State internal var ruleScrollTrigger: Int = 0
+    /// Một nút của cụm nút dịch (QT / tiện ích) đang chạy ⇒ vòng xoay thay nút xoá, chữ cũ trong ô nghĩa mờ đi.
+    @State private var isTranslatingMeaning = false
 
     /// Bố cục 1.3.1205 (anh Bửu duyệt mockup https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb): **6 khối, khối nào cũng
     /// cao cố định** — header (Dịch · ⧉ chép chữ gốc · 🔍 Tra ⌄), thẻ câu gốc + token, thẻ ô nghĩa 2 dòng + aa…AA, hàng
-    /// chip Nghĩa, thẻ Rule (chip "#dòng" + dòng nghĩa rule), hàng cuối NE|VP|PN · R|C · Lưu. Không hàng nào xổ ra / chèn
+    /// chip Nghĩa, thẻ Rule (dòng nghĩa rule, dưới là chip "#dòng" + ⊕ — đổi chỗ 2026-12-05), hàng cuối NE|VP|PN · R|C · Lưu. Không hàng nào xổ ra / chèn
     /// thêm khi thao tác (luật "thành phần cố định" — `ui-conventions.md`); dải công cụ tra cứu cuối panel cũ thành menu Tra.
     var body: some View {
         VStack(spacing: 8) {
@@ -194,26 +196,34 @@ struct ReaderDefinitionOverlayView: View {
         .definitionCard()
     }
 
+    /// Cụm của rule đang chọn ở thẻ Rule tô **một dải liền** (anh Bửu duyệt mockup https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX,
+    /// 2026-12-05: "bôi liền màu như màu background của hàng nghĩa") — màu nhấn 25 % như phần chọn của hàng nghĩa, góc
+    /// vuông, sát mép chữ đầu / cuối, phủ cả khe 2 pt giữa các chữ trong cụm. Trước đó mỗi chữ một ô xanh lá bo 3.
     private var originalSentenceView: some View {
         let ruleRange = focusedRuleRange
+        let sentenceLength = (originalSentence as NSString).length
         return ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
+                // Khe 2 pt giữa các chữ là đệm phải của từng ô (không dùng `spacing`) để dải rule phủ được khe bên trong cụm.
+                HStack(spacing: 0) {
                     // Mỗi ô một chữ trọn (1.3.1080): chữ ngoài BMP dài 2 đơn vị UTF-16 vẫn là một ô.
                     ForEach(ComposedTextSelection.cells(in: originalSentence)) { cell in
                         let index = cell.range.location
                         let isSelected = cell.overlaps(NSRange(location: selectedWordOffset, length: selectedWordLength))
-                        // Nền nhạt = cụm của rule đang chọn ở thẻ Rule. Lớp này **độc lập** với vùng chọn nên bấm chip
-                        // không đổi cụm đang tra nghĩa.
+                        // Dải rule **độc lập** với vùng chọn nên bấm chip không đổi cụm đang tra nghĩa.
                         let inRuleSpan = ruleRange.map(cell.overlaps) ?? false
+                        let cellEnd = NSMaxRange(cell.range)
+                        let gapAfter: CGFloat = cellEnd < sentenceLength ? 2 : 0
+                        // Ô kế tiếp còn trong cụm ⇒ khe sau ô này thuộc dải.
+                        let bandCoversGap = inRuleSpan && ruleRange.map { cellEnd < NSMaxRange($0) } == true
                         Text(cell.text)
                             .font(.system(size: 17))
                             .bold(isSelected)
                             .underline(isSelected, color: .accentColor)
                             .foregroundColor(isSelected ? .white : Color.white.opacity(0.45))
-                            .padding(.horizontal, inRuleSpan ? 1 : 0)
-                            .background(inRuleSpan ? Color.green.opacity(0.22) : Color.clear)
-                            .cornerRadius(3)
+                            .padding(.trailing, bandCoversGap ? gapAfter : 0)
+                            .background(inRuleSpan ? Color.accentColor.opacity(0.25) : Color.clear)
+                            .padding(.trailing, bandCoversGap ? 0 : gapAfter)
                             .id("orig-\(index)")
                             .onTapGesture {
                                 selectedWordOffset = index
@@ -244,74 +254,25 @@ struct ReaderDefinitionOverlayView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Hàng nghĩa viết liền, phần chọn một dải tô liền (`TranslatedTokenLine`, 2026-12-05); bấm chip rule cuộn lại tới
+    /// phần chọn.
     private var translatedTokensRowView: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
-                    ForEach(translationTokens) { token in
-                        let isSelected = (token.originalOffset < selectedWordOffset + selectedWordLength &&
-                                          token.originalOffset + token.originalLength > selectedWordOffset)
-                        Text(token.translatedText)
-                            .font(.system(size: 13))
-                            .bold(isSelected)
-                            .foregroundColor(isSelected ? .white : Color.white.opacity(0.5))
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(isSelected ? Color.accentColor.opacity(0.25) : Color.clear)
-                            .cornerRadius(5)
-                            .id("trans-\(token.id)")
-                            .onTapGesture {
-                                selectedWordOffset = token.originalOffset
-                                selectedWordLength = token.originalLength
-                                onUpdateEditorFromSelection()
-                            }
-                    }
-                }
-            }
-            .onChange(of: selectedWordOffset) { _, _ in
-                scrollToSelectedToken(proxy: proxy, animated: true)
-            }
-            .onChange(of: ruleScrollTrigger) { _, _ in
-                scrollToSelectedToken(proxy: proxy, animated: true)
-            }
-            .onChange(of: translationTokens.count) { _, _ in
-                scrollToSelectedToken(proxy: proxy, animated: true)
-            }
-            .onChange(of: translationTokens.map(\.id)) { _, _ in
-                scrollToSelectedToken(proxy: proxy, animated: true)
-            }
-            .onAppear {
-                scrollToSelectedToken(proxy: proxy, animated: false)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                    scrollToSelectedToken(proxy: proxy, animated: true)
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    scrollToSelectedToken(proxy: proxy, animated: true)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 24, maxHeight: 24, alignment: .leading)
-    }
-
-    private func scrollToSelectedToken(proxy: ScrollViewProxy, animated: Bool = true) {
-        guard let selectedToken = translationTokens.first(where: {
-            $0.originalOffset < selectedWordOffset + selectedWordLength &&
-            $0.originalOffset + $0.originalLength > selectedWordOffset
-        }) else { return }
-
-        if animated {
-            withAnimation {
-                proxy.scrollTo("trans-\(selectedToken.id)", anchor: .center)
-            }
-        } else {
-            proxy.scrollTo("trans-\(selectedToken.id)", anchor: .center)
+        TranslatedTokenLine(
+            tokens: translationTokens,
+            selection: NSRange(location: selectedWordOffset, length: selectedWordLength),
+            foreground: .white,
+            scrollTrigger: ruleScrollTrigger
+        ) { token in
+            selectedWordOffset = token.originalOffset
+            selectedWordLength = token.originalLength
+            onUpdateEditorFromSelection()
         }
     }
 
     // MARK: - Thẻ ô nghĩa + aa…AA
 
-    /// Ô nghĩa luôn 2 dòng; dán / xoá luôn có mặt (xoá mờ khi ô trống, đang tra thì thành vòng xoay cùng chỗ); hàng dưới
-    /// aa…AA + ⚙ Quản lý nghĩa (hai nút tròn đầu dải chip cũ dời vào đây).
+    /// Ô nghĩa luôn 2 dòng; dán / xoá luôn có mặt (xoá mờ khi ô trống, đang tra / đang dịch thì thành vòng xoay cùng chỗ);
+    /// hàng dưới aa…AA + cụm nút dịch QT · tiện ích (`MeaningTranslateButtonRow`, 2026-12-05) + ⚙ Quản lý nghĩa.
     private var meaningCardView: some View {
         let isEmpty = customMeaning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(spacing: 0) {
@@ -321,6 +282,7 @@ struct ReaderDefinitionOverlayView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled(false)
                     .padding(.top, 4)
+                    .opacity(isTranslatingMeaning ? 0.45 : 1)
                     .onChange(of: customMeaning) { _, newValue in
                         if newValue.contains("\n") || newValue.contains("\r") {
                             customMeaning = newValue.replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: "")
@@ -336,7 +298,7 @@ struct ReaderDefinitionOverlayView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dán từ clipboard")
 
-                if isLoadingDefinition {
+                if isLoadingDefinition || isTranslatingMeaning {
                     ProgressView()
                         .controlSize(.small)
                         .frame(width: 32, height: 30)
@@ -364,7 +326,11 @@ struct ReaderDefinitionOverlayView: View {
                 TextCaseButtonGroup(isDisabled: isEmpty) { style in
                     customMeaning = onFormatMeaning(customMeaning, style)
                 }
-                Spacer(minLength: 0)
+                MeaningTranslateButtonRow(
+                    sourceText: selectedTextForDefinition,
+                    bookId: bookId.isEmpty ? nil : bookId,
+                    isBusy: $isTranslatingMeaning
+                ) { customMeaning = $0 }
                 Button(action: { showingManageDefinitionsSheet = true }) {
                     Image(systemName: "slider.horizontal.3")
                         .font(.system(size: 15, weight: .medium))

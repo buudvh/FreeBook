@@ -3,7 +3,8 @@ import SwiftUI
 /// Thẻ **câu gốc + token** của panel bôi đen Xoá từ rác (1.3.1210; panel Copy gốc dùng chung tới khi bỏ ở 1.3.1212, anh Bửu duyệt mockup
 /// https://claude.ai/artifact/VpsBse6b3q14qwLQRozuDo: "thẻ câu gốc + token giống hệt Dịch") — cùng khung với thẻ của panel
 /// Dịch (`ReaderDefinitionOverlayView.originalCardView`): viên ‹ › hai đầu (`SelectionChevronPill`), hàng chữ gốc mỗi ô một
-/// chữ trọn (`ComposedTextSelection`, 1.3.1080), vạch ngăn, hàng token bản dịch cao 24. Cao cố định 30 + 5 + 24.
+/// chữ trọn (`ComposedTextSelection`, 1.3.1080), vạch ngăn, hàng nghĩa viết liền cao 24 (`TranslatedTokenLine`). Cao cố
+/// định 30 + 5 + 24.
 ///
 /// `struckRanges` (UTF-16 trên `originalSentence`) = chữ bị gạch đỏ ngay trong câu — Xoá từ rác dùng cho chỗ khớp mẫu.
 /// Nền panel luôn tối (`ReaderView+SelectionSheets`) ⇒ chữ trắng như panel Dịch.
@@ -81,53 +82,12 @@ struct SelectionSentenceCard: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func isTokenSelected(_ token: TranslationWordToken) -> Bool {
-        token.originalOffset < selectedWordOffset + selectedWordLength &&
-            token.originalOffset + token.originalLength > selectedWordOffset
-    }
-
+    /// Hàng nghĩa viết liền, phần chọn một dải tô liền (`TranslatedTokenLine`, 2026-12-05).
     private var tokenRow: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
-                    ForEach(translationTokens) { token in
-                        let isSelected = isTokenSelected(token)
-                        Text(token.translatedText)
-                            .font(.system(size: 13))
-                            .bold(isSelected)
-                            .foregroundColor(isSelected ? .white : Color.white.opacity(0.5))
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(isSelected ? Color.accentColor.opacity(0.25) : Color.clear)
-                            .cornerRadius(5)
-                            .id("sel-trans-\(token.id)")
-                            .onTapGesture {
-                                selectedWordOffset = token.originalOffset
-                                selectedWordLength = token.originalLength
-                                onSelectionChanged()
-                            }
-                    }
-                }
-            }
-            .onChange(of: selectedWordOffset) { _, _ in scrollToSelectedToken(proxy) }
-            .onChange(of: selectedWordLength) { _, _ in scrollToSelectedToken(proxy) }
-            .onChange(of: translationTokens.map(\.id)) { _, _ in scrollToSelectedToken(proxy) }
-            .onAppear {
-                scrollToSelectedToken(proxy, animated: false)
-                // Token có thể về sau khi mở (dịch nền) — cuộn lại thêm hai nhịp như panel Dịch.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { scrollToSelectedToken(proxy) }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { scrollToSelectedToken(proxy) }
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 24, maxHeight: 24, alignment: .leading)
-    }
-
-    private func scrollToSelectedToken(_ proxy: ScrollViewProxy, animated: Bool = true) {
-        guard let token = translationTokens.first(where: isTokenSelected) else { return }
-        if animated {
-            withAnimation { proxy.scrollTo("sel-trans-\(token.id)", anchor: .center) }
-        } else {
-            proxy.scrollTo("sel-trans-\(token.id)", anchor: .center)
+        TranslatedTokenLine(tokens: translationTokens, selection: selection, foreground: .white) { token in
+            selectedWordOffset = token.originalOffset
+            selectedWordLength = token.originalLength
+            onSelectionChanged()
         }
     }
 }

@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// **Thẻ Rule** của panel Dịch (Check rule gộp vào panel ở 1.3.334; một thẻ cao cố định từ 1.3.1205, mockup
-/// https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb): hàng trên "Rule" + dải chip rule (mỗi chip "#dòng mẫu" — anh Bửu
-/// chọn kiểu "#12 nhỏ") + nút "+ Rule"; hàng dưới **dòng nghĩa rule chỉ đọc** của chip đang chọn (kiểu A, 1.3.1208: chữ
-/// rule sinh ra đầu dòng, cuối dòng ô phạm vi R / C / T + "áp dụng" / "thua #N" / "tắt") — luôn có mặt, chỉ thay chữ tại chỗ.
+/// https://claude.ai/artifact/UfYyo4ohGyp4dYYSQxNewb): hàng trên **dòng nghĩa rule chỉ đọc** của chip đang chọn (kiểu A,
+/// 1.3.1208: chữ rule sinh ra đầu dòng, cuối dòng ô phạm vi R / C / T + "áp dụng" / "thua #N" / "tắt") — luôn có mặt, chỉ
+/// thay chữ tại chỗ; hàng dưới "Rule" + dải chip rule (mỗi chip "#dòng mẫu" — anh Bửu chọn kiểu "#12 nhỏ") + nút ⊕ thêm
+/// rule. Hai hàng đổi chỗ và "+ Rule" thành icon ⊕ ở mockup https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX (2026-12-05,
+/// anh Bửu: "Đảo vị trí của nghĩa rule và chip rule", "Nút thêm rule đổi thành icon và bỏ chữ + rule đi").
 ///
 /// Vì sao nghĩa rule là một dòng riêng chứ không dùng ô nghĩa dịch: hai thứ trả lời hai câu hỏi khác nhau — ô nghĩa dịch
 /// là chỗ người dùng **gõ** định nghĩa để lưu, dòng nghĩa rule chỉ **hiện** chuỗi mà rule sinh ra. Nhồi vào cùng một ô là
@@ -29,6 +31,9 @@ extension ReaderDefinitionOverlayView {
 
     internal var ruleCardView: some View {
         VStack(spacing: 4) {
+            ruleMeaningLineView
+                .frame(height: 28)
+            Divider()
             HStack(spacing: 8) {
                 Text("Rule")
                     .definitionRowLabel()
@@ -36,9 +41,6 @@ extension ReaderDefinitionOverlayView {
                 addRuleButton
             }
             .frame(height: 30)
-            Divider()
-            ruleMeaningLineView
-                .frame(height: 28)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
@@ -81,19 +83,16 @@ extension ReaderDefinitionOverlayView {
         }
     }
 
+    /// ⊕ — dấu cộng trong vòng tròn 26 viền mảnh, vùng chạm 32 × 30.
     private var addRuleButton: some View {
         Button(action: onAddRule) {
-            HStack(spacing: 3) {
-                Image(systemName: "plus")
-                    .font(.system(size: 11, weight: .bold))
-                Text("Rule")
-                    .font(.system(size: 12, weight: .semibold))
-            }
-            .foregroundColor(.primary)
-            .padding(.horizontal, 9)
-            .frame(height: 26)
-            .overlay(Capsule().stroke(Color.primary.opacity(0.25), lineWidth: 1))
-            .contentShape(Capsule())
+            Image(systemName: "plus")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(.primary)
+                .frame(width: 26, height: 26)
+                .overlay(Circle().stroke(Color.primary.opacity(0.25), lineWidth: 1))
+                .frame(width: 32, height: 30)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Thêm rule cho cụm đang chọn")

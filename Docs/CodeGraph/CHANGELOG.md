@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1242] - 2026-12-05
+
+### feat: hàng nghĩa viết liền một câu, dải tô liền cho phần chọn và vùng rule, cụm nút dịch QT · Nhật · Anh · tiện ích ở ô nghĩa panel Dịch và màn Sửa từ
+
+- Anh Bửu: "hàng nghĩa của phần dịch, đừng tách riêng các token rời ra như vậy, hãy hiển thị như câu bình thường, 2 trở lên được chọn thì phần chọn liền các token luôn chứ đừng rời ra", rồi thêm nút dịch tiện ích ("mỗi hàng ext có 2 nút convert sang tiếng anh và tiếng việt. Phân biệt bằng badge ở góc nút", "Nhấn vào nút sẽ dịch và hiển thị ngay trên ô nhập nghĩa"), nút QT đầu cụm ở mọi màn, Nhật / Anh "sau QT"; duyệt mockup https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX.
+- **Hàng nghĩa viết liền** (`TranslatedTokenLine` + bộ dựng thuần `TranslatedTokenLineFormatter`, `Views/Common/DefinitionPanel/`): token nối bằng một dấu cách, dấu câu Trung đổi như bản dịch (`，` → `,`) và dính chữ trước, dấu mở dính chữ sau; phần chọn là **một dải** màu nhấn 25 % góc vuông phủ cả dấu cách giữa các token, không in đậm; token nghĩa rỗng không chiếm chỗ, chọn mỗi nó ⇒ vạch dọc 4 pt. Vẫn một dòng cao 24, cuộn ngang, tự cuộn tới phần chọn; chạm chữ = chọn trọn token. Dùng chung panel Dịch (Reader + truyện tranh), panel Xoá từ rác (`SelectionSentenceCard`), mọi màn Sửa từ (`DictEntryEditSheet+Rows`, giữ gạch chân tiền tố / hậu tố của Lọc name).
+- **Panel Dịch — thẻ câu gốc + thẻ Rule**: cụm của rule đang chọn tô một dải liền màu nhấn 25 % (trước: từng chữ ô xanh lá bo 3), sát mép chữ đầu / cuối, phủ khe 2 pt giữa các chữ trong cụm; thẻ Rule đổi chỗ hai hàng (dòng nghĩa rule trên, "Rule" + chip dưới); nút "+ Rule" thành icon ⊕ (vòng 26, vùng chạm 32 × 30).
+- **Cụm nút dịch** (`MeaningTranslateButtonRow`, `MeaningTranslateButton`, `MeaningTranslateEngineSupport`) ở hàng aa…AA, trước ⚙, cuộn ngang: [QT] icon app (`translateTerm` của phần chọn, như nghĩa gợi ý — panel theo truyện, màn Sửa từ theo `scopeBookId`) · [Nhật][Anh] dính sau QT ở 4 màn Sửa từ chế độ từ điển (VP / Name / Pronouns, duyệt AI, Lọc name — kiểu A) · mỗi tiện ích loại `translate` đã cài một cặp [EN][VI] (icon tiện ích, badge xám / trắng). Có ở panel Dịch và mọi màn Sửa từ có ô nghĩa, kể cả chế độ danh sách (Hậu tố, Tiền tố, Họ, token tùy chọn — không có Nhật / Anh). Tiện ích dịch từ tiếng Trung theo mã nó khai (`zh*`, không có thì Tự nhận), không khai đích EN / VI ⇒ nút mờ; đọc danh sách lỗi hoặc không khai ⇒ đoán zh → en / vi; model / kiểu dịch theo cấu hình tiện ích; mỗi lần bấm gọi script (`bypassCache`). Đang chạy: viền màu nhấn ở nút, nút khác chờ, vòng xoay thay nút xoá, chữ cũ mờ 0,45; lỗi ⇒ toast + log `❌ [MeaningTranslate]`, ô nghĩa giữ; đổi phần chọn / rời màn ⇒ bỏ kết quả.
+- `DictEntryEditPhoneticButtons` thôi là view: còn `AffixSource` + khoá môi trường `dictEntryPhoneticAffixes` (giữ nguyên tên để duyệt name AI / Lọc name không phải sửa) và hàm `transliterate`; log `🔤 [DictEdit]`, toast lỗi mô hình phiên âm Anh như cũ.
+- `check_architecture.py`: vẫn chỉ violation cũ `JSDom.swift`. Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1241] - 2026-12-05
 
 ### feat: màn duyệt name so nghĩa với Name / VP đang áp dụng — badge KHÁC, chọn sẵn từ mới và khác nghĩa, menu Chọn theo nhóm, sắp từ mới → khác nghĩa → còn lại
@@ -338,14 +349,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Tài liệu: `tts.md` (luật cụm, từ điển chung).
 - Sửa lỗi biên dịch CI của 1.3.1212: `TTSPhoneticSuggestionBuilder.suggestions` là `public` mà tham số `toolHits` dùng kiểu `internal` ⇒ hạ hàm về `internal` (mọi chỗ gọi trong app).
 - Chưa build (máy Windows), chưa thử trên máy. Luật thay thế một từ cũ không tự chuyển sang từ điển chung. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1212] - 2026-12-02
-
-### feat: chip gợi ý từ điển Siri / Google / tiện ích ở màn Thêm từ; bỏ ô "Gốc" (sheet Copy gốc) và ô "Đọc" của menu bôi đen; nhãn "Từ gốc" không xuống dòng
-
-- Anh Bửu 2026-12-02: "thêm chip gợi ý từ điển Siri/Google/tiện ích vào màn Thêm từ", "bỏ bôi đen mở sheet copy từ gốc, xoá sheet copy gốc luôn, xoá, bôi đen đọc luôn", "sheet thêm từ mới, chữ từ gốc bị xuống hàng, đừng cho nó xuống hàng".
-- **Chip gợi ý** của màn Thêm từ (và Sửa từ) có thêm một chip cho mỗi trình đọc Siri / Google / TTS tiện ích có mục cho từ gốc: badge "SIR" / "GGL" / ba chữ đầu tên tiện ích, VoiceOver đọc tên trình đọc; nhấn giữ ⇒ "Xoá khỏi từ điển <trình đọc>" như chip NGI / VIE / VTT (`TTSPhoneticSuggestion.Origin.toolLibrary` + `tool` / `toolName` / `toolBadge`, `TTSToolPhoneticDictionary.hits(for:)`).
-- **Menu bôi đen của Reader**: bỏ ô "Gốc" và xoá hẳn sheet Copy nội dung gốc (`ReaderCopyOriginalOverlayView`, `openCopyOriginalPanel`, `commitCopyOriginal`, cờ `showingCopyOriginalSheet`); bỏ ô "Đọc" (đọc nhanh chữ bôi đen bằng Google / Siri — `readSelectedText`). Lưới còn 2 hàng × 4: Phiên âm · Copy · Ghi chú · Dấu trang / Dịch · Thay thế · Tìm · Xoá, cột "Nghe" giữ nguyên; bong bóng hẹp lại 327 → 275pt. Ô "Copy" (chép chữ đang hiện) vẫn còn.
-- **Nhãn đầu hàng không xuống dòng** (`definitionRowLabel()`): một dòng, nhãn dài hơn 36pt ("Từ gốc") giãn theo chữ — áp cho mọi màn kiểu panel Dịch.
-- Tài liệu: `ui-conventions.md` (mục mới "Menu bôi đen của Reader", bỏ Copy gốc khỏi danh sách panel), `tts.md`, `reader-text-pipeline.md`.
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

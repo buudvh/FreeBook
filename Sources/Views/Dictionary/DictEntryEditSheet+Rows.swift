@@ -95,46 +95,21 @@ extension DictEntryEditSheet {
 
     // MARK: - Hàng token đã dịch
 
-    func tokenOverlapsSelection(_ token: TranslationWordToken) -> Bool {
-        token.originalOffset < selectionOffset + selectionLength
-            && token.originalOffset + token.originalLength > selectionOffset
-    }
-
+    /// Hàng nghĩa viết liền, phần chọn một dải tô liền (`TranslatedTokenLine`, 2026-12-05); tiền tố / hậu tố đang áp (Lọc
+    /// name) gạch chân màu nhấn như hàng chữ gốc.
     var translatedTokensRowView: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) { DictEntryEditAffixUnderline.Reader { affix in
-                HStack(spacing: 2) {
-                    ForEach(tokens) { token in
-                        let isSelected = tokenOverlapsSelection(token)
-                        let isAffix = affix?.covers(
-                            NSRange(location: token.originalOffset, length: token.originalLength), in: displayKey
-                        ) == true
-                        Text(token.translatedText)
-                            .font(.system(size: 13))
-                            .bold(isSelected)
-                            .underline(isAffix, color: .accentColor)
-                            .foregroundColor(isSelected ? .primary : Color.primary.opacity(0.5))
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(isSelected ? Color.accentColor.opacity(0.25) : Color.clear)
-                            .cornerRadius(5)
-                            .id("trans-\(token.id)")
-                            .onTapGesture { select(offset: token.originalOffset, length: token.originalLength) }
+        DictEntryEditAffixUnderline.Reader { affix in
+            TranslatedTokenLine(
+                tokens: tokens,
+                selection: NSRange(location: selectionOffset, length: selectionLength),
+                underlines: affix.map { affix in
+                    { (token: TranslationWordToken) -> Bool in
+                        affix.covers(NSRange(location: token.originalOffset, length: token.originalLength), in: displayKey)
                     }
-                }
-            } }
-            .onChange(of: selectionOffset) { _, _ in scrollToSelectedToken(proxy: proxy) }
-            .onChange(of: tokens.map(\.id)) { _, _ in scrollToSelectedToken(proxy: proxy) }
-            .onAppear {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { scrollToSelectedToken(proxy: proxy) }
-            }
+                },
+                onSelect: { token in select(offset: token.originalOffset, length: token.originalLength) }
+            )
         }
-        .frame(maxWidth: .infinity, minHeight: 24, maxHeight: 24, alignment: .leading)
-    }
-
-    func scrollToSelectedToken(proxy: ScrollViewProxy) {
-        guard let token = tokens.first(where: { tokenOverlapsSelection($0) }) else { return }
-        withAnimation { proxy.scrollTo("trans-\(token.id)", anchor: .center) }
     }
 
     // MARK: - Dán, quản lý nghĩa

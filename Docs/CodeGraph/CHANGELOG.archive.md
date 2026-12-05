@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1212] - 2026-12-02
+
+### feat: chip gợi ý từ điển Siri / Google / tiện ích ở màn Thêm từ; bỏ ô "Gốc" (sheet Copy gốc) và ô "Đọc" của menu bôi đen; nhãn "Từ gốc" không xuống dòng
+
+- Anh Bửu 2026-12-02: "thêm chip gợi ý từ điển Siri/Google/tiện ích vào màn Thêm từ", "bỏ bôi đen mở sheet copy từ gốc, xoá sheet copy gốc luôn, xoá, bôi đen đọc luôn", "sheet thêm từ mới, chữ từ gốc bị xuống hàng, đừng cho nó xuống hàng".
+- **Chip gợi ý** của màn Thêm từ (và Sửa từ) có thêm một chip cho mỗi trình đọc Siri / Google / TTS tiện ích có mục cho từ gốc: badge "SIR" / "GGL" / ba chữ đầu tên tiện ích, VoiceOver đọc tên trình đọc; nhấn giữ ⇒ "Xoá khỏi từ điển <trình đọc>" như chip NGI / VIE / VTT (`TTSPhoneticSuggestion.Origin.toolLibrary` + `tool` / `toolName` / `toolBadge`, `TTSToolPhoneticDictionary.hits(for:)`).
+- **Menu bôi đen của Reader**: bỏ ô "Gốc" và xoá hẳn sheet Copy nội dung gốc (`ReaderCopyOriginalOverlayView`, `openCopyOriginalPanel`, `commitCopyOriginal`, cờ `showingCopyOriginalSheet`); bỏ ô "Đọc" (đọc nhanh chữ bôi đen bằng Google / Siri — `readSelectedText`). Lưới còn 2 hàng × 4: Phiên âm · Copy · Ghi chú · Dấu trang / Dịch · Thay thế · Tìm · Xoá, cột "Nghe" giữ nguyên; bong bóng hẹp lại 327 → 275pt. Ô "Copy" (chép chữ đang hiện) vẫn còn.
+- **Nhãn đầu hàng không xuống dòng** (`definitionRowLabel()`): một dòng, nhãn dài hơn 36pt ("Từ gốc") giãn theo chữ — áp cho mọi màn kiểu panel Dịch.
+- Tài liệu: `ui-conventions.md` (mục mới "Menu bôi đen của Reader", bỏ Copy gốc khỏi danh sách panel), `tts.md`, `reader-text-pipeline.md`.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1211] - 2026-12-02
 
 ### feat: từ điển phiên âm riêng cho Siri / Google / từng TTS tiện ích, popup lưu phiên âm chọn nhiều, NghiTTS / VieNeu khớp giữ dấu, gỡ TTS tiện ích xoá sạch dữ liệu của nó
