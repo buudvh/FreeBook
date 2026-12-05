@@ -128,13 +128,10 @@ struct MainTabView: View {
             // Danh sách nguồn Legado (đọc source.json + dịch tên) — chạy trên nền, sau cổng từ điển.
             LegadoSourceRepository.shared.loadIfNeeded()
         }
-        // `.utility`: nén + tải lên + dọn truyện là việc nền, không được tranh CPU với Reader/TTS
-        // (`.task` mặc định là `.userInitiated`). Bước nhảy MainActor bên trong vẫn chạy trên main.
-        .task(priority: .utility) {
-            await runAutomaticBackupIfDue(container: modelContext.container)
-        }
-        .task(priority: .utility) {
-            await runStaleBookCleanupIfDue(container: modelContext.container)
+        // Sao lưu tự động, dọn truyện lâu không đọc, tự động dọn dung lượng: lượt đầu lúc mở app, rồi kiểm lại mỗi lần
+        // quay lại từ nền và mỗi 15 phút khi app đang hiện (`ScheduledAutoJobsRunner`, 1.3.1224).
+        .task {
+            ScheduledAutoJobsRunner.shared.appLaunched(container: modelContext.container)
         }
         .task {
             await recoverInterruptedSourceChange(container: modelContext.container)
@@ -148,11 +145,6 @@ struct MainTabView: View {
         // `legado_reports/` tích từ trước (trước đó không có code nào xoá). Đụng đĩa ⇒ ngoài main.
         .task(priority: .utility) {
             await Task.detached(priority: .utility) { CheckReportStore.pruneAll() }.value
-        }
-        // Lịch tự động dọn dung lượng (1.3.762; mặc định bật, chỉ bìa truyện, mỗi ngày sau 03:00): tự hoãn ~45 s và chờ
-        // sao lưu / khôi phục xong. Chạy im lặng — kết quả xem ở Cài đặt › Thư Viện › Dung lượng › Tự động dọn.
-        .task(priority: .utility) {
-            _ = await StorageAutoCleanupCoordinator.runIfDue(container: modelContext.container)
         }
         // Một lần sau 1.3.845: truyện đang bật phồn → giản dịch lại tên chương theo luật mới (bản lưu qua bước chuyển).
         .task(priority: .utility) {
@@ -175,10 +167,14 @@ struct MainTabView: View {
                 FileDescriptorCensus.record(event: "active")
                 Task { await recoverInterruptedSourceChange(container: modelContext.container) }
                 Task { await AppUpdateRepository.shared.checkOnForeground() } // quá 30 phút từ lần kiểm trước
+                ScheduledAutoJobsRunner.shared.sceneBecameActive(container: modelContext.container)
                 return
             }
             guard phase == .inactive || phase == .background else { return }
-            if phase == .background { FileDescriptorCensus.record(event: "background") }
+            if phase == .background {
+                FileDescriptorCensus.record(event: "background")
+                ScheduledAutoJobsRunner.shared.sceneEnteredBackground()
+            }
             // Màn đọc vừa được mở lại lúc khởi động đã sống tới lúc rời active ⇒ không phải vòng lặp crash.
             ReaderSessionRestoreStore.confirmRestoreSurvived()
             TTSManager.shared.checkpointForBackground()
@@ -241,70 +237,6 @@ extension MainTabView {
         let extensions = 2
         tabResetTokens[extensions] += 1
         selectedTab = extensions
-    }
-
-    /// Lượt tự động sao lưu tới các đích đã bật. Cửa mở/đóng thuộc `DriveAutoBackupPolicy`; ở đây
-    /// chỉ có việc hoãn cho qua lúc khởi động rồi hiện đúng một toast cho kết quả — service không
-    /// được gọi `ToastManager`.
-    func runAutomaticBackupIfDue(container: ModelContainer) async {
-        guard DriveAutoBackupPolicy.shouldRun() else { return }
-        try? await Task.sleep(nanoseconds: DriveAutoBackupPolicy.startupDelayNanoseconds)
-        guard !Task.isCancelled else { return }
-
-        let outcome: BackupCoordinator.AutoDriveBackupOutcome
-        switch await BackupCoordinator.shared.runScheduledAutoBackup(container: container) {
-        case .unchanged:
-            // Không có gì đổi kể từ lượt thành công gần nhất: im lặng như `.notDue`.
-            return
-        case .ran(let ran):
-            outcome = ran
-        }
-        switch outcome {
-        case .skipped(.notDue):
-            break
-        case .skipped(.driveNotLinked):
-            // Tới kỳ mà chưa đăng nhập: im lặng thì lượt tự động không bao giờ chạy mà người dùng
-            // không hề biết. Policy đã giới hạn nhịp nhắc nên đây không thành toast mỗi lần mở app.
-            ToastManager.shared.show(message: "Tự động sao lưu đang bật nhưng chưa đăng nhập Google Drive", type: .error)
-        case .skipped(.telegramNotConfigured):
-            ToastManager.shared.show(message: "Tự động sao lưu đang bật nhưng chưa cấu hình Telegram", type: .error)
-        case .completed(_, let size, let driveSent, let telegramSent, let failures, _, _, let pruneIncomplete):
-            let destinations = [driveSent ? "Drive" : nil, telegramSent ? "Telegram" : nil]
-                .compactMap { $0 }.joined(separator: " và ")
-            let failureNote = failures.isEmpty ? "" : " — " + failures.joined(separator: "; ")
-            ToastManager.shared.show(
-                message: "Đã tự động sao lưu (\(size))" + (destinations.isEmpty ? "" : " tới \(destinations)")
-                    + failureNote + outcome.pruneNote,
-                type: failures.isEmpty && !pruneIncomplete ? .success : .info
-            )
-        case .failed(let message):
-            ToastManager.shared.show(message: "Tự động sao lưu thất bại: \(message)", type: .error)
-        }
-    }
-
-    /// Lượt **tự động** dọn truyện lâu không đọc. Cửa mở/đóng thuộc `StaleBookCleanupPolicy` (mặc định
-    /// tắt); hoãn lâu hơn lượt sao lưu để bản sao lưu chạy trước khi có gì bị xoá. Toast chỉ hiện khi
-    /// thật sự xoá được truyện hoặc khi lỗi — service không được gọi `ToastManager`.
-    func runStaleBookCleanupIfDue(container: ModelContainer) async {
-        guard StaleBookCleanupPolicy.shouldRun() else { return }
-        try? await Task.sleep(nanoseconds: StaleBookCleanupPolicy.startupDelayNanoseconds)
-        // Hoãn theo giờ chưa đủ: lượt sao lưu (hoặc khôi phục/tải lên bấm tay) có thể còn chạy quá mốc trên.
-        // Chờ nó xong để bản sao lưu chụp trước khi có gì bị xoá — kiểm tra mỗi 2 s, tối đa ~10 phút.
-        var busyPolls = 0
-        while BackupCoordinator.shared.isBusy, !Task.isCancelled, busyPolls < 300 {
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            busyPolls += 1
-        }
-        guard !Task.isCancelled else { return }
-
-        switch await StaleBookCleanupCoordinator.runIfDue(container: container) {
-        case .skipped:
-            break
-        case .deleted(let count):
-            ToastManager.shared.show(message: "Đã tự động xoá \(count) truyện lâu không đọc", type: .success)
-        case .failed(let message):
-            ToastManager.shared.show(message: "Tự động dọn truyện cũ thất bại: \(message)", type: .error)
-        }
     }
 
     /// Dọn best-effort thư mục chỉ mục tìm toàn văn cũ (`applicationSupportDirectory/search/`) còn

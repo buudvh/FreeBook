@@ -29,8 +29,9 @@ enum DriveAutoBackupPolicy {
     static let telegramEnabledKey = "telegramAutoBackupEnabled"
     private static let lastRunKey = "driveAutoBackupLastRunAt"
     private static let lastLinkWarningKey = "driveAutoBackupLastLinkWarningAt"
+    private static let lastTelegramWarningKey = "driveAutoBackupLastTelegramWarningAt"
 
-    /// Khoảng cách tối thiểu giữa hai lời nhắc "đang bật tự động mà chưa đăng nhập Drive".
+    /// Khoảng cách tối thiểu giữa hai lời nhắc "đang bật tự động mà chưa đăng nhập Drive" (cả "chưa cấu hình Telegram").
     private static let linkWarningCooldown: TimeInterval = 24 * 3600
 
     /// Số bản `freebook-auto-*.fbbackup` được giữ lại trên Drive **và** trong máy. Bản thứ 6 trở đi
@@ -167,6 +168,17 @@ enum DriveAutoBackupPolicy {
 
     static func markDriveNotLinkedWarned(now: Date = Date()) {
         UserDefaults.standard.set(now, forKey: lastLinkWarningKey)
+    }
+
+    /// Như lời nhắc Drive, cho trường hợp chỉ bật Telegram mà chưa cấu hình (1.3.1224): lượt tự động kiểm cả lúc quay lại
+    /// app và mỗi 15 phút, không giãn nhịp thì thành toast lỗi mỗi lượt kiểm.
+    static func shouldWarnTelegramNotConfigured(now: Date = Date()) -> Bool {
+        guard let last = UserDefaults.standard.object(forKey: lastTelegramWarningKey) as? Date else { return true }
+        return now.timeIntervalSince(last) >= linkWarningCooldown
+    }
+
+    static func markTelegramNotConfiguredWarned(now: Date = Date()) {
+        UserDefaults.standard.set(now, forKey: lastTelegramWarningKey)
     }
 
     /// Mốc `dailyHour` giờ của **hôm nay** theo lịch/múi giờ máy.

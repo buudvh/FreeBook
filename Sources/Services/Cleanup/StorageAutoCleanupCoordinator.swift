@@ -21,14 +21,15 @@ enum StorageAutoCleanupCoordinator {
         case partial(freedBytes: Int64)
     }
 
-    /// Lượt **tự động** lúc mở app: hoãn sau khởi động, chờ sao lưu / khôi phục đang chạy xong (bìa vừa khôi phục chưa có
-    /// `Book` thì trông như mồ côi), rồi mới đánh dấu kỳ và dọn.
-    static func runIfDue(container: ModelContainer) async -> Outcome {
+    /// Lượt **tự động** (lúc mở app / quay lại app / mỗi 15 phút — `ScheduledAutoJobsRunner`): hoãn, chờ sao lưu / khôi
+    /// phục đang chạy xong (bìa vừa khôi phục chưa có `Book` thì trông như mồ côi), rồi mới đánh dấu kỳ và dọn.
+    /// `shouldProceed` hỏi lần cuối trước khi đánh dấu kỳ (người gọi trả `false` khi app đã vào nền ⇒ bỏ lượt, kỳ chưa tính).
+    static func runIfDue(container: ModelContainer, shouldProceed: () -> Bool = { true }) async -> Outcome {
         guard StorageAutoCleanupPolicy.shouldRun() else { return .skipped }
         try? await Task.sleep(nanoseconds: StorageAutoCleanupPolicy.startupDelayNanoseconds)
         guard !Task.isCancelled else { return .skipped }
         await waitForBackupIdle()
-        guard !Task.isCancelled, StorageAutoCleanupPolicy.shouldRun() else { return .skipped }
+        guard !Task.isCancelled, shouldProceed(), StorageAutoCleanupPolicy.shouldRun() else { return .skipped }
         StorageAutoCleanupPolicy.markRun()
         return await run(categories: StorageAutoCleanupPolicy.categories, container: container)
     }

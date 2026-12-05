@@ -91,6 +91,9 @@ extension BackupCoordinator {
             return .ran(.skipped(.driveNotLinked))
         }
         if wantsTelegram && !TelegramConfiguration.isConfigured && !wantsDrive {
+            guard !force else { return .ran(.skipped(.telegramNotConfigured)) }
+            guard DriveAutoBackupPolicy.shouldWarnTelegramNotConfigured() else { return .ran(.skipped(.notDue)) }
+            DriveAutoBackupPolicy.markTelegramNotConfiguredWarned()
             return .ran(.skipped(.telegramNotConfigured))
         }
         guard !isBusy else { return .ran(.skipped(.notDue)) }

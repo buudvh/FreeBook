@@ -21,8 +21,8 @@ struct VideoWatchPlaylistQueueList: View {
 
     /// Cao tối đa trước khi cuộn bên trong (≈ 4,5 hàng Danh sách ở cỡ mặc định 68 pt — hàng dưới lộ một nửa).
     private static let maxHeight: CGFloat = 310
-    /// Bề ngang dùng khi chưa đo được: máy 375 pt trừ lề 16 × 2.
-    private static let fallbackWidth: CGFloat = 343
+    /// Lề ngang của dải playlist trên màn xem (16 × 2) — trừ khỏi bề ngang màn khi chưa đo được khung.
+    private static let screenMargins: CGFloat = 32
     private static let gridPadding: CGFloat = 8
     private static let gridColumnSpacing: CGFloat = 8
     /// Phần dưới bìa của thẻ Lưới: cách 6 + tên 2 dòng 13 pt (~32) + cách 3 + dòng phụ `.caption2` (~13).
@@ -143,7 +143,7 @@ struct VideoWatchPlaylistQueueList: View {
         guard count > 0 else { return 0 }
         if layout.mode.isGrid {
             let columns = max(layout.columns, 1)
-            let width = boxWidth > 0 ? boxWidth : Self.fallbackWidth
+            let width = boxWidth > 0 ? boxWidth : fallbackWidth
             let spacing = Self.gridColumnSpacing * CGFloat(columns - 1)
             let cardWidth = max((width - Self.gridPadding * 2 - spacing) / CGFloat(columns), 1)
             let coverHeight = cardWidth / BookListLayoutScope.video.coverAspectRatio
@@ -163,6 +163,15 @@ struct VideoWatchPlaylistQueueList: View {
         let cover = PlaylistItemRow.coverHeight(for: rowSize)
         let text = (17 * rowSize.scale * 1.3 + 2 + 15 * rowSize.scale * 1.33).rounded(.up)
         return max(cover, text) + rowVerticalPadding * 2
+    }
+
+    /// Bề ngang dùng khi chưa đo được (khung đầu tiên): bề ngang màn của cửa sổ trừ lề — máy rộng không bị lật từ "hiện
+    /// hết" sang khung cuộn sau khi đo.
+    private var fallbackWidth: CGFloat {
+        let screenWidth = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.screen.bounds.width }
+            .first ?? 375
+        return screenWidth - Self.screenMargins
     }
 
     private var widthReader: some View {

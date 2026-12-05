@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1194] - 2026-12-02
+
+### fix: màn Thêm / Sửa tiền tố, hậu tố hết mất chữ khi bấm AA và hết tắt bàn phím ở lần chạm đầu — mở từ gốc màn Sửa từ
+
+- Anh Bửu 2026-12-02: "Trong thêm tiền hậu tố, bấm AA thì bị nháy và trở về ban đầu" (chữ ô nghĩa về như cũ, bàn phím đang tắt), "ngoài ra vẫn còn lỗi tự tắt bàn phím khi bấm vào ô nhập lần đầu"; duyệt hướng sửa "dời chỗ mở màn Thêm / Sửa lên gốc sheet Sửa từ".
+- **Nguyên nhân** (log máy `TangCongCac-log-1396-20261202-0840`): không phải đo chiều cao — mỗi lần bấm AA / chạm ô nhập, màn Thêm / Sửa hiện **`#tag` mới** của bộ giữ focus kèm "mở sheet" ⇒ SwiftUI **dựng lại** cả màn, mọi `@State` (chữ ô nghĩa, focus) về ban đầu. Màn đó được trình bày từ sâu trong cây view của màn Sửa từ (`accessoryRows` ⇒ `AnyView` ⇒ `VStack` ⇒ `ScrollView` ⇒ hàng Tiền / Hậu). Đây là lỗi của iOS 26 (Apple DTS, diễn đàn developer.apple.com thread 844462 / 813456; sửa ở iOS 27): sheet trình bày từ sâu trong một sheet khác bị dựng lại khi trạng thái trình bày đổi; cách tránh là trình bày từ gốc sheet ngoài. Cũng giải thích vì sao bộ giữ focus 1.3.1176 không cứu được — chính nó bị huỷ theo.
+- **Sửa**: `DictEntryEditChildSheet` (mới) — chỗ trình bày sheet con gắn ở **gốc** `DictEntryEditSheet` (`.dictEntryChildSheetHost()`, một `.sheet(item:)` + môi trường `dictEntryChildSheetPresenter`, gắn trước `.sheet` nên không lan vào sheet con; một lúc một sheet con, mở khi còn sheet khác ⇒ log ❌ rồi bỏ; `onDismiss` của từng sheet chạy sau khi đóng xong). `LocalNameFilterSuffixQuickRow` (chip ✓ / "+ X" / "+ Thêm") và `LocalNameFilterReviewAffixRows` (màn Quản lý tiền tố, hậu tố ⇄ màn Thêm / Sửa của nó — chuỗi đóng rồi mở trong `onDismiss` giữ như 1.3.1176) mở qua chỗ đó; không có (hàng nằm ngoài màn Sửa từ) ⇒ tự `.sheet` như trước. Log `🧩 [DictEdit] mở sheet con … / sheet con đã đóng`.
+- `handleSave` dời sang `DictEntryEditSheet+List.swift` để file chính dưới 400 dòng.
+- Tài liệu: `translation.md` (đoạn màn Sửa từ của lọc name local), `ui-conventions.md` (sheet con trình bày từ gốc sheet ngoài).
+- Chưa build (máy Windows), chưa thử trên máy — kiểm bằng log: bấm AA / chạm ô nghĩa ở màn Thêm hậu tố không còn sinh `#tag` mới giữa hai dòng "mở sheet". `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1193] - 2026-12-01
 
 ### perf: sheet hub, đĩa nghe nhạc / truyện, sheet "+" và "đang đọc chương này" đo nội dung trước khi mở — trượt lên đúng chiều cao ngay lần đầu

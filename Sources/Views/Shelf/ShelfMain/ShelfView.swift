@@ -276,6 +276,10 @@ struct ShelfView: View {
             .task {
                 await runAutoNewChapterCheck()
             }
+            // Quay lại app / mỗi 15 phút khi app đang hiện ⇒ kiểm lại (cửa giãn cách của `autoCheck` vẫn áp; 1.3.1224).
+            .onChange(of: ScheduledAutoJobsRunner.shared.passToken) { _, _ in
+                Task { await runAutoNewChapterCheck() }
+            }
             .onAppear { restoreReaderSessionIfNeeded() } // mở lại mục đọc/xem gần nhất (`ShelfView+LaunchRestore`)
             .toolbar {
                 // Một `ToolbarItem` cho cả cụm để 🔍 và "…" đứng sát nhau (`HeaderButtonMetrics`).

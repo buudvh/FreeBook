@@ -2,6 +2,29 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1224] - 2026-12-05
+
+### fix: việc tự động theo lịch (sao lưu, dọn truyện lâu không đọc, dọn dung lượng, kiểm chương mới) kiểm lại khi quay lại app và mỗi 15 phút khi app đang mở
+
+- Anh Bửu 2026-12-05: "vì sao mấy việc tự động khi đến giờ như sao lưu lại không tự chạy, chỉ khi tôi tắt mở lại máy chạy"; duyệt cách làm Javis trình lại ("Đúng, làm cả hai luôn").
+- Nguyên nhân: ba việc chỉ nằm trong `.task` lúc `MainTabView` dựng lần đầu, còn kiểm chương mới chỉ chạy trong `.task` lúc Kệ hiện. App để chạy qua giờ hẹn (LiveContainer giữ app sống trong nền) thì không tới lượt cho tới khi tắt hẳn app rồi mở lại.
+- `ScheduledAutoJobsRunner` mới (`Sources/Views/`, `@MainActor @Observable`) chạy một **lượt** (ba việc song song như trước, mỗi việc tự hỏi policy, chưa tới kỳ thì về ngay):
+  - lúc mở app (một lần mỗi tiến trình);
+  - mỗi lần **quay lại từ nền** — cờ đặt ở `.background`, dùng ở `.active`; kéo Trung tâm điều khiển hay màn chuyển app chỉ qua `.inactive` nên không tính;
+  - mỗi **15 phút khi app đang hiện**; vào nền là dừng nhịp, không kiểm trong nền để khỏi tranh với TTS / phim.
+- Lượt trước còn chạy ⇒ bỏ lượt mới.
+- Việc nào hết nhịp hoãn (25 / 40 / 45 s) mà app đã vào nền ⇒ bỏ lượt, không đánh dấu kỳ. Chốt `isAppInForeground` nằm ở sao lưu / dọn truyện; dọn dung lượng dùng tham số mới `shouldProceed` của `StorageAutoCleanupCoordinator.runIfDue`. Việc đã bắt tay làm thì chạy xong.
+- `runAutomaticBackupIfDue` / `runStaleBookCleanupIfDue` dời từ `MainTabView` sang `ScheduledAutoJobsRunner+Jobs`, giữ nguyên nội dung toast.
+- Kệ kiểm chương mới lại khi `passToken` tăng (lượt quay lại app / theo nhịp), qua `ShelfView` `onChange` + Task rời. Cửa giãn cách / giờ chọn của `NewChapterCheckPolicy` vẫn áp; `autoCheck` đang chạy thì lượt chồng trả `nil`.
+- Lời nhắc "Tự động sao lưu đang bật nhưng chưa cấu hình Telegram" (chỉ bật Telegram) giãn 24 giờ như lời nhắc Drive (`DriveAutoBackupPolicy.shouldWarnTelegramNotConfigured`). Không giãn thì sẽ thành toast lỗi mỗi lượt kiểm. Đường bấm tay vẫn báo ngay.
+- Kèm theo (1.3.1223): danh sách xổ ở màn xem phim, khi chưa đo được khung, ước lượng theo bề ngang màn thật trừ lề, thay cho 343 pt cố định. Nhờ vậy máy rộng không lật từ "hiện hết" sang khung cuộn ở khung hình đầu.
+- Giới hạn: app bị tắt hẳn thì không có gì chạy được (iOS).
+- Tài liệu: `storage.md` có đoạn "Việc tự động theo lịch khi app đang mở"; `ui-conventions.md` trỏ khuôn toast sang `ScheduledAutoJobsRunner`.
+- Kiểm tra:
+  - `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`.
+  - Chưa build trên macOS (máy Windows), kiểm bằng CI.
+  - Chưa thử trên máy. Kiểm bằng log `⏰ [AutoJobs]` (cần bật log).
+
 ## [1.3.1223] - 2026-12-05
 
 ### feat: danh sách playlist xổ dưới dải "Playlist" ở màn xem phim theo Kiểu hiển thị của loại Video
@@ -316,14 +339,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Sheet tuỳ chọn truyện** (`BookActionSheet`, mở bằng ⋮ ở Kệ / Lịch sử, nhấn giữ ở Bộ sưu tập / Tìm trên kệ): bỏ `List` chia mục (tiêu đề "Truyện" / "Bộ sưu tập" / "Thao tác" + khoảng hở) ⇒ `ScrollView` + `VStack`; bìa 46×64 (trước 86×120), tên 2 dòng, tác giả 1 dòng; ba nút ? · ✎ · 🔖 ở góc dưới phải phần đầu như cũ (lời "?" gộp lời phần đầu + bộ sưu tập). Bộ sưu tập thành một hàng chip cuộn ngang (`BookCollectionChipsRow`, mới — tách khỏi sheet cho file dưới 400 dòng): "📁 Tên ×" (× = bỏ khỏi bộ), cuối hàng "+ Bộ sưu tập" (chọn bộ có sẵn / tạo bộ mới như cũ). "Đổi nguồn" là ô đầu của lưới (trước là dải riêng; dải "Chuyển sang nguồn …" của truyện mất nguồn giữ). Ô lưới thấp hơn (`BookActionTile`: icon 18, nhãn **một dòng** — Trình duyệt, Tải truyện / video / ảnh, Xuất ebook / video / chương, Dịch tên, Gắn / Bỏ NSFW, Bỏ khỏi bộ, Playlist; nhãn đủ ở trợ năng qua `accessibilityTitle`), lưới cách 6.
 - Tài liệu: `ui-conventions.md` (mục Kệ Sách / Lịch Sử).
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1194] - 2026-12-02
-
-### fix: màn Thêm / Sửa tiền tố, hậu tố hết mất chữ khi bấm AA và hết tắt bàn phím ở lần chạm đầu — mở từ gốc màn Sửa từ
-
-- Anh Bửu 2026-12-02: "Trong thêm tiền hậu tố, bấm AA thì bị nháy và trở về ban đầu" (chữ ô nghĩa về như cũ, bàn phím đang tắt), "ngoài ra vẫn còn lỗi tự tắt bàn phím khi bấm vào ô nhập lần đầu"; duyệt hướng sửa "dời chỗ mở màn Thêm / Sửa lên gốc sheet Sửa từ".
-- **Nguyên nhân** (log máy `TangCongCac-log-1396-20261202-0840`): không phải đo chiều cao — mỗi lần bấm AA / chạm ô nhập, màn Thêm / Sửa hiện **`#tag` mới** của bộ giữ focus kèm "mở sheet" ⇒ SwiftUI **dựng lại** cả màn, mọi `@State` (chữ ô nghĩa, focus) về ban đầu. Màn đó được trình bày từ sâu trong cây view của màn Sửa từ (`accessoryRows` ⇒ `AnyView` ⇒ `VStack` ⇒ `ScrollView` ⇒ hàng Tiền / Hậu). Đây là lỗi của iOS 26 (Apple DTS, diễn đàn developer.apple.com thread 844462 / 813456; sửa ở iOS 27): sheet trình bày từ sâu trong một sheet khác bị dựng lại khi trạng thái trình bày đổi; cách tránh là trình bày từ gốc sheet ngoài. Cũng giải thích vì sao bộ giữ focus 1.3.1176 không cứu được — chính nó bị huỷ theo.
-- **Sửa**: `DictEntryEditChildSheet` (mới) — chỗ trình bày sheet con gắn ở **gốc** `DictEntryEditSheet` (`.dictEntryChildSheetHost()`, một `.sheet(item:)` + môi trường `dictEntryChildSheetPresenter`, gắn trước `.sheet` nên không lan vào sheet con; một lúc một sheet con, mở khi còn sheet khác ⇒ log ❌ rồi bỏ; `onDismiss` của từng sheet chạy sau khi đóng xong). `LocalNameFilterSuffixQuickRow` (chip ✓ / "+ X" / "+ Thêm") và `LocalNameFilterReviewAffixRows` (màn Quản lý tiền tố, hậu tố ⇄ màn Thêm / Sửa của nó — chuỗi đóng rồi mở trong `onDismiss` giữ như 1.3.1176) mở qua chỗ đó; không có (hàng nằm ngoài màn Sửa từ) ⇒ tự `.sheet` như trước. Log `🧩 [DictEdit] mở sheet con … / sheet con đã đóng`.
-- `handleSave` dời sang `DictEntryEditSheet+List.swift` để file chính dưới 400 dòng.
-- Tài liệu: `translation.md` (đoạn màn Sửa từ của lọc name local), `ui-conventions.md` (sheet con trình bày từ gốc sheet ngoài).
-- Chưa build (máy Windows), chưa thử trên máy — kiểm bằng log: bấm AA / chạm ô nghĩa ở màn Thêm hậu tố không còn sinh `#tag` mới giữa hai dòng "mở sheet". `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
