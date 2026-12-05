@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1240] - 2026-12-05
+
+### chore: ghi chú rules theo màn Giọng dự phòng kiểu thẻ (1.3.1238)
+
+- Session con làm 1.3.1238 không sửa được `.claude/` ⇒ session chính áp ghi chú bàn giao của nó, theo cấu trúc rules mới của 1.3.1239.
+- `tts.md`: gạch "Cài đặt TTS kiểu thẻ" — màn Giọng dự phòng nay cũng kiểu thẻ (Trình đọc dự phòng · Tốc độ · Phát âm · Nâng cao), mảnh dùng chung thêm `TTSReaderPronunciationRows` (chung hai màn ⇒ công tắc phát âm mới chỉ sửa một nơi) + `TTSReaderSettingsLinkRow`, `TTSNumericNormalizationRow` bỏ `showsIcon`; checklist thêm trình đọc offline bước (3) đổi sang nhánh trong `TTSReaderPronunciationRows`; đoạn "Phiên âm tiếng Nhật" bỏ câu lặp "màn Giọng dự phòng"; gạch "Giọng dự phòng khi TTS online lỗi" mô tả màn mới.
+- `tts-vtts.md`: thanh Tự đọc nhanh tối đa và hàng từ điển vtts dùng chung hai màn (`VttsNativeSpeedRow`, `VttsReaderManagementRows` bỏ ở 1.3.1238).
+- `tts-vieneu.md`: hàng tên Nhật / Đọc chậm đoạn có tên nằm ở `TTSReaderPronunciationRows` chung hai màn (trước phải thêm cả hai nơi). Chỉ tài liệu, không đổi code.
+
 ## [1.3.1239] - 2026-12-05
 
 ### docs: tách ghi chú vtts sang tts-vtts.md và bộ lọc name sang name-filter-engine.md (/doctor)
@@ -338,20 +347,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Gỡ TTS tiện ích xoá sạch**: ngoài thư mục, cấu hình, ghim, `localStorage` như cũ, nay xoá cả giọng, tốc độ, cao độ, độ dài đoạn, tải trước, công tắc "Phiên âm tiếng Nhật", công tắc + từ điển phiên âm riêng (`TTSToolDataCleaner`, gọi trong `ExtensionTransactionCoordinator.uninstallExtension` — mọi lối gỡ). Câu xác nhận gỡ ghi rõ.
 - Tài liệu: `tts.md` (đoạn mới "Từ điển phiên âm — mỗi trình đọc một bộ, khớp giữ dấu"), `ui-conventions.md` (popup chọn nhiều).
 - Chưa build (máy Windows), chưa thử trên máy. Chip gợi ý ở màn Thêm từ vẫn chỉ tra ba từ điển offline. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1210] - 2026-12-02
-
-### feat: màn Thêm / Sửa phiên âm, Thêm thay thế TTS, Thêm / Sửa rule dịch, panel Xoá từ rác và Copy gốc theo khuôn thẻ panel Dịch — Lưu mở popup chọn nơi lưu; nút Lưu cỡ thường canh mép trên
-
-- Anh Bửu 2026-12-02 duyệt mockup https://claude.ai/artifact/BbQo8UaMetKkmf6Thyb3o2 ("Thêm vẽ lại màn edit", "mình vẫn muốn kiểu bấm lưu sẽ hiện option lưu hơn", "hiển thị kiểu popup như nhập file đi", "Duyệt, code đi") và https://claude.ai/artifact/VpsBse6b3q14qwLQRozuDo cho Xoá từ rác + Copy gốc ("duyệt"); rồi "nút lưu ở màn dịch nhỏ quá, cứ để to như thường, chỉ cần phần cạnh trên bằng với NE/VP R/C được rồi — sửa đồng bộ cho các sheet khác".
-- **Popup chọn nơi lưu** `SaveChoicePopup` + `.saveChoicePopup(…)` (`Views/Common/SaveChoicePopup/`, mới): cùng cơ chế popup nhập file — giữa màn, radio + mô tả, nút "Lưu", chạm ngoài là huỷ, `onConfirm` chạy sau khi popup đóng hẳn; lựa chọn không dùng được thì mờ.
-- **Mảnh dùng chung** (`Views/Common/DefinitionPanel/`): `DefinitionTextCard` (ô 2 dòng, dán / xoá luôn có mặt), `DefinitionStatusLine` (dòng trạng thái giữ chỗ), `DefinitionFooterBar` (hàng cuối + nút đặc), `DefinitionCopyButton` (⧉ ở header, panel Dịch dùng lại), `SelectionSentenceCard` (thẻ câu gốc + token của hai panel bôi đen).
-- **Nút Lưu / Cập nhật cỡ thường, canh mép trên** (panel Dịch Reader + truyện tranh, màn Sửa từ, mọi màn mới ở dưới): cao 44 ôm chữ, mép trên bằng mép trên cụm NE|VP|PN · R|C, phần dư thò xuống — thay nút gọn 32 của 1.3.1207 (`AppFilledButtonStyle.isCompact` bỏ).
-- **Thêm từ phiên âm** (`AddWordSheet`): thẻ "Từ gốc", thẻ phiên âm 2 dòng, hàng "Gợi ý" cao cố định, dòng trạng thái (lỗi khoá đỏ / nhắc / "Đọc X thành …"), ⧉ chép từ gốc; "Lưu" ở hàng cuối ⇒ popup NghiTTS / VieNeu-TTS / vtts / Tất cả, chọn sẵn từ điển của màn gọi (thay `Menu` 4 mục ở header). Chip gợi ý + nhấn giữ xoá tách sang `AddWordSheet+Suggestions` (file chính vượt 400 dòng).
-- **Sửa từ phiên âm** (`EditWordSheet`): cùng khung, thẻ "Từ gốc" chỉ đọc, "Lưu" ở hàng cuối lưu thẳng (một nơi lưu). `TTSReplacementSuggestionSection` có kiểu `.labeledRow` thay `.singleRow`.
-- **Thêm thay thế TTS** (Reader, `AddTTSReplacementSheet`): bỏ `Form` 4 section ⇒ thẻ "Gốc" (viền đỏ khi mẫu sai), thẻ "Đọc thành" 2 dòng + công tắc "Kích hoạt thay thế", hàng "Gợi ý", dòng trạng thái (lỗi / cảnh báo đầu tiên của `TTSReplacementRuleValidator`, hết lỗi thì tóm tắt); "Lưu" ⇒ popup Riêng truyện này / Chung. Nay là **sheet đo trước** (`.glassPremeasuredSheet`, trước `.fittedSheet` 500).
-- **Thêm / Sửa rule dịch** (`QuickTranslationRuleEditorSheet`, vẫn toàn màn): `Form` ⇒ `ScrollView` các thẻ (`+Cards`): thẻ "Mẫu" (dòng / bộ khi sửa, dán / xoá, ô nhập, dải chip token, bảng token, **ô giữ chỗ cao cố định** cho thanh min–max của token đang chọn — chạm token không đẩy thẻ dưới), thẻ "Dịch" (ô nhập, hàng "Chèn" `{i}`, aa…AA), thẻ Kiểm tra **2 dòng cố định** (lỗi lưu > lỗi cú pháp > cảnh báo, thừa "+N"); header ⧉ chép mẫu + 📖 Hướng dẫn. "Lưu" ⇒ popup ba bộ (riêng truyện / tên chương / chung — thêm không có truyện thì "riêng" mờ; trước đó chạm Lưu lưu thẳng), sửa mà đổi mẫu ⇒ popup Thay rule cũ / Lưu thêm rule mới, sửa không đổi mẫu ⇒ lưu thẳng. Bảng token **giữ xuống dòng** (mockup vẽ một hàng cho gọn; 1.3.339 bỏ cuộn ngang vì token bị khuất). `QuickTranslationRuleDraftIssuesView` bỏ.
-- **Panel Xoá từ rác**: header + ⧉, thẻ câu gốc + token như Dịch (chữ khớp mẫu **gạch đỏ** ngay trong câu), thẻ "Mẫu xoá" (dán / xoá + hàng "Còn lại" = câu sau khi xoá + "N chỗ khớp"), dòng trạng thái, nút "Xoá" đỏ; bỏ phụ đề và nút "Huỷ" (vuốt xuống / chạm ngoài là đóng).
-- **Panel Copy gốc**: thẻ câu gốc + token, thẻ xem trước (chữ sẽ copy 2 dòng chữ to + hàng "Dịch" của cụm + số ký tự), dòng nhắc "Vuốt xuống / chạm ra ngoài cũng copy đúng cụm này", nút "Copy"; mọi đường đóng vẫn copy như cũ. Hai panel bỏ lề ngang riêng (nơi trình bày đã đệm 16 — trước cộng đôi).
-- Tài liệu: `ui-conventions.md` (mục mới "Màn thêm / sửa khác theo khuôn panel Dịch", panel Dịch), `tts.md`, `translation.md`.
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
