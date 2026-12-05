@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1195] - 2026-12-02
+
+### feat: sheet tuỳ chọn truyện ở Kệ gọn lại — bìa nhỏ, bộ sưu tập thành chip, Đổi nguồn vào lưới; sheet Quản lý tiền tố, hậu tố cao vừa nội dung
+
+- Anh Bửu 2026-12-02: "sheet quản lý tiền tố hậu tố cao quá, dư một mảng lớn ở dưới", "thiết kế lại phần context menu ở kệ sách cho gọn hơn" (duyệt mockup bản gọn, chọn nhãn ô một dòng + "Đổi nguồn" thành ô trong lưới), "mấy icon để phía góc dưới header như cũ".
+- **Sheet Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`): trước không đặt nấc nên mở gần kín màn ⇒ `.fittedSheet("Quản lý tiền tố, hậu tố")` (cơ chế chuẩn, nhớ chiều cao qua các lần mở app).
+- **Sheet tuỳ chọn truyện** (`BookActionSheet`, mở bằng ⋮ ở Kệ / Lịch sử, nhấn giữ ở Bộ sưu tập / Tìm trên kệ): bỏ `List` chia mục (tiêu đề "Truyện" / "Bộ sưu tập" / "Thao tác" + khoảng hở) ⇒ `ScrollView` + `VStack`; bìa 46×64 (trước 86×120), tên 2 dòng, tác giả 1 dòng; ba nút ? · ✎ · 🔖 ở góc dưới phải phần đầu như cũ (lời "?" gộp lời phần đầu + bộ sưu tập). Bộ sưu tập thành một hàng chip cuộn ngang (`BookCollectionChipsRow`, mới — tách khỏi sheet cho file dưới 400 dòng): "📁 Tên ×" (× = bỏ khỏi bộ), cuối hàng "+ Bộ sưu tập" (chọn bộ có sẵn / tạo bộ mới như cũ). "Đổi nguồn" là ô đầu của lưới (trước là dải riêng; dải "Chuyển sang nguồn …" của truyện mất nguồn giữ). Ô lưới thấp hơn (`BookActionTile`: icon 18, nhãn **một dòng** — Trình duyệt, Tải truyện / video / ảnh, Xuất ebook / video / chương, Dịch tên, Gắn / Bỏ NSFW, Bỏ khỏi bộ, Playlist; nhãn đủ ở trợ năng qua `accessibilityTitle`), lưới cách 6.
+- Tài liệu: `ui-conventions.md` (mục Kệ Sách / Lịch Sử).
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1194] - 2026-12-02
 
 ### fix: màn Thêm / Sửa tiền tố, hậu tố hết mất chữ khi bấm AA và hết tắt bàn phím ở lần chạm đầu — mở từ gốc màn Sửa từ

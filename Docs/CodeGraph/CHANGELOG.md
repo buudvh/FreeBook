@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1225] - 2026-12-05
+
+### chore: ScheduledAutoJobsRunner import Observation tường minh như các type @Observable khác; ghi chú playlist bỏ câu "màn xem phim không truyền rowSize"
+
+- `ScheduledAutoJobsRunner.swift` thêm `import Observation` (quy ước của repo: mọi type `@Observable` import tường minh, không trông vào module khác kéo theo).
+- `audio-playlist.md`: câu cũ "màn xem phim dùng chung hàng này, không truyền `rowSize`" đã sai từ 1.3.1223 ⇒ trỏ sang `comic-video.md`.
+- Không đổi hành vi. Chưa build trên macOS (máy Windows) — kiểm bằng CI.
+
 ## [1.3.1224] - 2026-12-05
 
 ### fix: việc tự động theo lịch (sao lưu, dọn truyện lâu không đọc, dọn dung lượng, kiểm chương mới) kiểm lại khi quay lại app và mỗi 15 phút khi app đang mở
@@ -329,13 +337,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **`PlaylistAddSheet`, `CollectionPickerSheet`, `CollectionBatchAddSheet`**: bỏ `NavigationStack` + `List` ⇒ `VStack` các ô (cùng nội dung, cùng thứ tự; "Xong" của Chọn bộ sưu tập ở thanh tiêu đề), đóng bằng `close()` (đo trước ⇒ `sheetActions.dismiss()`, đường `.sheet` cũ ⇒ `dismiss()`). Mọi chỗ mở (17) đổi sang `.glassPremeasuredSheet`: màn nghe (`AudioPlayerScreen`, trang Danh sách, nút phụ), màn xem phim (`VideoPlayerScreen`, dải tập, sheet Tất cả tập, thẻ đề xuất), `PlaylistAlbumAddButton`, `PlaylistListItemMenu`, `PlaylistAddBookActionRow`, thanh chọn nhiều của Kệ (`ShelfSelectionActionBar`), Chi tiết truyện, Kệ, Tìm trên kệ, nút kệ trong Reader / mục lục comic (`ShelfToggleFlowModifier`), hàng nút màn xem phim. Sheet đo trước là `UIHostingController` riêng ⇒ chỗ mở sheet bộ sưu tập truyền `.modelContext(modelContext)` cho `@Query`.
 - Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung").
 - Chưa build (máy Windows), chưa thử trên máy — kiểm bằng log `📐 [PreSheet] Thêm vào playlist / Chọn bộ sưu tập: đo N` (không còn `📐 [FitSheet]` cho ba sheet này). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1195] - 2026-12-02
-
-### feat: sheet tuỳ chọn truyện ở Kệ gọn lại — bìa nhỏ, bộ sưu tập thành chip, Đổi nguồn vào lưới; sheet Quản lý tiền tố, hậu tố cao vừa nội dung
-
-- Anh Bửu 2026-12-02: "sheet quản lý tiền tố hậu tố cao quá, dư một mảng lớn ở dưới", "thiết kế lại phần context menu ở kệ sách cho gọn hơn" (duyệt mockup bản gọn, chọn nhãn ô một dòng + "Đổi nguồn" thành ô trong lưới), "mấy icon để phía góc dưới header như cũ".
-- **Sheet Quản lý tiền tố, hậu tố** (`LocalNameFilterAffixManagerView`): trước không đặt nấc nên mở gần kín màn ⇒ `.fittedSheet("Quản lý tiền tố, hậu tố")` (cơ chế chuẩn, nhớ chiều cao qua các lần mở app).
-- **Sheet tuỳ chọn truyện** (`BookActionSheet`, mở bằng ⋮ ở Kệ / Lịch sử, nhấn giữ ở Bộ sưu tập / Tìm trên kệ): bỏ `List` chia mục (tiêu đề "Truyện" / "Bộ sưu tập" / "Thao tác" + khoảng hở) ⇒ `ScrollView` + `VStack`; bìa 46×64 (trước 86×120), tên 2 dòng, tác giả 1 dòng; ba nút ? · ✎ · 🔖 ở góc dưới phải phần đầu như cũ (lời "?" gộp lời phần đầu + bộ sưu tập). Bộ sưu tập thành một hàng chip cuộn ngang (`BookCollectionChipsRow`, mới — tách khỏi sheet cho file dưới 400 dòng): "📁 Tên ×" (× = bỏ khỏi bộ), cuối hàng "+ Bộ sưu tập" (chọn bộ có sẵn / tạo bộ mới như cũ). "Đổi nguồn" là ô đầu của lưới (trước là dải riêng; dải "Chuyển sang nguồn …" của truyện mất nguồn giữ). Ô lưới thấp hơn (`BookActionTile`: icon 18, nhãn **một dòng** — Trình duyệt, Tải truyện / video / ảnh, Xuất ebook / video / chương, Dịch tên, Gắn / Bỏ NSFW, Bỏ khỏi bộ, Playlist; nhãn đủ ở trợ năng qua `accessibilityTitle`), lưới cách 6.
-- Tài liệu: `ui-conventions.md` (mục Kệ Sách / Lịch Sử).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
