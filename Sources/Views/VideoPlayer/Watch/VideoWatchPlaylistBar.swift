@@ -4,7 +4,7 @@ import SwiftUI
 /// (`PlaylistPlaybackCoordinator.videoQueue` — kể cả lúc phim của mục kế đang tải), kèm nút sang mục kế. Không ở chế độ
 /// playlist ⇒ không vẽ gì. Kiểu chip đang chọn: chữ màu nhấn, nền nhấn mờ, viền nhấn.
 ///
-/// Chạm dải (trừ nút ⏭) ⇒ xổ / thu danh sách mục ngay bên dưới (`VideoWatchPlaylistQueueList`, bìa ngang 16:9); mũi ⌄
+/// Chạm dải (trừ nút ⏭) ⇒ xổ / thu danh sách mục ngay bên dưới (`VideoWatchPlaylistQueueList`, theo Kiểu hiển thị của loại Video); mũi ⌄
 /// lật lên khi đang xổ. Trạng thái xổ nằm ở view này nên giữ qua lượt đổi phim tại chỗ của màn (chạm hàng sang phim khác).
 struct VideoWatchPlaylistBar: View {
     let model: VideoWatchModel

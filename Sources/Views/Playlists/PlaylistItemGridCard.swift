@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Thẻ một mục trong lưới của trang chi tiết playlist (1.3.1222) — khi Kiểu hiển thị của loại Video / Âm thanh là Lưới hoặc
-/// Chỉ bìa (`BookListLayoutPreferences`, cùng cài đặt với Kệ khi chọn chip loại đó):
+/// Thẻ một mục trong lưới của trang chi tiết playlist (1.3.1222) và danh sách xổ dưới dải playlist của màn xem phim
+/// (`VideoWatchPlaylistQueueList`, 1.3.1223) — khi Kiểu hiển thị của loại Video / Âm thanh là Lưới hoặc Chỉ bìa
+/// (`BookListLayoutPreferences`, cùng cài đặt với Kệ khi chọn chip loại đó):
 /// - `.grid`: bìa; dưới bìa là tên bài / tập 2 dòng + dòng "số thứ tự · nghệ sĩ / tên phim".
 /// - `.coverOnly`: tên + nghệ sĩ / tên phim trên dải tối ở đáy bìa (`CoverCaptionStrip`, như thẻ Kệ).
 ///

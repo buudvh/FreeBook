@@ -5,8 +5,8 @@ import SwiftUI
 /// Thuần trình bày — chạm / xoá / đổi thứ tự do `List` của trang lo.
 ///
 /// `rowSize` (1.3.1222): "Cỡ dòng" của kiểu Danh sách loại Video / Âm thanh (`BookListLayoutPreferences`) — bìa và chữ
-/// phóng theo nấc như hàng Kệ; nấc mặc định giữ đúng cỡ cũ (bìa cao 52, font text style), nên dải playlist của màn xem
-/// phim (`VideoWatchPlaylistQueueList`, không truyền `rowSize`) không đổi.
+/// phóng theo nấc như hàng Kệ; nấc mặc định giữ đúng cỡ cũ (bìa cao 52, font text style). Danh sách xổ dưới dải playlist
+/// của màn xem phim (`VideoWatchPlaylistQueueList`) cũng truyền "Cỡ dòng" của loại Video từ 1.3.1223.
 struct PlaylistItemRow: View {
     let item: PlaylistItem
     let kind: PlaylistKind
@@ -18,9 +18,14 @@ struct PlaylistItemRow: View {
     /// Cao bìa ở nấc mặc định (bìa nhạc vuông 52×52, bìa phim 92×52).
     private static let baseCoverHeight: CGFloat = 52
 
+    /// Cao bìa ở một nấc — phóng theo tỉ lệ bề rộng bìa của nấc so với nấc mặc định (Kệ: 32…80 quanh 50) ⇒ cùng nhịp
+    /// với hàng Kệ. Danh sách xổ của màn xem phim dùng để ước lượng chiều cao hàng.
+    static func coverHeight(for rowSize: BookListRowSize) -> CGFloat {
+        (baseCoverHeight * rowSize.coverWidth / BookListRowSize.default.coverWidth).rounded()
+    }
+
     private var coverSize: CGSize {
-        // Phóng theo tỉ lệ bề rộng bìa của nấc so với nấc mặc định (Kệ: 32…80 quanh 50) ⇒ cùng nhịp với hàng Kệ.
-        let height = (Self.baseCoverHeight * rowSize.coverWidth / BookListRowSize.default.coverWidth).rounded()
+        let height = Self.coverHeight(for: rowSize)
         switch kind {
         case .audio: return CGSize(width: height, height: height)
         case .video: return CGSize(width: (height * 16 / 9).rounded(), height: height)

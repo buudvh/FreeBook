@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1223] - 2026-12-05
+
+### feat: danh sách playlist xổ dưới dải "Playlist" ở màn xem phim theo Kiểu hiển thị của loại Video
+
+- Anh Bửu 2026-12-05: "hiển thị playlist trong trình phát dọc giống config kiểu hiển thị"; duyệt cách hiểu Javis trình lại ("Đúng, làm cả hai luôn").
+- `VideoWatchPlaylistQueueList` đọc `BookListLayoutPreferences.layout(for: .video)` — cùng cài đặt với Kệ chip Video và trang chi tiết playlist phim; màn xem không có nút đổi kiểu. Danh sách: hàng `PlaylistItemRow` truyền "Cỡ dòng" (bìa ngang + chữ phóng theo nấc). Lưới / Chỉ bìa: `LazyVGrid` thẻ `PlaylistItemGridCard` bìa 16:9 theo số cột (đệm 8 trong khung), mục đang phát viền màu nhấn + vòng loa.
+- Giữ: khung tối đa 310 pt cuộn bên trong, xổ ra / đổi mục thì cuộn tới mục đang phát, chạm ⇒ `jumpVideo(to:)`. Chọn hiện hết hay khung cuộn bằng **ước lượng** chiều cao (hàng Danh sách theo bìa / cỡ chữ của nấc; lưới theo bề ngang khung đo bằng `GeometryReader` nền, chưa đo ⇒ 343 pt) — không đo nội dung nên không giật lúc xổ. `PlaylistItemRow.coverHeight(for:)` mở ra cho phép ước lượng.
+- Màn nghe nhạc không đổi.
+- `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`. Chưa build trên macOS (máy Windows) — kiểm bằng CI; chưa thử trên máy.
+
 ## [1.3.1222] - 2026-12-05
 
 ### feat: danh sách bài / tập trong playlist theo Kiểu hiển thị của loại Video / Âm thanh, ngăn kéo playlist thêm Kiểu hiển thị và bộ lọc NSFW
@@ -317,16 +327,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `handleSave` dời sang `DictEntryEditSheet+List.swift` để file chính dưới 400 dòng.
 - Tài liệu: `translation.md` (đoạn màn Sửa từ của lọc name local), `ui-conventions.md` (sheet con trình bày từ gốc sheet ngoài).
 - Chưa build (máy Windows), chưa thử trên máy — kiểm bằng log: bấm AA / chạm ô nghĩa ở màn Thêm hậu tố không còn sinh `#tag` mới giữa hai dòng "mở sheet". `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1193] - 2026-12-01
-
-### perf: sheet hub, đĩa nghe nhạc / truyện, sheet "+" và "đang đọc chương này" đo nội dung trước khi mở — trượt lên đúng chiều cao ngay lần đầu
-
-- Anh Bửu 2026-12-01: "tất cả các sheet đều bị chung một lỗi lần đầu mở sheet đầu giật một cái do điều chỉnh chiều cao", "nghĩa là lần đầu tiên sheet vẫn giật à?", "đo trước + nhớ sẽ không giật lần đầu chứ?", rồi duyệt kế hoạch 4 đợt (bỏ cách "tải dữ liệu xong rồi mới mở" — "làm vậy chậm lắm" — thay bằng giữ khung cố định) và "Làm đợt 1".
-- **Nguyên nhân còn lại sau 1.3.1191**: `.sheet` của SwiftUI chỉ biết chiều cao nội dung **sau khi** sheet đã trượt lên ⇒ lần mở đầu tiên trên máy (chưa có chiều cao đã nhớ) luôn trượt ở nấc tạm rồi mới co / giãn. Cách các thư viện sheet UIKit làm (FittedSheets, PanModal, `fitToContents` của Expo): tính chiều cao tự nhiên **trước** khi trình bày.
-- **Cơ chế mới** (`Views/Common/FittedSheet/`): `PremeasuredSheetController` (`UIHostingController` + `UISheetPresentationControllerDelegate`) dựng nội dung, đo bằng `sizeThatFits` với bề ngang cửa sổ (bố cục gốc `RootLayout` trả chiều cao tự nhiên khi được đề xuất "không giới hạn", trong sheet thì nội dung bám mép trên), gán nấc `Detent.custom` đúng số đó rồi mới `present`. Sau khi mở, nội dung đổi chiều cao ⇒ `invalidateDetents()` trong `animateChanges` (co giãn mượt); số đo lúc sheet còn đang trượt lên để dành tới `viewDidAppear`. Trang lớn trong sheet (Thông báo / màn kiểm tra nguồn của hub, "Từ URL" của sheet "+" Kệ) ⇒ nội dung gọi `premeasuredSheetActions.setLarge` ⇒ nấc large; về trang nhỏ ⇒ đo lại trước rồi co một lần. Hub mở thẳng trang Thông báo ⇒ mở ở nấc large (`startsLarge`). Hub dài hơn màn (mục "Đang chạy" không giới hạn) ⇒ `ViewThatFits` bọc `ScrollView` (`scrollsWhenTall`). Cấu trúc cây không đổi theo trang lớn / nhỏ ⇒ trạng thái SwiftUI của nội dung giữ nguyên. Thanh kéo, bo 16, nền kính `DrawerGlassSheetBackground` do nơi trình bày gắn. Log `📐 [PreSheet] <tên>: đo N (rộng W)` / `nội dung đổi A ⇒ B` / `sang trang lớn`; số đo nhớ theo tên (`SheetHeightMemory`, khoá `PreSheet|<tên>`) chỉ để dự phòng khi đo hỏng.
-- `.premeasuredSheet(item:key:…)` / `.premeasuredSheet(isPresented:key:…)` (`PremeasuredSheetAnchor`, `UIViewControllerRepresentable` gắn ở view giữ chỗ): trình bày từ VC trên cùng của **cửa sổ chứa chỗ giữ** (từ `rootViewController` ⇒ `presentedViewController` của container hub / đĩa khác `nil` như trước — `hitTest` dựa vào đó), hạ cờ ⇒ đóng có hiệu ứng rồi mới `onDismiss`, vuốt đóng ⇒ hạ cờ + `onDismiss`, UIKit chưa nhận trình bày ⇒ thử lại 0,1 s × 10 rồi bỏ + hạ cờ (log ❌) để cờ không kẹt "đang mở".
-- Chuyển sang: `OverlaySheetHost` (sheet "+" kiểu hub của Chi tiết / Kệ, "đang đọc chương này" — `OverlaySheetPresenter.present(key:_:)` thêm tên sheet), `MediaDiscSheetHost` (sheet nghe nhạc / nghe truyện — gắn lại `modelContainer` vì sheet là `UIHostingController` riêng, không thừa hưởng environment của host), `FloatingHubSheetHost` (sheet hub — trang nhỏ bỏ `ScrollView` + `.fittedSheet`). Nội dung mở được cả hai đường (sheet "+", "đang đọc chương này", sheet nghe) dùng `.premeasuredFallbackChrome()` / `.premeasuredFallbackFitted(_:)` / `.premeasuredFallbackLargePage()` (`PremeasuredFallbackModifier`): trong sheet đo trước không gắn gì, đường lùi `.sheet` (không trình bày được trên viên thuốc) vẫn `.fittedSheet` + thanh kéo + bo + nền kính như 1.3.1191.
-- Chưa đụng (đợt 2–4 của kế hoạch): sheet `Form` (đợt 2 — dựng lại bằng hàng `VStack`), màn Sửa từ (đợt 3 — hàng giữ chỗ cao cố định), panel bôi đen Reader / truyện tranh (đợt 4) — vẫn `.fittedSheet` của 1.3.1191.
-- Tài liệu: `ui-conventions.md` (mục "Sheet cao vừa nội dung" thêm sheet đo trước), `floating-pills.md` (sheet hub / đĩa / sheet phủ trình bày bằng sheet đo trước).
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
