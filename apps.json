@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1245",
+          "buildVersion": "1434",
+          "date": "2026-12-06T05:14:56Z",
+          "localizedDescription": "- feat: nút QT và EN / VI tiện ích ở màn Sửa từ của Lọc name local chỉ dịch phần lõi rồi ghép lại tiền tố / hậu tố",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1434/TangCongCac-1.3.1245-1434.ipa",
+          "size": 49482994,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1244",
           "buildVersion": "1433",
           "date": "2026-12-05T17:10:13Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1430/TangCongCac-1.3.1237-1430.ipa",
           "size": 49475942,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1236",
-          "buildVersion": "1429",
-          "date": "2026-12-05T15:04:33Z",
-          "localizedDescription": "- docs: sửa chú thích cũ của resetPrefetchSettings theo Cài đặt TTS kiểu thẻ",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1429/TangCongCac-1.3.1236-1429.ipa",
-          "size": 49475892,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1244",
-      "versionDate": "2026-12-05T17:10:13Z",
-      "versionDescription": "- feat: hàng nghĩa viết liền một câu, dải tô liền cho phần chọn và vùng rule, cụm nút dịch QT · Nhật · Anh · tiện ích ở ô nghĩa panel Dịch và màn Sửa từ\n- feat: nút đoán Nhật · Anh thành cụm riêng icon 名 sau QT, có ở panel Dịch và mọi màn Sửa từ\n- chore: ghi chú rules theo hàng nghĩa viết liền và cụm nút dịch QT · Nhật · Anh · tiện ích (1.3.1242–1243)",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1433/TangCongCac-1.3.1244-1433.ipa",
-      "size": 49482796,
+      "version": "1.3.1245",
+      "versionDate": "2026-12-06T05:14:56Z",
+      "versionDescription": "- feat: nút QT và EN / VI tiện ích ở màn Sửa từ của Lọc name local chỉ dịch phần lõi rồi ghép lại tiền tố / hậu tố",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1434/TangCongCac-1.3.1245-1434.ipa",
+      "size": 49482994,
       "appPermissions": {}
     }
   ],
