@@ -26,6 +26,10 @@ public struct ReaderChapterListView: View {
     public let onLocalTOCRefreshed: ((LocalTOCRefreshResult) -> Void)?
     /// Chạm bìa: Reader đóng sheet này rồi đẩy Chi tiết truyện vào `NavigationStack` của nó (trang đẩy vào, toàn màn).
     public let onOpenBookDetail: (() -> Void)?
+    /// `true` ngay trước khi mở trình duyệt "Mở link lỗi" của lượt cập nhật mục lục lỗi, `false` khi trình duyệt đóng —
+    /// `fullScreenCover` mở từ sheet này làm `ReaderView` (nằm dưới sheet) chạy `onDisappear`; Reader dựa vào cờ này để
+    /// không `shutdown` / không khởi động lại khi hiện lại (cùng khuôn với link lỗi tải chương).
+    let onErrorLinkBrowserChange: ((Bool) -> Void)?
 
     public init(
         bookId: String,
@@ -49,7 +53,8 @@ public struct ReaderChapterListView: View {
         onSelectChapter: @escaping (Int) -> Void,
         onClose: @escaping () -> Void,
         onLocalTOCRefreshed: ((LocalTOCRefreshResult) -> Void)? = nil,
-        onOpenBookDetail: (() -> Void)? = nil
+        onOpenBookDetail: (() -> Void)? = nil,
+        onErrorLinkBrowserChange: ((Bool) -> Void)? = nil
     ) {
         self.bookId = bookId
         self.bookTitle = bookTitle
@@ -73,6 +78,7 @@ public struct ReaderChapterListView: View {
         self.onClose = onClose
         self.onLocalTOCRefreshed = onLocalTOCRefreshed
         self.onOpenBookDetail = onOpenBookDetail
+        self.onErrorLinkBrowserChange = onErrorLinkBrowserChange
         // Danh sách là sheet dựng lại mỗi lần mở, còn store sống suốt phiên Reader: ô tìm lấy lại truy vấn đang áp.
         self._searchQuery = State(initialValue: store.activeSearchQuery)
     }
@@ -84,6 +90,9 @@ public struct ReaderChapterListView: View {
     @State internal var editingNoteRequest: ReaderNoteEditorSheet.Request?
     @State internal var isUpdating = false
     @State internal var errorMessage = ""
+    /// Link "Mở link lỗi" của lượt cập nhật mục lục lỗi (`+Refresh`) + link đang mở trong trình duyệt (`.errorLinkBrowser`).
+    @State internal var tocErrorLink: SourceErrorLink?
+    @State internal var openingErrorLink: SourceErrorLink?
     @State internal var isPositioningInitialChapter = true
     @State internal var deferredVisiblePageTask: Task<Void, Never>? = nil
     /// Index **logic** của các chương đang tải lẻ — xem `ReaderChapterListView+Download.swift`.
@@ -125,16 +134,6 @@ public struct ReaderChapterListView: View {
             VStack(spacing: 0) {
                 header
 
-                if !errorMessage.isEmpty {
-                    Text(errorMessage)
-                        .font(.caption)
-                        .foregroundColor(.red)
-                        .padding(.horizontal)
-                        .padding(.bottom, 8)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                }
-
                 // Panel Mục lục dùng chung với tab Mục lục của Chi tiết / comic, màu theo nền đọc. Chip Mục lục / Dấu trang /
                 // Ghi chú ở đầu panel (1.3.1040) — truyện chưa có trong thư viện thì không có chip.
                 VStack(spacing: 0) {
@@ -150,7 +149,17 @@ public struct ReaderChapterListView: View {
                             palette: tocPalette,
                             // Thứ tự đọc thẳng từ store (sống suốt phiên Reader), không giữ bản sao trong view.
                             onToggleSort: { store.updateSortOrder(isAscending: !store.isAscending) }
-                        )
+                        ) {
+                            // Cập nhật mục lục lỗi ⇒ nút đỏ gộp "↻ Lỗi | 🧭" trước nút sắp xếp (kiểu B, 1.3.1246); lý do ở toast.
+                            if !errorMessage.isEmpty {
+                                ReaderTOCRefreshErrorPill(
+                                    theme: theme,
+                                    link: tocErrorLink,
+                                    onRetry: refreshChapters,
+                                    onOpenLink: openErrorLink
+                                )
+                            }
+                        }
                         chapterList
                     case .bookmarks:
                         bookmarkList
@@ -174,6 +183,13 @@ public struct ReaderChapterListView: View {
             .appGlassSheet()
         }
         .shelfToggleFlow(collectionPickerBook: $collectionPickerBook)
+        // Đóng trình duyệt ⇒ chép cookie, toast "Đang thử lại…", cập nhật lại mục lục (như "Tải lại lỗi" của Chi tiết).
+        .errorLinkBrowser(link: $openingErrorLink, packageId: ext?.packageId ?? localBook?.extensionPackageId) {
+            refreshChapters()
+        }
+        .onChange(of: openingErrorLink) { _, link in
+            if link == nil { onErrorLinkBrowserChange?(false) }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("chapterTitlesDidRetranslate"))) { notification in
             guard let notifBookId = notification.userInfo?["bookId"] as? String, notifBookId == bookId else { return }
             store.reloadAllPages()
@@ -308,6 +324,12 @@ public struct ReaderChapterListView: View {
 
     /// Màu panel Mục lục theo nền đọc — `ReaderChapterRowView` dựng cùng bảng màu từ `theme`.
     internal var tocPalette: ChapterTOCPalette { .reader(theme) }
+
+    /// Báo Reader **trước** khi trình duyệt che màn (`onDisappear` của `ReaderView` chạy sau khi cover hiện xong).
+    private func openErrorLink(_ link: SourceErrorLink) {
+        onErrorLinkBrowserChange?(true)
+        openingErrorLink = link
+    }
 
     private func retranslateChaptersAction() {
         if let book = localBook {

@@ -2,6 +2,22 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1216] - 2026-12-03
+
+### feat: Gộp vào Từ Điển Chung tự nhập luôn vào VietPhrase, lỗi thì khôi phục bản cũ; tiêu đề cách nút ‹ / ⌄ xa hơn, vùng chạm rộng hơn; sheet Thông báo chỉ còn nấc cao nhất
+
+- Anh Bửu 2026-12-03: "khi bấm gộp từ điển hãy tự động nhập vào vp mới luôn giúp tôi, nhớ có cơ chế rollback nếu lỗi nhé" — duyệt qua `/restate`, chọn bảng hỏi kiểu B (bảng chọn từ đáy màn) ở mockup.
+  - Hàng "Gộp vào Từ Điển Chung" (màn Từ điển) hỏi trước: "Gộp N từ chỉnh sửa và M từ đã xoá vào VietPhrase chung. Danh sách từ chỉnh sửa về 0. Lỗi thì tự khôi phục." — "Gộp và nhập vào VietPhrase" / "Huỷ".
+  - Gộp xong tự nhập (`DictionaryMergeTask.importMergedResult` ⇒ hàng đợi `GlobalDictionaryEditor.importMergedVietPhrase` ⇒ `DictionaryMergeImporter`, file mới): sao lưu `VietPhrase.dat` + `CustomVietPhrase.txt`, dựng `.dat` vào file tạm (đường cũ xoá file thật trước rồi mới dựng), nạp thử, số từ phải bằng đúng file gộp, thay file thật + xoá lớp sửa đổi, nạp lại và kiểm lần nữa. Bước nào lỗi ⇒ chép lại cả hai bản sao lưu, nạp lại, báo "Nhập lỗi, đã khôi phục VietPhrase cũ: …"; file gộp giữ lại ở màn Thông báo (Nhập vào VietPhrase = thử lại / Xuất file / Bỏ qua).
+  - Thanh tiến độ: nửa đầu gộp, nửa sau nhập (dòng chú thích đổi theo bước). Xong ⇒ toast "Đã gộp và nhập N từ vào VietPhrase" ở màn Từ điển; hàng ghi "Đã nhập N từ vào VietPhrase". "Bỏ qua" khoá lúc đang nhập.
+  - Bỏ `applyToVietPhrase` / `backUpBaseDictionary`; `refreshFromDisk` không còn đổi trạng thái khi đang chạy.
+- Anh Bửu: "sửa lại title cách nút back và nút mũi tên xuống xa hơn một chút, cho vùng bấm nút back và nút xuống rộng hơn".
+  - Nút ‹ (`HeaderBackButton`): khung chạm 38 → 44pt, mũi cách tiêu đề ~8 → ~12pt (`titleOverlap` 17 → 19). Nút ⌄ / ✕ trước tiêu đề (`HeaderLeadingIconButton`): khung 36 → 44pt (`HeaderMetrics.leadingIconFrameWidth` mới), cách tiêu đề ~10 → ~14pt (`titleOverlap` 10 → 14). Phần khung thêm nằm dưới tiêu đề (tiêu đề không nhận chạm).
+  - Đổi hằng dùng chung ⇒ áp cho mọi chỗ dùng hai nút: trang con trong sheet, trang con của hub, header Reader / truyện tranh / màn nghe (`backFrameWidth` — chỉ rộng vùng chạm), Từ điển, Kiểm tra nguồn / tiện ích, Lọc name local, Tìm trong chương, Trợ lý AI toàn màn, ✕ thoát chọn nhiều của Kệ / Lịch sử lọc.
+- Anh Bửu: "sheet thông báo chỉ có nấc cao nhất thôi, bỏ nấc giữa màn hình".
+  - Sheet đo trước (`PremeasuredSheetController`) ở trang lớn chỉ còn nấc `.large` (trước giữ cả nấc vừa khít của trang nhỏ ⇒ kéo xuống dừng giữa màn); kéo xuống là đóng. Áp cho mọi trang lớn: Thông báo + kiểm tra nguồn của sheet hub, trang lớn của sheet "+" kiểu hub.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1215] - 2026-12-03
 
 ### feat: màn Thêm / Sửa rule — header chỉ còn tiêu đề và Lưu; thẻ Dịch cùng khuôn thẻ Mẫu, mọi hàng một dòng

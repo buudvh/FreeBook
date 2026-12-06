@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1246] - 2026-12-06
+
+### feat: mục lục Reader cập nhật lỗi ⇒ nút đỏ gộp ↻ Lỗi | la bàn ở đầu panel Mục lục, mở link lỗi bằng trình duyệt rồi tự thử lại
+
+- Anh Bửu: "khi load danh sách chương mới ở reader nếu có lỗi hãy thêm nút mở bằng browser và … thử lại như ở chi tiết", "Làm cho hiển thị lỗi gọn hơn"; chọn kiểu B ở mockup https://claude.ai/artifact/R5UU5XQpFc8JAbYpKwbPvY.
+- View mới `ReaderTOCRefreshErrorPill` ở ô `accessory` của `ChapterTOCPanelHeader`, trước nút sắp xếp: viên thuốc cao 28 nền đỏ mờ (vùng chạm 36), "↻ Lỗi" = thử lại (`refreshChapters`, cùng nút ↻ cạnh bìa), vạch ngăn, la bàn = mở link lỗi. Đỏ theo nền đọc: Tối #FF453A nền 16 %, sáng / trầm ấm #D70015 nền 10 %. Lỗi trước khi gọi nguồn (thiếu tiện ích, sai đường dẫn) ⇒ chỉ "↻ Lỗi". Đang thử lại ⇒ viên thuốc ẩn, ↻ cạnh bìa thành vòng xoay.
+- Bỏ dòng chữ đỏ "Lỗi cập nhật: …" dưới bìa; lý do lỗi chỉ ở toast (đã có).
+- `ReaderChapterListView+Refresh`: dựng link trong `catch` bằng `SourceErrorLink.resolve(from:fallback:host:)` (URL fetch lỗi ⇒ fetch cuối ⇒ URL chi tiết truyện, như "Tải lại lỗi" của Chi tiết). `.errorLinkBrowser` gắn ở sheet mục lục: đóng trình duyệt ⇒ chép cookie, toast "Đang thử lại…", cập nhật lại mục lục.
+- Trình duyệt mở từ sheet vẫn làm `ReaderView` nằm dưới sheet chạy `onDisappear` (cùng kiểu `LocalNameFilterSheet` từng gặp) ⇒ sheet báo `onErrorLinkBrowserChange(true)` trước khi mở, `false` khi đóng (qua `ReaderChapterListHost`, closure không vào `==`); `ReaderView` giữ `tocErrorBrowserCoversReader` và bỏ `shutdown` + bootstrap lần hiện lại như với link lỗi tải chương.
+- Rules: `extensions-js.md` (đoạn "Mở link lỗi"), `ui-conventions.md` (Mục lục & thẻ Chi tiết).
+- Chưa build được (Windows), chưa thử trên máy.
+
 ## [1.3.1245] - 2026-12-06
 
 ### feat: nút QT và EN / VI tiện ích ở màn Sửa từ của Lọc name local chỉ dịch phần lõi rồi ghép lại tiền tố / hậu tố
@@ -331,19 +343,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Anh Bửu 2026-12-03 chọn ở `/doctor`: ba đoạn "Lọc name local" (danh sách hậu tố / tiền tố / họ / "Không phải name", bộ chữ của luật, bộ lọc LAC + luồng Reader) chiếm ~55k / 88k ký tự của `.claude/rules/translation.md` ⇒ mọi lần sửa code dịch thuật đều nạp thêm ~14k token (ước tính) không liên quan, và file vượt ngưỡng cảnh báo file lớn (~40k ký tự).
 - Chuyển nguyên văn sang `.claude/rules/name-filter.md` (`paths`: `Sources/Services/Translation/NameFilter/**`, `Sources/Views/Reader/NameFilter/**`, `Tools/lac-export/**`); `translation.md` còn 32,4k ký tự + một dòng trỏ sang file mới; bảng "Ghi chú theo phân hệ" của `AGENTS.md` thêm dòng `name-filter.md`. Màn lọc name trong Reader (`Sources/Views/Reader/NameFilter/**`) trước không nạp ghi chú nào, nay nạp file mới.
 - Không đổi code.
-
-## [1.3.1216] - 2026-12-03
-
-### feat: Gộp vào Từ Điển Chung tự nhập luôn vào VietPhrase, lỗi thì khôi phục bản cũ; tiêu đề cách nút ‹ / ⌄ xa hơn, vùng chạm rộng hơn; sheet Thông báo chỉ còn nấc cao nhất
-
-- Anh Bửu 2026-12-03: "khi bấm gộp từ điển hãy tự động nhập vào vp mới luôn giúp tôi, nhớ có cơ chế rollback nếu lỗi nhé" — duyệt qua `/restate`, chọn bảng hỏi kiểu B (bảng chọn từ đáy màn) ở mockup.
-  - Hàng "Gộp vào Từ Điển Chung" (màn Từ điển) hỏi trước: "Gộp N từ chỉnh sửa và M từ đã xoá vào VietPhrase chung. Danh sách từ chỉnh sửa về 0. Lỗi thì tự khôi phục." — "Gộp và nhập vào VietPhrase" / "Huỷ".
-  - Gộp xong tự nhập (`DictionaryMergeTask.importMergedResult` ⇒ hàng đợi `GlobalDictionaryEditor.importMergedVietPhrase` ⇒ `DictionaryMergeImporter`, file mới): sao lưu `VietPhrase.dat` + `CustomVietPhrase.txt`, dựng `.dat` vào file tạm (đường cũ xoá file thật trước rồi mới dựng), nạp thử, số từ phải bằng đúng file gộp, thay file thật + xoá lớp sửa đổi, nạp lại và kiểm lần nữa. Bước nào lỗi ⇒ chép lại cả hai bản sao lưu, nạp lại, báo "Nhập lỗi, đã khôi phục VietPhrase cũ: …"; file gộp giữ lại ở màn Thông báo (Nhập vào VietPhrase = thử lại / Xuất file / Bỏ qua).
-  - Thanh tiến độ: nửa đầu gộp, nửa sau nhập (dòng chú thích đổi theo bước). Xong ⇒ toast "Đã gộp và nhập N từ vào VietPhrase" ở màn Từ điển; hàng ghi "Đã nhập N từ vào VietPhrase". "Bỏ qua" khoá lúc đang nhập.
-  - Bỏ `applyToVietPhrase` / `backUpBaseDictionary`; `refreshFromDisk` không còn đổi trạng thái khi đang chạy.
-- Anh Bửu: "sửa lại title cách nút back và nút mũi tên xuống xa hơn một chút, cho vùng bấm nút back và nút xuống rộng hơn".
-  - Nút ‹ (`HeaderBackButton`): khung chạm 38 → 44pt, mũi cách tiêu đề ~8 → ~12pt (`titleOverlap` 17 → 19). Nút ⌄ / ✕ trước tiêu đề (`HeaderLeadingIconButton`): khung 36 → 44pt (`HeaderMetrics.leadingIconFrameWidth` mới), cách tiêu đề ~10 → ~14pt (`titleOverlap` 10 → 14). Phần khung thêm nằm dưới tiêu đề (tiêu đề không nhận chạm).
-  - Đổi hằng dùng chung ⇒ áp cho mọi chỗ dùng hai nút: trang con trong sheet, trang con của hub, header Reader / truyện tranh / màn nghe (`backFrameWidth` — chỉ rộng vùng chạm), Từ điển, Kiểm tra nguồn / tiện ích, Lọc name local, Tìm trong chương, Trợ lý AI toàn màn, ✕ thoát chọn nhiều của Kệ / Lịch sử lọc.
-- Anh Bửu: "sheet thông báo chỉ có nấc cao nhất thôi, bỏ nấc giữa màn hình".
-  - Sheet đo trước (`PremeasuredSheetController`) ở trang lớn chỉ còn nấc `.large` (trước giữ cả nấc vừa khít của trang nhỏ ⇒ kéo xuống dừng giữa màn); kéo xuống là đóng. Áp cho mọi trang lớn: Thông báo + kiểm tra nguồn của sheet hub, trang lớn của sheet "+" kiểu hub.
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

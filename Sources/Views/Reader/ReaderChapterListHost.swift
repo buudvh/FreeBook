@@ -41,6 +41,8 @@ struct ReaderChapterListHost: View, Equatable {
     let onClose: () -> Void
     let onLocalTOCRefreshed: ((LocalTOCRefreshResult) -> Void)?
     var onOpenBookDetail: (() -> Void)? = nil
+    /// Trình duyệt "Mở link lỗi" của lượt cập nhật mục lục lỗi mở / đóng (closure — không vào `==`).
+    var onErrorLinkBrowserChange: ((Bool) -> Void)? = nil
 
     var body: some View {
         ReaderChapterListView(
@@ -65,7 +67,8 @@ struct ReaderChapterListHost: View, Equatable {
             onSelectChapter: onSelectChapter,
             onClose: onClose,
             onLocalTOCRefreshed: onLocalTOCRefreshed,
-            onOpenBookDetail: onOpenBookDetail
+            onOpenBookDetail: onOpenBookDetail,
+            onErrorLinkBrowserChange: onErrorLinkBrowserChange
         )
     }
 

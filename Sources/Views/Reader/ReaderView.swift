@@ -173,6 +173,7 @@ struct ReaderView: View {
     // Trạng thái bypass Cloudflare và import sách
     @State internal var showingBypassBrowser = false
     @State internal var openingChapterErrorLink: SourceErrorLink? // nút "Mở link lỗi" của khối lỗi tải chương
+    @State private var tocErrorBrowserCoversReader = false // trình duyệt "Mở link lỗi" của mục lục (mở từ sheet) đang che Reader
     /// Trình duyệt "Mở link lỗi" che màn lúc `onDisappear` ⇒ lượt `.task` bootstrap kế tiếp bỏ qua: chương đang lỗi sẽ bị
     /// `updateChapterSnapshot` tải lại trước khi chép cookie. `retryPendingNavigation` (sau chép cookie) cũng hạ cờ.
     @State private var skipsReappearBootstrap = false
@@ -762,8 +763,9 @@ struct ReaderView: View {
             runPendingPlayingChapterJump() // về từ Chi tiết đẩy vào (lệnh nhảy TTS đã gỡ màn đó)
         }
         .onDisappear {
-            // Trình duyệt "Mở link lỗi" che màn (không phải rời Reader): không `shutdown`, không tải lại khi hiện lại.
-            if openingChapterErrorLink != nil {
+            // Trình duyệt "Mở link lỗi" che màn (không phải rời Reader): không `shutdown`, không tải lại khi hiện lại. Cả
+            // trình duyệt mở từ sheet mục lục (lượt cập nhật mục lục lỗi, 1.3.1246) — cover chồng sheet vẫn làm màn này biến mất.
+            if openingChapterErrorLink != nil || tocErrorBrowserCoversReader {
                 skipsReappearBootstrap = true
                 return
             }
@@ -1210,6 +1212,9 @@ struct ReaderView: View {
                     importedHost = localBook?.host ?? ""
                     opensBookDetailAfterChapterList = true
                     showingChapterList = false
+                },
+                onErrorLinkBrowserChange: { covers in
+                    tocErrorBrowserCoversReader = covers
                 }
             )
             .equatable()

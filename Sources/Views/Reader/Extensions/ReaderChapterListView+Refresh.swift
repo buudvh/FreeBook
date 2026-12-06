@@ -2,6 +2,8 @@ import SwiftUI
 
 extension ReaderChapterListView {
     internal func refreshChapters() {
+        // Lỗi trước khi gọi nguồn ⇒ không có link để mở (nút đỏ chỉ còn "↻ Lỗi").
+        tocErrorLink = nil
         guard let ext else {
             errorMessage = "Không tìm thấy tiện ích bóc tách!"
             ToastManager.shared.show(message: errorMessage, type: .error)
@@ -122,6 +124,8 @@ extension ReaderChapterListView {
                 }
                 isUpdating = false
             } catch {
+                // Cùng cách dựng link với "Tải lại lỗi" của Chi tiết: URL fetch lỗi ⇒ URL fetch cuối ⇒ URL chi tiết truyện.
+                tocErrorLink = SourceErrorLink.resolve(from: error, fallback: url, host: localBook?.host)
                 errorMessage = "Lỗi cập nhật: \(error.localizedDescription)"
                 isUpdating = false
                 ToastManager.shared.show(message: errorMessage, type: .error)
