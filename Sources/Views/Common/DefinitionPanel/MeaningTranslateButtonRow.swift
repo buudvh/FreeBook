@@ -12,9 +12,12 @@ import SwiftUI
 ///
 /// - QT = `TranslateUtils.translateTerm` của đúng phần đang chọn — cùng cách ra nghĩa gợi ý tự điền, để quay về QT sau
 ///   khi đã thử tiện ích / phiên âm / gõ tay.
-/// - Nhật / Anh = `DictEntryEditPhoneticButtons.transliterate` (cần chữ Hán). Màn duyệt Lọc name local đặt môi trường
-///   `dictEntryPhoneticAffixes` ⇒ chỉ phiên phần lõi rồi gắn lại tiền tố / hậu tố; nơi khác (panel Dịch, Sửa từ VP / Name,
-///   danh sách Hậu tố, Họ…) phiên **cả phần đang chọn**.
+/// - Nhật / Anh = `DictEntryEditPhoneticButtons.transliterate` (cần chữ Hán).
+/// - **Chỉ dịch phần lõi** (Nhật / Anh từ 1.3.1187; QT + EN / VI từ 1.3.1245, anh Bửu: "Nút dịch của phần lọc name hãy chỉ
+///   dịch lõi rồi ghép lại"): màn Sửa từ của màn duyệt Lọc name local đặt môi trường `dictEntryPhoneticAffixes` (chỉ khi
+///   name bật công tắc Tiền tố / Hậu tố, chỉ mục cùng nhóm) ⇒ **mọi nút** bóc tiền tố / hậu tố (`LocalNameFilterPhonetic.split`),
+///   dịch / phiên lõi rồi gắn lại nghĩa mục theo vị trí: 班森长老 + EN ⇒ "Benson trưởng lão", + QT ⇒ "Ban Sâm trưởng lão".
+///   Không bóc được mục nào, hoặc nơi khác (panel Dịch, Sửa từ VP / Name, danh sách Hậu tố, Họ…) ⇒ dịch **cả phần đang chọn**.
 /// - EN / VI = `translate.js` của tiện ích, dịch từ tiếng Trung (mã ở `MeaningTranslateEngineSupport`), model / kiểu dịch
 ///   theo cấu hình của tiện ích. Tiện ích không có đích đó ⇒ nút mờ. Mỗi lần bấm gọi script (không lấy bản dịch / lỗi đã nhớ).
 /// - Đang chạy: viền màu nhấn ở nút vừa bấm, nút khác chờ; `isBusy` cho chỗ gọi thay nút xoá bằng vòng xoay + làm mờ chữ
@@ -121,10 +124,9 @@ struct MeaningTranslateButtonRow: View {
     private func run(_ action: Action) {
         let source = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !source.isEmpty, running == nil else { return }
-        let affixes: LocalNameFilterPhonetic.Affixes? = {
-            guard case .phonetic = action else { return nil }
-            return affixSource?.resolve()
-        }()
+        // Màn Sửa từ của Lọc name local ⇒ mọi nút chỉ dịch / phiên phần lõi rồi ghép lại tiền tố / hậu tố (1.3.1245).
+        let affixes = affixSource?.resolve()
+        let parts = LocalNameFilterPhonetic.split(source, affixes: affixes)
         let engine: Extension? = {
             guard case .extensionEngine(let packageId, _) = action else { return nil }
             return Self.translateEngines.first { $0.packageId == packageId }
@@ -139,7 +141,8 @@ struct MeaningTranslateButtonRow: View {
             let outcome: Result<String?, Error>
             do {
                 outcome = .success(try await Self.perform(
-                    action, source: source, bookId: book, affixes: affixes, engine: engine, support: cachedSupport
+                    action, source: source, parts: parts, bookId: book, affixes: affixes, engine: engine,
+                    support: cachedSupport
                 ))
             } catch {
                 outcome = .failure(error)
@@ -149,7 +152,7 @@ struct MeaningTranslateButtonRow: View {
             running = nil
             runTask = nil
             isBusy = false
-            finish(action, source: source, engine: engine, outcome: outcome)
+            finish(action, source: source, parts: parts, engine: engine, outcome: outcome)
         }
     }
 
@@ -165,6 +168,7 @@ struct MeaningTranslateButtonRow: View {
     private static func perform(
         _ action: Action,
         source: String,
+        parts: LocalNameFilterPhonetic.Split,
         bookId: String?,
         affixes: LocalNameFilterPhonetic.Affixes?,
         engine: Extension?,
@@ -172,9 +176,11 @@ struct MeaningTranslateButtonRow: View {
     ) async throws -> String? {
         switch action {
         case .quickTranslator:
-            return await Task.detached(priority: .userInitiated) {
-                TranslateUtils.translateTerm(source, bookId: bookId)
+            let core = parts.core
+            let text = await Task.detached(priority: .userInitiated) {
+                TranslateUtils.translateTerm(core, bookId: bookId)
             }.value
+            return reassemble(text, parts: parts)
         case .phonetic(let kind):
             return try await DictEntryEditPhoneticButtons.transliterate(source, kind: kind, affixes: affixes)
         case .extensionEngine(let packageId, let target):
@@ -189,15 +195,37 @@ struct MeaningTranslateButtonRow: View {
             let job = TranslationExtensionRunner.Job(
                 packageId: packageId, bookId: bookId ?? "", from: from, to: to, source: .untagged
             )
-            return try await TranslationExtensionRunner.translateText(source, job: job, bypassCache: true)
+            let text = try await TranslationExtensionRunner.translateText(parts.core, job: job, bypassCache: true)
+            return reassemble(text, parts: parts)
         }
     }
 
-    private func finish(_ action: Action, source: String, engine: Extension?, outcome: Result<String?, Error>) {
+    /// Bản dịch của lõi ⇒ gắn lại nghĩa tiền tố / hậu tố như nút Nhật / Anh (`Split.assemble`). Không bóc được gì ⇒ trả
+    /// nguyên bản dịch của cả phần chọn; lõi dịch ra rỗng ⇒ `nil` (nơi gọi báo không dịch được).
+    private static func reassemble(_ text: String?, parts: LocalNameFilterPhonetic.Split) -> String? {
+        guard parts.isAffixed else { return text }
+        guard let core = text?.trimmingCharacters(in: .whitespacesAndNewlines), !core.isEmpty else { return nil }
+        return parts.assemble(core)
+    }
+
+    private func finish(
+        _ action: Action,
+        source: String,
+        parts: LocalNameFilterPhonetic.Split,
+        engine: Extension?,
+        outcome: Result<String?, Error>
+    ) {
         switch outcome {
         case .success(let text?) where !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty:
-            if case .extensionEngine(_, let target) = action, let engine {
-                AppLogger.shared.log("🌐 [MeaningTranslate] \(engine.name) → \(target.badgeText): \(source) ⇒ \(text)")
+            let coreNote = parts.isAffixed ? " (lõi \(parts.core))" : ""
+            switch action {
+            case .extensionEngine(_, let target):
+                let name = engine?.name ?? "Tiện ích"
+                AppLogger.shared.log("🌐 [MeaningTranslate] \(name) → \(target.badgeText): \(source)\(coreNote) ⇒ \(text)")
+            case .quickTranslator where parts.isAffixed:
+                AppLogger.shared.log("🌐 [MeaningTranslate] QT: \(source)\(coreNote) ⇒ \(text)")
+            default:
+                break
             }
             onResult(text)
         case .success:

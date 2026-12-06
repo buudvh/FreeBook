@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1215] - 2026-12-03
+
+### feat: màn Thêm / Sửa rule — header chỉ còn tiêu đề và Lưu; thẻ Dịch cùng khuôn thẻ Mẫu, mọi hàng một dòng
+
+- Anh Bửu 2026-12-03 chọn kiểu C ở mockup ("3 nút liên tiếp nhìn hơi xấu", "Chỉnh mockup ô dịch giống ô mẫu", "không được xuống hàng").
+- Header: "?" bên trái mở Hướng dẫn viết rule (thay nút sách bên phải), tiêu đề, chữ "Lưu" góc phải (`headerTextButton`, xám khi chưa lưu được; vẫn mở popup lưu như nút cũ). Bỏ thanh Lưu dưới đáy (`DefinitionFooterBar`).
+- Thẻ Mẫu: nút ⧉ chép mẫu dời từ header vào hàng đầu thẻ (trước dán / xoá).
+- Thẻ Dịch: hàng đầu "Dịch" + "chạm {i} để chèn" + chép / dán / xoá, ô nhập, dải chip `{i}` một hàng kèm trạng thái ngắn ("đã dùng đủ" / "N chưa dùng" / "vượt số token", `QuickTranslationRuleCaptureChipsView(isCompact:)`), vạch ngăn, aa…AA. Chữ phụ một dòng, dài thì cắt "…".
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1214] - 2026-12-03
 
 ### feat: bỏ hộp hỏi "Bỏ thay đổi?" — sheet đang sửa dở vuốt xuống / chạm ra ngoài là đóng luôn

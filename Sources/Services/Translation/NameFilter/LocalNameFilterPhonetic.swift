@@ -15,7 +15,8 @@ import Foundation
 /// tố"): nơi gọi truyền `Affixes` (màn Sửa từ của màn duyệt Lọc name local, chỉ danh sách đang bật công tắc của name, chỉ mục
 /// cùng nhóm với name) ⇒ bóc hậu tố dài nhất ở cuối rồi tiền tố dài nhất ở đầu (lõi còn ≥ 1 chữ), phiên lõi, gắn lại nghĩa
 /// mục theo vị trí trước / sau như bộ ghép nghĩa: 班森长老 + Anh ⇒ "Benson trưởng lão", 老田中 + Nhật ⇒ "lão Tanaka". Không có
-/// mục nào khớp ⇒ phiên cả phần chọn như cũ.
+/// mục nào khớp ⇒ phiên cả phần chọn như cũ. Từ 1.3.1245 nút QT và EN / VI tiện ích của màn đó cũng bóc bằng `split` rồi
+/// `Split.assemble` bản dịch của lõi (`MeaningTranslateButtonRow`).
 enum LocalNameFilterPhonetic {
     typealias Word = LocalNameFilterWord
 

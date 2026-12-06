@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1245] - 2026-12-06
+
+### feat: nút QT và EN / VI tiện ích ở màn Sửa từ của Lọc name local chỉ dịch phần lõi rồi ghép lại tiền tố / hậu tố
+
+- Anh Bửu: "Nút dịch của phần lọc name hãy chỉ dịch lõi rồi ghép lại". Trước đây chỉ hai nút Nhật / Anh bóc tiền tố / hậu tố (1.3.1187); QT và cặp EN / VI của tiện ích dịch cả phần đang chọn.
+- `MeaningTranslateButtonRow.run` hỏi nguồn `dictEntryPhoneticAffixes` cho **mọi** nút (lúc bấm), tách bằng `LocalNameFilterPhonetic.split` (hậu tố dài nhất ở cuối, rồi tiền tố dài nhất ở đầu, lõi ≥ 1 chữ); QT dịch `core` bằng `translateTerm`, tiện ích dịch `core` bằng `TranslationExtensionRunner.translateText`, rồi `Split.assemble` gắn nghĩa mục theo vị trí trước / sau — 班森长老 ⇒ QT "Ban Sâm trưởng lão", EN "Benson trưởng lão" (nghĩa mục là nghĩa tiếng Việt của danh sách, kể cả nút EN).
+- Phạm vi giữ như Nhật / Anh: chỉ màn Sửa từ mở từ màn duyệt Lọc name local, chỉ khi name bật công tắc Tiền tố / Hậu tố, chỉ mục cùng nhóm; không bóc được mục nào hoặc nơi khác (panel Dịch, Sửa từ VP / Name, danh sách Hậu tố, Họ…) ⇒ dịch cả phần chọn như cũ. Lõi dịch ra rỗng ⇒ toast không dịch được, ô nghĩa giữ nguyên.
+- Log `🌐 [MeaningTranslate] … (lõi X) ⇒ …` cho tiện ích; QT chỉ ghi khi có bóc. Doc comment `DictEntryEditPhoneticButtons.AffixSource`, `LocalNameFilterPhonetic`, `ReaderAINameReviewSheet+Edit` và rules `name-filter.md` / `ui-conventions.md` cập nhật theo.
+- Chưa build được (Windows), chưa thử trên máy.
+
 ## [1.3.1244] - 2026-12-05
 
 ### chore: ghi chú rules theo hàng nghĩa viết liền và cụm nút dịch QT · Nhật · Anh · tiện ích (1.3.1242–1243)
@@ -336,14 +346,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
   - Đổi hằng dùng chung ⇒ áp cho mọi chỗ dùng hai nút: trang con trong sheet, trang con của hub, header Reader / truyện tranh / màn nghe (`backFrameWidth` — chỉ rộng vùng chạm), Từ điển, Kiểm tra nguồn / tiện ích, Lọc name local, Tìm trong chương, Trợ lý AI toàn màn, ✕ thoát chọn nhiều của Kệ / Lịch sử lọc.
 - Anh Bửu: "sheet thông báo chỉ có nấc cao nhất thôi, bỏ nấc giữa màn hình".
   - Sheet đo trước (`PremeasuredSheetController`) ở trang lớn chỉ còn nấc `.large` (trước giữ cả nấc vừa khít của trang nhỏ ⇒ kéo xuống dừng giữa màn); kéo xuống là đóng. Áp cho mọi trang lớn: Thông báo + kiểm tra nguồn của sheet hub, trang lớn của sheet "+" kiểu hub.
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1215] - 2026-12-03
-
-### feat: màn Thêm / Sửa rule — header chỉ còn tiêu đề và Lưu; thẻ Dịch cùng khuôn thẻ Mẫu, mọi hàng một dòng
-
-- Anh Bửu 2026-12-03 chọn kiểu C ở mockup ("3 nút liên tiếp nhìn hơi xấu", "Chỉnh mockup ô dịch giống ô mẫu", "không được xuống hàng").
-- Header: "?" bên trái mở Hướng dẫn viết rule (thay nút sách bên phải), tiêu đề, chữ "Lưu" góc phải (`headerTextButton`, xám khi chưa lưu được; vẫn mở popup lưu như nút cũ). Bỏ thanh Lưu dưới đáy (`DefinitionFooterBar`).
-- Thẻ Mẫu: nút ⧉ chép mẫu dời từ header vào hàng đầu thẻ (trước dán / xoá).
-- Thẻ Dịch: hàng đầu "Dịch" + "chạm {i} để chèn" + chép / dán / xoá, ô nhập, dải chip `{i}` một hàng kèm trạng thái ngắn ("đã dùng đủ" / "N chưa dùng" / "vượt số token", `QuickTranslationRuleCaptureChipsView(isCompact:)`), vạch ngăn, aa…AA. Chữ phụ một dòng, dài thì cắt "…".
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

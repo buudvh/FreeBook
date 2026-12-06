@@ -17,8 +17,9 @@ enum DictEntryEditPhoneticButtons {
         var noun: String { self == .japanese ? "phiên âm Nhật" : "phiên âm Anh" }
     }
 
-    /// Nguồn tiền tố / hậu tố cần bóc trước khi phiên âm (1.3.1187): màn duyệt Lọc name local đặt qua
-    /// `.environment(\.dictEntryPhoneticAffixes, …)`; nơi khác (panel Dịch, màn Sửa từ khác) không đặt ⇒ phiên cả phần chọn. Hỏi **lúc bấm** — công
+    /// Nguồn tiền tố / hậu tố cần bóc trước khi phiên âm (1.3.1187) — từ 1.3.1245 cả trước khi dịch QT / EN / VI của cụm nút
+    /// dịch (`MeaningTranslateButtonRow`): màn duyệt Lọc name local đặt qua `.environment(\.dictEntryPhoneticAffixes, …)`;
+    /// nơi khác (panel Dịch, màn Sửa từ khác) không đặt ⇒ dịch / phiên cả phần chọn. Hỏi **lúc bấm** — công
     /// tắc "Tiền tố" / "Hậu tố" và danh sách có thể đổi trong lúc màn Sửa từ đang mở; trả `nil` = không bóc gì.
     struct AffixSource {
         let resolve: () -> LocalNameFilterPhonetic.Affixes?

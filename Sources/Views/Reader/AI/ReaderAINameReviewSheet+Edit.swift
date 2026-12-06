@@ -24,8 +24,9 @@ import SwiftUI
 /// **"Nới đoán tên Latin"** (mockup N6, chỉ khi truyện bật "Ưu tiên tên Latin") ⇒ ghép lại riêng name này (`changeLoose`).
 /// Hai viên thuốc **"Tiền tố"** / **"Hậu tố"** (1.3.1187; trước là một viên chung 1.3.1182) ⇒ ghép lại riêng name này có /
 /// không danh sách đó (`changeAffixSwitch`); phần tiền tố / hậu tố đang áp gạch chân màu nhấn ở hàng chữ gốc + hàng token
-/// của màn Sửa từ (`.dictEntryAffixUnderline` từ `affixHighlight`). Nút Nhật / Anh của màn Sửa từ chỉ phiên âm phần lõi khi
-/// công tắc tương ứng bật (`.dictEntryPhoneticAffixes`, 1.3.1187).
+/// của màn Sửa từ (`.dictEntryAffixUnderline` từ `affixHighlight`). Cụm nút dịch của màn Sửa từ (Nhật / Anh từ 1.3.1187,
+/// QT + EN / VI tiện ích từ 1.3.1245) chỉ dịch / phiên phần lõi rồi ghép lại khi công tắc tương ứng bật
+/// (`.dictEntryPhoneticAffixes`).
 extension ReaderAINameReviewSheet {
     static let editBadgeText = "AI · Riêng truyện"
     /// Badge màn Sửa từ khi mở từ luồng "Lọc name local" (danh sách có sẵn, không có tin AI nguồn).
