@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1253",
+          "buildVersion": "1442",
+          "date": "2026-12-07T08:10:57Z",
+          "localizedDescription": "- feat: tiền tố / hậu tố Lọc name local tách danh sách riêng theo Phân loại, lưu chữ đã có là cập nhật nghĩa + vị trí, chọn được cả name\n- fix: sheet Mục lục của Reader bỏ nấc toàn màn, chỉ còn nấc 0,88\n- fix: sheet Mục lục của màn đọc truyện tranh bỏ nấc toàn màn, chỉ còn nấc 0,88",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1442/TangCongCac-1.3.1253-1442.ipa",
+          "size": 49522977,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1251",
           "buildVersion": "1440",
           "date": "2026-12-07T08:09:04Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1437/TangCongCac-1.3.1248-1437.ipa",
           "size": 49492753,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1247",
-          "buildVersion": "1436",
-          "date": "2026-12-07T03:58:54Z",
-          "localizedDescription": "- fix: TTS offline đọc ngày tháng không còn lặp \"ngày ngày\" / \"tháng tháng\"",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1436/TangCongCac-1.3.1247-1436.ipa",
-          "size": 49494758,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1251",
-      "versionDate": "2026-12-07T08:09:04Z",
-      "versionDescription": "- feat: tiền tố / hậu tố Lọc name local tách danh sách riêng theo Phân loại, lưu chữ đã có là cập nhật nghĩa + vị trí, chọn được cả name",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1440/TangCongCac-1.3.1251-1440.ipa",
-      "size": 49522974,
+      "version": "1.3.1253",
+      "versionDate": "2026-12-07T08:10:57Z",
+      "versionDescription": "- feat: tiền tố / hậu tố Lọc name local tách danh sách riêng theo Phân loại, lưu chữ đã có là cập nhật nghĩa + vị trí, chọn được cả name\n- fix: sheet Mục lục của Reader bỏ nấc toàn màn, chỉ còn nấc 0,88\n- fix: sheet Mục lục của màn đọc truyện tranh bỏ nấc toàn màn, chỉ còn nấc 0,88",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1442/TangCongCac-1.3.1253-1442.ipa",
+      "size": 49522977,
       "appPermissions": {}
     }
   ],
