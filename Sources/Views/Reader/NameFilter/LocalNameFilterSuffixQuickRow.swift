@@ -9,14 +9,19 @@ import SwiftUI
 /// mục Riêng truyện rồi mục Chung không trùng chữ — cùng chữ thì bản Riêng thắng (`LocalNameFilterAffixScopedEntry.effective`).
 ///
 /// Cuộn ngang, **mọi chip xếp theo số chữ tăng dần** (cùng số chữ ⇒ đứng trước trong name trước):
-/// - chip ✓ cho **mọi** mục hiệu lực nằm **trong** cụm, dài 1–6 chữ (`Flavor.usablePosition`): hậu tố ở cuối **hoặc giữa**
+/// - chip ✓ cho mục hiệu lực **thuộc Phân loại đang chọn** (loại của mục = `kind`, 1.3.1247 — anh Bửu: "Thanh tiền tố hậu tố
+///   chỉ được hiển thị tiền tố hậu tố trong danh sách thuộc phân loại đang chọn"; cùng cách lọc với nguồn bóc lõi của cụm nút
+///   dịch `phoneticAffixes`) nằm **trong** cụm, dài 1–6 chữ (`Flavor.usablePosition`): hậu tố ở cuối **hoặc giữa**
 ///   cụm (còn ≥ 1 chữ phía trước), tiền tố ở đầu hoặc giữa cụm (còn ≥ 1 chữ phía sau) — "✓ 长老 · trưởng lão · Nhân danh",
 ///   chạm ⇒ sửa mục đó ở **đúng phạm vi** của nó (cụm R | C chọn sẵn). Mục đang dùng để ghép nghĩa (hậu tố dài nhất ở
 ///   **cuối**, tiền tố dài nhất ở **đầu**, cùng nhóm với name như bộ ghép nghĩa: loại Nhân danh ⇄ tên người, loại khác ⇄
 ///   name không phải người — tính trên danh sách hiệu lực) có dấu ●. Màn sửa mở với **cả name**, chữ của mục chọn sẵn
-///   (mockup M5b) — nới / thu bằng ‹ › là đổi chữ của mục;
-/// - chip "+ X" cho đoạn cuối (hậu tố) / đầu (tiền tố) 1–3 chữ toàn chữ Hán chưa có trong danh sách hiệu lực, chừa ≥ 1 chữ
-///   phía bên kia — chạm ⇒ màn thêm với đúng đoạn đó đã chọn (vẫn nới / thu được bằng ‹ ›);
+///   (mockup M5b) — nới / thu bằng ‹ › là đổi chữ của mục. Bộ ghép lấy cả nhóm "không phải người" (Địa danh / Tổ chức /
+///   Thuật ngữ) nên mục đang ghép nghĩa của name không phải người có thể thuộc loại khác Phân loại đang chọn ⇒ chip đó ẩn
+///   (gạch chân ở hàng chữ gốc vẫn chỉ ra phần đang áp; sửa ở màn Quản lý);
+/// - chip "+ X" cho đoạn cuối (hậu tố) / đầu (tiền tố) 1–3 chữ toàn chữ Hán chưa có trong danh sách hiệu lực (**mọi** loại —
+///   chữ đã có ở loại khác không gợi ý thêm), chừa ≥ 1 chữ phía bên kia — chạm ⇒ màn thêm với đúng đoạn đó đã chọn (vẫn nới /
+///   thu được bằng ‹ ›);
 /// - cuối hàng: "+ Thêm" ⇒ màn thêm với **nguyên cụm** name, người dùng thu hẹp bằng ‹ ›.
 /// Bản gọn 1.3.1181 (anh Bửu duyệt 2026-12-01): nhãn ngắn "Tiền" / "Hậu" đứng cùng hàng với chip (cột nhãn thẳng hàng "Loại"),
 /// không còn dòng nhãn + `?` + ⚙ riêng (dời vào `LocalNameFilterReviewOptionPills`); chip ✓ bỏ tên loại ("✓ 老 · lão"), mục
@@ -35,7 +40,7 @@ struct LocalNameFilterSuffixQuickRow: View {
     let name: String
     /// Truyện đang duyệt — danh sách hiệu lực + phạm vi R.
     let bookId: String
-    /// Loại gợi ý cho mục mới = nhóm của name (`.person` cho tên người).
+    /// Phân loại đang chọn của name (`.person` cho tên người): chỉ hiện chip ✓ của mục loại này + loại gợi ý cho mục mới.
     let kind: LocalNameFilter.SuffixKind
     /// Tăng khi danh sách bị sửa ở chỗ khác (hàng còn lại, màn Quản lý) ⇒ đọc lại.
     let revision: Int
@@ -71,6 +76,7 @@ struct LocalNameFilterSuffixQuickRow: View {
     @State private var snapshot: Snapshot? = nil
 
     private struct Snapshot {
+        /// Chip ✓ của **mọi** loại + chip "+" — `body` lọc theo `kind` (Phân loại đổi được tại chỗ, không cần đọc lại).
         let chips: [Chip]
         /// Khoá đang ghép nghĩa (dấu ●) khi name là tên người / không phải — tính sẵn cả hai vì Phân loại đổi được tại chỗ.
         let activeKeyPerson: String?
@@ -106,7 +112,8 @@ struct LocalNameFilterSuffixQuickRow: View {
     var body: some View {
         let scalars = Array(trimmedName.unicodeScalars)
         let current = snapshot ?? makeSnapshot(scalars: scalars)
-        let chips = current.chips
+        // Chỉ mục thuộc Phân loại đang chọn (1.3.1247); chip "+" giữ nguyên.
+        let chips = current.chips.filter { chip in chip.item.map { item in item.entry.kind == kind } ?? true }
         let activeKey = showsActive ? (kind == .person ? current.activeKeyPerson : current.activeKeyOther) : nil
         HStack(spacing: 6) {
             Text(verbatim: flavor == .prefix ? "Tiền" : "Hậu")

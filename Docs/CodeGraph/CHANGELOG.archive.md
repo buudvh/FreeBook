@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1218] - 2026-12-03
+
+### fix: token <n> đọc 一百二百 thành "100, 200" thay vì cộng dồn ra 300
+
+- Anh Bửu 2026-12-03: câu `挣个一百二百的` qua rule `挣个<n>的` ra "kiếm được 300". `一百二百` là cách nói "một hai trăm" (100 hoặc 200), nhưng `parseSmallChineseNumeral` cộng dồn 一百 + 二百; nhánh liệt kê `enumeratedNumbers` chỉ bắt chữ số trần liền nhau (`一两百`, `三四百`), không bắt hai số trọn vẹn cùng đuôi bậc.
+- `QuickTranslationNumberFormatter.repeatedUnitNumbers` (chạy trước `enumeratedNumbers` trong `renderNumeral`): cắt sau mỗi lần gặp chữ bậc cuối chuỗi, được ≥ 2 phần; mỗi hệ số không rỗng, bắt đầu bằng chữ số hoặc `十`, mọi hệ số cùng dãy chữ bậc, không có `零` / `〇` ⇒ liệt kê, nối `, ` như `三四百`. `一百二百` / `一百两百` → 100, 200; `三千四千`, `一万两万`, `十万二十万`, `三千万五千万` tách đúng; phần tự là dạng liệt kê tách tiếp (`三四百五百` → 300, 400, 500).
+- Số thật giữ nguyên (soát bằng bản port Python 1-1 của các hàm): `两万万` = 2·10⁸ (hệ số sau rỗng), `一千万一千` = 10001000 (hệ số bắt đầu bằng bậc), `一万一千万` (dãy bậc khác nhau), `三百二十`, `两万四千`, `一万二`, `三百四五十` → 340, 350.
+- Sửa thẳng Swift: thư mục tham chiếu `Docs/Plans/token-so-lon/` (`fix.py`, `compare1.py`) không có trong repo / trên máy này nên chưa đo lại trên 6 truyện. Matcher (`isNumber`, chọn độ dài) không đổi — chỉ đổi cách **đọc** cụm đã khớp. Chưa build (máy Windows).
+
 ## [1.3.1217] - 2026-12-03
 
 ### docs: tách "Lọc name local" khỏi rules/translation.md sang rules/name-filter.md

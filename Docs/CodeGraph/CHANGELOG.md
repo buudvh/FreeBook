@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1248] - 2026-12-07
+
+### feat: hàng Tiền / Hậu ở màn Sửa từ của Lọc name local chỉ hiện tiền tố / hậu tố thuộc Phân loại đang chọn
+
+- Anh Bửu: "Thanh tiền tố hậu tố chỉ được hiển thị tiền tố hậu tố trong danh sách thuộc phân loại đang chọn".
+- `LocalNameFilterSuffixQuickRow`: chip ✓ (mục có sẵn trong danh sách hiệu lực của truyện) chỉ hiện khi loại của mục = Phân loại đang chọn của name (`kind`) — name Nhân danh chỉ thấy tiền tố / hậu tố Nhân danh, Địa danh chỉ thấy Địa danh… Cùng cách lọc với nguồn bóc lõi của cụm nút dịch (`phoneticAffixes`, 1.3.1187 / 1.3.1245).
+- Ảnh chụp chip vẫn tính cho mọi loại một lần (`reload`), `body` lọc theo `kind` ⇒ đổi Phân loại tại chỗ là hàng đổi ngay, không đọc lại danh sách.
+- Không đổi: chip "+ X" (đoạn đầu / cuối chưa có trong danh sách — chữ đã có ở loại khác vẫn không gợi ý thêm), "+ Thêm", dấu ● (vẫn theo bộ ghép: Nhân danh ⇄ tên người, ba loại còn lại ⇄ name không phải người), bộ ghép nghĩa, màn Quản lý tiền tố, hậu tố.
+- Trường hợp biên: name không phải người mà phần đang ghép nghĩa là mục khác loại (vd name Địa danh, hậu tố 宗 loại Tổ chức) ⇒ chip đó ẩn khỏi hàng; gạch chân ở hàng chữ gốc vẫn chỉ ra phần đang áp, sửa ở màn Quản lý.
+- Rules: `name-filter.md` (đoạn luồng Reader, câu hai hàng Tiền / Hậu).
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1247] - 2026-12-07
 
 ### fix: TTS offline đọc ngày tháng không còn lặp "ngày ngày" / "tháng tháng"
@@ -339,12 +351,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Theo dõi: không còn `temperature`, Opus 5.5 / Sonnet 5.5 mặc định bật suy nghĩ thích ứng, phần suy nghĩ ăn vào `max_tokens: 4096` cố định ⇒ câu trả lời dài (quét name nhiều chương) có thể bị cắt cụt; chưa nâng vì model cũ / proxy giới hạn 4096–8192 sẽ trả 400.
 - Dòng `❌ [google_tts - tts] Response.error: JSON Parse error: Unexpected EOF` cùng log là script tiện ích Google TTS gặp phản hồi rỗng (mạng chập chờn), `RemoteTTSAttemptPolicy` vẫn thử lại — không sửa.
 - Chưa build (máy Windows); chưa thử trên máy. Thử: Cấu hình AI › provider Anthropic chọn model Opus 4.7 trở lên ⇒ "Kiểm tra kết nối" trả lời được; chat AI trong Reader chạy.
-
-## [1.3.1218] - 2026-12-03
-
-### fix: token <n> đọc 一百二百 thành "100, 200" thay vì cộng dồn ra 300
-
-- Anh Bửu 2026-12-03: câu `挣个一百二百的` qua rule `挣个<n>的` ra "kiếm được 300". `一百二百` là cách nói "một hai trăm" (100 hoặc 200), nhưng `parseSmallChineseNumeral` cộng dồn 一百 + 二百; nhánh liệt kê `enumeratedNumbers` chỉ bắt chữ số trần liền nhau (`一两百`, `三四百`), không bắt hai số trọn vẹn cùng đuôi bậc.
-- `QuickTranslationNumberFormatter.repeatedUnitNumbers` (chạy trước `enumeratedNumbers` trong `renderNumeral`): cắt sau mỗi lần gặp chữ bậc cuối chuỗi, được ≥ 2 phần; mỗi hệ số không rỗng, bắt đầu bằng chữ số hoặc `十`, mọi hệ số cùng dãy chữ bậc, không có `零` / `〇` ⇒ liệt kê, nối `, ` như `三四百`. `一百二百` / `一百两百` → 100, 200; `三千四千`, `一万两万`, `十万二十万`, `三千万五千万` tách đúng; phần tự là dạng liệt kê tách tiếp (`三四百五百` → 300, 400, 500).
-- Số thật giữ nguyên (soát bằng bản port Python 1-1 của các hàm): `两万万` = 2·10⁸ (hệ số sau rỗng), `一千万一千` = 10001000 (hệ số bắt đầu bằng bậc), `一万一千万` (dãy bậc khác nhau), `三百二十`, `两万四千`, `一万二`, `三百四五十` → 340, 350.
-- Sửa thẳng Swift: thư mục tham chiếu `Docs/Plans/token-so-lon/` (`fix.py`, `compare1.py`) không có trong repo / trên máy này nên chưa đo lại trên 6 truyện. Matcher (`isNumber`, chọn độ dài) không đổi — chỉ đổi cách **đọc** cụm đã khớp. Chưa build (máy Windows).
