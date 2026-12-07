@@ -2,6 +2,21 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1249] - 2026-12-07
+
+### feat: số của token `<n>` từ 5 chữ số hiển thị có dấu cách hẹp ngăn hàng nghìn, giọng đọc vẫn nhận số liền
+
+- Anh Bửu: "Số dịch bằng luật rule dịch nếu là số lớn khá khó nhìn do không có sự phân tách cụm số. Nhưng nếu làm phân tách thì sợ tts đọc không đúng. Tìm giải pháp", rồi gạt dấu ".": "Không được có rule . Mà, hiển thị vậy sao phân được. Hơn nữa tôi nghiên về hiển thị khác nghe" (rule của anh in "." làm dấu thập phân). Duyệt mặc định: không công tắc, ngưỡng 5 chữ số, NghiTTS / VieNeu đọc được từ 1.000 tỷ.
+- `QuickTranslationNumberGrouping` (mới): chèn U+202F (dấu cách hẹp không ngắt dòng) mỗi 3 chữ số cho số từ 5 chữ số — 一亿两千万 ⇒ "120 000 000", 两万四千年 ⇒ "24 000 năm"; số đến 4 chữ số giữ liền (两千零二十年 ⇒ "2020 năm"). `QuickTranslationNumberFormatter.renderNumeral` gọi cho số `<n>` đổi từ chữ Hán có bậc, kể cả từng số của dạng liệt kê ("10 000, 20 000"); chữ số Ả Rập có sẵn trong chữ gốc và số đọc từng chữ số (二〇二〇) giữ nguyên văn.
+- Giọng đọc nhận số liền: `TTSReplacementManager.applyReplacements` (mọi giọng nhận chữ chunk qua đây) bỏ dấu ngăn nằm **giữa hai chữ số** ngay đầu hàm — trước luật thay thế và trước `TTSNumberSeparatorMode` (nó coi khoảng trắng giữa hai số là chỗ ngắt cụm ⇒ sẽ đọc "120, 000, 000"). Highlight tính trên chữ hiển thị nên không lệch.
+- `TTSParagraphBuilder`: đường lùi cắt chunk ở khoảng trắng bỏ qua U+202F ⇒ không cắt đôi một số.
+- `VietPhraseTokenizer`: số có dấu ngăn là **một** token (như số thập phân `14.8`, `groupedNumberEnd`) — chữ do rule viết lại được tách từ lại rồi nối bằng dấu cách, tách ở dấu ngăn là ra "120 ‹dấu› 000" (hiển thị vỡ, giọng đọc không bỏ được dấu).
+- `VietnameseNumberSpeller` (NghiTTS, VieNeu): từ 1.000 tỷ trở lên đọc tiếp phần trước "tỷ" — 10¹² ⇒ "một nghìn tỷ", 10¹⁶ ⇒ "mười triệu tỷ", 10¹⁸ ⇒ "một tỷ tỷ" — thay vì từng chữ số (万亿 = 10¹² của `<n>`). vtts tự đọc tới 15 chữ số, không đổi.
+- Hệ quả: Tìm trong chương gõ "120000000" không khớp "120 000 000"; tên chương do rule dịch in số ≥ 10 000 cũng có dấu ngăn; chỗ hiện chữ của giọng đọc (câu đang đọc ở sheet nghe) thấy số liền.
+- Không đổi: `<y> <h> <d> <m>`, số do VietPhrase dịch, bản Android (repo riêng).
+- Rules: `translation.md` (đoạn Token số lớn `<n>`), `tts.md` (đoạn thay thế từ theo token).
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1248] - 2026-12-07
 
 ### feat: hàng Tiền / Hậu ở màn Sửa từ của Lọc name local chỉ hiện tiền tố / hậu tố thuộc Phân loại đang chọn
@@ -339,15 +354,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Giữ nguyên: giọng dự phòng, mục "TTS online" (thử lại + timeout), `RemoteTTSSynthesisCoordinator` — nay chỉ phục vụ TTS tiện ích. Không đụng Google Drive, Gemini / Chế độ AI Google, tìm Google trong trình duyệt / Reader.
 - CI: `build-ipa.yml` bỏ `GOOGLE_CLOUD_TTS_API_KEY` ở hai `env`, ở tham số `xcodebuild archive` và khối `plutil` nhồi vào IPA; `project.yml` bỏ khoá Info.plist. Tài liệu: `AGENTS.md`, `.claude/rules/tts.md` (bảng còn 3 đường tổng hợp), `tts-vieneu.md`, `ci-release.md`, `network-dns.md`; `rules.md` chỉ thêm ghi chú "đã gỡ" ở hai mục luật nạp gộp Google (1.3.332 / 1.3.334) và sửa câu Stepper của Google — các bài học cũ giữ nguyên làm lịch sử.
 - Chưa build trên macOS (máy Windows) — kiểm bằng CI; chưa thử trên máy.
-
-## [1.3.1219] - 2026-12-04
-
-### fix: AI Anthropic tự gửi lại không kèm temperature khi model mới (Opus 4.7 trở lên, Sonnet 5, Fable…) báo lỗi 400
-
-- Anh Bửu 2026-12-04 gửi log 1.3.1218 (build 1421): `❌ 🤖 [AI] Anthropic Claude lỗi: Lỗi Anthropic API (HTTP 400: … "`temperature` is deprecated for this model.")`. Dòng model Claude mới bỏ tham số lấy mẫu (Opus 4.7 / 4.8 / 5 / 5.5, Sonnet 5, Fable trả 400; Sonnet / Haiku 5.5 từ chối giá trị khác mặc định), mà `AnthropicClient` luôn gửi `temperature` của cấu hình (mặc định 0,3) ⇒ mọi lượt chat AI, quét name, tóm tắt ngữ cảnh, "Kiểm tra kết nối" của provider kiểu Anthropic với các model này đều hỏng.
-- Sửa (`AnthropicClient+TemperatureFallback`): `sendChat` đi qua `sendMessages`, `sendChatStreaming` qua `openMessagesStream`. Lỗi HTTP 400 (proxy: 422) mà thân lỗi có chữ "temperature" ⇒ gửi lại **ngay, cùng key** (không tính là lỗi của key, không đổi key), bỏ hẳn khoá `temperature` khỏi JSON (`AnthropicMessageRequest.droppingTemperature`), và nhớ model đó trong phiên app (`temperatureRejectedModels`) ⇒ các lượt sau bỏ tham số từ đầu, mỗi phiên chỉ tốn một lượt hỏng. Lượt gửi lại vẫn lỗi thì báo lỗi như cũ, không vòng lại.
-- Không ghi cứng danh sách model: model cũ (Opus 4.6, Haiku 4.5…) và proxy kiểu Anthropic vẫn nhận `temperature`, nên thanh Temperature ở Cấu hình AI giữ nguyên. Không nâng `anthropic-version` (bản `2026-10-21` từ chối `temperature` ở mọi model). `OpenAIClient` không đổi (GPT-5 / dòng o cũng từ chối `temperature` khác 1 nhưng chưa thấy trong log).
-- Log `⚠️ [AI] Anthropic model <tên> không nhận temperature (HTTP 400) — gửi lại không kèm tham số này` (một lần mỗi model mỗi phiên, chỉ ghi khi bật log).
-- Theo dõi: không còn `temperature`, Opus 5.5 / Sonnet 5.5 mặc định bật suy nghĩ thích ứng, phần suy nghĩ ăn vào `max_tokens: 4096` cố định ⇒ câu trả lời dài (quét name nhiều chương) có thể bị cắt cụt; chưa nâng vì model cũ / proxy giới hạn 4096–8192 sẽ trả 400.
-- Dòng `❌ [google_tts - tts] Response.error: JSON Parse error: Unexpected EOF` cùng log là script tiện ích Google TTS gặp phản hồi rỗng (mạng chập chờn), `RemoteTTSAttemptPolicy` vẫn thử lại — không sửa.
-- Chưa build (máy Windows); chưa thử trên máy. Thử: Cấu hình AI › provider Anthropic chọn model Opus 4.7 trở lên ⇒ "Kiểm tra kết nối" trả lời được; chat AI trong Reader chạy.

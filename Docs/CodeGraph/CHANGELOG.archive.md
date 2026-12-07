@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1219] - 2026-12-04
+
+### fix: AI Anthropic tự gửi lại không kèm temperature khi model mới (Opus 4.7 trở lên, Sonnet 5, Fable…) báo lỗi 400
+
+- Anh Bửu 2026-12-04 gửi log 1.3.1218 (build 1421): `❌ 🤖 [AI] Anthropic Claude lỗi: Lỗi Anthropic API (HTTP 400: … "`temperature` is deprecated for this model.")`. Dòng model Claude mới bỏ tham số lấy mẫu (Opus 4.7 / 4.8 / 5 / 5.5, Sonnet 5, Fable trả 400; Sonnet / Haiku 5.5 từ chối giá trị khác mặc định), mà `AnthropicClient` luôn gửi `temperature` của cấu hình (mặc định 0,3) ⇒ mọi lượt chat AI, quét name, tóm tắt ngữ cảnh, "Kiểm tra kết nối" của provider kiểu Anthropic với các model này đều hỏng.
+- Sửa (`AnthropicClient+TemperatureFallback`): `sendChat` đi qua `sendMessages`, `sendChatStreaming` qua `openMessagesStream`. Lỗi HTTP 400 (proxy: 422) mà thân lỗi có chữ "temperature" ⇒ gửi lại **ngay, cùng key** (không tính là lỗi của key, không đổi key), bỏ hẳn khoá `temperature` khỏi JSON (`AnthropicMessageRequest.droppingTemperature`), và nhớ model đó trong phiên app (`temperatureRejectedModels`) ⇒ các lượt sau bỏ tham số từ đầu, mỗi phiên chỉ tốn một lượt hỏng. Lượt gửi lại vẫn lỗi thì báo lỗi như cũ, không vòng lại.
+- Không ghi cứng danh sách model: model cũ (Opus 4.6, Haiku 4.5…) và proxy kiểu Anthropic vẫn nhận `temperature`, nên thanh Temperature ở Cấu hình AI giữ nguyên. Không nâng `anthropic-version` (bản `2026-10-21` từ chối `temperature` ở mọi model). `OpenAIClient` không đổi (GPT-5 / dòng o cũng từ chối `temperature` khác 1 nhưng chưa thấy trong log).
+- Log `⚠️ [AI] Anthropic model <tên> không nhận temperature (HTTP 400) — gửi lại không kèm tham số này` (một lần mỗi model mỗi phiên, chỉ ghi khi bật log).
+- Theo dõi: không còn `temperature`, Opus 5.5 / Sonnet 5.5 mặc định bật suy nghĩ thích ứng, phần suy nghĩ ăn vào `max_tokens: 4096` cố định ⇒ câu trả lời dài (quét name nhiều chương) có thể bị cắt cụt; chưa nâng vì model cũ / proxy giới hạn 4096–8192 sẽ trả 400.
+- Dòng `❌ [google_tts - tts] Response.error: JSON Parse error: Unexpected EOF` cùng log là script tiện ích Google TTS gặp phản hồi rỗng (mạng chập chờn), `RemoteTTSAttemptPolicy` vẫn thử lại — không sửa.
+- Chưa build (máy Windows); chưa thử trên máy. Thử: Cấu hình AI › provider Anthropic chọn model Opus 4.7 trở lên ⇒ "Kiểm tra kết nối" trả lời được; chat AI trong Reader chạy.
+
 ## [1.3.1218] - 2026-12-03
 
 ### fix: token <n> đọc 一百二百 thành "100, 200" thay vì cộng dồn ra 300

@@ -243,9 +243,13 @@ public final class TTSReplacementManager: ObservableObject {
     /// trước và đệm chương kế. Khớp **nguyên token**, hai lượt từ → ký hiệu — xem `TTSReplacementPlan`.
     public func applyReplacements(to text: String, bookId: String? = nil) -> String {
         guard !text.isEmpty else { return text }
+        // Số `<n>` của rule dịch hiển thị có dấu cách hẹp ngăn hàng nghìn ("120 000 000", 1.3.1249) — giọng đọc nhận số
+        // liền như trước. Bỏ **trước** luật thay thế (token số giữ nguyên một khối) và `TTSNumberSeparatorMode` (nó coi
+        // khoảng trắng giữa hai số là chỗ ngắt cụm ⇒ "120, 000, 000"). `QuickTranslationNumberGrouping`.
+        let spoken = QuickTranslationNumberGrouping.removingSeparators(from: text)
         // `bookId` nil/rỗng ⇒ chỉ tầng chung; có truyện ⇒ bộ luật **đã gộp** (rule riêng đè chung theo
         // `pattern`, rule riêng đang tắt vẫn chặn rule chung cùng `pattern`). Xem `+BookScope`.
-        let result = plan(forBookId: bookId).apply(to: text)
+        let result = plan(forBookId: bookId).apply(to: spoken)
         return TTSNumberSeparatorMode.format(text: result)
     }
 

@@ -8,8 +8,10 @@ import Foundation
 /// 2. `<L>` cố định đúng một ký tự (xem `QuickTranslationRuleParser`).
 ///
 /// **Lệch** reference từ 1.3.1093: bậc lớn **nhân** vế trái thay vì cộng dồn theo *section* — `一万亿` ra
-/// `1000000000000`, `两万万` ra `200000000` (reference ra `100010000` và `30000`). Vẫn **không** tự thêm dấu phân cách
-/// số (`1000000`, không phải `1.000.000`).
+/// `1000000000000`, `两万万` ra `200000000` (reference ra `100010000` và `30000`).
+///
+/// Từ 1.3.1249 `<n>` ngăn số từ 5 chữ số bằng dấu cách hẹp U+202F (`120 000 000`, không dùng "." — lẫn dấu thập phân);
+/// giọng đọc nhận bản không dấu — `QuickTranslationNumberGrouping`.
 public enum QuickTranslationNumberFormatter {
     /// `<n>`: chuỗi số Hán hoặc Ả Rập, kể cả ký tự bậc + full-width digits.
     public static let numeralUnits: Set<UInt16> = makeUnits("〇零一二两兩三四五六七八九十百千万萬亿億兆0123456789０１２３４５６７８９")
@@ -105,13 +107,13 @@ public enum QuickTranslationNumberFormatter {
             return normalizeFullWidth(value)
         }
         if let numbers = repeatedUnitNumbers(value) ?? enumeratedNumbers(value) {
-            return numbers.map(String.init).joined(separator: ", ")
+            return numbers.map { QuickTranslationNumberGrouping.grouped(String($0)) }.joined(separator: ", ")
         }
         if !value.contains(where: { smallMagnitudes[$0] != nil || largeMagnitudes[$0] != nil }) {
             return renderDigitwise(value)
         }
         guard let parsed = parseChineseNumeral(value) else { return value }
-        return String(parsed)
+        return QuickTranslationNumberGrouping.grouped(String(parsed))
     }
 
     /// Chỉ chữ số Hán **trần** — không gồm bậc `十百千万…`, không gồm `0-9` ASCII/full-width.

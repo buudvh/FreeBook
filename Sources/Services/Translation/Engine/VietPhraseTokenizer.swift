@@ -247,10 +247,11 @@ public enum VietPhraseTokenizer {
                 while end < nextBoundary && isLatinLetterOrNumber(chars[end]) {
                     end += 1
                 }
+                end = groupedNumberEnd(chars, start: currentIndex, end: end, limit: nextBoundary)
                 if end < nextBoundary, (chars[end] == "." || chars[end] == ","),
                    isASCIIDigit(chars[end - 1]),
                    (end + 1 < nextBoundary), isASCIIDigit(chars[end + 1]),
-                   chars[currentIndex..<end].allSatisfy({ isASCIIDigit($0) }) {
+                   chars[currentIndex..<end].allSatisfy({ isASCIIDigit($0) || $0 == QuickTranslationNumberGrouping.separator }) {
                     var decEnd = end + 1
                     while decEnd < nextBoundary && isASCIIDigit(chars[decEnd]) {
                         decEnd += 1
@@ -339,6 +340,22 @@ public enum VietPhraseTokenizer {
             if isStart[index] { best = index }
         }
         return table
+    }
+
+    /// Số `<n>` của rule dịch có dấu cách hẹp ngăn hàng nghìn (`120 000 000`, 1.3.1249 — `QuickTranslationNumberGrouping`)
+    /// là **một** token như số thập phân `14.8`: tách ở dấu ngăn thì `joined(separator: " ")` chèn dấu cách hai bên dấu
+    /// ngăn (hiển thị vỡ, giọng đọc không bỏ được dấu). Dải `start..<end` toàn chữ số ⇒ nối tiếp mỗi lần gặp chữ số + dấu
+    /// ngăn + chữ số (nhóm nối vào nuốt cả chữ Latin dính sau như vòng chính: `120 000k` một token); còn lại trả `end`.
+    private static func groupedNumberEnd(_ chars: [Character], start: Int, end: Int, limit: Int) -> Int {
+        guard chars[start..<end].allSatisfy(isASCIIDigit) else { return end }
+        var end = end
+        while end + 1 < limit, chars[end] == QuickTranslationNumberGrouping.separator,
+              isASCIIDigit(chars[end - 1]), isASCIIDigit(chars[end + 1]) {
+            var next = end + 1
+            while next < limit && isLatinLetterOrNumber(chars[next]) { next += 1 }
+            end = next
+        }
+        return end
     }
 
     internal static func isASCIIDigit(_ char: Character) -> Bool {

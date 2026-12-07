@@ -65,19 +65,18 @@ final class VietnameseNumberSpeller {
             }
             return prefix + " " + spell(String(r))
         }
-        if n < 1000000000000 {
-            let s = n / 1000000000
-            let r = n % 1000000000
-            let prefix = spell(String(s)) + " tỷ"
-            if r == 0 { return prefix }
-            if r < 100 {
-                if r < 10 { return prefix + " không trăm lẻ " + S[r] }
-                return prefix + " không trăm " + spell(String(r))
-            }
-            return prefix + " " + spell(String(r))
+        // Từ 1 tỷ trở lên: phần trước "tỷ" tự đọc tiếp — 1.000 tỷ trở lên (万亿 của rule dịch, 1.3.1249) ra "một nghìn tỷ",
+        // "một triệu tỷ", "một tỷ tỷ" thay vì từng chữ số "một không không…" như trước. Số vượt `Int` vẫn đọc
+        // từng chữ số ở `guard` đầu hàm.
+        let s = n / 1000000000
+        let r = n % 1000000000
+        let prefix = spell(String(s)) + " tỷ"
+        if r == 0 { return prefix }
+        if r < 100 {
+            if r < 10 { return prefix + " không trăm lẻ " + S[r] }
+            return prefix + " không trăm " + spell(String(r))
         }
-
-        return e.map { String($0) }.map { S[Int($0) ?? 0] }.joined(separator: " ")
+        return prefix + " " + spell(String(r))
     }
 }
 

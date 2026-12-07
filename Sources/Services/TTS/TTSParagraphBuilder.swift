@@ -84,7 +84,11 @@ enum TTSParagraphBuilder {
                     clauseMarks.contains(characters[$0]) && TTSPunctuationBoundary.isBoundary(at: $0, in: characters)
                 }) {
                     end = position + 1
-                } else if let position = candidates.reversed().first(where: { characters[$0].isWhitespace }) {
+                } else if let position = candidates.reversed().first(where: {
+                    // Không cắt giữa số `<n>` có dấu cách hẹp ngăn hàng nghìn ("120 000 000", 1.3.1249): ký tự đó là
+                    // khoảng trắng với `isWhitespace` nhưng không ngắt dòng — cắt ở đây giọng đọc nhận hai số rời.
+                    characters[$0].isWhitespace && characters[$0] != QuickTranslationNumberGrouping.separator
+                }) {
                     end = position + 1
                 }
             }
