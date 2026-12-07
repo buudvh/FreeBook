@@ -130,8 +130,8 @@ struct ComicReaderView: View {
                 onOpenBookDetail: { pendingBookDetailUrl = $0; showsChapterList = false }
             )
             .equatable()
-            // Cùng cách trình bày với mục lục truyện chữ (`ReaderView.readerChapterListSheet`): kéo xuống để đóng.
-            .presentationDetents([.fraction(0.88), .large])
+            // Cùng cách trình bày với mục lục truyện chữ (`ReaderView.readerChapterListSheet`): chỉ nấc 0,88 (1.3.1253), kéo xuống để đóng.
+            .presentationDetents([.fraction(0.88)])
             .presentationDragIndicator(.visible)
             .presentationBackground(ComicChapterListSheet.theme.backgroundColor)
             .preferredColorScheme(.dark)

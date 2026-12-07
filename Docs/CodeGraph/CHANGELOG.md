@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1253] - 2026-12-07
+
+### fix: sheet Mục lục của màn đọc truyện tranh bỏ nấc toàn màn, chỉ còn nấc 0,88
+
+- Anh Bửu: "Reader truyện tranh cũng bỏ nấc full nhé" (tiếp 1.3.1252 của Reader truyện chữ).
+- `ComicReaderView`: sheet `ComicChapterListHost` dùng `.presentationDetents([.fraction(0.88)])` (bỏ `.large`) — kéo lên không còn phủ kín màn, kéo xuống là đóng như cũ.
+- Không đổi: tab Mục lục của Chi tiết.
+- Rules: `ui-conventions.md` (đoạn "Sheet cao vừa nội dung").
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1252] - 2026-12-07
 
 ### fix: sheet Mục lục của Reader bỏ nấc toàn màn, chỉ còn nấc 0,88
@@ -381,13 +391,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
   - `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`.
   - Chưa build trên macOS (máy Windows), kiểm bằng CI.
   - Chưa thử trên máy. Kiểm bằng log `⏰ [AutoJobs]` (cần bật log).
-
-## [1.3.1223] - 2026-12-05
-
-### feat: danh sách playlist xổ dưới dải "Playlist" ở màn xem phim theo Kiểu hiển thị của loại Video
-
-- Anh Bửu 2026-12-05: "hiển thị playlist trong trình phát dọc giống config kiểu hiển thị"; duyệt cách hiểu Javis trình lại ("Đúng, làm cả hai luôn").
-- `VideoWatchPlaylistQueueList` đọc `BookListLayoutPreferences.layout(for: .video)` — cùng cài đặt với Kệ chip Video và trang chi tiết playlist phim; màn xem không có nút đổi kiểu. Danh sách: hàng `PlaylistItemRow` truyền "Cỡ dòng" (bìa ngang + chữ phóng theo nấc). Lưới / Chỉ bìa: `LazyVGrid` thẻ `PlaylistItemGridCard` bìa 16:9 theo số cột (đệm 8 trong khung), mục đang phát viền màu nhấn + vòng loa.
-- Giữ: khung tối đa 310 pt cuộn bên trong, xổ ra / đổi mục thì cuộn tới mục đang phát, chạm ⇒ `jumpVideo(to:)`. Chọn hiện hết hay khung cuộn bằng **ước lượng** chiều cao (hàng Danh sách theo bìa / cỡ chữ của nấc; lưới theo bề ngang khung đo bằng `GeometryReader` nền, chưa đo ⇒ 343 pt) — không đo nội dung nên không giật lúc xổ. `PlaylistItemRow.coverHeight(for:)` mở ra cho phép ước lượng.
-- Màn nghe nhạc không đổi.
-- `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`. Chưa build trên macOS (máy Windows) — kiểm bằng CI; chưa thử trên máy.
