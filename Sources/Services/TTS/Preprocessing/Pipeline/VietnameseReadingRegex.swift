@@ -23,7 +23,9 @@ enum VietnameseReadingRegex {
     // (ba kiểu hoa / thường viết rõ thay cho `(?i)` để bản Kotlin chép y được) vì bản đọc luôn mở đầu bằng chữ đó: không
     // nuốt thì "ngày 20/11/2026" đọc "ngày ngày hai mươi …", "tháng 3-5/2020" đọc "tháng tháng ba …". Bản đọc dùng lại đúng
     // chữ đã bắt (giữ hoa / thường), không bắt được thì dùng chữ thường. `(?<!\p{L})`: chữ đó phải là một từ riêng.
-    static let monthRangeYear = try! NSRegularExpression(pattern: #"(?:(?<!\p{L})(tháng|Tháng|THÁNG)\s+)?(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[/-]\s*(\d{4})"#, options: [])
+    // `monthRangeYear` bắt cả "ngày": "Ngày 5-8-2020" là ngày đủ viết gạch nối chứ không phải khoảng tháng (xem
+    // `monthRangeIsDashedFullDate`) — luật này chạy trước `fullDate` nên phải tự đọc ra ngày đủ.
+    static let monthRangeYear = try! NSRegularExpression(pattern: #"(?:(?<!\p{L})(tháng|Tháng|THÁNG|ngày|Ngày|NGÀY)\s+)?(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[/-]\s*(\d{4})"#, options: [])
     static let sinhDate = try! NSRegularExpression(pattern: #"(Sinh|sinh)\s+ngày\s+(\d{1,2})[/-](\d{1,2})[/-](\d{4})"#, options: [])
     static let fullDate = try! NSRegularExpression(pattern: #"(?:(?<!\p{L})(ngày|Ngày|NGÀY)\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})"#, options: [])
     /// `(?<![\d/])`: không cắt đuôi "11/2002" của ngày đủ "3/11/2002" — vtts để runtime tự đọc ngày đủ (`fullDates` trong

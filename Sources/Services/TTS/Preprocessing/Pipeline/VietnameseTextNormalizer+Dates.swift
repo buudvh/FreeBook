@@ -24,7 +24,7 @@ extension VietnameseTextNormalizer {
         return m >= 1 && m <= 12
     }
 
-    /// `ngày 5-7/8(/2020)`, `5-7/8(/2020)`, `3-5/2020`.
+    /// `ngày 5-7/8(/2020)`, `5-7/8(/2020)`, `3-5/2020`, ngày đủ gạch nối `5-8-2020`.
     static func processDateRanges(_ text: String) -> String {
         var e = text
 
@@ -69,17 +69,36 @@ extension VietnameseTextNormalizer {
         }
 
         e = replaceMatches(in: e, regex: VietnameseReadingRegex.monthRangeYear) { match, ns in
-            let lead = leadingWord(match, ns, fallback: "tháng")
             let o = ns.substring(with: match.range(at: 2))
             let c = ns.substring(with: match.range(at: 3))
             let a = ns.substring(with: match.range(at: 4))
+            if monthRangeIsDashedFullDate(match, ns) {
+                // Ngày sai ⇒ giữ nguyên, không đọc thành khoảng tháng.
+                guard isValidDate(day: o, month: c, year: a) else { return nil }
+                let lead = leadingWord(match, ns, fallback: "ngày")
+                return "\(lead) \(VietnameseNumberSpeller.spell(o)) tháng \(VietnameseNumberSpeller.spell(c)) năm \(VietnameseNumberSpeller.spell(a))"
+            }
             if isValidMonth(month: o) && isValidMonth(month: c), let y = Int(a), y >= 1000 && y <= 9999 {
+                let lead = leadingWord(match, ns, fallback: "tháng")
                 return "\(lead) \(VietnameseNumberSpeller.spell(o)) đến tháng \(VietnameseNumberSpeller.spell(c)) năm \(VietnameseNumberSpeller.spell(a))"
             }
             return nil
         }
 
         return e
+    }
+
+    /// Khớp của `monthRangeYear` là **ngày đủ** viết gạch nối ("Ngày 5-8-2020", "5-8-2020") chứ không phải khoảng tháng
+    /// ("tháng 3-5/2020", "3-5/2020", "5–8-2020"): nhóm 1 là chữ "ngày", hoặc không có nhóm 1 mà cả hai dấu nối đều là
+    /// gạch ASCII `-` (gạch dài không tính — nhưng NghiTTS / VieNeu đã đổi gạch dài thành `-` ở `quotesAndDashes` trước
+    /// luật này ⇒ chỉ vtts còn thấy "5–8-2020" là khoảng tháng). Trước đây "Ngày 5-8-2020" đọc "Ngày tháng năm đến tháng
+    /// tám năm …". Đọc thẳng ở đây thay cho trả `nil` để `fullDate` lo: vtts để runtime đọc ngày đủ mà runtime chỉ hiểu `/`.
+    private static func monthRangeIsDashedFullDate(_ match: NSTextCheckingResult, _ ns: NSString) -> Bool {
+        let wordRange = match.range(at: 1)
+        if wordRange.location != NSNotFound {
+            return ["ngày", "Ngày", "NGÀY"].contains(ns.substring(with: wordRange))
+        }
+        return ns.substring(with: match.range).filter { $0 == "-" }.count == 2
     }
 
     /// `Sinh ngày 1/2/2000`, `1/2/2000`.

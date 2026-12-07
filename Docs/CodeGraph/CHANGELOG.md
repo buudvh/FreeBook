@@ -2,6 +2,20 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1250] - 2026-12-07
+
+### fix: TTS offline đọc ngày gạch nối "Ngày 5-8-2020" thành ngày đủ thay vì khoảng tháng
+
+- Anh Bửu chọn "Sửa cả hai bên" cho lỗi còn sót của 1.3.1247, rồi duyệt plan chung iOS / Android: "Ngày 5-8-2020" (gạch nối, ngày ≤ 12) bị luật khoảng tháng đọc "Ngày tháng năm đến tháng tám năm …" — luật khoảng (`dateRanges`) chạy trước ngày đủ (`fullDates`).
+- `VietnameseReadingRegex.monthRangeYear`: nhóm 1 bắt thêm "ngày" — `(?:(?<!\p{L})(tháng|Tháng|THÁNG|ngày|Ngày|NGÀY)\s+)?(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[/-]\s*(\d{4})`, số nhóm giữ nguyên.
+- `VietnameseTextNormalizer+Dates` (`monthRangeIsDashedFullDate`): nhóm 1 là "ngày" (ba kiểu viết) **hoặc** không có nhóm 1 mà chuỗi khớp có đúng hai gạch ASCII `-` ⇒ đọc ngày đủ "<chữ đã bắt, không có thì "ngày"> … tháng … năm …"; ngày sai ⇒ giữ nguyên (không rơi xuống khoảng tháng). Còn lại ("tháng 5-8-2020", "3-5/2020") ⇒ khoảng tháng như cũ. Đọc thẳng ở luật khoảng thay cho để `fullDate` lo vì vtts để runtime đọc ngày đủ mà runtime chỉ hiểu dấu `/`.
+- Đổi theo: "5-8-2020", "Hôm 5-8-2020", "từ 1-8-2020 đến 5-8-2020", "5 - 8 - 2020" ⇒ ngày đủ; "ngày 3-5/2020", "ngày 5-8/2020" (trước đọc "ngày tháng ba đến tháng …") ⇒ ngày đủ. vtts: "20-11-2026", "Ngày 20-11-2026" trước đọc "20-tháng mười một năm …" (runtime không đọc ngày gạch nối, luật tháng / năm cắt đuôi) ⇒ nay đọc đúng.
+- Gạch dài: "5–8-2020" chỉ còn là khoảng tháng với vtts; NghiTTS / VieNeu đổi gạch dài thành `-` ở `quotesAndDashes` trước luật ngày ⇒ thành ngày đủ.
+- Không đổi: "tháng 3-5/2020", "Tháng 3-5/2020", "3-5/2020", "ngày 5-7/8/2020", "Sinh ngày 1/2/2000", "ngày 20/11/2026", các ca của 1.3.1247.
+- Còn lỗi cũ, chưa sửa: "ngày 5-13-2020" ⇒ đọc "ngày năm tháng một" rồi "3-2020" (luật ngày / tháng cắt "5-1"), "ngày20/11/2026" (dính chữ) ⇒ "ngàyngày …", "tháng 13-15/2020", "1990-12-2020".
+- Rules: `tts.md` (gạch "Profile").
+- Kiểm bằng mô phỏng Python cùng chuỗi regex và thứ tự luật (`\p{L}` thay bằng `[^\W\d_]`). Chưa build được (Windows), chưa nghe thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1249] - 2026-12-07
 
 ### feat: số của token `<n>` từ 5 chữ số hiển thị có dấu cách hẹp ngăn hàng nghìn, giọng đọc vẫn nhận số liền
@@ -341,16 +355,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Rà sót sau 1.3.1220 (gỡ Google TTS): `README.md` còn hàng "Google Cloud TTS" trong bảng engine TTS, dòng "API key Google TTS" ở phần build và chữ "Google" trong cây thư mục `Services/TTS/` (thay bằng vtts) — bỏ.
 - `Scripts/architecture_allowlist.json` còn miễn trừ `MULTI_PRIMARY_TYPES` cho `Sources/Services/TTS/Google/GoogleTTSService.swift` (file đã xoá) — bỏ. `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`.
 - Không đổi code Swift.
-
-## [1.3.1220] - 2026-12-04
-
-### feat: gỡ trình đọc Google Cloud TTS — máy đang chọn Google chuyển sang Siri, dọn sạch cài đặt và từ điển phiên âm riêng của Google
-
-- Anh Bửu 2026-12-04: "giúp tôi gỡ google tts"; duyệt cách hiểu Javis trình lại (máy đang chọn Google ⇒ Siri, xoá sạch dữ liệu Google trên máy như lúc gỡ một TTS tiện ích, CI thôi nhồi key; secret trên GitHub anh tự xoá).
-- Gỡ trình đọc `tool == "google"` (REST `readaloud.googleapis.com` + API key): `GoogleTTSService` + `GoogleVoice`, sheet chọn 6 giọng `GoogleVoicePickerList`, `case .google` của `TTSVoiceEngine` / `TTSVoicePreviewPlayer.Request`, dòng "Google Cloud TTS (Online)" của Picker trình đọc, khối "Trạng thái Key hệ thống" + ô API key cá nhân, Stepper số đoạn / độ dài đoạn của Google ở Cài đặt TTS, ô "Google" của popup Lưu ở sheet Thêm từ phiên âm, chip "GGL", tên "Google" ở hub Cài đặt TTS và khối đầu phiên log.
-- Gỡ phần chỉ Google có: nạp gộp nhiều đoạn trong một request (`GoogleBatchPrefetch`, `TTSNextChapterPrefixCache+GoogleBatch`, `TTSNextChapterPrefixSynthesizer.googleBatch`, `TTSBatchAudioPayload`), `googlePrefetchCount`, nhánh Google ở `playGoogleTTS` / nạp trước / prefix + chunk 0 chương kế / lượt thử online nền / thử giọng, `googlePitch` trong `TTSPreparedNextChapterKey` và khoá tổng hợp (`TTSSynthesisIdentity` giữ ô số 0 ở chỗ cũ ⇒ khoá của NghiTTS / VieNeu / vtts / tiện ích không đổi), lỗi `GoogleTTSService` trong `RemoteTTSAttemptPolicy`. `TTSManager+RemoteBatchPrefetch.swift` đổi tên `TTSManager+RemotePrefetchDispatch.swift` (chỉ còn dọn task + xếp hàng từng đoạn cho TTS tiện ích).
-- `GoogleTTSRetirement` (khuôn `LuatNhanRetirement`, gọi **dòng đầu** `TTSManager.init`, kiểm mỗi lần mở app, chỉ ghi log khi có dọn): `ttsTool == "google"` ⇒ `system` (Siri — cũng là mặc định khi chưa chọn gì); xoá `googleRate` / `googlePitch` / `googleVoice` / `googleChunk` / `googlePrefetchCount` / `googlePrefetchDelay` / `google_cloud_tts_custom_api_key`; có công tắc "Phiên âm tiếng Nhật" / từ điển phiên âm riêng của Google ⇒ `TTSToolDataCleaner.removeAll(forTool: "google")`. Phải chạy trước khi đọc `ttsTool` vì `isExtensionTool` không còn loại `"google"` (giá trị sót sẽ bị coi là TTS tiện ích không có đường dẫn).
-- Khôi phục sao lưu cũ: `BackupSettingsArchiver` chặn các khoá trên ở cả hai chiều và đổi `ttsTool` = `"google"` thành Siri; `TTSToolPhoneticDictionary.mergeBackup` bỏ nhánh `google`.
-- Giữ nguyên: giọng dự phòng, mục "TTS online" (thử lại + timeout), `RemoteTTSSynthesisCoordinator` — nay chỉ phục vụ TTS tiện ích. Không đụng Google Drive, Gemini / Chế độ AI Google, tìm Google trong trình duyệt / Reader.
-- CI: `build-ipa.yml` bỏ `GOOGLE_CLOUD_TTS_API_KEY` ở hai `env`, ở tham số `xcodebuild archive` và khối `plutil` nhồi vào IPA; `project.yml` bỏ khoá Info.plist. Tài liệu: `AGENTS.md`, `.claude/rules/tts.md` (bảng còn 3 đường tổng hợp), `tts-vieneu.md`, `ci-release.md`, `network-dns.md`; `rules.md` chỉ thêm ghi chú "đã gỡ" ở hai mục luật nạp gộp Google (1.3.332 / 1.3.334) và sửa câu Stepper của Google — các bài học cũ giữ nguyên làm lịch sử.
-- Chưa build trên macOS (máy Windows) — kiểm bằng CI; chưa thử trên máy.

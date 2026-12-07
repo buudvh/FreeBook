@@ -24,7 +24,7 @@ enum VietnameseReadingRule: String, CaseIterable, Sendable {
     case unitRangesAndRatios
     /// `1990-2000` → "một nghìn … đến hai nghìn".
     case yearRanges
-    /// `ngày 5-7/8(/2020)`, `5-7/8`, `3-5/2020` (khoảng ngày / khoảng tháng).
+    /// `ngày 5-7/8(/2020)`, `5-7/8`, `3-5/2020` (khoảng ngày / khoảng tháng), `5-8-2020` (ngày đủ gạch nối).
     case dateRanges
     /// `Sinh ngày 1/2/2000`, `1/2/2000` → "ngày … tháng … năm …".
     case fullDates
