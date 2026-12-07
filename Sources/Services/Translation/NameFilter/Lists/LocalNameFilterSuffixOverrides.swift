@@ -1,8 +1,10 @@
 import Foundation
 
-/// Lớp riêng của người dùng trên danh sách gốc "Hậu tố" (Lọc name local) — JSON ở `UserDefaults` khoá
-/// `localNameFilterSuffixOverrides` (`LocalNameFilterSuffixStore`); danh sách "Tiền tố" dùng cùng dạng ở khoá
-/// `localNameFilterPrefixOverrides` (`LocalNameFilterPrefixStore`):
+/// Lớp riêng của người dùng trên danh sách gốc "Hậu tố" (Lọc name local) — từ 2026-12-07 **mỗi Phân loại một lớp**, JSON ở
+/// `UserDefaults` khoá `localNameFilterSuffixOverrides` + tên loại (`…Place`, `…Sect`, `…Term`, `…Person`,
+/// `LocalNameFilterSuffixStore`), so với bản gốc của đúng loại đó; danh sách "Tiền tố" dùng cùng dạng ở khoá
+/// `localNameFilterPrefixOverrides` + tên loại (`LocalNameFilterPrefixStore`). Khoá cũ không tên loại (một lớp mọi loại) tự
+/// tách bằng `splitByKind`:
 ///
 /// ```json
 /// {"entries":{"市":{"kind":"place","meaning":"thành phố","position":"before"}},"format":3,"removed":["谷"]}
@@ -110,6 +112,31 @@ struct LocalNameFilterSuffixOverrides: Codable, Equatable, Sendable {
     mutating func restoreBundledValue(for key: String, base: Base) {
         guard base.linesByKey[key] != nil else { return }
         entries[key] = nil
+    }
+
+    // MARK: - Tách theo loại (dữ liệu trước 2026-12-07)
+
+    /// Lớp riêng **cũ** — một danh sách mọi loại, so với cả file gốc `base` — thành bốn lớp riêng, mỗi lớp so với bản gốc
+    /// của loại đó (`kindBases`), danh sách nhìn thấy giữ nguyên:
+    /// - mục sửa cùng loại với dòng gốc / mục tự thêm ⇒ vào danh sách loại của nó;
+    /// - mục gốc đã đổi loại ⇒ danh sách loại gốc đánh dấu xoá chữ đó, danh sách loại mới có mục tự thêm;
+    /// - mục gốc đã xoá ⇒ đánh dấu xoá ở danh sách loại gốc.
+    func splitByKind(base: Base, kindBases: [LocalNameFilter.SuffixKind: Base]) -> [LocalNameFilter.SuffixKind: Self] {
+        var lists: [LocalNameFilter.SuffixKind: Self] = [:]
+        for kind in LocalNameFilter.SuffixKind.allCases { lists[kind] = .empty }
+        let emptyBase = Base(lines: [])
+        for key in removed where entries[key] == nil {
+            guard let bundledKind = base.linesByKey[key]?.value.kind else { continue }
+            lists[bundledKind]?.remove(key, base: kindBases[bundledKind] ?? emptyBase)
+        }
+        for key in entries.keys.sorted() {
+            guard let value = entries[key] else { continue }
+            if let bundledKind = base.linesByKey[key]?.value.kind, bundledKind != value.kind {
+                lists[bundledKind]?.remove(key, base: kindBases[bundledKind] ?? emptyBase)
+            }
+            lists[value.kind]?.setValue(value, for: key, base: kindBases[value.kind] ?? emptyBase)
+        }
+        return lists
     }
 
     // MARK: - Nhập file

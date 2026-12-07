@@ -7,7 +7,8 @@ import SwiftUI
 ///
 /// Khác với từ điển:
 /// - Kiểm luật + trùng khoá qua store của từng danh sách (`keyError` / `meaningError`), lỗi hiện đỏ ở dòng thông báo
-///   (ô còn trống thì không tô đỏ, như form cũ); từ điển thì ghi đè, danh sách thì **từ chối** khoá đã có.
+///   (ô còn trống thì không tô đỏ, như form cũ); từ điển thì ghi đè, danh sách thì **từ chối** khoá đã có — trừ danh sách
+///   cho lưu đè (hậu tố / tiền tố lọc name local từ 2026-12-07: chữ đã có ⇒ cập nhật), báo cam qua `existingNotice`.
 /// - Lưu qua `save` — trả chuỗi lỗi thì sheet giữ nguyên để sửa tiếp, `nil` mới đóng.
 /// - Khoá gốc rỗng = **thêm mục mới**: ô gõ chữ gốc mở sẵn và nhận focus, tiêu đề "Thêm từ", nút "Thêm".
 /// - `replacing` của `keyError` / `save`: cập nhật ⇒ khoá đang sửa; đổi chữ gốc (chọn cả từ mới) ⇒ khoá đang sửa (store
@@ -47,4 +48,7 @@ struct DictEntryEditListMode {
     /// (`replacing` = khoá này): chọn đúng chữ cũ = cập nhật, chọn chữ khác = đổi chữ của mục (dòng "Đổi 语 thành 斯语").
     /// Đi cùng `suggestedMeaning` (chữ cũ ⇒ nghĩa đang lưu). Mặc định `nil`.
     var sourceEditingKey: String? = nil
+    /// Câu báo **cam** ở dòng trạng thái khi khoá sẽ lưu đã có và lưu là cập nhật mục đó (vd "Đã có 宫 ở Nhân danh — lưu
+    /// sẽ cập nhật nghĩa, vị trí"), nhận (khoá sẽ lưu, `replacing`); chỉ hiện khi không có lỗi đỏ. `nil` = không báo.
+    var existingNotice: ((_ key: String, _ replacing: String?) -> String?)? = nil
 }

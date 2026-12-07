@@ -7,8 +7,9 @@
 #     (danh xưng sau tên người: 长老 = trưởng lão).
 #   - vị trí: after = nghĩa đứng sau phần tên riêng (落霞镇 → Lạc Hà trấn), before = đứng trước (市 sửa nghĩa thành
 #     "thành phố" và đặt trước ⇒ 江海市 → thành phố Giang Hải).
-# App chỉ đọc file này. Đuôi người dùng thêm / sửa / xoá lưu riêng ở khoá cài đặt localNameFilterSuffixOverrides,
-# không ghi lại file.
+# App chỉ đọc file này. Đuôi người dùng thêm / sửa / xoá lưu riêng theo từng Phân loại ở khoá cài đặt
+# localNameFilterSuffixOverrides + tên loại (Place, Sect, Term, Person), không ghi lại file. Lúc đọc file được tách
+# thành bốn danh sách theo loại — mỗi loại một danh sách riêng, cùng chữ ở hai loại là hai mục.
 #
 # Hai việc (cách A, 2026-11-27):
 #   - Dịch nghĩa: danh sách của người dùng (file này + phần sửa riêng) — MỌI dòng, kể cả |off. Đuôi địa danh / tổ chức /

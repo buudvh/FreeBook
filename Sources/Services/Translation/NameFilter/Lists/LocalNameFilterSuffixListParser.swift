@@ -20,7 +20,8 @@ enum LocalNameFilterSuffixListParser {
     }
 
     struct Result: Sendable {
-        /// Theo thứ tự trong file. Khoá lặp lại ⇒ giữ chỗ của lần đầu, nội dung lấy của dòng sau cùng.
+        /// Theo thứ tự trong file. Cùng chữ **cùng loại** lặp lại ⇒ giữ chỗ của lần đầu, nội dung lấy của dòng sau cùng;
+        /// cùng chữ khác loại là hai dòng (mỗi loại một danh sách, 2026-12-07).
         var lines: [Line] = []
         /// Dòng không phải ghi chú / dòng trống mà sai dạng hoặc sai luật.
         var invalidLineCount = 0
@@ -34,7 +35,7 @@ enum LocalNameFilterSuffixListParser {
 
     static func parse(_ text: String) -> Result {
         var result = Result()
-        var indexByKey: [String: Int] = [:]
+        var indexByItem: [LocalNameFilterSuffixEntry.ItemKey: Int] = [:]
         let body = text.hasPrefix("\u{FEFF}") ? String(text.dropFirst()) : text
         // `\r\n` tách thành một dòng thật + một dòng rỗng — dòng rỗng bị bỏ qua như dòng trống.
         for rawLine in body.components(separatedBy: .newlines) {
@@ -44,10 +45,11 @@ enum LocalNameFilterSuffixListParser {
                 result.invalidLineCount += 1
                 continue
             }
-            if let index = indexByKey[parsed.key] {
+            let item = LocalNameFilterSuffixEntry.ItemKey(key: parsed.key, kind: parsed.value.kind)
+            if let index = indexByItem[item] {
                 result.lines[index] = parsed
             } else {
-                indexByKey[parsed.key] = result.lines.count
+                indexByItem[item] = result.lines.count
                 result.lines.append(parsed)
             }
         }

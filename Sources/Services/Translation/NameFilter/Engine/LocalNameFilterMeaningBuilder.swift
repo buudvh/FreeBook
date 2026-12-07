@@ -6,8 +6,8 @@ import Foundation
 ///
 /// 1. Cả từ có trong từ điển với nghĩa kiểu tên (Name 3 lớp rồi VP 3 lớp, `LocalNameFilterProperNames.nameLike`) ⇒ nghĩa
 ///    đó (克莱恩 ⇒ Klein; bật "Ưu tiên tên Latin": 班森 ⇒ Benson). Nghĩa đầu viết thường (hàng luật (e)) không lấy.
-/// 1b. Mọi loại trừ họ tộc (2026-11-28, plan "Tiền tố hậu tố riêng truyện" mục A1): bỏ tiền tố / hậu tố của danh sách (mọi
-///    loại), phần lõi là tên Latin thật ⇒ "tiền tố + Latin + hậu tố" theo vị trí (古赫密斯语 ⇒ "cổ Hermes ngữ" —
+/// 1b. Mọi loại trừ họ tộc (2026-11-28, plan "Tiền tố hậu tố riêng truyện" mục A1): bỏ tiền tố / hậu tố của danh sách
+///    **đúng loại** của name (2026-12-07), phần lõi là tên Latin thật ⇒ "tiền tố + Latin + hậu tố" theo vị trí (古赫密斯语 ⇒ "cổ Hermes ngữ" —
 ///    `LocalNameFilterProperNames.latinAffixed`). Tên người vẫn báo danh xưng như đường khác.
 /// 1c. Tên người khi bật "Ưu tiên tên Nhật" (2026-11-29, đợt 10): phần tên (đã bóc danh xưng) ghép được romaji theo bảng tên
 ///    Nhật (`LocalNameFilterJapaneseNames.compose`) ⇒ romaji + nghĩa danh xưng (山中莉野 ⇒ "Yamanaka Rino"); có nửa lấy từ
@@ -20,13 +20,13 @@ import Foundation
 ///    - họ + 家 / 氏 / 族 ⇒ như cũ ("Tần gia");
 ///    - địa danh / tổ chức / thuật ngữ có đuôi ⇒ thử phủ trọn cả từ bằng mục từ điển mà mục cuối dài hơn đuôi
 ///      (贝克兰德 + 东区 — `coverAll`, chỉ name có phần tên Latin thật), không được thì phần riêng + nghĩa đuôi trước / sau.
-///      Nghĩa đuôi lấy ở **danh sách người dùng** (cách A — mọi đuôi địa danh / tổ chức / thuật ngữ, kể cả 观 花 区): hậu tố
-///      **dài nhất** của danh sách khớp cuối name, cho cả hàng LAC lẫn hàng bộ luật (2026-11-28: 瑶池仙阁 có hậu tố 仙阁 ⇒
+///      Nghĩa đuôi lấy ở **danh sách người dùng đúng loại** của name (cách A, kể cả 观 花 区; 2026-12-07 anh Bửu chọn "Chỉ
+///      đúng loại": 青云宗 xếp Địa danh không lấy 宗 = tông của danh sách Tổ chức): hậu tố **dài nhất** khớp cuối name, cho cả hàng LAC lẫn hàng bộ luật (2026-11-28: 瑶池仙阁 có hậu tố 仙阁 ⇒
 ///      "Dao Trì tiên các" — trước đó hàng bộ luật chỉ lấy đuôi đã dò 阁 nên 仙阁 của VP nuốt cả cụm); hàng bộ luật không có
 ///      hậu tố nào dài hơn ⇒ đúng đuôi đã dò, vắng trong danh sách ⇒ âm Hán-Việt viết thường đặt sau;
 ///    - không đuôi ⇒ `properAll`.
 ///    Tiền tố (老尼尔 ⇒ "lão Neil"; tên người kiểu Hán từ 1.3.1181: 老张 ⇒ "lão Trương") áp ở từng mảnh trong `properAll`,
-///    theo nhóm: tiền tố loại `person` cho tên người, loại khác cho name không phải người.
+///    theo loại: name chỉ dùng tiền tố cùng loại với nó.
 /// 3. Ghi đè **"Áp dụng tiền tố, hậu tố"** của một name tắt (1.3.1181, màn Sửa từ của màn duyệt): bộ ghép lại
 ///    (`LocalNameFilterMeaningComposer`) dựng builder với danh sách hậu tố / tiền tố **rỗng** ⇒ không danh xưng theo danh
 ///    sách, không bóc đuôi, không ghép tiền tố.
@@ -65,29 +65,31 @@ struct LocalNameFilterMeaningBuilder {
                 + dictionaries.phienAm(scalar: word.last).lowercased()
             return Built(meaning: meaning, title: nil, isGuessed: false)
         case .place, .sect:
+            let affixKind: LocalNameFilter.SuffixKind = kind == .place ? .place : .sect
             if let whole = properNames.nameLike(word) { return Built(meaning: whole, title: nil, isGuessed: false) }
-            if let affixed = latinAffixed(word) { return affixed }
-            guard extra > 0, extra < word.count else { return plain(word) }
+            if let affixed = latinAffixed(word, kind: affixKind) { return affixed }
+            guard extra > 0, extra < word.count else { return plain(word, kind: affixKind) }
             // Hậu tố dài hơn đuôi đã dò trong danh sách người dùng ⇒ ghép như hàng phía LAC (瑶池仙阁: 仙阁 thắng 阁).
-            if let longest = setup.meaningSuffix(of: word), longest.length > extra {
-                return suffixed(word, longest)
+            if let longest = setup.meaningSuffix(of: word, kind: affixKind), longest.length > extra {
+                return suffixed(word, longest, kind: affixKind)
             }
             if let covered = properNames.coverAll(word, suffixLength: extra) {
                 return Built(meaning: covered, title: nil, isGuessed: false)
             }
             let suffix = word.suffix(extra)
-            let proper = properNames.properAll(word.dropLast(extra), surnameLength: 0, isPerson: false)
-            if let configured = setup.meaningSuffix(suffix) {
+            let proper = properNames.properAll(word.dropLast(extra), surnameLength: 0, kind: affixKind)
+            if let configured = setup.meaningSuffix(suffix, kind: affixKind) {
                 return Built(meaning: Self.compose(proper.text, configured), title: nil, isGuessed: proper.isGuessed)
             }
-            // Đuôi đã dò mà người dùng đã xoá khỏi danh sách ⇒ âm Hán-Việt viết thường, đặt sau (như bản thử Python).
+            // Đuôi đã dò mà danh sách đúng loại không có (người dùng đã xoá) ⇒ âm Hán-Việt viết thường, đặt sau (như bản
+            // thử Python).
             let reading = suffix.scalars.map { dictionaries.phienAm(scalar: $0) }.joined(separator: " ")
             return Built(meaning: "\(proper.text) \(reading)", title: nil, isGuessed: proper.isGuessed)
         case .term:
             // Bộ luật không sinh ứng viên thuật ngữ.
             if let whole = properNames.nameLike(word) { return Built(meaning: whole, title: nil, isGuessed: false) }
-            if let affixed = latinAffixed(word) { return affixed }
-            return plain(word)
+            if let affixed = latinAffixed(word, kind: .term) { return affixed }
+            return plain(word, kind: .term)
         }
     }
 
@@ -107,24 +109,28 @@ struct LocalNameFilterMeaningBuilder {
                           dictionaryTitle: dictionaryTitle)
         }
         if let whole = properNames.nameLike(word) { return Built(meaning: whole, title: nil, isGuessed: false) }
-        if let affixed = latinAffixed(word) { return affixed }
-        guard let suffix = setup.meaningSuffix(of: word) else { return plain(word) }
-        return suffixed(word, suffix)
+        // Họ tộc (không có danh sách) ⇒ không bóc tiền tố / hậu tố.
+        guard let affixKind = kind.affixKind else { return plain(word, kind: nil) }
+        if let affixed = latinAffixed(word, kind: affixKind) { return affixed }
+        guard let suffix = setup.meaningSuffix(of: word, kind: affixKind) else { return plain(word, kind: affixKind) }
+        return suffixed(word, suffix, kind: affixKind)
     }
 
-    /// Tên kiểu Latin có tiền tố / hậu tố (`LocalNameFilterProperNames.latinAffixed`) — name không phải người; `nil` = không
-    /// ra.
-    private func latinAffixed(_ word: Word) -> Built? {
-        properNames.latinAffixed(word).map { Built(meaning: $0.text, title: nil, isGuessed: $0.isGuessed) }
+    /// Tên kiểu Latin có tiền tố / hậu tố đúng loại (`LocalNameFilterProperNames.latinAffixed`) — name không phải người;
+    /// `nil` = không ra.
+    private func latinAffixed(_ word: Word, kind: LocalNameFilter.SuffixKind) -> Built? {
+        properNames.latinAffixed(word, kind: kind).map { Built(meaning: $0.text, title: nil, isGuessed: $0.isGuessed) }
     }
 
     /// Name không phải người với hậu tố `suffix` của danh sách người dùng: phủ trọn cả từ (chỉ tên Latin) ⇒ nghĩa đó; không
     /// thì phần riêng + nghĩa hậu tố trước / sau.
-    private func suffixed(_ word: Word, _ suffix: (length: Int, suffix: LocalNameFilter.Suffix)) -> Built {
+    private func suffixed(
+        _ word: Word, _ suffix: (length: Int, suffix: LocalNameFilter.Suffix), kind: LocalNameFilter.SuffixKind
+    ) -> Built {
         if let covered = properNames.coverAll(word, suffixLength: suffix.length) {
             return Built(meaning: covered, title: nil, isGuessed: false)
         }
-        let proper = properNames.properAll(word.dropLast(suffix.length), surnameLength: 0, isPerson: false)
+        let proper = properNames.properAll(word.dropLast(suffix.length), surnameLength: 0, kind: kind)
         return Built(meaning: Self.compose(proper.text, suffix.suffix), title: nil, isGuessed: proper.isGuessed)
     }
 
@@ -141,17 +147,17 @@ struct LocalNameFilterMeaningBuilder {
     ) -> Built {
         let title = personTitle(of: word, surnameLength: surnameLength, titles: titles, dictionaryTitle: dictionaryTitle)
         if let whole = properNames.nameLike(word) { return Built(meaning: whole, title: title?.key, isGuessed: false) }
-        if let affixed = properNames.latinAffixed(word) {
+        if let affixed = properNames.latinAffixed(word, kind: .person) {
             return Built(meaning: affixed.text, title: title?.key, isGuessed: affixed.isGuessed)
         }
         if let japanese = japanesePerson(word, title: title, learned: properNames.japaneseLearned) {
             return japanese
         }
         if let title {
-            let proper = properNames.properAll(word.dropLast(title.key.count), surnameLength: surnameLength, isPerson: true)
+            let proper = properNames.properAll(word.dropLast(title.key.count), surnameLength: surnameLength, kind: .person)
             return Built(meaning: proper.text + " " + title.meaning, title: title.key, isGuessed: proper.isGuessed)
         }
-        let proper = properNames.properAll(word, surnameLength: surnameLength, isPerson: true)
+        let proper = properNames.properAll(word, surnameLength: surnameLength, kind: .person)
         return Built(meaning: proper.text, title: nil, isGuessed: proper.isGuessed)
     }
 
@@ -189,8 +195,8 @@ struct LocalNameFilterMeaningBuilder {
         return Built(meaning: text, title: title?.key, isGuessed: composed.isGuessed)
     }
 
-    private func plain(_ word: Word) -> Built {
-        let proper = properNames.properAll(word, surnameLength: 0, isPerson: false)
+    private func plain(_ word: Word, kind: LocalNameFilter.SuffixKind?) -> Built {
+        let proper = properNames.properAll(word, surnameLength: 0, kind: kind)
         return Built(meaning: proper.text, title: nil, isGuessed: proper.isGuessed)
     }
 

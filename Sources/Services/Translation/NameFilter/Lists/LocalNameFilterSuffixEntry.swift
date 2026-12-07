@@ -20,6 +20,13 @@ struct LocalNameFilterSuffixEntry: Identifiable, Equatable, Sendable {
         var position: LocalNameFilter.MeaningPosition
     }
 
+    /// Định danh một mục: chữ + Phân loại. Từ 2026-12-07 mỗi loại một danh sách riêng ⇒ cùng chữ được có ở nhiều loại
+    /// (宫 Địa danh "cung", 宫 Nhân danh "cung chủ"), trùng chỉ xét trong một loại.
+    struct ItemKey: Hashable, Sendable {
+        let key: String
+        let kind: LocalNameFilter.SuffixKind
+    }
+
     /// 1–6 chữ Hán, ví dụ `城`, `山脉`, `公司`.
     let key: String
     let value: Value
@@ -27,7 +34,9 @@ struct LocalNameFilterSuffixEntry: Identifiable, Equatable, Sendable {
     /// Giá trị của bản gốc; `nil` với đuôi tự thêm.
     let bundledValue: Value?
 
-    var id: String { key }
+    /// Chữ + loại — cùng chữ ở hai loại là hai hàng (`ForEach` không được trùng id).
+    var id: String { "\(value.kind.rawValue):\(key)" }
+    var itemKey: ItemKey { ItemKey(key: key, kind: value.kind) }
     var meaning: String { value.meaning }
     var kind: LocalNameFilter.SuffixKind { value.kind }
     var position: LocalNameFilter.MeaningPosition { value.position }

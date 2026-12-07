@@ -14,6 +14,10 @@ import UniformTypeIdentifiers
 /// truyện — thêm / sửa / xoá ở đó ghi kho riêng (`LocalNameFilterBookAffixStore`); màn Sửa từ có cụm R | C chọn sẵn theo chip
 /// đang chọn (đổi được: C → R tạo bản riêng, R → C đưa lên chung). "Khôi phục mặc định" chỉ áp cho Chung.
 ///
+/// **Mỗi Phân loại một danh sách** (2026-12-07): chip "Tất cả" gộp bốn danh sách (cùng chữ ở hai loại là hai hàng), chip
+/// loại xem riêng một danh sách; xoá / về bản gốc theo chữ + loại của hàng. "Khôi phục mặc định" khôi phục cả bốn danh
+/// sách Chung. Nhập file: mỗi dòng vào danh sách của loại ghi trong dòng.
+///
 /// Bản gốc đóng trong app; mọi thao tác chỉ ghi lớp riêng của store. Store không phát thay đổi ⇒ màn giữ bản chụp ở
 /// `@State`, đọc lại sau **mọi** lần ghi và ở `onAppear`. Toast ở đây (Service không gọi `ToastManager`).
 struct LocalNameFilterSuffixListView: View {
@@ -246,14 +250,15 @@ struct LocalNameFilterSuffixListView: View {
     /// mặc định"); Riêng truyện ⇒ chỉ truyện này.
     private func delete(_ entry: Entry) {
         let target = activeScope
-        let error = flavor.store.delete(key: entry.key, scope: target, bookId: bookId ?? "")
+        let error = flavor.store.delete(key: entry.key, kind: entry.kind, scope: target, bookId: bookId ?? "")
         let scopeNote = target == .book ? " riêng" : ""
-        report(error, success: "Đã xoá \(flavor.lowercasedNoun)\(scopeNote) \(entry.key)")
+        let kindLabel = LocalNameFilterSuffixRow.kindLabel(entry.kind)
+        report(error, success: "Đã xoá \(flavor.lowercasedNoun)\(scopeNote) \(entry.key) · \(kindLabel)")
     }
 
     private func restoreBundled(_ entry: Entry?) {
         guard let entry, entry.bundledValue != nil else { return }
-        report(flavor.store.restoreBundledValue(key: entry.key),
+        report(flavor.store.restoreBundledValue(key: entry.key, kind: entry.kind),
                success: "Đã đưa \(flavor.lowercasedNoun) \(entry.key) về bản gốc")
     }
 

@@ -6,16 +6,6 @@ extension LocalNameFilterSuffixEditorSheet {
     /// Thêm mới khi mở từ một truyện ⇒ hỏi nơi lưu bằng hộp lúc bấm Thêm (không có cụm R | C).
     var asksScopeOnSave: Bool { original == nil && bookId != nil }
 
-    /// Lỗi khi thêm chữ `key` vào từng phạm vi (`nil` = nhận).
-    static func scopeErrors(
-        key: String,
-        store: LocalNameFilterAffixListStore,
-        bookId: String
-    ) -> (book: String?, common: String?) {
-        (store.keyError(key, scope: .book, bookId: bookId, original: nil),
-         store.keyError(key, scope: .common, bookId: bookId, original: nil))
-    }
-
     func askScope(key: String, meaning: String) {
         // Thả bàn phím trước khi hộp phủ lên; ghi là người dùng tắt để bộ giữ focus của ô nghĩa không focus lại.
         KeyboardDismissGesture.shared.noteUserDismiss("hộp chọn nơi lưu \(flavor.lowercasedNoun)")
@@ -26,12 +16,15 @@ extension LocalNameFilterSuffixEditorSheet {
 
     @ViewBuilder
     func scopePopup(for pending: PendingAdd) -> some View {
-        let errors = bookId.map { Self.scopeErrors(key: pending.key, store: flavor.store, bookId: $0) }
+        // Phạm vi đã có chữ đó cùng loại ⇒ ghi chú "đã có" (vẫn chọn được — lưu là cập nhật nghĩa, vị trí).
+        let note: (Scope) -> String? = { scope in
+            entry(for: pending.key, kind: kind, in: scope).map { "Đã có: \($0.meaning) · sẽ cập nhật nghĩa, vị trí" }
+        }
         LocalNameFilterAffixScopePopup(
             title: "Lưu \(flavor.lowercasedNoun) \(pending.key)",
             subtitle: "\(pending.meaning) · \(LocalNameFilterSuffixRow.kindLabel(kind))",
-            bookError: errors?.book,
-            commonError: errors?.common,
+            bookNote: note(.book),
+            commonNote: note(.common),
             onChoose: { chosen in confirmAdd(pending, scope: chosen) },
             onCancel: { pendingAdd = nil }
         )

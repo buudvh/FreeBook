@@ -18,7 +18,7 @@ struct LocalNameFilterAffixManagerGroupView: View {
     let scope: Scope
     let items: [Scoped]
     /// Chữ đang bị bản Riêng che (chỉ nhóm Chung) — chip ghi thêm "bị che".
-    let shadowedKeys: Set<String>
+    let shadowedItems: Set<LocalNameFilterSuffixEntry.ItemKey>
     let onTap: (Scoped) -> Void
     let onDelete: (Scoped) -> Void
     let onAdd: () -> Void
@@ -68,7 +68,7 @@ struct LocalNameFilterAffixManagerGroupView: View {
     }
 
     private func chip(_ item: Scoped) -> some View {
-        let isShadowed = scope == .common && shadowedKeys.contains(item.key)
+        let isShadowed = scope == .common && shadowedItems.contains(item.entry.itemKey)
         let kindLabel = LocalNameFilterSuffixRow.kindLabel(item.entry.kind)
         let shadowNote = isShadowed ? ", đang bị bản riêng truyện che" : ""
         return HStack(spacing: 6) {

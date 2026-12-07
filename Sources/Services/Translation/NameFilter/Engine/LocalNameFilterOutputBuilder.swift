@@ -155,7 +155,7 @@ struct LocalNameFilterOutputBuilder {
         guard !learned.isEmpty else { return items }
         return items.map { item in
             guard item.name.kind == .person, !item.isKnown, properNames.nameLike(item.word) == nil,
-                  properNames.latinAffixed(item.word) == nil else { return item }
+                  properNames.latinAffixed(item.word, kind: .person) == nil else { return item }
             let title = meanings.personTitle(
                 of: item.word, surnameLength: meanings.dictionaries.surnameLength(of: item.word), titles: titles,
                 dictionaryTitle: nil

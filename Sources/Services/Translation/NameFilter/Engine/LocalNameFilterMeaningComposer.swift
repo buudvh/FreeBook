@@ -166,8 +166,10 @@ final class LocalNameFilterMeaningComposer {
     /// Phiên bản luật ghép nghĩa trong dấu gói tạm. 2 = 2026-11-28: hậu tố dài nhất cho cả hàng bộ luật, phủ trọn chỉ cho
     /// tên Latin. 3 = 2026-11-28: tên kiểu Latin bỏ tiền tố / hậu tố rồi xét phần lõi (`latinAffixed`: 古赫密斯语 ⇒ "cổ
     /// Hermes ngữ"). 4 = 2026-11-28: lõi tên kiểu Latin tin Name / VP riêng (图铎家族 ⇒ "Tudor gia tộc") + công tắc "Nới
-    /// đoán tên Latin". 5 = 2026-12-01 (1.3.1181): tiền tố Nhân danh ghép cả tên người kiểu Hán (老张 ⇒ "lão Trương").
-    static let rulesVersion = 5
+    /// đoán tên Latin". 5 = 2026-12-01 (1.3.1181): tiền tố Nhân danh ghép cả tên người kiểu Hán (老张 ⇒ "lão Trương"). 6 =
+    /// 2026-12-07: mỗi Phân loại một danh sách tiền tố / hậu tố, name chỉ ghép với danh sách đúng loại của nó (青云宗 xếp
+    /// Địa danh không lấy 宗 = tông của danh sách Tổ chức).
+    static let rulesVersion = 6
 
     /// Loại ghép lại được: tên người, địa danh, tổ chức (không phải họ tộc), thuật ngữ.
     static func canRecompose(_ kind: LocalNameFilter.Kind) -> Bool {

@@ -13,10 +13,11 @@ struct LocalNameFilterAffixScopedEntry: Identifiable, Equatable {
     let entry: Entry
     let scope: Scope
 
-    var id: String { "\(scope.rawValue):\(entry.key)" }
+    /// Phạm vi + loại + chữ — cùng chữ ở hai loại là hai mục (mỗi Phân loại một danh sách, 2026-12-07).
+    var id: String { "\(scope.rawValue):\(entry.id)" }
     var key: String { entry.key }
 
-    /// Mục Riêng của truyện (mới thêm đứng đầu).
+    /// Mục Riêng của truyện (theo thứ tự loại, trong một loại mới thêm đứng đầu).
     static func book(flavor: LocalNameFilterAffixListFlavor, bookId: String) -> [Self] {
         guard !bookId.isEmpty else { return [] }
         return flavor.store.bookStore.entries(bookId: bookId).map { Self(entry: $0, scope: .book) }
@@ -28,10 +29,10 @@ struct LocalNameFilterAffixScopedEntry: Identifiable, Equatable {
     }
 
     /// Danh sách **hiệu lực** của truyện, cùng thứ tự và luật với `LocalNameFilterAffixListStore.effective(bookId:)`: mục
-    /// Riêng rồi mục Chung không trùng chữ — mỗi chữ một mục, bản Riêng thắng. `bookId` rỗng ⇒ chỉ Chung.
+    /// Riêng rồi mục Chung không trùng chữ + loại — mỗi (chữ, loại) một mục, bản Riêng thắng. `bookId` rỗng ⇒ chỉ Chung.
     static func effective(flavor: LocalNameFilterAffixListFlavor, bookId: String) -> [Self] {
         let bookEntries = Self.book(flavor: flavor, bookId: bookId)
-        let bookKeys = Set(bookEntries.map(\.key))
-        return bookEntries + Self.common(flavor: flavor).filter { !bookKeys.contains($0.key) }
+        let bookItems = Set(bookEntries.map(\.entry.itemKey))
+        return bookEntries + Self.common(flavor: flavor).filter { !bookItems.contains($0.entry.itemKey) }
     }
 }

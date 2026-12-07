@@ -361,12 +361,14 @@ public struct ReaderAINameReviewCardView: View {
     /// Chữ Hán của hàng — luồng lọc local gạch chân phần tiền tố / hậu tố đang áp (hàng gạch thì chữ trơn).
     private func keyText(_ item: AIExtractedName) -> Text {
         guard let affixHighlight, item.localStrike == nil else { return Text(verbatim: item.original) }
-        return affixHighlight.keyText(item.original, meaning: item.suggestedMeaning)
+        return affixHighlight.keyText(item.original, meaning: item.suggestedMeaning,
+                                      kind: LocalNameFilterAffixHighlight.kind(forCategoryLabel: item.category))
     }
 
     /// Nghĩa của hàng — như `keyText`.
     private func meaningText(_ item: AIExtractedName) -> Text {
         guard let affixHighlight, item.localStrike == nil else { return Text(verbatim: item.suggestedMeaning) }
-        return affixHighlight.meaningText(item.suggestedMeaning, key: item.original)
+        return affixHighlight.meaningText(item.suggestedMeaning, key: item.original,
+                                          kind: LocalNameFilterAffixHighlight.kind(forCategoryLabel: item.category))
     }
 }

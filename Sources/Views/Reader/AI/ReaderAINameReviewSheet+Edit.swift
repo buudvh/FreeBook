@@ -54,7 +54,8 @@ extension ReaderAINameReviewSheet {
         )
         // Luồng lọc local: tiền tố / hậu tố đang áp gạch chân màu nhấn ở hàng chữ gốc + hàng token (bản gọn 1.3.1181).
         .environment(\.dictEntryAffixUnderline, localSuffixContext == nil || item.localStrike != nil
-            ? nil : affixHighlight?.editUnderline(key: item.original, meaning: item.suggestedMeaning))
+            ? nil : affixHighlight?.editUnderline(key: item.original, meaning: item.suggestedMeaning,
+                                                  kind: localSuffixContext?.affixKind(for: item)))
         // Nút Nhật / Anh chỉ phiên âm phần lõi (1.3.1187).
         .environment(\.dictEntryPhoneticAffixes, phoneticAffixes(for: item))
     }

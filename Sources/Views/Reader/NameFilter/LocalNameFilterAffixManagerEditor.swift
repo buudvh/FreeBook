@@ -63,7 +63,7 @@ struct LocalNameFilterAffixManagerEditor: View {
 
     private func restoreBundled(_ entry: LocalNameFilterSuffixEntry) {
         let flavor = request.flavor
-        if let error = flavor.store.restoreBundledValue(key: entry.key) {
+        if let error = flavor.store.restoreBundledValue(key: entry.key, kind: entry.kind) {
             ToastManager.shared.show(message: error, type: .error)
         } else {
             onChanged(flavor, entry.key, nil, "Đã lưu")

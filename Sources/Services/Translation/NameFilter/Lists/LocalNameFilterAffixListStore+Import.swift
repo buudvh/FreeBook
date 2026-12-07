@@ -4,7 +4,8 @@ import Foundation
 /// đang chọn. File cùng định dạng "Xuất file" (`chữ Hán=nghĩa|loại|vị trí[|off]`), đọc + kiểm bằng
 /// `LocalNameFilterSuffixListParser` (`LocalNameFilterListImport.affixFile`). Một lần nhập = **một** lần ghi `UserDefaults`.
 ///
-/// Danh sách **Chung** là "file gốc trong bundle + lớp sửa đổi" ⇒ ba chế độ trộn trên lớp sửa đổi
+/// Mỗi dòng vào danh sách của **loại ghi trong dòng** (2026-12-07, mỗi Phân loại một danh sách). Danh sách **Chung** là
+/// "file gốc trong bundle + lớp sửa đổi" ⇒ ba chế độ trộn trên lớp sửa đổi của từng loại
 /// (`LocalNameFilterSuffixOverrides.importLines`): "Thay thế toàn bộ" đưa mục gốc vắng trong file vào `removed`, mục trùng
 /// y bản gốc không ghi vào `entries`. Danh sách **Riêng truyện** là mảng ⇒ `LocalNameFilterBookAffixStore.importFile`.
 ///
@@ -32,15 +33,28 @@ extension LocalNameFilterAffixListStore {
         case .failure(let failure): return .failure(failure)
         }
 
-        let before = currentOverrides()
-        var overrides = before
-        let counts = overrides.importLines(file.lines, mode: mode, base: base)
+        // Mỗi dòng vào danh sách của loại ghi trong dòng (2026-12-07: mỗi Phân loại một danh sách). "Thay thế toàn bộ" thay
+        // cả bốn danh sách — loại không có dòng nào trong file thành rỗng.
+        let before = currentLists()
+        var lists = before
+        let linesByKind = Dictionary(grouping: file.lines, by: \.value.kind)
+        var added = 0
+        var updated = 0
+        var removed = 0
+        for kind in Kind.allCases {
+            let lines = linesByKind[kind] ?? []
+            guard !lines.isEmpty || mode == .replaceAll,
+                  let counts = lists[kind]?.importLines(lines, mode: mode, base: kindBase(kind)) else { continue }
+            added += counts.added
+            updated += counts.updated
+            removed += counts.removed
+        }
         // File trùng y danh sách đang có ⇒ không có gì để ghi.
-        if overrides != before, let error = write(overrides) {
+        if let error = write(lists, comparedTo: before) {
             return .failure(LocalNameFilterListImport.Failure(message: error))
         }
         return .success(LocalNameFilterListImport.Outcome(
-            added: counts.added, updated: counts.updated, removed: counts.removed, skipped: file.skipped
+            added: added, updated: updated, removed: removed, skipped: file.skipped
         ))
     }
 }

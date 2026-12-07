@@ -59,16 +59,16 @@ enum LocalNameFilterAffixListFlavor: Hashable {
 
     // MARK: - Vị trí trong name
 
-    /// Thêm từ một name (màn Sửa từ của màn duyệt): hậu tố phải là phần **cuối** name, tiền tố phần **đầu**, và chừa ≥ 1 chữ
-    /// phía bên kia. `nil` = hợp lệ (luật chung còn lại — 1–6 chữ Hán, trùng khoá — do store kiểm).
+    /// Thêm từ một name (màn Sửa từ của màn duyệt): hậu tố phải là phần **cuối** name, tiền tố phần **đầu**. Chọn **cả
+    /// name** được (2026-12-07, anh Bửu: "bỏ chặn nếu người dùng muốn lưu tiền tố hậu tố hết nguyên từ") — mục đó không đổi
+    /// nghĩa chính name này (ghép cần còn ≥ 1 chữ), chỉ dùng cho name dài hơn. `nil` = hợp lệ (luật chữ 1–6 chữ Hán do store
+    /// kiểm; chữ đã có thì lưu là cập nhật).
     func sourceKeyError(_ key: String, name rawName: String) -> String? {
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         switch self {
         case .suffix:
-            if key == name { return "Chừa ít nhất 1 chữ phía trước hậu tố." }
             if !name.hasSuffix(key) { return "Hậu tố phải nằm cuối name." }
         case .prefix:
-            if key == name { return "Chừa ít nhất 1 chữ phía sau tiền tố." }
             if !name.hasPrefix(key) { return "Tiền tố phải nằm đầu name." }
         }
         return nil

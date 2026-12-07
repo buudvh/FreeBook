@@ -2,6 +2,52 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1251] - 2026-12-07
+
+### feat: tiền tố / hậu tố Lọc name local tách danh sách riêng theo Phân loại, lưu chữ đã có là cập nhật nghĩa + vị trí, chọn được cả name
+
+- Lời anh Bửu:
+  - "Ví dụ tôi muốn lưu vào nhân danh nhưng nó có trong địa điểm thì cũng bị chặn"
+  - "nếu lưu lại từ đã có trong danh sách thì sửa nghĩa thành nghĩa mới và vị trí trước sau mới thôi chứ không được chặn"
+  - "bỏ chặn nếu người dùng muốn lưu tiền tố hậu tố hết nguyên từ"
+  - "Mỗi phân loại thì có danh sách tiền tố hậu tố riêng, lưu file riêng đi"
+- Lựa chọn đã duyệt:
+  - Cùng chữ có thể nằm ở nhiều loại.
+  - Ghép nghĩa "Chỉ đúng loại".
+  - Mỗi danh sách lưu bằng khoá cài đặt riêng.
+- **Lưu trữ theo loại**:
+  - Chung: `localNameFilterSuffixOverrides` / `localNameFilterPrefixOverrides` + `Place` / `Sect` / `Term` / `Person`.
+  - Riêng truyện: `localNameFilterBookSuffixes` / `localNameFilterBookPrefixes` + tên loại.
+  - Khoá viết thường chữ đầu nên Backup tự gói.
+  - File gốc vẫn một file, lúc đọc mới tách theo loại.
+- **Dữ liệu cũ** (khoá chung mọi loại, kể cả khôi phục Backup cũ) tự tách lúc đọc lần đầu (`migrateLegacyIfNeeded`, log `🗂️`):
+  - mục gốc bị đổi loại thành bản ẩn ở loại cũ + mục thêm ở loại mới;
+  - JSON hỏng thì ghi `❌` và bỏ khoá cũ.
+- **Một mục = chữ + loại** (`LocalNameFilterSuffixEntry.ItemKey`). Bộ đọc file bỏ trùng theo chữ + loại; Riêng chỉ thắng Chung khi cùng chữ cùng loại.
+- **Không chặn trùng nữa**:
+  - `keyError` chỉ còn luật chữ (1–6 chữ Hán).
+  - Lưu chữ đã có trong danh sách của loại đó là cập nhật nghĩa + vị trí. Màn Sửa từ báo cam "Đã có X ở <loại> — lưu sẽ cập nhật nghĩa, vị trí" (`DictEntryEditListMode.existingNotice`, `LocalNameFilterSuffixEditorSheet+Existing`).
+  - Hộp chọn nơi lưu không còn hàng mờ; hàng ghi "Đã có: … · sẽ cập nhật nghĩa, vị trí".
+  - Sửa mục mà đổi chữ / loại trùng một mục khác cùng phạm vi thì cập nhật mục đó, bỏ mục đang sửa.
+  - Đổi Loại khi sửa là chuyển mục sang danh sách của loại mới.
+  - R → C vẫn hỏi "Ghi đè …?" khi Chung đã có chữ đó cùng loại.
+- **Chọn cả name** làm tiền tố / hậu tố: bỏ chặn ở `LocalNameFilterAffixListFlavor.sourceKeyError`. Mục đó không đổi nghĩa chính name ấy, vì ghép nghĩa cần còn ≥ 1 chữ.
+- **Ghép nghĩa chỉ đúng loại**:
+  - Name chỉ dùng danh sách của loại nó (`LocalNameFilter.Kind.affixKind`; họ tộc không có), nên 青云宗 xếp Địa danh không còn ăn 宗 = tông của Tổ chức.
+  - Bảng ghép theo loại ở `LocalNameFilterSetup`, `LocalNameFilterProperNames`, `+Latin`, `LocalNameFilterMeaningBuilder`.
+  - `rulesVersion` = 6, nên mọi gói tạm ghép lại một lần.
+- **Màn duyệt theo loại đang chọn**:
+  - Hàng Tiền / Hậu: chip ✓, dấu ●, chip "+". Chữ đã có ở loại khác vẫn được gợi ý.
+  - Gạch chân `LocalNameFilterAffixHighlight` nhận loại của name.
+- **Màn danh sách / màn Quản lý**:
+  - Xoá, "Về bản gốc" và "bị che" tính theo chữ + loại.
+  - Chip "Tất cả" gộp mọi loại.
+  - Nhập file giữ định dạng `chữ=nghĩa|loại|vị trí`, mỗi dòng vào đúng danh sách của loại nó.
+  - "Khôi phục mặc định" áp cả bốn loại.
+- File gốc không có chữ nào trùng giữa hai loại (đếm bằng Python), nên bộ dò name không đổi.
+- Rules: `name-filter.md` (đoạn "Mỗi Phân loại một danh sách tiền tố / hậu tố"), `name-filter-engine.md` (tên Latin).
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1250] - 2026-12-07
 
 ### fix: TTS offline đọc ngày gạch nối "Ngày 5-8-2020" thành ngày đủ thay vì khoảng tháng
@@ -347,11 +393,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Phát từ trang đang "Chỉ NSFW" chỉ phát mục NSFW: `PlaylistPlaybackLauncher.play(onlyNsfw:)` → `startAudio` / `startVideo(onlyNsfw:)` → `PlaylistPlaybackQueue.onlyNsfw` (giữ qua `refresh`); `AudioPlaylistQueueList` / `VideoWatchPlaylistQueueList` lọc theo cờ của hàng đợi.
 - Không đổi: lưới thẻ 2 cột của tab Playlist (không theo kiểu hiển thị), dải playlist ở màn nghe / màn xem phim (cỡ hàng cũ).
 - `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`. Chưa build trên macOS (máy Windows) — kiểm bằng CI; chưa thử trên máy.
-
-## [1.3.1221] - 2026-12-04
-
-### docs: README bỏ Google Cloud TTS khỏi bảng engine và dòng API key; allowlist kiến trúc bỏ mục của GoogleTTSService đã xoá
-
-- Rà sót sau 1.3.1220 (gỡ Google TTS): `README.md` còn hàng "Google Cloud TTS" trong bảng engine TTS, dòng "API key Google TTS" ở phần build và chữ "Google" trong cây thư mục `Services/TTS/` (thay bằng vtts) — bỏ.
-- `Scripts/architecture_allowlist.json` còn miễn trừ `MULTI_PRIMARY_TYPES` cho `Sources/Services/TTS/Google/GoogleTTSService.swift` (file đã xoá) — bỏ. `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`.
-- Không đổi code Swift.

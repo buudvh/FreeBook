@@ -5,7 +5,8 @@ import SwiftUI
 /// Thay cụm R | C cuối hàng aa…AA của màn Thêm (màn **Sửa** mục có sẵn vẫn giữ cụm đó để chuyển C ↔ R).
 ///
 /// - Hai hàng "Lưu riêng truyện này" (nhãn **R** đỏ) / "Lưu chung (mọi truyện)" (nhãn **C** xám) + "Huỷ"; chạm ra ngoài
-///   thẻ ⇒ huỷ. Phạm vi nào đã có chữ đó (luật trùng khoá của store) ⇒ hàng mờ, ghi lý do, không bấm được.
+///   thẻ ⇒ huỷ. Phạm vi nào đã có chữ đó cùng loại ⇒ hàng ghi "Đã có: … · sẽ cập nhật nghĩa, vị trí" và **vẫn bấm được**
+///   (2026-12-07, anh Bửu: lưu lại chữ đã có là sửa nghĩa / vị trí, không được chặn — trước đó hàng mờ, không bấm được).
 /// - Vẽ **trong** màn Thêm (`.overlay` của `LocalNameFilterSuffixEditorSheet`), không trình bày thêm lớp nào: màn Thêm đã là
 ///   sheet lớp hai trên màn Sửa từ, lớp ba từng "hiện rồi tự đóng" (1.3.1176). Thẻ tông tối cục bộ như `DataImportModePopup`.
 struct LocalNameFilterAffixScopePopup: View {
@@ -15,9 +16,9 @@ struct LocalNameFilterAffixScopePopup: View {
     let title: String
     /// "trưởng lão · Nhân danh".
     let subtitle: String
-    /// Lỗi nếu lưu vào phạm vi đó (trùng khoá…); `nil` = lưu được.
-    let bookError: String?
-    let commonError: String?
+    /// Ghi chú dưới hàng của phạm vi đó (đã có chữ cùng loại ⇒ lưu là cập nhật); `nil` = chưa có.
+    let bookNote: String?
+    let commonNote: String?
     let onChoose: (Scope) -> Void
     let onCancel: () -> Void
 
@@ -54,8 +55,8 @@ struct LocalNameFilterAffixScopePopup: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
                 .padding(.bottom, 4)
-            option(.book, badge: "R", badgeColor: .red, label: "Lưu riêng truyện này", error: bookError)
-            option(.common, badge: "C", badgeColor: .gray, label: "Lưu chung (mọi truyện)", error: commonError)
+            option(.book, badge: "R", badgeColor: .red, label: "Lưu riêng truyện này", note: bookNote)
+            option(.common, badge: "C", badgeColor: .gray, label: "Lưu chung (mọi truyện)", note: commonNote)
             Button(action: onCancel) {
                 Text("Huỷ")
                     .font(.subheadline)
@@ -74,7 +75,7 @@ struct LocalNameFilterAffixScopePopup: View {
         .onTapGesture {}
     }
 
-    private func option(_ scope: Scope, badge: String, badgeColor: Color, label: String, error: String?) -> some View {
+    private func option(_ scope: Scope, badge: String, badgeColor: Color, label: String, note: String?) -> some View {
         Button {
             onChoose(scope)
         } label: {
@@ -88,8 +89,8 @@ struct LocalNameFilterAffixScopePopup: View {
                     Text(verbatim: label)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                    if let error {
-                        Text(verbatim: error)
+                    if let note {
+                        Text(verbatim: note)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -103,8 +104,6 @@ struct LocalNameFilterAffixScopePopup: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(error != nil)
-        .opacity(error == nil ? 1 : 0.45)
-        .accessibilityHint(error ?? "")
+        .accessibilityHint(note ?? "")
     }
 }

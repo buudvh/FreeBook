@@ -5,16 +5,18 @@ import Foundation
 /// `chữ Hán=nghĩa|loại|vị trí`, cùng kiểu mục `LocalNameFilterSuffixEntry` / `LocalNameFilter.Suffix`.
 ///
 /// - **Bản gốc**: `NameFilterPrefixes.txt` trong bundle (`老=lão|person|before`, `小=tiểu|person|before`).
-/// - **Lớp riêng**: `UserDefaults` khoá `localNameFilterPrefixOverrides` (khoá vắng = bản gốc; chữ thường ⇒ Backup tự gói).
+/// - **Lớp riêng**: mỗi Phân loại một khoá `UserDefaults` `localNameFilterPrefixOverrides` + tên loại (2026-12-07; khoá vắng
+///   = bản gốc; chữ thường ⇒ Backup tự gói); khoá không tên loại là dữ liệu cũ, tự tách khi đọc.
 ///
 /// **Chỉ để ghép nghĩa** (không dò, không đổi loại): `allPrefixes()` ⇒ `LocalNameFilter.Configuration.prefixes`. Mảnh tên mở
-/// đầu bằng một tiền tố **cùng nhóm loại** (loại `person` ⇄ tên người; place / sect / term ⇄ name không phải người), phần sau
+/// đầu bằng một tiền tố **đúng loại** của name (2026-12-07 — trước là cùng nhóm người / không phải người), phần sau
 /// ≥ 2 chữ ra tên Latin ⇒ "nghĩa tiền tố + tên" theo vị trí (老尼尔 ⇒ "lão Neil") — `LocalNameFilterProperNames`. Khoá 1–6
 /// chữ Hán; tiền tố mới mặc định "Trước tên".
 final class LocalNameFilterPrefixStore: LocalNameFilterAffixListStore {
     static let shared = LocalNameFilterPrefixStore()
 
-    /// Chữ thường để `BackupSettingsArchiver` tự sao lưu.
+    /// Khoá gốc (chữ thường để `BackupSettingsArchiver` tự sao lưu) — khoá cũ một danh sách; khoá từng loại = khoá này +
+    /// tên loại (`defaultsKey(for:)`).
     static let userDefaultsKey = "localNameFilterPrefixOverrides"
     /// Tên file gốc trong bundle (XcodeGen làm phẳng thư mục ⇒ tên phải duy nhất trong cả app).
     static let bundledResourceName = "NameFilterPrefixes"
@@ -33,7 +35,7 @@ final class LocalNameFilterPrefixStore: LocalNameFilterAffixListStore {
         entries().map(\.suffix)
     }
 
-    /// Danh sách "Tiền tố" hiệu lực của một truyện = Riêng truyện + Chung, bản Riêng thắng cùng chữ
+    /// Danh sách "Tiền tố" hiệu lực của một truyện = Riêng truyện + Chung, bản Riêng thắng cùng chữ cùng loại
     /// (`LocalNameFilter.Configuration.prefixes`, ghép nghĩa, dấu gói tạm). `bookId` rỗng ⇒ chỉ Chung.
     func allPrefixes(bookId: String) -> [LocalNameFilter.Suffix] {
         effective(bookId: bookId)

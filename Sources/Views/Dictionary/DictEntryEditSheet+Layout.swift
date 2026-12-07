@@ -154,7 +154,7 @@ extension DictEntryEditSheet {
 
     // MARK: - Dòng trạng thái (giữ chỗ cố định)
 
-    /// Một câu báo, ưu tiên: lỗi của danh sách (đỏ) > cảnh báo ghi đè (cam) > thông tin (xám). Trước 1.3.1205 mỗi câu một
+    /// Một câu báo, ưu tiên: lỗi của danh sách (đỏ) > cảnh báo ghi đè / đã có (cam) > thông tin (xám). Trước 1.3.1205 mỗi câu một
     /// dòng chèn thêm khi có — màn co giãn theo thao tác.
     var statusLineView: some View {
         let notice = currentNotice
@@ -178,6 +178,10 @@ extension DictEntryEditSheet {
         }
         if listMode == nil, let action = saveAction, action != .update, targetExistingValue != nil {
             return ("\(saveTargetKey) đã có trong danh sách — nghĩa cũ sẽ bị ghi đè.", "exclamationmark.triangle.fill", Color.orange)
+        }
+        // Danh sách cho lưu đè (hậu tố / tiền tố lọc name local): khoá đã có ⇒ lưu là cập nhật mục đó.
+        if saveAction != nil, let notice = listMode?.existingNotice?(saveTargetKey, listReplacingKey) {
+            return (notice, "exclamationmark.triangle.fill", Color.orange)
         }
         if let editing = listMode?.sourceEditingKey {
             // Sửa mục trong cụm nguồn: chọn chữ khác chữ của mục = đổi chữ của mục, không phải thêm mục mới.

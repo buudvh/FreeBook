@@ -10,28 +10,34 @@ import SwiftUI
 /// - Luật lấy từ store của danh sách (`keyError` / `meaningError` — cùng luật với file gốc), hiện đỏ ở dòng thông báo; ô
 ///   còn trống thì không tô đỏ. Đổi chữ gốc = xoá khoá cũ + thêm khoá mới (store lo); chọn một phần chữ gốc ⇒ thêm mục mới
 ///   = cụm đang chọn, mục đang sửa giữ nguyên.
+/// - **Mỗi Phân loại một danh sách** (2026-12-07, anh Bửu: "lưu lại từ đã có trong danh sách thì sửa nghĩa thành nghĩa mới
+///   và vị trí trước sau mới thôi chứ không được chặn"): trùng chỉ xét trong danh sách của **Loại** đang chọn, và không
+///   chặn — chữ đã có ⇒ dòng cam "Đã có 宫 ở Nhân danh — lưu sẽ cập nhật nghĩa, vị trí" (`existingNotice`, file
+///   `+Existing`), lưu là cập nhật mục đó. Đổi Loại của mục đang sửa = chuyển mục sang danh sách loại kia (loại kia đã có
+///   chữ đó ⇒ cập nhật mục kia, bỏ mục đang sửa).
 /// - Ghi do nơi mở làm (`onSave` nhận `SaveRequest`, thường gọi `SaveRequest.save(in:bookId:)`; trả chuỗi lỗi nếu không lưu
 ///   được — sheet giữ nguyên để sửa tiếp).
 /// - Mục gốc (Chung): nghĩa khác bản gốc ⇒ dòng "Nghĩa gốc: …"; đã sửa ⇒ nút "Về bản gốc: …".
 /// - **Mở từ một truyện** (`bookId`, 2026-11-28 — mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M5 / M5b):
 ///   badge chỉ còn "Hậu tố" / "Tiền tố". **Thêm mới** (1.3.1188, anh Bửu: "bỏ R/C trên thêm hậu tố tiền tố, khi nhấn nút
 ///   thêm hãy hiển thị popup lưu riêng chung"): không có cụm R | C; bấm "Thêm" ⇒ hộp `LocalNameFilterAffixScopePopup` vẽ
-///   trong màn (Lưu riêng truyện này / Lưu chung), phạm vi đã có chữ đó thì hàng mờ; ô chữ gốc chỉ báo lỗi khi **cả hai**
-///   phạm vi đều không nhận. **Sửa** mục có sẵn: cụm **R | C** cuối hàng aa…AA (`DictEntryEditScopeToggle`), đúng phạm vi
+///   trong màn (Lưu riêng truyện này / Lưu chung), phạm vi đã có chữ đó cùng loại thì hàng ghi "đã có · cập nhật" (vẫn
+///   bấm được). **Sửa** mục có sẵn: cụm **R | C** cuối hàng aa…AA (`DictEntryEditScopeToggle`), đúng phạm vi
 ///   của mục. Đổi phạm vi khi sửa theo luật
 ///   chuyển của lõi (`LocalNameFilterAffixListStore.save(...scope:bookId:original:)`): C → R tạo bản riêng (Chung giữ cho
-///   truyện khác), R → C ghi lên Chung rồi xoá bản riêng — Chung đã có chữ đó ⇒ **hỏi lại** trước khi ghi đè
+///   truyện khác), R → C ghi lên Chung rồi xoá bản riêng — Chung đã có chữ đó cùng loại ⇒ **hỏi lại** trước khi ghi đè
 ///   (`DictEntryEditListMode.interceptSave`). Không có truyện ⇒ chỉ Chung như trước.
 /// - **Thêm từ một name** (`source` — hàng "Hậu tố" / "Tiền tố" ở màn Sửa từ của màn duyệt Lọc name local, màn Quản lý tiền
 ///   tố, hậu tố): mở với nguyên cụm name (佐特兰街, 老尼尔) hoặc đoạn cuối / đầu đã chọn sẵn; người dùng thu / nới bằng ‹ ›
 ///   của hàng chữ gốc, khoá lưu = phần đang chọn (luôn thêm mới). Ô nghĩa = phiên âm viết thường của phần đang chọn (đã gõ thì
-///   giữ); "Thêm" mờ + dòng nhắc khi chọn cả cụm, phần chọn không nằm **cuối** (hậu tố) / **đầu** (tiền tố) name, hoặc dài
-///   quá 6 chữ. Dòng "Ví dụ" của hậu tố dùng chính name (phần riêng đọc Hán-Việt); của tiền tố dùng mẫu tên Latin (tiền tố
+///   giữ); "Thêm" mờ + dòng nhắc khi phần chọn không nằm **cuối** (hậu tố) / **đầu** (tiền tố) name, hoặc dài quá 6 chữ.
+///   Chọn **cả cụm** được (2026-12-07, anh Bửu: "bỏ chặn nếu người dùng muốn lưu tiền tố hậu tố hết nguyên từ") — mục đó
+///   không đổi nghĩa chính name này (ghép cần còn ≥ 1 chữ), chỉ dùng cho name dài hơn. Dòng "Ví dụ" của hậu tố dùng chính name (phần riêng đọc Hán-Việt); của tiền tố dùng mẫu tên Latin (tiền tố
 ///   chỉ ghép trước tên Latin, phần sau của name không tra được nghĩa Latin ở đây).
 /// - **Sửa mục có sẵn trong một name** (`original` + `source`, mockup M5b — chạm chip ở màn Quản lý tiền tố, hậu tố / chip ✓
 ///   ở hàng Tiền tố / Hậu tố): mở với **cả name** (古赫密斯语), chữ của mục chọn sẵn (语), nới / thu bằng ‹ › như khi thêm
 ///   (`DictEntryEditListMode.sourceEditingKey`). Header "Sửa từ", nút "Cập nhật". Phần chọn là chữ cũ ⇒ cập nhật mục (nghĩa /
-///   loại / vị trí / R | C); chữ khác ⇒ **đổi chữ** của mục (thay khoá cũ, kiểm trùng như đổi chữ gốc), chữ mới phải nằm
+///   loại / vị trí / R | C); chữ khác ⇒ **đổi chữ** của mục (thay khoá cũ; chữ mới đã có cùng loại ⇒ cập nhật mục đó), chữ mới phải nằm
 ///   cuối / đầu name như khi thêm ("Cập nhật" mờ + dòng nhắc). Ô nghĩa: chữ cũ ⇒ nghĩa đang lưu, chữ khác ⇒ phiên âm (đã gõ
 ///   thì giữ). "Về bản gốc" vẫn có với mục gốc đã sửa.
 struct LocalNameFilterSuffixEditorSheet: View {
@@ -56,7 +62,7 @@ struct LocalNameFilterSuffixEditorSheet: View {
         let position: Position
         /// Phạm vi đích (không có truyện ⇒ luôn `.common`).
         let scope: Scope
-        /// Mục đang sửa (chữ + phạm vi hiện tại); `nil` = thêm mới, kể cả chọn một phần khi đang sửa.
+        /// Mục đang sửa (chữ + loại + phạm vi hiện tại); `nil` = thêm mới, kể cả chọn một phần khi đang sửa.
         let original: ScopedKey?
 
         /// Khoá cũ khi sửa mà đổi chữ (街 ⇒ 兰街) — nơi mở ghép lại cả name mang khoá cũ.
@@ -93,9 +99,9 @@ struct LocalNameFilterSuffixEditorSheet: View {
     @Environment(\.premeasuredSheetActions) var sheetActions
     @State var kind: Kind
     @State var position: Position
-    @State private var scope: Scope
-    /// R → C mà Chung đã có chữ đó: chờ người dùng đồng ý ghi đè.
-    @State private var pendingOverwrite: SaveRequest? = nil
+    @State var scope: Scope
+    /// R → C mà Chung đã có chữ đó cùng loại: chờ người dùng đồng ý ghi đè.
+    @State var pendingOverwrite: SaveRequest? = nil
     /// Thêm mới có truyện: chữ + nghĩa chờ người dùng chọn nơi lưu (hộp `LocalNameFilterAffixScopePopup`).
     @State var pendingAdd: PendingAdd? = nil
 
@@ -146,7 +152,7 @@ struct LocalNameFilterSuffixEditorSheet: View {
             dictType: .vietPhrase, // chỉ nuôi badge mặc định — `badgeText` thay
             scopeBookId: nil,
             chipBookId: nil,
-            existingValue: { key in entry(for: key, in: scope)?.meaning },
+            existingValue: { key in entry(for: key, kind: kind, in: scope)?.meaning },
             onUpdate: { _, _ in },
             onAddEntry: { _, _ in },
             onDefinitionsChanged: {},
@@ -184,18 +190,14 @@ struct LocalNameFilterSuffixEditorSheet: View {
         }
         return DictEntryEditListMode(
             meaningPlaceholder: flavor.meaningPlaceholder,
-            keyError: { key, replacing in
+            keyError: { key, _ in
                 // Chữ của mục đang sửa được giữ dù nằm giữa name (chip ✓ nhận cả mục ở giữa); chữ khác phải nằm cuối / đầu.
                 if let source, key != original?.key, let error = flavor.sourceKeyError(key, name: source.name) {
                     return error
                 }
-                guard let bookId else { return store.keyError(key, replacing: replacing) }
-                if asksScopeOnSave {
-                    // Chọn phạm vi ở hộp lúc bấm Thêm ⇒ chỉ chặn khi không phạm vi nào nhận (hộp làm mờ phạm vi đã có).
-                    let errors = Self.scopeErrors(key: key, store: store, bookId: bookId)
-                    return errors.book != nil && errors.common != nil ? errors.book : nil
-                }
-                return store.keyError(key, scope: scope, bookId: bookId, original: scopedOriginal(replacing))
+                // Chỉ luật chữ (1–6 chữ Hán): chữ đã có trong danh sách của loại đang chọn thì lưu là cập nhật, không chặn.
+                guard let bookId else { return store.keyError(key) }
+                return store.keyError(key, scope: scope, bookId: bookId)
             },
             meaningError: { meaning in store.meaningError(meaning) },
             save: { key, meaning, replacing in onSave(request(key: key, meaning: meaning, replacing: replacing)) },
@@ -222,59 +224,21 @@ struct LocalNameFilterSuffixEditorSheet: View {
                 pendingOverwrite = pending
                 return true
             },
-            sourceEditingKey: source == nil ? nil : original?.key
+            sourceEditingKey: source == nil ? nil : original?.key,
+            existingNotice: { key, replacing in existingNotice(key: key, replacing: replacing) }
         )
     }
 
     // MARK: - Phạm vi
 
-    /// `replacing` của màn Sửa từ (khoá đang sửa; `nil` = thêm mới) ⇒ mục đang sửa kèm phạm vi hiện tại của nó.
-    private func scopedOriginal(_ replacing: String?) -> ScopedKey? {
-        replacing.map { ScopedKey(key: $0, scope: originalScope) }
+    /// `replacing` của màn Sửa từ (khoá đang sửa; `nil` = thêm mới) ⇒ mục đang sửa kèm loại + phạm vi hiện tại của nó.
+    func scopedOriginal(_ replacing: String?) -> ScopedKey? {
+        replacing.map { ScopedKey(key: $0, kind: original?.kind ?? kind, scope: originalScope) }
     }
 
-    private func request(key: String, meaning: String, replacing: String?) -> SaveRequest {
+    func request(key: String, meaning: String, replacing: String?) -> SaveRequest {
         SaveRequest(key: key, meaning: meaning, kind: kind, position: position,
                     scope: bookId == nil ? .common : scope, original: scopedOriginal(replacing))
-    }
-
-    /// Mục đang có của chữ `key` ở phạm vi `scope` (Riêng ⇒ danh sách riêng của truyện).
-    private func entry(for key: String, in scope: Scope) -> Entry? {
-        let store = flavor.store
-        switch scope {
-        case .book:
-            guard let bookId else { return nil }
-            return store.bookStore.entries(bookId: bookId).first { $0.key == key }
-        case .common:
-            return store.entries().first { $0.key == key }
-        }
-    }
-
-    /// R → C (sửa mục riêng, đưa lên Chung) mà Chung đã có chữ đó ⇒ lõi sẽ ghi đè mục Chung cho mọi truyện: hỏi trước.
-    private func needsOverwriteConfirmation(_ request: SaveRequest) -> Bool {
-        guard bookId != nil, request.scope == .common, request.original?.scope == .book else { return false }
-        return entry(for: request.key, in: .common) != nil
-    }
-
-    private var overwriteTitle: String {
-        "Ghi đè \(flavor.lowercasedNoun) chung \(pendingOverwrite?.key ?? "")?"
-    }
-
-    private func overwriteMessage(for request: SaveRequest) -> String {
-        let current = entry(for: request.key, in: .common).map {
-            " (\($0.meaning) · \(LocalNameFilterSuffixRow.kindLabel($0.kind)))"
-        } ?? ""
-        return "Danh sách chung đã có \(request.key)\(current). Đưa lên Chung sẽ thay mục đó cho mọi truyện, "
-            + "rồi xoá bản riêng của truyện này."
-    }
-
-    private func confirmOverwrite(_ request: SaveRequest) {
-        pendingOverwrite = nil
-        if let error = onSave(request) {
-            ToastManager.shared.show(message: error, type: .error)
-        } else {
-            sheetActions.close(fallback: dismiss)
-        }
     }
 
     // MARK: - Khối Loại / Nghĩa đứng

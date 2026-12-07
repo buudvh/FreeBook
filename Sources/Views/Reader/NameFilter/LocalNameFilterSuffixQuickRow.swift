@@ -6,7 +6,9 @@ import SwiftUI
 /// (`LocalNameFilterReviewSuffixContext.affixKind`).
 ///
 /// Đọc danh sách **hiệu lực của truyện** (2026-11-28, mockup https://claude.ai/artifact/JwiiU3XFYTk7Rz1hAMS7G2 khung M2):
-/// mục Riêng truyện rồi mục Chung không trùng chữ — cùng chữ thì bản Riêng thắng (`LocalNameFilterAffixScopedEntry.effective`).
+/// mục Riêng truyện rồi mục Chung không trùng chữ + loại — cùng chữ cùng loại thì bản Riêng thắng
+/// (`LocalNameFilterAffixScopedEntry.effective`). Từ 2026-12-07 mỗi Phân loại một danh sách ⇒ mọi thứ của hàng (chip ✓, dấu ●,
+/// chip "+") tính theo **danh sách của Phân loại đang chọn**.
 ///
 /// Cuộn ngang, **mọi chip xếp theo số chữ tăng dần** (cùng số chữ ⇒ đứng trước trong name trước):
 /// - chip ✓ cho mục hiệu lực **thuộc Phân loại đang chọn** (loại của mục = `kind`, 1.3.1247 — anh Bửu: "Thanh tiền tố hậu tố
@@ -14,14 +16,11 @@ import SwiftUI
 ///   dịch `phoneticAffixes`) nằm **trong** cụm, dài 1–6 chữ (`Flavor.usablePosition`): hậu tố ở cuối **hoặc giữa**
 ///   cụm (còn ≥ 1 chữ phía trước), tiền tố ở đầu hoặc giữa cụm (còn ≥ 1 chữ phía sau) — "✓ 长老 · trưởng lão · Nhân danh",
 ///   chạm ⇒ sửa mục đó ở **đúng phạm vi** của nó (cụm R | C chọn sẵn). Mục đang dùng để ghép nghĩa (hậu tố dài nhất ở
-///   **cuối**, tiền tố dài nhất ở **đầu**, cùng nhóm với name như bộ ghép nghĩa: loại Nhân danh ⇄ tên người, loại khác ⇄
-///   name không phải người — tính trên danh sách hiệu lực) có dấu ●. Màn sửa mở với **cả name**, chữ của mục chọn sẵn
-///   (mockup M5b) — nới / thu bằng ‹ › là đổi chữ của mục. Bộ ghép lấy cả nhóm "không phải người" (Địa danh / Tổ chức /
-///   Thuật ngữ) nên mục đang ghép nghĩa của name không phải người có thể thuộc loại khác Phân loại đang chọn ⇒ chip đó ẩn
-///   (gạch chân ở hàng chữ gốc vẫn chỉ ra phần đang áp; sửa ở màn Quản lý);
-/// - chip "+ X" cho đoạn cuối (hậu tố) / đầu (tiền tố) 1–3 chữ toàn chữ Hán chưa có trong danh sách hiệu lực (**mọi** loại —
-///   chữ đã có ở loại khác không gợi ý thêm), chừa ≥ 1 chữ phía bên kia — chạm ⇒ màn thêm với đúng đoạn đó đã chọn (vẫn nới /
-///   thu được bằng ‹ ›);
+///   **cuối**, tiền tố dài nhất ở **đầu**, đúng loại của name như bộ ghép nghĩa — tính trên danh sách hiệu lực) có dấu ●.
+///   Màn sửa mở với **cả name**, chữ của mục chọn sẵn (mockup M5b) — nới / thu bằng ‹ › là đổi chữ của mục;
+/// - chip "+ X" cho đoạn cuối (hậu tố) / đầu (tiền tố) 1–3 chữ toàn chữ Hán chưa có trong danh sách hiệu lực **của Phân
+///   loại đang chọn** (chữ đã có ở loại khác vẫn gợi ý — mỗi loại một danh sách), chừa ≥ 1 chữ phía bên kia — chạm ⇒ màn
+///   thêm với đúng đoạn đó đã chọn (vẫn nới / thu được bằng ‹ ›);
 /// - cuối hàng: "+ Thêm" ⇒ màn thêm với **nguyên cụm** name, người dùng thu hẹp bằng ‹ ›.
 /// Bản gọn 1.3.1181 (anh Bửu duyệt 2026-12-01): nhãn ngắn "Tiền" / "Hậu" đứng cùng hàng với chip (cột nhãn thẳng hàng "Loại"),
 /// không còn dòng nhãn + `?` + ⚙ riêng (dời vào `LocalNameFilterReviewOptionPills`); chip ✓ bỏ tên loại ("✓ 老 · lão"), mục
@@ -58,6 +57,7 @@ struct LocalNameFilterSuffixQuickRow: View {
         /// Vị trí (code point) của lần xuất hiện dùng được đầu tiên trong name — xếp chip cùng số chữ.
         let position: Int
         let item: Scoped?
+        /// Chữ là duy nhất trong danh sách của một loại.
         var id: String { key }
     }
 
@@ -76,11 +76,10 @@ struct LocalNameFilterSuffixQuickRow: View {
     @State private var snapshot: Snapshot? = nil
 
     private struct Snapshot {
-        /// Chip ✓ của **mọi** loại + chip "+" — `body` lọc theo `kind` (Phân loại đổi được tại chỗ, không cần đọc lại).
-        let chips: [Chip]
-        /// Khoá đang ghép nghĩa (dấu ●) khi name là tên người / không phải — tính sẵn cả hai vì Phân loại đổi được tại chỗ.
-        let activeKeyPerson: String?
-        let activeKeyOther: String?
+        /// Chip ✓ + chip "+" theo từng Phân loại — tính sẵn cả bốn vì Phân loại đổi được tại chỗ (không cần đọc lại).
+        let chipsByKind: [LocalNameFilter.SuffixKind: [Chip]]
+        /// Khoá đang ghép nghĩa (dấu ●) theo từng Phân loại.
+        let activeKeys: [LocalNameFilter.SuffixKind: String]
     }
 
     /// Chỉ dùng khi không có chỗ trình bày của màn Sửa từ (hàng nằm ngoài màn đó).
@@ -112,9 +111,9 @@ struct LocalNameFilterSuffixQuickRow: View {
     var body: some View {
         let scalars = Array(trimmedName.unicodeScalars)
         let current = snapshot ?? makeSnapshot(scalars: scalars)
-        // Chỉ mục thuộc Phân loại đang chọn (1.3.1247); chip "+" giữ nguyên.
-        let chips = current.chips.filter { chip in chip.item.map { item in item.entry.kind == kind } ?? true }
-        let activeKey = showsActive ? (kind == .person ? current.activeKeyPerson : current.activeKeyOther) : nil
+        // Chỉ danh sách của Phân loại đang chọn (1.3.1247; mỗi loại một danh sách từ 2026-12-07).
+        let chips = current.chipsByKind[kind] ?? []
+        let activeKey = showsActive ? current.activeKeys[kind] : nil
         HStack(spacing: 6) {
             Text(verbatim: flavor == .prefix ? "Tiền" : "Hậu")
                 .font(.subheadline)
@@ -152,17 +151,21 @@ struct LocalNameFilterSuffixQuickRow: View {
     }
 
     private func makeSnapshot(scalars: [Unicode.Scalar]) -> Snapshot {
-        let entries = Scoped.effective(flavor: flavor, bookId: bookId)
-        return Snapshot(
-            chips: Self.chips(in: scalars, entries: entries, flavor: flavor),
-            activeKeyPerson: Self.activeKey(in: scalars, entries: entries, flavor: flavor, isPerson: true),
-            activeKeyOther: Self.activeKey(in: scalars, entries: entries, flavor: flavor, isPerson: false)
-        )
+        let entriesByKind = Dictionary(grouping: Scoped.effective(flavor: flavor, bookId: bookId), by: \.entry.kind)
+        var chipsByKind: [LocalNameFilter.SuffixKind: [Chip]] = [:]
+        var activeKeys: [LocalNameFilter.SuffixKind: String] = [:]
+        for kind in LocalNameFilter.SuffixKind.allCases {
+            let entries = entriesByKind[kind] ?? []
+            chipsByKind[kind] = Self.chips(in: scalars, entries: entries, flavor: flavor)
+            activeKeys[kind] = Self.activeKey(in: scalars, entries: entries, flavor: flavor, kind: kind)
+        }
+        return Snapshot(chipsByKind: chipsByKind, activeKeys: activeKeys)
     }
 
     // MARK: - Tính chip (theo code point, không theo UTF-16)
 
-    /// Chip ✓ + chip "+" (xem doc của type), xếp theo số chữ tăng dần rồi theo vị trí trong name.
+    /// Chip ✓ + chip "+" (xem doc của type) của danh sách một loại (`entries` đã lọc theo loại), xếp theo số chữ tăng dần
+    /// rồi theo vị trí trong name.
     private static func chips(in scalars: [Unicode.Scalar], entries: [Scoped], flavor: Flavor) -> [Chip] {
         guard scalars.count >= 2 else { return [] }
         var result: [Chip] = []
@@ -185,9 +188,9 @@ struct LocalNameFilterSuffixQuickRow: View {
         return result.sorted { ($0.length, $0.position) < ($1.length, $1.position) }
     }
 
-    /// Khoá đang dùng để ghép nghĩa (dấu ●) trên danh sách hiệu lực: mục dài nhất ở **cuối** (hậu tố, còn ≥ 1 chữ phía
-    /// trước) / **đầu** (tiền tố, còn ≥ 2 chữ phía sau như bộ ghép; tên người còn ≥ 1 chữ — 1.3.1181, tiền tố Nhân danh ghép
-    /// cả tên Hán) cùng nhóm với name — loại Nhân danh cho tên người, loại khác cho name không phải người
+    /// Khoá đang dùng để ghép nghĩa (dấu ●) trên danh sách hiệu lực của loại `kind` (`entries` đã lọc theo loại): mục dài
+    /// nhất ở **cuối** (hậu tố, còn ≥ 1 chữ phía trước) / **đầu** (tiền tố, còn ≥ 2 chữ phía sau như bộ ghép; tên người còn
+    /// ≥ 1 chữ — 1.3.1181, tiền tố Nhân danh ghép cả tên Hán) — bộ ghép chỉ dùng danh sách đúng loại của name
     /// (`LocalNameFilterSetup.meaningSuffix` / `personTitle`, `LocalNameFilterProperNames.prefixed`). Không xét các điều kiện
     /// còn lại của bộ ghép (tên Latin sau tiền tố của name không phải người, danh xưng 1 chữ cần ≥ 3 tên, tách tiền tố / hậu
     /// tố mọi loại của tên Latin, nghĩa cả từ có trong từ điển) — phần thật sự được áp xem gạch chân ở hàng công tắc.
@@ -195,11 +198,11 @@ struct LocalNameFilterSuffixQuickRow: View {
         in scalars: [Unicode.Scalar],
         entries: [Scoped],
         flavor: Flavor,
-        isPerson: Bool
+        kind: LocalNameFilter.SuffixKind
     ) -> String? {
-        let minimumRest = flavor == .suffix || isPerson ? 1 : 2
+        let minimumRest = flavor == .suffix || kind == .person ? 1 : 2
         var best: (key: String, length: Int)?
-        for item in entries where (item.entry.kind == .person) == isPerson {
+        for item in entries {
             let key = Array(item.key.unicodeScalars)
             guard !key.isEmpty, scalars.count - key.count >= minimumRest else { continue }
             let matches = flavor == .suffix ? scalars.suffix(key.count).elementsEqual(key)
@@ -222,7 +225,7 @@ struct LocalNameFilterSuffixQuickRow: View {
             } label: {
                 chipLabel(text, highlighted: true)
                     // Badge phạm vi góc trên phải như chip nghĩa (mockup N2): R nền đỏ = riêng truyện, C nền xám = chung —
-                    // theo mục hiệu lực (Riêng thắng Chung cùng chữ).
+                    // theo mục hiệu lực (Riêng thắng Chung cùng chữ cùng loại).
                     .overlay(alignment: .topTrailing) {
                         ChipCornerBadge(scope: item.scope == .book ? .book : .global)
                     }
@@ -327,7 +330,7 @@ struct LocalNameFilterSuffixQuickRow: View {
     }
 
     private func restoreBundled(_ entry: LocalNameFilterSuffixEntry) {
-        let error = flavor.store.restoreBundledValue(key: entry.key)
+        let error = flavor.store.restoreBundledValue(key: entry.key, kind: entry.kind)
         reload()
         if let error {
             ToastManager.shared.show(message: error, type: .error)

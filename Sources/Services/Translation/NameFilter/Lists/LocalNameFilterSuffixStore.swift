@@ -6,7 +6,8 @@ import Foundation
 /// - **Bản gốc**: `NameFilterSuffixes.txt` trong bundle — 1.299 mục: 42 địa danh, 27 tổ chức (loại `sect`), 40 thuật ngữ
 ///   (loại `term`) — nghĩa Hán-Việt viết thường, đặt sau tên — và 1.190 **nhân danh** (loại `person`, danh xưng sau tên
 ///   người, từ Pronouns của anh Bửu — plan 2026-11-27-phan-loai-name L11 / L12).
-/// - **Lớp riêng**: `UserDefaults` khoá `localNameFilterSuffixOverrides`.
+/// - **Lớp riêng**: mỗi Phân loại một khoá `UserDefaults` `localNameFilterSuffixOverrides` + tên loại (`…Place`, `…Sect`,
+///   `…Term`, `…Person`, 2026-12-07); khoá không tên loại là dữ liệu cũ, tự tách khi đọc.
 ///
 /// **Cách A** (2026-11-27, anh Bửu: "bỏ bật tắt trong danh sách đi, giờ nó dùng để dịch nghĩa thôi"): danh sách hiệu lực
 /// (`allSuffixes()`, màn "Lọc name local" chụp lúc bấm "Bắt đầu lọc") **chỉ** dùng để ghép nghĩa — đuôi địa danh / tổ chức /
@@ -15,7 +16,8 @@ import Foundation
 final class LocalNameFilterSuffixStore: LocalNameFilterAffixListStore {
     static let shared = LocalNameFilterSuffixStore()
 
-    /// Chữ thường để `BackupSettingsArchiver` tự sao lưu.
+    /// Khoá gốc (chữ thường để `BackupSettingsArchiver` tự sao lưu) — khoá cũ một danh sách; khoá từng loại = khoá này +
+    /// tên loại (`defaultsKey(for:)`).
     static let userDefaultsKey = "localNameFilterSuffixOverrides"
     /// Tên file gốc trong bundle (XcodeGen làm phẳng thư mục ⇒ tên phải duy nhất trong cả app).
     static let bundledResourceName = "NameFilterSuffixes"
@@ -34,7 +36,7 @@ final class LocalNameFilterSuffixStore: LocalNameFilterAffixListStore {
         entries().map(\.suffix)
     }
 
-    /// Danh sách "Hậu tố" hiệu lực của một truyện = Riêng truyện + Chung, bản Riêng thắng cùng chữ
+    /// Danh sách "Hậu tố" hiệu lực của một truyện = Riêng truyện + Chung, bản Riêng thắng cùng chữ cùng loại
     /// (`LocalNameFilter.Configuration.suffixes` — chỉ để ghép nghĩa; dấu gói tạm). `bookId` rỗng ⇒ chỉ Chung. Bộ dò
     /// `detectionSuffixes` không đổi.
     func allSuffixes(bookId: String) -> [LocalNameFilter.Suffix] {

@@ -63,8 +63,9 @@ struct LocalNameFilterSetup {
     let minLength: Int
     let maxLength: Int?
     private let lacSuffixMaxLength: Int
-    /// Danh sách người dùng, đuôi địa danh / tổ chức / thuật ngữ theo khoá — chỉ để ghép nghĩa.
-    private let meaningSuffixes: [LocalNameFilterWord: LocalNameFilter.Suffix]
+    /// Danh sách người dùng, đuôi địa danh / tổ chức / thuật ngữ theo **loại** rồi theo khoá — chỉ để ghép nghĩa; name chỉ
+    /// dùng danh sách đúng loại của nó (2026-12-07: 青云宗 xếp Địa danh không lấy 宗 = tông của danh sách Tổ chức).
+    private let meaningSuffixes: [LocalNameFilter.SuffixKind: [LocalNameFilterWord: LocalNameFilter.Suffix]]
     /// Danh sách người dùng, hậu tố Nhân danh → nghĩa đầu — danh xưng của nghĩa tên người (`personTitle`).
     private let personSuffixes: [LocalNameFilterWord: String]
     private let personSuffixMaxLength: Int
@@ -127,7 +128,7 @@ struct LocalNameFilterSetup {
         lacSuffixMaxLength = lacSuffixes.keys.map(\.count).max() ?? 0
 
         // Danh sách người dùng nhận khoá 1–6 chữ (việc 7, 2026-11-27); chia theo loại (xem doc của type).
-        var meaningSuffixes: [LocalNameFilterWord: LocalNameFilter.Suffix] = [:]
+        var meaningSuffixes: [LocalNameFilter.SuffixKind: [LocalNameFilterWord: LocalNameFilter.Suffix]] = [:]
         var personSuffixes: [LocalNameFilterWord: String] = [:]
         var glueKeepWords = Set<LocalNameFilterWord>()
         for suffix in configuration.suffixes {
@@ -138,21 +139,20 @@ struct LocalNameFilterSetup {
                 if personSuffixes[word] == nil {
                     personSuffixes[word] = LocalNameFilterRules.firstReading(suffix.meaning) ?? suffix.key
                 }
-            } else if meaningSuffixes[word] == nil {
-                meaningSuffixes[word] = suffix
+            } else if meaningSuffixes[suffix.kind]?[word] == nil {
+                meaningSuffixes[suffix.kind, default: [:]][word] = suffix
             }
         }
         self.meaningSuffixes = meaningSuffixes
         self.personSuffixes = personSuffixes
         personSuffixMaxLength = personSuffixes.keys.map(\.count).max() ?? 0
         // Đợt 13: hậu tố Nhân danh 1 chữ khác dòng file gốc (thêm mới, đổi nghĩa / loại / vị trí) ⇒ người dùng tự đặt.
-        let bundledLines = LocalNameFilterSuffixStore.shared.base.linesByKey
         var userSingles = Set<UInt32>()
         for suffix in configuration.suffixes where suffix.kind == .person {
             let word = LocalNameFilterWord(suffix.key)
             guard word.count == 1 else { continue }
-            if let line = bundledLines[suffix.key], line.value.kind == .person, line.value.meaning == suffix.meaning,
-               line.value.position == suffix.position {
+            if let bundled = LocalNameFilterSuffixStore.shared.bundledValue(for: suffix.key, kind: .person),
+               bundled.meaning == suffix.meaning, bundled.position == suffix.position {
                 continue
             }
             userSingles.insert(word[0])
@@ -269,18 +269,21 @@ struct LocalNameFilterSetup {
         word.count >= 2 && glueKeepWords.contains(word)
     }
 
-    /// Đuôi `key` trong danh sách người dùng (địa danh / tổ chức / thuật ngữ — nghĩa + vị trí), `nil` = người dùng đã xoá /
-    /// không có.
-    func meaningSuffix(_ key: LocalNameFilterWord) -> LocalNameFilter.Suffix? {
-        meaningSuffixes[key]
+    /// Đuôi `key` trong danh sách người dùng loại `kind` (địa danh / tổ chức / thuật ngữ — nghĩa + vị trí), `nil` = người
+    /// dùng đã xoá / không có trong danh sách loại đó.
+    func meaningSuffix(_ key: LocalNameFilterWord, kind: LocalNameFilter.SuffixKind) -> LocalNameFilter.Suffix? {
+        meaningSuffixes[kind]?[key]
     }
 
-    /// `suffix_of` của `name_meaning.py`: đuôi địa danh / tổ chức / thuật ngữ dài nhất (6 … 1 chữ) của danh sách người dùng
-    /// mà từ dài hơn đuôi — phần tên riêng còn ≥ 1 chữ (安保公司 thắng 公司).
-    func meaningSuffix(of word: LocalNameFilterWord) -> (length: Int, suffix: LocalNameFilter.Suffix)? {
+    /// `suffix_of` của `name_meaning.py`: đuôi dài nhất (6 … 1 chữ) của danh sách người dùng **loại `kind`** (địa danh / tổ
+    /// chức / thuật ngữ) mà từ dài hơn đuôi — phần tên riêng còn ≥ 1 chữ (安保公司 thắng 公司).
+    func meaningSuffix(
+        of word: LocalNameFilterWord, kind: LocalNameFilter.SuffixKind
+    ) -> (length: Int, suffix: LocalNameFilter.Suffix)? {
+        guard let table = meaningSuffixes[kind] else { return nil }
         for length in stride(from: LocalNameFilterSuffixListParser.maxKeyLength, through: 1, by: -1)
         where word.count > length {
-            if let suffix = meaningSuffixes[word.suffix(length)] { return (length, suffix) }
+            if let suffix = table[word.suffix(length)] { return (length, suffix) }
         }
         return nil
     }

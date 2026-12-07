@@ -13,8 +13,11 @@ import SwiftUI
 /// tiền tố, hậu tố" ⇒ nghĩa ghép không có phần đó ⇒ không gạch.
 ///
 /// Danh sách hiệu lực (Riêng truyện trước Chung, mục đầu thắng) chụp **một lần** lúc dựng — màn duyệt dựng lại sau mỗi lần
-/// thêm / sửa / xoá tiền tố, hậu tố.
+/// thêm / sửa / xoá tiền tố, hậu tố. Từ 2026-12-07 mỗi Phân loại một danh sách và bộ ghép chỉ dùng danh sách **đúng loại**
+/// của name ⇒ bảng tách theo loại, `marks` nhận loại của name (`nil` = họ tộc / nhãn ngoài bốn nhóm ⇒ không gạch).
 struct LocalNameFilterAffixHighlight {
+    typealias Kind = LocalNameFilter.SuffixKind
+
     /// Phần cần gạch chân của một name (số `Character`).
     struct Marks: Equatable {
         var keyHead = 0
@@ -25,10 +28,12 @@ struct LocalNameFilterAffixHighlight {
         var isEmpty: Bool { keyHead == 0 && keyTail == 0 }
     }
 
-    private let prefixes: [String: LocalNameFilter.Suffix]
-    private let suffixes: [String: LocalNameFilter.Suffix]
-    private let prefixMaxLength: Int
-    private let suffixMaxLength: Int
+    private typealias Table = [String: LocalNameFilter.Suffix]
+
+    private let prefixes: [Kind: Table]
+    private let suffixes: [Kind: Table]
+    private let prefixMaxLength: [Kind: Int]
+    private let suffixMaxLength: [Kind: Int]
 
     init(bookId: String) {
         self.init(
@@ -38,35 +43,44 @@ struct LocalNameFilterAffixHighlight {
     }
 
     init(prefixes: [LocalNameFilter.Suffix], suffixes: [LocalNameFilter.Suffix]) {
-        let prefixTable = Self.table(prefixes)
-        let suffixTable = Self.table(suffixes)
-        self.prefixes = prefixTable
-        self.suffixes = suffixTable
-        prefixMaxLength = prefixTable.keys.map(\.count).max() ?? 0
-        suffixMaxLength = suffixTable.keys.map(\.count).max() ?? 0
+        let prefixTables = Self.tables(prefixes)
+        let suffixTables = Self.tables(suffixes)
+        self.prefixes = prefixTables
+        self.suffixes = suffixTables
+        prefixMaxLength = prefixTables.mapValues { $0.keys.map(\.count).max() ?? 0 }
+        suffixMaxLength = suffixTables.mapValues { $0.keys.map(\.count).max() ?? 0 }
     }
 
-    private static func table(_ items: [LocalNameFilter.Suffix]) -> [String: LocalNameFilter.Suffix] {
-        var table: [String: LocalNameFilter.Suffix] = [:]
-        for item in items where !item.key.isEmpty && !item.meaning.isEmpty && table[item.key] == nil {
-            table[item.key] = item
+    private static func tables(_ items: [LocalNameFilter.Suffix]) -> [Kind: Table] {
+        var tables: [Kind: Table] = [:]
+        for item in items where !item.key.isEmpty && !item.meaning.isEmpty && tables[item.kind]?[item.key] == nil {
+            tables[item.kind, default: [:]][item.key] = item
         }
-        return table
+        return tables
     }
 
-    /// Phần đang áp của `key` với nghĩa `meaning`; `nil` = không có tiền tố / hậu tố nào đang áp.
-    func marks(key: String, meaning: String) -> Marks? {
+    /// Loại danh sách của name theo nhãn nhóm đang hiện (badge "Nhân danh" / "Địa danh" / "Tổ chức" / "Thuật ngữ");
+    /// nhãn khác ⇒ `nil`.
+    static func kind(forCategoryLabel label: String) -> Kind? {
+        Kind.allCases.first { $0.category.label == label }
+    }
+
+    /// Phần đang áp của `key` với nghĩa `meaning`, chỉ xét danh sách loại `kind` của name; `nil` = không có tiền tố / hậu
+    /// tố nào đang áp (hoặc `kind` `nil`).
+    func marks(key: String, meaning: String, kind: Kind?) -> Marks? {
         let chars = Array(key)
-        guard chars.count >= 2, !meaning.isEmpty else { return nil }
+        guard let kind, chars.count >= 2, !meaning.isEmpty else { return nil }
+        let prefixes = self.prefixes[kind] ?? [:]
+        let suffixes = self.suffixes[kind] ?? [:]
         var marks = Marks()
-        for length in stride(from: min(prefixMaxLength, chars.count - 1), through: 1, by: -1) {
+        for length in stride(from: min(prefixMaxLength[kind] ?? 0, chars.count - 1), through: 1, by: -1) {
             guard let prefix = prefixes[String(chars[0..<length])],
                   let side = Self.side(of: prefix, in: meaning) else { continue }
             marks.keyHead = length
             Self.mark(&marks, side: side, length: prefix.meaning.count)
             break
         }
-        for length in stride(from: min(suffixMaxLength, chars.count - 1 - marks.keyHead), through: 1, by: -1) {
+        for length in stride(from: min(suffixMaxLength[kind] ?? 0, chars.count - 1 - marks.keyHead), through: 1, by: -1) {
             guard let suffix = suffixes[String(chars[(chars.count - length)...])],
                   let side = Self.side(of: suffix, in: meaning) else { continue }
             marks.keyTail = length
@@ -116,9 +130,9 @@ struct LocalNameFilterAffixHighlight {
 
     /// Vùng gạch chân cho hàng chữ gốc + hàng token của màn Sửa từ (UTF-16 trên chữ Hán đã cắt khoảng trắng); `nil` = không
     /// có tiền tố / hậu tố nào đang áp.
-    func editUnderline(key rawKey: String, meaning: String) -> DictEntryEditAffixUnderline? {
+    func editUnderline(key rawKey: String, meaning: String, kind: Kind?) -> DictEntryEditAffixUnderline? {
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let marks = marks(key: key, meaning: meaning) else { return nil }
+        guard let marks = marks(key: key, meaning: meaning, kind: kind) else { return nil }
         let chars = Array(key)
         let total = (key as NSString).length
         var ranges: [NSRange] = []
@@ -133,14 +147,14 @@ struct LocalNameFilterAffixHighlight {
     }
 
     /// Chữ Hán có gạch chân phần tiền tố / hậu tố; không có ⇒ chữ trơn.
-    func keyText(_ key: String, meaning: String) -> Text {
-        guard let marks = marks(key: key, meaning: meaning) else { return Text(verbatim: key) }
+    func keyText(_ key: String, meaning: String, kind: Kind?) -> Text {
+        guard let marks = marks(key: key, meaning: meaning, kind: kind) else { return Text(verbatim: key) }
         return Self.underlined(key, head: marks.keyHead, tail: marks.keyTail)
     }
 
     /// Nghĩa có gạch chân phần nghĩa của tiền tố / hậu tố; không có ⇒ chữ trơn.
-    func meaningText(_ meaning: String, key: String) -> Text {
-        guard let marks = marks(key: key, meaning: meaning) else { return Text(verbatim: meaning) }
+    func meaningText(_ meaning: String, key: String, kind: Kind?) -> Text {
+        guard let marks = marks(key: key, meaning: meaning, kind: kind) else { return Text(verbatim: meaning) }
         return Self.underlined(meaning, head: marks.meaningHead, tail: marks.meaningTail)
     }
 }

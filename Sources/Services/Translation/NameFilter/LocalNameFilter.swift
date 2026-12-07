@@ -35,6 +35,18 @@ public enum LocalNameFilter {
 
         /// Nhãn ở màn duyệt (`AIExtractedName.category`) = nhãn của nhóm.
         public var label: String { category.label }
+
+        /// Danh sách tiền tố / hậu tố **đúng loại** dùng để ghép nghĩa name loại này (2026-12-07, anh Bửu chọn "Chỉ đúng
+        /// loại": mỗi Phân loại một danh sách). Họ tộc ⇒ `nil` (không ghép tiền tố / hậu tố).
+        public var affixKind: SuffixKind? {
+            switch self {
+            case .person: return .person
+            case .place: return .place
+            case .sect: return .sect
+            case .term: return .term
+            case .family: return nil
+            }
+        }
     }
 
     /// Bốn nhóm name: chip "Loại cần tìm" ở sheet thiết lập và chip lọc ở màn duyệt.

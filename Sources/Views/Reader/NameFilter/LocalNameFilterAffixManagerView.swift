@@ -6,8 +6,8 @@ import SwiftUI
 /// Kiểu thẻ chip như màn Quản lý nghĩa từ (`ManageDefinitionsView`): đầu màn là name + âm Hán-Việt, một thẻ bốn nhóm
 /// Tiền tố · Riêng truyện / Tiền tố · Chung / Hậu tố · Riêng truyện / Hậu tố · Chung (`LocalNameFilterAffixManagerGroupView`).
 /// **Chỉ mục nằm trong name** — cùng luật chip ✓ (`LocalNameFilterAffixListFlavor.usablePosition`: tiền tố ở đầu / giữa,
-/// hậu tố ở cuối / giữa, 1–6 chữ), xếp theo số chữ tăng dần rồi vị trí; nhóm Chung giữ cả mục đang bị bản Riêng cùng chữ che
-/// (chip mờ, ghi "bị che").
+/// hậu tố ở cuối / giữa, 1–6 chữ), xếp theo số chữ tăng dần rồi vị trí; nhóm Chung giữ cả mục đang bị bản Riêng cùng chữ
+/// cùng loại che (chip mờ, ghi "bị che"). Mỗi Phân loại một danh sách (2026-12-07) ⇒ cùng chữ ở hai loại là hai chip.
 ///
 /// Mỗi thao tác **lưu ngay** rồi báo màn duyệt (`onChanged` ⇒ ghép lại nghĩa các name + toast "Đã … hậu tố X · ghép lại N
 /// name"), không chờ đóng màn như Quản lý nghĩa từ:
@@ -154,7 +154,7 @@ struct LocalNameFilterAffixManagerView: View {
                     flavor: key.flavor,
                     scope: key.scope,
                     items: groups[key] ?? [],
-                    shadowedKeys: shadowedKeys(for: key.flavor),
+                    shadowedItems: shadowedItems(for: key.flavor),
                     onTap: { item in
                         edit(EditRequest(flavor: key.flavor, item: item, scope: item.scope))
                     },
@@ -171,16 +171,16 @@ struct LocalNameFilterAffixManagerView: View {
         .background(AppGlassSheetModifier.rowFill, in: RoundedRectangle(cornerRadius: 14))
     }
 
-    /// "Bản Riêng truyện thắng bản Chung cùng chữ (ở đây: 语)." + lời nhắc lưu ngay (mockup M3).
+    /// "Bản Riêng truyện thắng bản Chung cùng chữ cùng loại (ở đây: 语)." + lời nhắc lưu ngay (mockup M3).
     private var statusLine: some View {
         var shadowed: [String] = []
         for flavor in [Flavor.prefix, .suffix] {
-            let hidden = shadowedKeys(for: flavor)
-            let commonKeys = (groups[GroupKey(flavor: flavor, scope: .common)] ?? []).map(\.key)
-            shadowed.append(contentsOf: commonKeys.filter { hidden.contains($0) })
+            let hidden = shadowedItems(for: flavor)
+            let commonItems = groups[GroupKey(flavor: flavor, scope: .common)] ?? []
+            shadowed.append(contentsOf: commonItems.filter { hidden.contains($0.entry.itemKey) }.map(\.key))
         }
         let example = shadowed.isEmpty ? "" : " (ở đây: \(shadowed.joined(separator: ", ")))"
-        return Text(verbatim: "Bản Riêng truyện thắng bản Chung cùng chữ\(example).\n"
+        return Text(verbatim: "Bản Riêng truyện thắng bản Chung cùng chữ cùng loại\(example).\n"
             + "Mỗi thao tác lưu ngay, rồi ghép lại nghĩa các name trong màn duyệt.")
             .font(.footnote)
             .foregroundColor(.secondary)
@@ -230,9 +230,9 @@ struct LocalNameFilterAffixManagerView: View {
         reload()
     }
 
-    /// Chữ có bản Riêng trong name ⇒ bản Chung cùng chữ đang bị che.
-    private func shadowedKeys(for flavor: Flavor) -> Set<String> {
-        Set((groups[GroupKey(flavor: flavor, scope: .book)] ?? []).map(\.key))
+    /// Chữ + loại có bản Riêng trong name ⇒ bản Chung cùng chữ cùng loại đang bị che.
+    private func shadowedItems(for flavor: Flavor) -> Set<LocalNameFilterSuffixEntry.ItemKey> {
+        Set((groups[GroupKey(flavor: flavor, scope: .book)] ?? []).map(\.entry.itemKey))
     }
 
     // MARK: - Xoá (M4)
@@ -244,19 +244,20 @@ struct LocalNameFilterAffixManagerView: View {
     /// Dòng phụ nói rõ phạm vi: Chung ⇒ mọi truyện; Riêng ⇒ chỉ truyện này (còn bản chung cùng chữ thì nói sẽ dùng lại).
     private func deleteMessage(for item: Scoped, flavor: Flavor) -> String {
         let regroup = "Name đang ghép bằng \(item.key) sẽ ghép lại nghĩa."
+        let kindLabel = LocalNameFilterSuffixRow.kindLabel(item.entry.kind)
         switch item.scope {
         case .common:
-            return "\(flavor.noun) chung — xoá khỏi danh sách của mọi truyện. \(regroup)"
+            return "\(flavor.noun) chung · \(kindLabel) — xoá khỏi danh sách của mọi truyện. \(regroup)"
         case .book:
-            let hasCommon = flavor.store.entries().contains { $0.key == item.key }
+            let hasCommon = flavor.store.existingEntry(key: item.key, kind: item.entry.kind) != nil
             let fallback = hasCommon ? " Truyện này dùng lại bản chung \(item.key)." : ""
-            return "\(flavor.noun) riêng — chỉ xoá khỏi truyện này.\(fallback) \(regroup)"
+            return "\(flavor.noun) riêng · \(kindLabel) — chỉ xoá khỏi truyện này.\(fallback) \(regroup)"
         }
     }
 
     private func delete(_ item: Scoped, flavor: Flavor) {
         deleteTarget = nil
-        let error = flavor.store.delete(key: item.key, scope: item.scope, bookId: bookId)
+        let error = flavor.store.delete(key: item.key, kind: item.entry.kind, scope: item.scope, bookId: bookId)
         reload()
         if let error {
             ToastManager.shared.show(message: error, type: .error)

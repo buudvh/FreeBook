@@ -21,8 +21,8 @@ import Foundation
 ///   罗塞尔 ⇒ Russel, 戴里克.伯格 ⇒ Derrick Berg; công tắc chỉ thêm chọn nghĩa Latin (`pick`) + đoán.
 /// - `coverAll`: phép phủ trọn cả từ dùng trước khi bóc đuôi (xem hàm).
 /// - **Tiền tố** (plan 2026-11-27-phan-loai-name L7 / L10, `prefixed`): mảnh không có cả mảnh trong từ điển mà mở đầu bằng
-///   một tiền tố của danh sách "Tiền tố" **cùng nhóm** (tiền tố loại `person` ⇄ tên người, loại khác ⇄ name không phải
-///   người), dài nhất trước, phần sau ≥ 2 chữ: nghĩa cả mảnh dạng "nghĩa tiền tố + Tên" (老尼尔=lão Neil) ⇒ nhận; không thì
+///   một tiền tố của danh sách "Tiền tố" **đúng loại** của name (2026-12-07, mỗi Phân loại một danh sách — trước là cùng
+///   nhóm người / không phải người), dài nhất trước, phần sau ≥ 2 chữ: nghĩa cả mảnh dạng "nghĩa tiền tố + Tên" (老尼尔=lão Neil) ⇒ nhận; không thì
 ///   phần sau ra tên **Latin** (cả phần / phủ trọn bằng `coverEntry`, hoặc mô hình đoán khi bật Latin và **mọi** chữ là chữ
 ///   phiên âm) ⇒ "nghĩa tiền tố + tên" theo vị trí (老科勒 ⇒ "lão Kolle"); không ra Latin ⇒ tên người (tiền tố Nhân
 ///   danh, phần sau ≥ 1 chữ — 1.3.1181) vẫn ghép với tên Hán (小鱼 ⇒ "tiểu Ngư", 老张 ⇒ "lão Trương"), name không phải
@@ -45,7 +45,7 @@ final class LocalNameFilterProperNames {
     private struct ProperKey: Hashable {
         let piece: Word
         let surnameLength: Int
-        let isPerson: Bool
+        let kind: LocalNameFilter.SuffixKind?
     }
 
     /// Mục từ điển dài nhất thử khi phủ một mảnh (`MAX_PIECE` của Python).
@@ -66,13 +66,15 @@ final class LocalNameFilterProperNames {
     let latinModel: LocalNameFilterLatinModel?
     /// Tập chữ phiên âm (code point) — luôn có, không theo công tắc.
     let translitChars: Set<UInt32>
-    /// Danh sách "Tiền tố" theo khoá (`Configuration.prefixes`), mọi loại — `prefixed` tự lọc theo nhóm, `latinAffixed` /
-    /// `hasLatinCore` (file `+Latin`) dùng hết.
-    let prefixes: [Word: LocalNameFilter.Suffix]
+    /// Danh sách "Tiền tố" (`Configuration.prefixes`) theo **loại** rồi theo khoá — ghép nghĩa chỉ dùng bảng đúng loại của
+    /// name (`prefixed`, `latinAffixed`; 2026-12-07, anh Bửu chọn "Chỉ đúng loại").
+    let prefixes: [LocalNameFilter.SuffixKind: [Word: LocalNameFilter.Suffix]]
+    /// Mọi loại gộp (mục đầu thắng) — chỉ cho luật phân loại L16 (`hasLatinCore`, file `+Latin`), chạy trước khi biết loại.
+    let anyKindPrefixes: [Word: LocalNameFilter.Suffix]
     let prefixMaxLength: Int
-    /// **Mọi** mục của danh sách "Hậu tố" (`Configuration.suffixes`, mọi loại kể cả Nhân danh, 1–6 chữ, mục đầu thắng) —
-    /// chỉ để tách hậu tố khỏi tên kiểu Latin (`latinAffixed`, `affixes` của `name_meaning.py`).
-    let affixes: [Word: LocalNameFilter.Suffix]
+    /// Danh sách "Hậu tố" (`Configuration.suffixes`, kể cả Nhân danh, 1–6 chữ, mục đầu thắng) theo loại rồi theo khoá — chỉ
+    /// để tách hậu tố khỏi tên kiểu Latin (`latinAffixed`, `affixes` của `name_meaning.py`), bảng đúng loại của name.
+    let affixes: [LocalNameFilter.SuffixKind: [Word: LocalNameFilter.Suffix]]
     let affixMaxLength: Int
     /// Công tắc **"Nới đoán tên Latin"** (hướng b, 2026-11-28, `loose` của `name_meaning.py`): bước mô hình đoán **lõi** của
     /// tên kiểu Latin (`latinCore(of:)`) nhận lõi có ≥ một nửa số chữ là chữ phiên âm (`looksTransliterated`) thay vì mọi
@@ -108,12 +110,13 @@ final class LocalNameFilterProperNames {
         self.loosensLatinCore = loosensLatinCore
         self.japaneseNames = japaneseNames
         self.translitChars = translitChars
-        let prefixTable = LocalNameFilterProperNames.table(prefixes)
-        self.prefixes = prefixTable
-        prefixMaxLength = prefixTable.keys.map(\.count).max() ?? 0
-        let affixTable = LocalNameFilterProperNames.table(affixes)
-        self.affixes = affixTable
-        affixMaxLength = affixTable.keys.map(\.count).max() ?? 0
+        let anyKindPrefixes = LocalNameFilterProperNames.table(prefixes)
+        self.anyKindPrefixes = anyKindPrefixes
+        self.prefixes = Dictionary(grouping: prefixes, by: \.kind).mapValues(LocalNameFilterProperNames.table)
+        prefixMaxLength = anyKindPrefixes.keys.map(\.count).max() ?? 0
+        let affixTables = Dictionary(grouping: affixes, by: \.kind).mapValues(LocalNameFilterProperNames.table)
+        self.affixes = affixTables
+        affixMaxLength = affixTables.values.flatMap(\.keys).map(\.count).max() ?? 0
     }
 
     /// Bảng tra theo khoá code point: khoá 1–6 chữ, mục đầu thắng (danh sách hiệu lực đặt bản Riêng truyện trước).
@@ -195,15 +198,15 @@ final class LocalNameFilterProperNames {
 
     // MARK: - Tên riêng
 
-    /// Phần tên riêng (có thể có dấu ngăn). `surnameLength` chỉ áp cho mảnh đầu (bước Hán-Việt); `isPerson` = phần tên
-    /// của tên người (chọn nhóm tiền tố).
-    func properAll(_ word: Word, surnameLength: Int, isPerson: Bool) -> Proper {
+    /// Phần tên riêng (có thể có dấu ngăn). `surnameLength` chỉ áp cho mảnh đầu (bước Hán-Việt); `kind` = loại của name
+    /// (chọn danh sách tiền tố đúng loại; `nil` = không ghép tiền tố).
+    func properAll(_ word: Word, surnameLength: Int, kind: LocalNameFilter.SuffixKind?) -> Proper {
         var texts: [String] = []
         var isGuessed = false
         let pieces = word.scalars.split(omittingEmptySubsequences: false) { Self.separators.contains($0) }
         for (index, piece) in pieces.enumerated() where !piece.isEmpty {
             let proper = self.proper(
-                Word(scalars: Array(piece)), surnameLength: index == 0 ? surnameLength : 0, isPerson: isPerson
+                Word(scalars: Array(piece)), surnameLength: index == 0 ? surnameLength : 0, kind: kind
             )
             texts.append(proper.text)
             isGuessed = isGuessed || proper.isGuessed
@@ -212,17 +215,17 @@ final class LocalNameFilterProperNames {
     }
 
     /// Một mảnh không có dấu ngăn.
-    func proper(_ piece: Word, surnameLength: Int, isPerson: Bool) -> Proper {
-        let key = ProperKey(piece: piece, surnameLength: surnameLength, isPerson: isPerson)
+    func proper(_ piece: Word, surnameLength: Int, kind: LocalNameFilter.SuffixKind?) -> Proper {
+        let key = ProperKey(piece: piece, surnameLength: surnameLength, kind: kind)
         if let cached = properMemo[key] { return cached }
-        let result = uncachedProper(piece, surnameLength: surnameLength, isPerson: isPerson)
+        let result = uncachedProper(piece, surnameLength: surnameLength, kind: kind)
         properMemo[key] = result
         return result
     }
 
-    private func uncachedProper(_ piece: Word, surnameLength: Int, isPerson: Bool) -> Proper {
+    private func uncachedProper(_ piece: Word, surnameLength: Int, kind: LocalNameFilter.SuffixKind?) -> Proper {
         if let whole = coverEntry(piece) { return Proper(text: whole, isGuessed: false) }
-        if let prefixed = prefixed(piece, isPerson: isPerson) { return prefixed }
+        if let kind, let prefixed = prefixed(piece, kind: kind) { return prefixed }
         if let covered = cover(piece) { return Proper(text: covered, isGuessed: false) }
         if let latinModel, looksTransliterated(piece), let guess = latinModel.predict(piece.scalars) {
             return Proper(text: guess, isGuessed: true)
@@ -240,15 +243,16 @@ final class LocalNameFilterProperNames {
     /// Ngư"); phần sau = mục từ điển kiểu tên (`coverEntryOrCover`) hoặc âm Hán-Việt (họ theo Danh sách họ). Tiền tố dài nhất
     /// thắng; đường Latin (phần sau ≥ 2 chữ, thử mọi độ dài tiền tố) xét trước và giữ nguyên như cũ. Name không phải người
     /// không đổi. Bản Python tham chiếu (`name_meaning.py`) không có trên máy Windows lúc sửa — chưa chép sang Python.
-    private func prefixed(_ piece: Word, isPerson: Bool) -> Proper? {
-        guard prefixMaxLength > 0 else { return nil }
+    private func prefixed(_ piece: Word, kind: LocalNameFilter.SuffixKind) -> Proper? {
+        guard let table = prefixes[kind], !table.isEmpty else { return nil }
+        let isPerson = kind == .person
         let longest = min(prefixMaxLength, piece.count - (isPerson ? 1 : 2))
         guard longest >= 1 else { return nil }
         var raw: String?
         /// Tiền tố Nhân danh dài nhất khớp đầu tên người — dùng khi không đường nào ra tên Latin.
         var hanPrefix: (prefix: LocalNameFilter.Suffix, length: Int)?
         for length in stride(from: longest, through: 1, by: -1) {
-            guard let prefix = prefixes[piece.slice(0, length)], (prefix.kind == .person) == isPerson else { continue }
+            guard let prefix = table[piece.slice(0, length)] else { continue }
             if raw == nil { raw = dictionaries.dictionaryValue(piece.string).map { pick($0, key: piece) } ?? "" }
             let whole = raw ?? ""
             // Nghĩa cả mảnh dạng "nghĩa tiền tố + Tên" (老尼尔=lão Neil) / "Tên + nghĩa tiền tố".

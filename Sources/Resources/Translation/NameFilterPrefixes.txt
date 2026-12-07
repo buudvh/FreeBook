@@ -8,8 +8,8 @@
 # Chỉ để ghép nghĩa (không dò, không đổi loại): mảnh tên mở đầu bằng một tiền tố (dài nhất trước), phần sau ≥ 2 chữ ra
 # tên Latin (từ điển, hoặc mô hình đoán khi bật "Ưu tiên tên Latin" và mọi chữ phần sau là chữ phiên âm) ⇒ tiền tố + tên;
 # không ra Latin ⇒ Hán-Việt cả cụm như cũ (小鱼 → Tiểu Ngư, 老张 → Lão Trương).
-# App chỉ đọc file này. Tiền tố người dùng thêm / sửa / xoá lưu riêng ở khoá cài đặt localNameFilterPrefixOverrides,
-# không ghi lại file. Không thêm 大 / 阿: là âm đầu của tên phiên âm (大卫 David, 阿尔杰 Alger).
+# App chỉ đọc file này. Tiền tố người dùng thêm / sửa / xoá lưu riêng theo từng Phân loại ở khoá cài đặt
+# localNameFilterPrefixOverrides + tên loại (Place, Sect, Term, Person), không ghi lại file. Không thêm 大 / 阿: là âm đầu của tên phiên âm (大卫 David, 阿尔杰 Alger).
 
 老=lão|person|before
 小=tiểu|person|before
