@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1247",
+          "buildVersion": "1436",
+          "date": "2026-12-07T03:58:54Z",
+          "localizedDescription": "- fix: TTS offline đọc ngày tháng không còn lặp \"ngày ngày\" / \"tháng tháng\"",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1436/TangCongCac-1.3.1247-1436.ipa",
+          "size": 49494758,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1246",
           "buildVersion": "1435",
           "date": "2026-12-06T05:17:46Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1432/TangCongCac-1.3.1241-1432.ipa",
           "size": 49467599,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1240",
-          "buildVersion": "1431",
-          "date": "2026-12-05T15:31:55Z",
-          "localizedDescription": "- docs: sửa chú thích cũ \"lưu xong mới xoá gói\" của Lọc name local\n- feat: màn Giọng dự phòng kiểu thẻ như Cài đặt TTS — Trình đọc dự phòng, Tốc độ, Phát âm, Nâng cao; hàng phát âm dùng chung hai màn\n- docs: tách ghi chú vtts sang tts-vtts.md và bộ lọc name sang name-filter-engine.md (/doctor)\n- chore: ghi chú rules theo màn Giọng dự phòng kiểu thẻ (1.3.1238)",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1431/TangCongCac-1.3.1240-1431.ipa",
-          "size": 49462702,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1246",
-      "versionDate": "2026-12-06T05:17:46Z",
-      "versionDescription": "- feat: nút QT và EN / VI tiện ích ở màn Sửa từ của Lọc name local chỉ dịch phần lõi rồi ghép lại tiền tố / hậu tố\n- feat: mục lục Reader cập nhật lỗi ⇒ nút đỏ gộp ↻ Lỗi | la bàn ở đầu panel Mục lục, mở link lỗi bằng trình duyệt rồi tự thử lại",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1435/TangCongCac-1.3.1246-1435.ipa",
-      "size": 49490174,
+      "version": "1.3.1247",
+      "versionDate": "2026-12-07T03:58:54Z",
+      "versionDescription": "- fix: TTS offline đọc ngày tháng không còn lặp \"ngày ngày\" / \"tháng tháng\"",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1436/TangCongCac-1.3.1247-1436.ipa",
+      "size": 49494758,
       "appPermissions": {}
     }
   ],
