@@ -19,15 +19,19 @@ enum VietnameseReadingRegex {
     static let yearRange = try! NSRegularExpression(pattern: #"(\d{4})\s*[-–—]\s*(\d{4})"#, options: [])
     static let dateRangeWithDayPrefix = try! NSRegularExpression(pattern: #"ngày\s+(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[/-]\s*(\d{1,2})(?:\s*[/-]\s*(\d{4}))?"#, options: [])
     static let dateRange = try! NSRegularExpression(pattern: #"(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[/-]\s*(\d{1,2})(?:\s*[/-]\s*(\d{4}))?"#, options: [])
-    static let monthRangeYear = try! NSRegularExpression(pattern: #"(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[/-]\s*(\d{4})"#, options: [])
+    // `monthRangeYear`, `fullDate`, `monthYear`, `dayMonthWord` có nhóm 1 tuỳ chọn nuốt chữ "ngày" / "tháng" đứng ngay trước
+    // (ba kiểu hoa / thường viết rõ thay cho `(?i)` để bản Kotlin chép y được) vì bản đọc luôn mở đầu bằng chữ đó: không
+    // nuốt thì "ngày 20/11/2026" đọc "ngày ngày hai mươi …", "tháng 3-5/2020" đọc "tháng tháng ba …". Bản đọc dùng lại đúng
+    // chữ đã bắt (giữ hoa / thường), không bắt được thì dùng chữ thường. `(?<!\p{L})`: chữ đó phải là một từ riêng.
+    static let monthRangeYear = try! NSRegularExpression(pattern: #"(?:(?<!\p{L})(tháng|Tháng|THÁNG)\s+)?(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[/-]\s*(\d{4})"#, options: [])
     static let sinhDate = try! NSRegularExpression(pattern: #"(Sinh|sinh)\s+ngày\s+(\d{1,2})[/-](\d{1,2})[/-](\d{4})"#, options: [])
-    static let fullDate = try! NSRegularExpression(pattern: #"(\d{1,2})[/-](\d{1,2})[/-](\d{4})"#, options: [])
+    static let fullDate = try! NSRegularExpression(pattern: #"(?:(?<!\p{L})(ngày|Ngày|NGÀY)\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})"#, options: [])
     /// `(?<![\d/])`: không cắt đuôi "11/2002" của ngày đủ "3/11/2002" — vtts để runtime tự đọc ngày đủ (`fullDates` trong
     /// `runtimeReads`) nên luật này có thể chạy khi ngày đủ còn nguyên. NghiTTS / VieNeu chạy `fullDates` trước nên chỉ
     /// khác ở ngày sai ("32/8/1999" trước đọc "32/tháng tám năm …").
-    static let monthYear = try! NSRegularExpression(pattern: #"(?<![\d/])(?:tháng\s+)?(\d{1,2})\s*[/-]\s*(\d{4})(?![\/-]\d)"#, options: [])
+    static let monthYear = try! NSRegularExpression(pattern: #"(?<![\d/])(?:(?<!\p{L})(tháng|Tháng|THÁNG)\s+)?(\d{1,2})\s*[/-]\s*(\d{4})(?![\/-]\d)"#, options: [])
     static let dayMonth = try! NSRegularExpression(pattern: #"(\d{1,2})\s*[/-]\s*(\d{1,2})(?![\/-]\d)(?!\d+\s*%)"#, options: [])
-    static let dayMonthWord = try! NSRegularExpression(pattern: #"(\d+)\s*tháng\s*(\d+)"#, options: [])
+    static let dayMonthWord = try! NSRegularExpression(pattern: #"(?:(?<!\p{L})(ngày|Ngày|NGÀY)\s+)?(\d+)\s*tháng\s*(\d+)"#, options: [])
     static let monthOnly = try! NSRegularExpression(pattern: #"tháng\s*(\d+)"#, options: [])
     static let dayOnly = try! NSRegularExpression(pattern: #"ngày\s*(\d+)"#, options: [])
     static let timeHms = try! NSRegularExpression(pattern: #"(\d{1,2}):(\d{2})(?::(\d{2}))?"#, options: [])

@@ -69,11 +69,12 @@ extension VietnameseTextNormalizer {
         }
 
         e = replaceMatches(in: e, regex: VietnameseReadingRegex.monthRangeYear) { match, ns in
-            let o = ns.substring(with: match.range(at: 1))
-            let c = ns.substring(with: match.range(at: 2))
-            let a = ns.substring(with: match.range(at: 3))
+            let lead = leadingWord(match, ns, fallback: "tháng")
+            let o = ns.substring(with: match.range(at: 2))
+            let c = ns.substring(with: match.range(at: 3))
+            let a = ns.substring(with: match.range(at: 4))
             if isValidMonth(month: o) && isValidMonth(month: c), let y = Int(a), y >= 1000 && y <= 9999 {
-                return "tháng \(VietnameseNumberSpeller.spell(o)) đến tháng \(VietnameseNumberSpeller.spell(c)) năm \(VietnameseNumberSpeller.spell(a))"
+                return "\(lead) \(VietnameseNumberSpeller.spell(o)) đến tháng \(VietnameseNumberSpeller.spell(c)) năm \(VietnameseNumberSpeller.spell(a))"
             }
             return nil
         }
@@ -97,16 +98,24 @@ extension VietnameseTextNormalizer {
         }
 
         e = replaceMatches(in: e, regex: VietnameseReadingRegex.fullDate) { match, ns in
-            let o = ns.substring(with: match.range(at: 1))
-            let c = ns.substring(with: match.range(at: 2))
-            let a = ns.substring(with: match.range(at: 3))
+            let lead = leadingWord(match, ns, fallback: "ngày")
+            let o = ns.substring(with: match.range(at: 2))
+            let c = ns.substring(with: match.range(at: 3))
+            let a = ns.substring(with: match.range(at: 4))
             if isValidDate(day: o, month: c, year: a) {
-                return "ngày \(VietnameseNumberSpeller.spell(o)) tháng \(VietnameseNumberSpeller.spell(c)) năm \(VietnameseNumberSpeller.spell(a))"
+                return "\(lead) \(VietnameseNumberSpeller.spell(o)) tháng \(VietnameseNumberSpeller.spell(c)) năm \(VietnameseNumberSpeller.spell(a))"
             }
             return nil
         }
 
         return e
+    }
+
+    /// Chữ "ngày" / "tháng" mà nhóm 1 của regex đã nuốt (giữ đúng hoa / thường của chữ gốc), không có thì `fallback`. Bản
+    /// đọc mở đầu bằng chữ này thay cho việc luôn chèn thêm ⇒ "ngày 20/11/2026" không thành "ngày ngày …".
+    private static func leadingWord(_ match: NSTextCheckingResult, _ ns: NSString, fallback: String) -> String {
+        let range = match.range(at: 1)
+        return range.location != NSNotFound ? ns.substring(with: range) : fallback
     }
 
     /// `8/1999`, `tháng 8/1999`.
@@ -119,10 +128,11 @@ extension VietnameseTextNormalizer {
                     return nil
                 }
             }
-            let o = ns.substring(with: match.range(at: 1))
-            let c = ns.substring(with: match.range(at: 2))
+            let lead = leadingWord(match, ns, fallback: "tháng")
+            let o = ns.substring(with: match.range(at: 2))
+            let c = ns.substring(with: match.range(at: 3))
             if isValidMonth(month: o), let y = Int(c), y >= 1000 && y <= 9999 {
-                return "tháng \(VietnameseNumberSpeller.spell(o)) năm \(VietnameseNumberSpeller.spell(c))"
+                return "\(lead) \(VietnameseNumberSpeller.spell(o)) năm \(VietnameseNumberSpeller.spell(c))"
             }
             return nil
         }
@@ -142,10 +152,11 @@ extension VietnameseTextNormalizer {
         }
 
         e = replaceMatches(in: e, regex: VietnameseReadingRegex.dayMonthWord) { match, ns in
-            let o = ns.substring(with: match.range(at: 1))
-            let c = ns.substring(with: match.range(at: 2))
+            let lead = leadingWord(match, ns, fallback: "ngày")
+            let o = ns.substring(with: match.range(at: 2))
+            let c = ns.substring(with: match.range(at: 3))
             if isValidDate(day: o, month: c) {
-                return "ngày \(VietnameseNumberSpeller.spell(o)) tháng \(VietnameseNumberSpeller.spell(c))"
+                return "\(lead) \(VietnameseNumberSpeller.spell(o)) tháng \(VietnameseNumberSpeller.spell(c))"
             }
             return nil
         }

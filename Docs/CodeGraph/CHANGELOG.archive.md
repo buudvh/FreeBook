@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1217] - 2026-12-03
+
+### docs: tách "Lọc name local" khỏi rules/translation.md sang rules/name-filter.md
+
+- Anh Bửu 2026-12-03 chọn ở `/doctor`: ba đoạn "Lọc name local" (danh sách hậu tố / tiền tố / họ / "Không phải name", bộ chữ của luật, bộ lọc LAC + luồng Reader) chiếm ~55k / 88k ký tự của `.claude/rules/translation.md` ⇒ mọi lần sửa code dịch thuật đều nạp thêm ~14k token (ước tính) không liên quan, và file vượt ngưỡng cảnh báo file lớn (~40k ký tự).
+- Chuyển nguyên văn sang `.claude/rules/name-filter.md` (`paths`: `Sources/Services/Translation/NameFilter/**`, `Sources/Views/Reader/NameFilter/**`, `Tools/lac-export/**`); `translation.md` còn 32,4k ký tự + một dòng trỏ sang file mới; bảng "Ghi chú theo phân hệ" của `AGENTS.md` thêm dòng `name-filter.md`. Màn lọc name trong Reader (`Sources/Views/Reader/NameFilter/**`) trước không nạp ghi chú nào, nay nạp file mới.
+- Không đổi code.
+
 ## [1.3.1216] - 2026-12-03
 
 ### feat: Gộp vào Từ Điển Chung tự nhập luôn vào VietPhrase, lỗi thì khôi phục bản cũ; tiêu đề cách nút ‹ / ⌄ xa hơn, vùng chạm rộng hơn; sheet Thông báo chỉ còn nấc cao nhất

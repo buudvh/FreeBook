@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1247] - 2026-12-07
+
+### fix: TTS offline đọc ngày tháng không còn lặp "ngày ngày" / "tháng tháng"
+
+- Phát hiện khi thử bộ đọc chữ của bản Android (Kotlin chép từ Swift, cùng regex): "ngày 20/11/2026" đọc "ngày ngày hai mươi tháng mười một …", "Ngày 20-11-2026" ⇒ "Ngày ngày …", "tháng 3-5/2020" ⇒ "tháng tháng ba đến tháng năm …". Anh Bửu bảo sửa cả iOS, regex hai bên giống nhau.
+- Nguyên nhân: bản đọc của `fullDate`, `monthRangeYear` luôn mở đầu bằng "ngày" / "tháng" nhưng regex không nuốt chữ đó khi nó đứng ngay trước. Rà cùng file thấy thêm hai chỗ cùng lỗi: `dayMonthWord` ("ngày 5 tháng 8" ⇒ "ngày ngày năm tháng tám") và `monthYear` chỉ nuốt "tháng" viết thường ("Tháng 8/1999" ⇒ "Tháng tháng tám …").
+- `VietnameseReadingRegex`: bốn regex thêm nhóm 1 tuỳ chọn — `(?:(?<!\p{L})(ngày|Ngày|NGÀY)\s+)?` cho `fullDate`, `dayMonthWord`; `(?:(?<!\p{L})(tháng|Tháng|THÁNG)\s+)?` cho `monthRangeYear`, `monthYear` (giữ chặn `(?<![\d/])` ở đầu mẫu). Ba kiểu hoa / thường viết rõ thay cho `(?i)` để bản Kotlin chép y được.
+- `VietnameseTextNormalizer+Dates`: chỉ số các nhóm số dời +1; bản đọc mở đầu bằng đúng chữ đã bắt (giữ hoa / thường), không bắt được thì "ngày" / "tháng" như cũ (`leadingWord`).
+- Không đổi: "Sinh ngày 1/2/2000", "ngày 5-7/8/2020", "tháng 8/1999", "ngày 5/8", "Hôm 20/11/2026" ⇒ "Hôm ngày hai mươi …". vtts: runtime vẫn tự đọc ngày đủ và ngày / tháng; phần Swift đổi với vtts là khoảng tháng ("tháng 3-5/2020") và "Tháng 8/1999".
+- Còn sót, chưa sửa (lỗi khác): "ngày 5-8-2020" (gạch nối, ngày ≤ 12) bị `monthRangeYear` đọc thành khoảng tháng "ngày tháng năm đến tháng tám năm …".
+- Rules: `tts.md` (gạch "Profile").
+- Kiểm bằng mô phỏng Python cùng chuỗi regex và thứ tự luật (`\p{L}` thay bằng `[^\W\d_]`). Chưa build được (Windows), chưa nghe thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1246] - 2026-12-06
 
 ### feat: mục lục Reader cập nhật lỗi ⇒ nút đỏ gộp ↻ Lỗi | la bàn ở đầu panel Mục lục, mở link lỗi bằng trình duyệt rồi tự thử lại
@@ -335,11 +348,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `QuickTranslationNumberFormatter.repeatedUnitNumbers` (chạy trước `enumeratedNumbers` trong `renderNumeral`): cắt sau mỗi lần gặp chữ bậc cuối chuỗi, được ≥ 2 phần; mỗi hệ số không rỗng, bắt đầu bằng chữ số hoặc `十`, mọi hệ số cùng dãy chữ bậc, không có `零` / `〇` ⇒ liệt kê, nối `, ` như `三四百`. `一百二百` / `一百两百` → 100, 200; `三千四千`, `一万两万`, `十万二十万`, `三千万五千万` tách đúng; phần tự là dạng liệt kê tách tiếp (`三四百五百` → 300, 400, 500).
 - Số thật giữ nguyên (soát bằng bản port Python 1-1 của các hàm): `两万万` = 2·10⁸ (hệ số sau rỗng), `一千万一千` = 10001000 (hệ số bắt đầu bằng bậc), `一万一千万` (dãy bậc khác nhau), `三百二十`, `两万四千`, `一万二`, `三百四五十` → 340, 350.
 - Sửa thẳng Swift: thư mục tham chiếu `Docs/Plans/token-so-lon/` (`fix.py`, `compare1.py`) không có trong repo / trên máy này nên chưa đo lại trên 6 truyện. Matcher (`isNumber`, chọn độ dài) không đổi — chỉ đổi cách **đọc** cụm đã khớp. Chưa build (máy Windows).
-
-## [1.3.1217] - 2026-12-03
-
-### docs: tách "Lọc name local" khỏi rules/translation.md sang rules/name-filter.md
-
-- Anh Bửu 2026-12-03 chọn ở `/doctor`: ba đoạn "Lọc name local" (danh sách hậu tố / tiền tố / họ / "Không phải name", bộ chữ của luật, bộ lọc LAC + luồng Reader) chiếm ~55k / 88k ký tự của `.claude/rules/translation.md` ⇒ mọi lần sửa code dịch thuật đều nạp thêm ~14k token (ước tính) không liên quan, và file vượt ngưỡng cảnh báo file lớn (~40k ký tự).
-- Chuyển nguyên văn sang `.claude/rules/name-filter.md` (`paths`: `Sources/Services/Translation/NameFilter/**`, `Sources/Views/Reader/NameFilter/**`, `Tools/lac-export/**`); `translation.md` còn 32,4k ký tự + một dòng trỏ sang file mới; bảng "Ghi chú theo phân hệ" của `AGENTS.md` thêm dòng `name-filter.md`. Màn lọc name trong Reader (`Sources/Views/Reader/NameFilter/**`) trước không nạp ghi chú nào, nay nạp file mới.
-- Không đổi code.
