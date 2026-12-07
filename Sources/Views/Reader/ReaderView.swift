@@ -1154,8 +1154,8 @@ struct ReaderView: View {
         return store
     }
 
-    /// Danh sách chương trình bày bằng sheet gốc — kéo theo ngón tay, nấc 0,88 (sheet Mục lục của sheet nghe mini
-    /// `TTSQuickChapterListSheet` dùng cùng nấc này). Store sống ở `chapterListStore` của Reader nên trang đã nạp, ô tìm và thứ tự sắp xếp
+    /// Danh sách chương trình bày bằng sheet gốc — kéo theo ngón tay, **chỉ** nấc 0,88 (1.3.1252, anh Bửu: "Danh sách chương
+    /// của reader bỏ nấc full đi"; sheet Mục lục của sheet nghe mini `TTSQuickChapterListSheet` dùng cùng nấc này). Store sống ở `chapterListStore` của Reader nên trang đã nạp, ô tìm và thứ tự sắp xếp
     /// còn nguyên qua các lần mở; view bên trong thì dựng lại mỗi lần mở.
     @ViewBuilder
     private var readerChapterListSheet: some View {
@@ -1218,7 +1218,7 @@ struct ReaderView: View {
                 }
             )
             .equatable()
-            .presentationDetents([.fraction(0.88), .large])
+            .presentationDetents([.fraction(0.88)])
             .presentationDragIndicator(.visible)
             .presentationBackground(selectedTheme.backgroundColor)
         }
