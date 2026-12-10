@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1240] - 2026-12-05
+
+### chore: ghi chú rules theo màn Giọng dự phòng kiểu thẻ (1.3.1238)
+
+- Session con làm 1.3.1238 không sửa được `.claude/` ⇒ session chính áp ghi chú bàn giao của nó, theo cấu trúc rules mới của 1.3.1239.
+- `tts.md`: gạch "Cài đặt TTS kiểu thẻ" — màn Giọng dự phòng nay cũng kiểu thẻ (Trình đọc dự phòng · Tốc độ · Phát âm · Nâng cao), mảnh dùng chung thêm `TTSReaderPronunciationRows` (chung hai màn ⇒ công tắc phát âm mới chỉ sửa một nơi) + `TTSReaderSettingsLinkRow`, `TTSNumericNormalizationRow` bỏ `showsIcon`; checklist thêm trình đọc offline bước (3) đổi sang nhánh trong `TTSReaderPronunciationRows`; đoạn "Phiên âm tiếng Nhật" bỏ câu lặp "màn Giọng dự phòng"; gạch "Giọng dự phòng khi TTS online lỗi" mô tả màn mới.
+- `tts-vtts.md`: thanh Tự đọc nhanh tối đa và hàng từ điển vtts dùng chung hai màn (`VttsNativeSpeedRow`, `VttsReaderManagementRows` bỏ ở 1.3.1238).
+- `tts-vieneu.md`: hàng tên Nhật / Đọc chậm đoạn có tên nằm ở `TTSReaderPronunciationRows` chung hai màn (trước phải thêm cả hai nơi). Chỉ tài liệu, không đổi code.
+
 ## [1.3.1239] - 2026-12-05
 
 ### docs: tách ghi chú vtts sang tts-vtts.md và bộ lọc name sang name-filter-engine.md (/doctor)

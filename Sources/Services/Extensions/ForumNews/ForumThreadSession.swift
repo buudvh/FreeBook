@@ -38,7 +38,9 @@ final class ForumThreadSession {
 
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var progressTask: Task<Void, Never>?
-    @ObservationIgnored private var bookExists: Bool
+    /// Đã có `Book` cho chủ đề / bài báo này — màn đọc theo dõi để bật nút kệ ngay khi sách vừa được tạo (sách tạo **sau** khi
+    /// trang hiện, `recordOpen`); chưa có ⇒ không ghi tiến độ.
+    private(set) var bookExists: Bool
     @ObservationIgnored private var currentItemIndex = 0
 
     init(request: ForumNewsReaderRequest, bookId: String, bookExists: Bool) {
@@ -179,8 +181,7 @@ final class ForumThreadSession {
 
     private func recordOpen() async {
         if !bookExists {
-            await ForumNewsLibraryRecorder.ensureBook(libraryItem, bookExists: false, pageTitle: pageTitle)
-            bookExists = true
+            bookExists = await ForumNewsLibraryRecorder.ensureBook(libraryItem, bookExists: false, pageTitle: pageTitle)
         } else {
             ForumNewsBookKindStore.shared.record(.forum, bookId: bookId, packageId: request.packageId)
         }
@@ -203,6 +204,8 @@ final class ForumThreadSession {
 
     private func scheduleProgressSave(immediately: Bool) {
         progressTask?.cancel()
+        // Chưa có `Book` (thiếu tên / tạo lỗi) ⇒ không có chỗ ghi tiến độ.
+        guard bookExists else { return }
         let bookId = bookId, page = pageIndex, item = currentItemIndex, title = pageTitle
         progressTask = Task {
             if !immediately {

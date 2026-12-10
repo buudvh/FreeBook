@@ -22,13 +22,15 @@ enum ForumNewsLibraryRecorder {
     }
 
     /// Tạo sách lịch sử khi chưa có (`bookExists == false`), rồi ghi loại theo sách (item `type: forum|news` ở tiện ích
-    /// loại khác). Lỗi ⇒ log, không ném (đọc vẫn được, chỉ không vào Lịch sử).
-    static func ensureBook(_ item: Item, bookExists: Bool, pageTitle: String) async {
+    /// loại khác). Lỗi ⇒ log, không ném (đọc vẫn được, chỉ không vào Lịch sử). Trả `true` khi sau lượt này **có** `Book`
+    /// (đã có sẵn hoặc vừa tạo) — phiên chỉ ghi tiến độ khi có sách (thiếu tên / tạo lỗi ⇒ `false`, lần mở sau thử lại).
+    @discardableResult
+    static func ensureBook(_ item: Item, bookExists: Bool, pageTitle: String) async -> Bool {
         ForumNewsBookKindStore.shared.record(item.kind, bookId: item.bookId, packageId: item.packageId)
-        guard !bookExists else { return }
+        guard !bookExists else { return true }
         guard !item.title.isEmpty else {
             AppLogger.shared.log("⚠️ [ForumNews] Thiếu tên chủ đề / bài báo ⇒ không vào Lịch sử")
-            return
+            return false
         }
         let recordsHistory = ExtensionHistoryPolicy.recordsHistory(packageId: item.packageId)
         let snapshot = TOCBookCreateSnapshot(
@@ -58,8 +60,10 @@ enum ForumNewsLibraryRecorder {
             )
             let note = recordsHistory ? "" : " (tiện ích không lưu lịch sử)"
             AppLogger.shared.log("📰 [ForumNews] Đã tạo sách cho \(item.kind == .forum ? "chủ đề" : "bài báo")\(note)")
+            return true
         } catch {
             AppLogger.shared.log("❌ [ForumNews] Không tạo được sách lịch sử: \(error.localizedDescription)")
+            return false
         }
     }
 

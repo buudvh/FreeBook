@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1270] - 2026-12-10
+
+### fix: diễn đàn & tin tức — nút kệ bật ngay lần mở đầu, không ghi tiến độ khi chưa có sách
+
+- Review mức cao (anh Bửu chọn) hai commit 1.3.1268 / 1.3.1269 trước khi push.
+- **Nút kệ ở header màn đọc bị khoá** khi mở chủ đề / bài báo chưa có trong thư viện: sách tạo trong `recordOpen` **sau** khi phiên đã `phase = .loaded`, còn màn đọc chỉ tra lại `Book` lúc `phase` đổi ⇒ `bookExists` của màn vẫn `false` (bài báo không bao giờ đổi `phase` nữa ⇒ khoá suốt phiên). Nay `bookExists` của `ForumThreadSession` / `NewsArticleSession` được theo dõi, màn đọc tra lại khi nó đổi.
+- `ForumNewsLibraryRecorder.ensureBook` trả `Bool` (có `Book` sau lượt này); thiếu tên / tạo lỗi ⇒ phiên giữ `bookExists = false` và **không** ghi tiến độ (trước gán cứng `true` ⇒ mỗi lần cuộn ghi tiến độ cho sách không tồn tại, log ❌), lần mở sau thử tạo lại.
+- Chưa sửa: dấu "đã đọc" của hàng danh sách (`ForumNewsReadMarks`) không tự vẽ lại khi quay về từ màn đọc.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1269] - 2026-12-10
 
 ### feat: Diễn đàn & tin tức — tiện ích forum / news, màn đọc kiểu Reader, bộ vẽ HTML gốc
@@ -368,12 +378,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Sắp mặc định cả hai luồng "Mới, khác nghĩa trước" (anh Bửu: "mặc định sắp xếp hãy cho từ mới trước từ khác nghĩa trước từ còn lại"; `SortMode.newThenDifferentFirst` thay `notInDictionaryFirst`, luồng AI trước đây "Đã chọn trước"); mỗi nhóm số lần giảm dần rồi chữ Hán. "Nhiều lần nhất" chỉ ở luồng local.
 - Lưu giữ popup ghi đè như cũ (anh chọn "để popup như cũ"). Log `🔎 [LọcName] Màn duyệt` ghi thêm số name khác nghĩa. Ghi chú: `.claude/rules/name-filter.md` đoạn "So nghĩa với từ điển ở màn duyệt name".
 - Chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1240] - 2026-12-05
-
-### chore: ghi chú rules theo màn Giọng dự phòng kiểu thẻ (1.3.1238)
-
-- Session con làm 1.3.1238 không sửa được `.claude/` ⇒ session chính áp ghi chú bàn giao của nó, theo cấu trúc rules mới của 1.3.1239.
-- `tts.md`: gạch "Cài đặt TTS kiểu thẻ" — màn Giọng dự phòng nay cũng kiểu thẻ (Trình đọc dự phòng · Tốc độ · Phát âm · Nâng cao), mảnh dùng chung thêm `TTSReaderPronunciationRows` (chung hai màn ⇒ công tắc phát âm mới chỉ sửa một nơi) + `TTSReaderSettingsLinkRow`, `TTSNumericNormalizationRow` bỏ `showsIcon`; checklist thêm trình đọc offline bước (3) đổi sang nhánh trong `TTSReaderPronunciationRows`; đoạn "Phiên âm tiếng Nhật" bỏ câu lặp "màn Giọng dự phòng"; gạch "Giọng dự phòng khi TTS online lỗi" mô tả màn mới.
-- `tts-vtts.md`: thanh Tự đọc nhanh tối đa và hàng từ điển vtts dùng chung hai màn (`VttsNativeSpeedRow`, `VttsReaderManagementRows` bỏ ở 1.3.1238).
-- `tts-vieneu.md`: hàng tên Nhật / Đọc chậm đoạn có tên nằm ở `TTSReaderPronunciationRows` chung hai màn (trước phải thêm cả hai nơi). Chỉ tài liệu, không đổi code.

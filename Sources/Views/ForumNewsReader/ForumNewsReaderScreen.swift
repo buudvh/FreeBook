@@ -84,6 +84,9 @@ struct ForumNewsReaderScreen: View {
         }
         .onChange(of: thread?.phase) { _, _ in refreshBook() }
         .onChange(of: news?.phase) { _, _ in refreshBook() }
+        // Sách được tạo **sau** khi trang hiện (`recordOpen`) ⇒ tra lại để bật nút kệ ngay lần mở đầu.
+        .onChange(of: thread?.bookExists) { _, _ in refreshBook() }
+        .onChange(of: news?.bookExists) { _, _ in refreshBook() }
         .onDisappear { flushProgress() }
     }
 
