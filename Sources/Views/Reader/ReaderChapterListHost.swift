@@ -25,6 +25,8 @@ struct ReaderChapterListHost: View, Equatable {
     let localBook: Book?
     let ext: Extension?
     let currentChapterIndex: Int
+    /// Tên chương đang đọc (đã dịch, như đầu trang Reader) — chữ của viên "về chương đang đọc".
+    let currentChapterTitle: String
     let isPresented: Bool
     let isTranslationEnabled: Bool
     let shouldConvertTraditionalToSimplified: Bool
@@ -54,6 +56,7 @@ struct ReaderChapterListHost: View, Equatable {
             localBook: localBook,
             ext: ext,
             currentChapterIndex: currentChapterIndex,
+            currentChapterTitle: currentChapterTitle,
             isPresented: isPresented,
             isTranslationEnabled: isTranslationEnabled,
             shouldConvertTraditionalToSimplified: shouldConvertTraditionalToSimplified,
@@ -81,6 +84,7 @@ struct ReaderChapterListHost: View, Equatable {
                lhs.localBook === rhs.localBook &&
                lhs.ext == rhs.ext &&
                lhs.currentChapterIndex == rhs.currentChapterIndex &&
+               lhs.currentChapterTitle == rhs.currentChapterTitle &&
                lhs.isPresented == rhs.isPresented &&
                lhs.isTranslationEnabled == rhs.isTranslationEnabled &&
                lhs.shouldConvertTraditionalToSimplified == rhs.shouldConvertTraditionalToSimplified &&

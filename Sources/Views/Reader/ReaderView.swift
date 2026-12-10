@@ -1169,6 +1169,7 @@ struct ReaderView: View {
                 localBook: localBook,
                 ext: ext,
                 currentChapterIndex: viewModel?.displayedChapterIndex ?? chapterIndex,
+                currentChapterTitle: getChapterTitle(at: viewModel?.displayedChapterIndex ?? chapterIndex),
                 isPresented: true,
                 isTranslationEnabled: isTranslationEnabled,
                 shouldConvertTraditionalToSimplified: shouldConvertTraditionalToSimplified,

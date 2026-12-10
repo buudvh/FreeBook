@@ -51,7 +51,8 @@ struct TTSQuickChapterListSheet: View {
                 reader: chapterReader,
                 searchQuery: searchQuery,
                 isAscending: isAscending,
-                onSelect: onOpenChapter
+                onSelect: onOpenChapter,
+                onClearSearch: { searchQuery = "" }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

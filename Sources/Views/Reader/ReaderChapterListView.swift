@@ -10,6 +10,8 @@ public struct ReaderChapterListView: View {
     public let localBook: Book?
     public let ext: Extension?
     public let currentChapterIndex: Int
+    /// Tên chương đang đọc như đầu trang Reader (đã dịch) — chữ của viên "về chương đang đọc" (`+List`, 2026-12-10).
+    let currentChapterTitle: String
     public let isPresented: Bool
     public let isTranslationEnabled: Bool
     public let shouldConvertTraditionalToSimplified: Bool
@@ -40,6 +42,7 @@ public struct ReaderChapterListView: View {
         localBook: Book?,
         ext: Extension?,
         currentChapterIndex: Int,
+        currentChapterTitle: String = "",
         isPresented: Bool = true,
         isTranslationEnabled: Bool,
         shouldConvertTraditionalToSimplified: Bool = false,
@@ -64,6 +67,7 @@ public struct ReaderChapterListView: View {
         self.localBook = localBook
         self.ext = ext
         self.currentChapterIndex = currentChapterIndex
+        self.currentChapterTitle = currentChapterTitle
         self.isPresented = isPresented
         self.isTranslationEnabled = isTranslationEnabled
         self.shouldConvertTraditionalToSimplified = shouldConvertTraditionalToSimplified

@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1265] - 2026-12-10
+
+### feat: viên về chương đang đọc ở mục lục Reader và mục lục sheet nghe
+
+- Anh Bửu: "thêm nút về chương đang đọc ở góc dưới của mục lục ở reader và mục lục của sheet nghe", rồi duyệt mockup sửa: "nút về chương đang đọc hãy hiển thị tên chương đang đọc, hạn chế 1 dòng và độ rộng, không cần icon".
+- `ChapterTOCCurrentChapterPill` (mới, `Views/Common/ChapterTOCPanel/`): viên kính `FloatingGlassBackground` dạng `Capsule` cao 36 góc dưới phải, chữ = tên chương (rỗng ⇒ "Chương N"), một dòng, rộng tối đa 60% bề ngang vùng chứa (`containerRelativeFrame`), dài thì cắt "…", ngắn thì co theo chữ; luôn có mặt; neo `.mediaDiscAnchor(.button)`. Danh sách chừa lề dưới `bottomContentInset` để hàng cuối cuộn lên khỏi viên.
+- **Mục lục Reader** (`ReaderChapterListView+List`): tên = tên chương ở đầu trang Reader (`getChapterTitle`, đã dịch) — `ReaderView` → `ReaderChapterListHost` (vào `==`) → `ReaderChapterListView.currentChapterTitle`. Chạm ⇒ `scrollToCurrentChapter` (hàm sẵn có lúc mở sheet); đang lọc theo ô tìm ⇒ xoá chữ tìm rồi cuộn sau 0,1 s.
+- **Mục lục sheet nghe** (`TTSQuickChapterList`): tên = `TTSManager.displayTitle(for:)` của chương đang phát, tính trong viên (đọc `TranslationDisplayRevision` như hàng). Chạm ⇒ xoá chữ tìm (`onClearSearch`, sheet giữ ô tìm) + `scrollToPlayingRequest` — chỉ cuộn, không đổi chương. Lề trên 4 giữ, lề dưới 4 cũ thay bằng chỗ chừa cho viên.
+- Log `📑 [ReaderTOC]` / `📑 [TTSTOC] Viên về chương …`. Mục lục truyện tranh, danh sách tập phim, tab Mục lục của Chi tiết không đổi (ngoài phạm vi).
+- Hai loại tiện ích mới anh nhắc cùng lượt (lấy name từ trang truyện; diễn đàn / tin tức của vbook) chuyển sang phiên `/grill-me` riêng, chưa code.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1264] - 2026-12-10
 
 ### chore: dọn rules.md sau khi gỡ Debug Server, xoá hẳn thư mục Tools/VSCode
@@ -362,14 +374,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - `TTSManager+VieNeu.swift` › `resetPrefetchSettings()`: doc còn ghi tên mục cũ "Tải trước dữ liệu" và lý do "`TTSSettingsView` ở trần 519 dòng" (file nay 147 dòng sau 1.3.1234) ⇒ ghi lại đúng hai lối gọi hiện có: ↺ ở tiêu đề mục "Nâng cao" (bộ đệm một thiết lập, `TTSSettingsView+Advanced`) và ↺ ở header trang "Bộ đệm & tải trước" (`TTSBufferSettingsView`); giữ lý do gom về service (chuỗi cũ thiếu nhánh `vieneu` ⇒ đặt lại nhầm engine).
 - Cùng hàm: chú thích nhánh `vieneu` ghi mặc định "200 ký tự, ngưỡng `NghiSynthesisPolicy.defaultSafeCachedTimeThreshold`" sai với code (`applyVieNeuParamsIfNeeded` và chính nhánh đó dùng 100 ký tự, `VieNeuSynthesisPolicy.bufferedSecondsTarget`) ⇒ sửa cho khớp.
 - Chỉ chú thích, không đổi code chạy. CHANGELOG 31 entry ⇒ đẩy 1.3.1206 sang `CHANGELOG.archive.md`.
-
-## [1.3.1235] - 2026-12-05
-
-### chore: ghi chú rules theo Cài đặt TTS kiểu thẻ, nút Tốc độ của sheet nghe và lệnh về chương đang đọc
-
-- Hai session con (1.3.1232 nút Tốc độ, 1.3.1234 Cài đặt TTS kiểu thẻ) không sửa được `.claude/` ⇒ session chính áp ghi chú bàn giao của chúng.
-- `ui-conventions.md`: gạch mới "Cài đặt TTS kiểu thẻ" (thứ tự thẻ, mảnh dùng chung ở `Views/Settings/TTS/SettingsCard/`, luật bộ đệm một / từ hai thiết lập, cao độ chỉ Siri, hàng "… · Bật ›" của từ điển phiên âm, màn Giọng dự phòng opt-in `showsIcon`).
-- `tts.md`: tên mục mới ("Khi giọng online lỗi", "Phát âm", "Nâng cao", thanh "Tự đọc nhanh tối đa"); sửa câu sai với code "`isExtensionTool` cũng đúng với vtts" (`TTSManager.isExtensionTool` loại `vtts`); tốc độ vtts đổi được ở popup Tốc độ phát (`TTSManager+LiveSpeed`).
-- `tts-vieneu.md`: hàng Tên riêng kiểu Nhật / Đọc chậm đoạn có tên / Đọc lai theo chỗ mới ở Cài đặt TTS (thêm công tắc VieNeu mới ⇒ thêm cả màn Giọng dự phòng).
-- `floating-pills.md`: hàng nút Mục lục · Giọng đọc · Tốc độ · Dừng + popup Tốc độ phát (1.3.1232); về chương đang đọc khi Reader bị màn toàn màn của nó / Chi tiết che ⇒ gỡ màn rồi mới nhảy (1.3.1231 / 1.3.1233).
-- CHANGELOG 31 entry ⇒ đẩy 1.3.1205 sang `CHANGELOG.archive.md`. Chỉ tài liệu, không đổi code.

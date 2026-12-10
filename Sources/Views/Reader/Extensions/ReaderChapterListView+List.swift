@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Phần danh sách chương của `ReaderChapterListView`: `List`, cuộn tới chương hiện tại và nạp trang khi
 /// hàng xuất hiện. Tên chương do worker trang (`BackgroundPagingWorker`) chọn sẵn (bản lưu / dịch sống / gốc).
+/// Góc dưới phải có viên "về chương đang đọc" (`ChapterTOCCurrentChapterPill`, 2026-12-10) — `List` chừa lề dưới để
+/// hàng cuối cuộn lên khỏi viên.
 ///
 /// Tách khỏi `ReaderChapterListView.swift` vì file đó đã vượt baseline dòng của
 /// `check_architecture.py` nên chỉ được giảm, mà 1.3.334 còn thêm nút tải từng chương vào **cả hai**
@@ -42,12 +44,24 @@ extension ReaderChapterListView {
                 .listStyle(.plain)
                 // Nằm trong panel Mục lục: nền trong suốt để thấy nền panel (hàng tự đặt nền + màu vạch).
                 .scrollContentBackground(.hidden)
+                .contentMargins(.bottom, ChapterTOCCurrentChapterPill.bottomContentInset, for: .scrollContent)
 
                 if store.isSearching {
                     Color.black.opacity(0.3)
                         .ignoresSafeArea()
                     ProgressView()
                         .tint(theme.textColor)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if store.totalCount > 0 {
+                    ChapterTOCCurrentChapterPill(
+                        title: currentChapterTitle,
+                        chapterIndex: currentChapterIndex,
+                        isDark: theme == .dark,
+                        tint: tocPalette.title,
+                        action: { jumpToCurrentChapterFromPill(proxy: proxy) }
+                    )
                 }
             }
             .onChange(of: searchQuery) { _, newValue in
@@ -130,6 +144,20 @@ extension ReaderChapterListView {
                 proxy.scrollTo(item.index, anchor: .center)
             }
             isPositioningInitialChapter = false
+        }
+    }
+
+    /// Chạm viên "về chương đang đọc": đang lọc theo ô tìm ⇒ xoá chữ tìm (danh sách về mục lục đủ) rồi mới cuộn — chờ
+    /// một nhịp để `List` dựng lại các hàng của mục lục đủ trước khi `scrollTo`, như `TTSQuickChapterList.scrollToPlaying`.
+    internal func jumpToCurrentChapterFromPill(proxy: ScrollViewProxy) {
+        AppLogger.shared.log("📑 [ReaderTOC] Viên về chương đang đọc (chương \(currentChapterIndex + 1))")
+        guard !searchQuery.isEmpty else {
+            scrollToCurrentChapter(proxy: proxy)
+            return
+        }
+        searchQuery = ""
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            scrollToCurrentChapter(proxy: proxy)
         }
     }
 

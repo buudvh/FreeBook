@@ -20,6 +20,9 @@ import UIKit
 ///   `List` duyệt closure của `ForEach` cho mọi chương để lấy danh tính hàng — bản 1.3.1053 dịch tên chương ngay trong
 ///   closure + `.id(chapter.index)` ⇒ dịch cả N tên trên main trước khung đầu. Nay closure chỉ dựng struct, tên dịch trong
 ///   `body` của hàng (chỉ ô đang hiện); `scrollTo` dùng id của `ForEach`.
+/// - Góc dưới phải có viên "về chương đang nghe" (`ChapterTOCCurrentChapterPill`, 2026-12-10, anh Bửu duyệt mockup): tên
+///   chương đang phát, chạm ⇒ xoá chữ tìm (`onClearSearch`) rồi cuộn tới chương đó — chỉ cuộn, không đổi chương. `List` chừa
+///   lề dưới để hàng cuối cuộn lên khỏi viên.
 /// - Chạm một chương ⇒ TTS chuyển sang chương đó (`jumpToChapter`) rồi báo `onSelect` (sheet nghe đóng các sheet và đưa
 ///   Reader tới đầu chương đó — anh Bửu 2026-12-01: "chọn chương trong mục lục của sheet cũng nhảy tới phần đang đọc trong
 ///   reader").
@@ -31,6 +34,8 @@ struct TTSQuickChapterList: View {
     let isAscending: Bool
     /// Chương vừa chọn (sau khi đã gọi `jumpToChapter`).
     let onSelect: (Int) -> Void
+    /// Xoá chữ trong ô tìm của sheet (viên "về chương đang nghe").
+    var onClearSearch: () -> Void = {}
 
     @AppStorage(ChapterOrdinalNumbering.showsOrdinalKey)
     private var showsChapterOrdinal = ChapterOrdinalNumbering.showsOrdinalDefault
@@ -105,11 +110,50 @@ struct TTSQuickChapterList: View {
             .listStyle(.plain)
             // Nằm trong sheet kính: nền trong suốt, hàng tự vẽ thẻ. Lề trên / dưới 4 + 4 của hàng = 8 như bản cũ.
             .scrollContentBackground(.hidden)
-            .contentMargins(.vertical, 4, for: .scrollContent)
+            .contentMargins(.top, 4, for: .scrollContent)
+            // Lề dưới chừa chỗ cho viên "về chương đang nghe" (thay lề 4 cũ).
+            .contentMargins(.bottom, ChapterTOCCurrentChapterPill.bottomContentInset, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, 0)
             .scrollDismissesKeyboard(.immediately)
             .onAppear { scrollToPlaying(proxy) }
             .onChange(of: scrollToPlayingRequest) { _, _ in scrollToPlaying(proxy) }
+            .overlay(alignment: .bottomTrailing) {
+                if playingIndex >= 0, !chapters.isEmpty {
+                    PlayingChapterPill(chapter: Self.chapter(at: playingIndex, in: chapters), chapterIndex: playingIndex) {
+                        AppLogger.shared.log("📑 [TTSTOC] Viên về chương đang nghe (chương \(playingIndex + 1))")
+                        if !searchQuery.isEmpty { onClearSearch() }
+                        scrollToPlayingRequest += 1
+                    }
+                }
+            }
+        }
+    }
+
+    /// Chương có `index` trong mục lục của phiên — `chaptersQueue` thường có chỉ số = vị trí, lệch thì tìm tuần tự.
+    private static func chapter(at index: Int, in chapters: [TTSChapterInfo]) -> TTSChapterInfo? {
+        if chapters.indices.contains(index), chapters[index].index == index { return chapters[index] }
+        return chapters.first { $0.index == index }
+    }
+
+    /// Viên "về chương đang nghe". Tên chương (dịch / phồn → giản theo phiên TTS) tính trong `body` của **viên** và đọc mốc
+    /// dịch như hàng chương ⇒ đổi theo từ điển / rule mà danh sách không phải dựng lại.
+    private struct PlayingChapterPill: View {
+        let chapter: TTSChapterInfo?
+        let chapterIndex: Int
+        let action: () -> Void
+
+        @Environment(\.colorScheme) private var colorScheme
+
+        var body: some View {
+            _ = TranslationDisplayRevision.shared.value
+            let title = chapter.map { TTSManager.shared.displayTitle(for: $0) } ?? ""
+            return ChapterTOCCurrentChapterPill(
+                title: title,
+                chapterIndex: chapterIndex,
+                isDark: colorScheme == .dark,
+                tint: .primary,
+                action: action
+            )
         }
     }
 

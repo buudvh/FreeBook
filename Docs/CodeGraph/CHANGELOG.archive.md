@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1235] - 2026-12-05
+
+### chore: ghi chú rules theo Cài đặt TTS kiểu thẻ, nút Tốc độ của sheet nghe và lệnh về chương đang đọc
+
+- Hai session con (1.3.1232 nút Tốc độ, 1.3.1234 Cài đặt TTS kiểu thẻ) không sửa được `.claude/` ⇒ session chính áp ghi chú bàn giao của chúng.
+- `ui-conventions.md`: gạch mới "Cài đặt TTS kiểu thẻ" (thứ tự thẻ, mảnh dùng chung ở `Views/Settings/TTS/SettingsCard/`, luật bộ đệm một / từ hai thiết lập, cao độ chỉ Siri, hàng "… · Bật ›" của từ điển phiên âm, màn Giọng dự phòng opt-in `showsIcon`).
+- `tts.md`: tên mục mới ("Khi giọng online lỗi", "Phát âm", "Nâng cao", thanh "Tự đọc nhanh tối đa"); sửa câu sai với code "`isExtensionTool` cũng đúng với vtts" (`TTSManager.isExtensionTool` loại `vtts`); tốc độ vtts đổi được ở popup Tốc độ phát (`TTSManager+LiveSpeed`).
+- `tts-vieneu.md`: hàng Tên riêng kiểu Nhật / Đọc chậm đoạn có tên / Đọc lai theo chỗ mới ở Cài đặt TTS (thêm công tắc VieNeu mới ⇒ thêm cả màn Giọng dự phòng).
+- `floating-pills.md`: hàng nút Mục lục · Giọng đọc · Tốc độ · Dừng + popup Tốc độ phát (1.3.1232); về chương đang đọc khi Reader bị màn toàn màn của nó / Chi tiết che ⇒ gỡ màn rồi mới nhảy (1.3.1231 / 1.3.1233).
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1205 sang `CHANGELOG.archive.md`. Chỉ tài liệu, không đổi code.
+
 ## [1.3.1234] - 2026-12-05
 
 ### feat: Cài đặt TTS kiểu thẻ theo mockup — mục Tốc độ, Phát âm, Nâng cao; giải thích sau nút ?, bộ đệm ở trang con
