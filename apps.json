@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1264",
+          "buildVersion": "1447",
+          "date": "2026-12-10T05:42:39Z",
+          "localizedDescription": "- chore: dọn rules.md sau khi gỡ Debug Server, xoá hẳn thư mục Tools/VSCode",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1447/TangCongCac-1.3.1264-1447.ipa",
+          "size": 32714714,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1263",
           "buildVersion": "1446",
           "date": "2026-12-10T05:27:19Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1443/TangCongCac-1.3.1254-1443.ipa",
           "size": 49766627,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1253",
-          "buildVersion": "1442",
-          "date": "2026-12-07T08:10:57Z",
-          "localizedDescription": "- feat: tiền tố / hậu tố Lọc name local tách danh sách riêng theo Phân loại, lưu chữ đã có là cập nhật nghĩa + vị trí, chọn được cả name\n- fix: sheet Mục lục của Reader bỏ nấc toàn màn, chỉ còn nấc 0,88\n- fix: sheet Mục lục của màn đọc truyện tranh bỏ nấc toàn màn, chỉ còn nấc 0,88",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1442/TangCongCac-1.3.1253-1442.ipa",
-          "size": 49522977,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1263",
-      "versionDate": "2026-12-10T05:27:19Z",
-      "versionDescription": "- feat: tự động sao lưu Google Drive mặc định tắt, gỡ nút bật / tắt VPN 1.1.1.1\n- feat: trình đọc mặc định đổi từ Siri sang vtts\n- chore: bỏ màn thử \"Thử nhịp dọc header\" ở Cài đặt › Ghi log\n- feat: làm gọn Cài đặt — Quản lý rule dịch, Trợ lý AI, Video & âm thanh, Dung lượng\n- chore: gỡ Debug Server (LAN) và extension VS Code đi kèm",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1446/TangCongCac-1.3.1263-1446.ipa",
-      "size": 32714931,
+      "version": "1.3.1264",
+      "versionDate": "2026-12-10T05:42:39Z",
+      "versionDescription": "- chore: dọn rules.md sau khi gỡ Debug Server, xoá hẳn thư mục Tools/VSCode",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1447/TangCongCac-1.3.1264-1447.ipa",
+      "size": 32714714,
       "appPermissions": {}
     }
   ],
