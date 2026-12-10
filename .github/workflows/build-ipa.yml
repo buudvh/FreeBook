@@ -316,6 +316,13 @@ jobs:
           test -f "$DEST_DATA_PATH/phonindex"
           test -f "$DEST_DATA_PATH/intonations"
           echo "Core verification successful!"
+
+          # 5. Bỏ mã nguồn biên dịch của espeak (1.3.1256): gói SPM chép cả dictsource/ + phsource/ (~55 MB gốc, ~15 MB
+          #    trong IPA) — chỉ là đầu vào để biên dịch ra espeak-ng-data/, app (EspeakPhonemizer) không bao giờ đọc.
+          ESPEAK_BUNDLE="build/Payload/FreeBook.app/espeak-ng_data.bundle"
+          rm -rf "$ESPEAK_BUNDLE/dictsource" "$ESPEAK_BUNDLE/phsource"
+          test -f "$DEST_DATA_PATH/phondata"
+          echo "espeak-ng_data.bundle sau khi dọn: $(du -sh "$ESPEAK_BUNDLE" | cut -f1)"
         else
           echo "Error: $DEST_DATA_PATH does not exist!"
           exit 1

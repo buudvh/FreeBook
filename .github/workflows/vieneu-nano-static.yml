@@ -1,16 +1,18 @@
 # Xuất gói graph tĩnh VieNeu-TTS v3 Nano cho phép thử P1 (So EP cho Nano: Core ML / ANE / XNNPACK) rồi đăng vào thư
-# mục `nano-static/` của kho Hugging Face `raikiri1498/VieNeu-TTS` (cùng kho với model, `VieNeuModelMirror`).
+# mục `tts/vieneu/nano-static/` của kho dữ liệu app `raikiri1498/TangCongCacData` (cùng thư mục với model VieNeu,
+# `VieNeuModelMirror` / `AppDataRepository`; 1.3.1256 — trước là thư mục `nano-static/` của kho `raikiri1498/VieNeu-TTS`).
 # **Chỉ chạy tay** (workflow_dispatch, từ nhánh `main`).
 #
 # Đăng bằng **Trusted Publisher** (OIDC) — không có secret nào. Một lần, trên
-# https://huggingface.co/raikiri1498/VieNeu-TTS/settings › Trusted Publishers, thêm:
+# https://huggingface.co/raikiri1498/TangCongCacData/settings › Trusted Publishers, thêm (đã thêm 2026-12-10):
 #   Provider = GitHub Actions; claims: repository = buudvh/FreeBook, branch = main, workflow = vieneu-nano-static.yml
 # (tài liệu: https://huggingface.co/docs/hub/trusted-publishers). Chưa cấu hình thì bước đăng báo lỗi xác thực.
 #
 # - Script `Scripts/vieneu_nano_static_export.py` tải model `pnnbao-ump/VieNeu-TTS-v3-Nano` rev `aba295eb`, mổ graph,
 #   dựng golden 5 đoạn và **tự kiểm** (nạp lại từ đĩa, so graph gốc). Tự kiểm rớt ⇒ thoát mã 1 ⇒ không đăng gì.
 # - Phiên bản thư viện ghim đúng như lúc kiểm trên PC để file ra giống nhau. App đọc
-#   `https://huggingface.co/raikiri1498/VieNeu-TTS/resolve/main/nano-static/<file>` và kiểm sha256 theo manifest.
+#   `https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/tts/vieneu/nano-static/<file>` và kiểm sha256 theo
+#   manifest.
 name: VieNeu Nano static graphs (P1)
 
 on:
@@ -54,7 +56,7 @@ jobs:
 
     - name: Publish to Hugging Face (Trusted Publisher OIDC)
       env:
-        HF_OIDC_RESOURCE: raikiri1498/VieNeu-TTS
+        HF_OIDC_RESOURCE: raikiri1498/TangCongCacData
       run: |
-        hf upload raikiri1498/VieNeu-TTS "$OUT" nano-static \
+        hf upload raikiri1498/TangCongCacData "$OUT" tts/vieneu/nano-static \
           --commit-message "nano-static: graph tĩnh cho phép thử So EP (P1) từ ${GITHUB_SHA::7}"

@@ -259,7 +259,7 @@ final class VieNeuCoreMLAccelerator {
         guard package.isComplete,
               let data = try? Data(contentsOf: package.readerVerifiedMarkerURL),
               let marker = try? JSONDecoder().decode(VerifiedMarker.self, from: data),
-              marker.revision == VieNeuCoreMLPackage.revision,
+              VieNeuCoreMLPackage.verifiedRevisions.contains(marker.revision),
               marker.manifestSha256 == manifestSha256(package) else { return false }
         let compiled = VieNeuCoreMLCacheInventory.scan(package.cacheDirectory).filter { $0.compiledURL != nil }.count
         return compiled >= marker.compiledEntries

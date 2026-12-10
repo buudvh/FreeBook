@@ -61,7 +61,7 @@ final class AdBlockRuleListProvider {
     // MARK: - API cho UI / khởi động
 
     /// Gọi từ `MainTabView` (`.task(priority: .utility)`). Gọi nhiều lần chỉ chạy một lần: nạp/biên dịch các bộ
-    /// đang bật từ file đã tải hoặc bản đóng gói, rồi tải các bộ quá hạn ở nền.
+    /// đang bật từ file đã tải, rồi tải các bộ quá hạn / chưa có ở nền.
     func warmUp() {
         guard !didWarmUp else { return }
         didWarmUp = true
@@ -79,7 +79,7 @@ final class AdBlockRuleListProvider {
         }
     }
 
-    /// Bật ⇒ nạp từ file/bản đóng gói (chưa có thì tải) rồi biên dịch; tắt ⇒ bỏ khỏi bản chụp ngay (không xoá file).
+    /// Bật ⇒ nạp từ file đã tải (chưa có thì tải) rồi biên dịch; tắt ⇒ bỏ khỏi bản chụp ngay (không xoá file).
     /// Đổi có hiệu lực từ lượt nạp trang kế tiếp của mỗi webview.
     func setFilter(id: Int, enabled: Bool) {
         guard let filter = AdBlockFilter.filter(id: id) else { return }
@@ -130,7 +130,7 @@ final class AdBlockRuleListProvider {
         await downloadAndReload(filter)
     }
 
-    /// Nạp rule list một bộ từ nguồn hiện có (file tải, không có thì bản đóng gói):
+    /// Nạp rule list một bộ từ nguồn hiện có (file đã tải):
     /// - nguồn + `compilerKey` trùng lần biên dịch trước và WebKit còn giữ ⇒ chỉ `lookUp` (không chuyển đổi);
     /// - khác ⇒ chuyển đổi; JSON trùng lần trước và WebKit còn giữ ⇒ `lookUp`, không thì biên dịch.
     /// Lỗi ⇒ giữ rule list cũ (nếu có) + log `❌`. Trả `true` khi có rule list mới.
@@ -152,9 +152,8 @@ final class AdBlockRuleListProvider {
 
         let startedAt = Date()
         let conversion = await AdBlockRuleCompiler.convert(source.text)
-        let origin = source.isBundled ? "bản đóng gói" : "bản đã tải"
         AppLogger.shared.log(
-            "🛡️ [AdBlock] Chuyển đổi bộ \(id) (\(origin)): \(conversion.safariRuleCount) luật WebKit / "
+            "🛡️ [AdBlock] Chuyển đổi bộ \(id): \(conversion.safariRuleCount) luật WebKit / "
                 + "\(conversion.sourceRuleCount) luật nguồn, \(conversion.errorsCount) luật không chuyển được, "
                 + "\(Int(Date().timeIntervalSince(startedAt) * 1000)) ms"
         )

@@ -5,7 +5,7 @@ import Foundation
 /// chọn). Dùng lại hai bộ của Lọc name local, không thêm dữ liệu:
 /// - **Nhật**: bảng tên Nhật (`LocalNameFilterJapaneseNames`) — kính ngữ ở cuối ⇒ "Romaji-kun" (như đường tên Nhật của bộ
 ///   lọc), cả cụm là tên / họ trong bảng hoặc ghép được họ + tên (`compose`, nhận cả 1 chữ) ⇒ romaji đó, không thì đoán từng chữ
-///   (`guess`). Đọc bảng lần đầu (~1 MB) ⇒ gọi ngoài main.
+///   (`guess`). Bảng nạp qua `LocalNameFilterJapaneseNamesGate` (từ 1.3.1256 tải từ kho dữ liệu app lần đầu cần, ~1 MB).
 /// - **Anh**: mô hình đoán tên Latin (`LocalNameFilterLatinModelGate`, ~155 KB, chưa có thì tự tải như khi bật "Ưu tiên tên
 ///   Latin") — 班森 ⇒ Benson.
 /// Cụm có dấu ngăn tên (`·` `.` `•`) hay dấu cách ⇒ phiên từng mảnh rồi nối bằng dấu cách. Mảnh nào không phiên được ⇒ `nil`
@@ -83,12 +83,13 @@ enum LocalNameFilterPhonetic {
         return Split(prefix: prefix, core: core, suffix: suffix)
     }
 
-    /// Romaji của `text` (bóc `affixes` nếu có); `nil` = thiếu bảng hoặc có mảnh không phiên được.
-    static func japanese(_ text: String, affixes: Affixes? = nil) -> String? {
-        guard let table = LocalNameFilterJapaneseNames.shared else { return nil }
+    /// Romaji của `text` (bóc `affixes` nếu có); `nil` = có mảnh không phiên được. Ném lỗi nạp / tải bảng tên Nhật
+    /// (`LocalNameFilterJapaneseNamesGate`, từ 1.3.1256 tải từ kho dữ liệu app lần đầu cần).
+    static func japanese(_ text: String, affixes: Affixes? = nil) async throws -> String? {
         let parts = split(text, affixes: affixes)
         let pieces = pieces(of: parts.core)
         guard !pieces.isEmpty else { return nil }
+        let table = try await LocalNameFilterJapaneseNamesGate.shared.table()
         var romaji: [String] = []
         for piece in pieces {
             guard let reading = japanese(piece, table: table) else { return nil }

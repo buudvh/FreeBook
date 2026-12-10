@@ -4,13 +4,13 @@ import Foundation
 struct AdBlockFilterStatus: Equatable, Sendable {
     /// Số luật WebKit sau chuyển đổi; `nil` = chưa từng biên dịch.
     var safariRuleCount: Int?
-    /// Thời điểm file bộ lọc được tải về; bản đóng gói ⇒ ngày ghi trong `adblock_bundled_meta.json`.
+    /// Thời điểm file bộ lọc được tải về; chưa tải ⇒ `nil`.
     var updatedAt: Date?
     /// Đang tải/biên dịch lại bộ này.
     var isUpdating: Bool
     /// Lỗi tải gần nhất (vẫn dùng bản cũ nếu có). Tải thành công thì xoá.
     var lastError: String?
-    /// Có file (tải hoặc đóng gói) đã biên dịch thành rule list.
+    /// Có file đã tải và đã biên dịch thành rule list.
     var hasData: Bool
 
     static let empty = AdBlockFilterStatus(

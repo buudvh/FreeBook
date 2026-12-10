@@ -50,16 +50,17 @@ final class LocalNameFilterMeaningComposer {
     /// `nil` ⇒ VietPhrase chưa nạp (không ghép được). `latinModel` khác `nil` ⇒ như bật "Ưu tiên tên Latin" có mô hình.
     /// `suffixes` / `prefixes` = danh sách hiệu lực **của truyện** (`LocalNameFilterSuffixStore.allSuffixes(bookId:)` /
     /// `LocalNameFilterPrefixStore.allPrefixes(bookId:)` — Chung + Riêng truyện); `loosensLatin` = công tắc "Nới đoán tên
-    /// Latin" hiệu lực của truyện (`LocalNameFilterLatinPreferenceStore.loosensLatin(bookId:)`); `prefersJapanese` = công
-    /// tắc "Ưu tiên tên Nhật" của truyện (`LocalNameFilterLatinPreferenceStore.japanese`). Không có mặc định để chỗ gọi nào
-    /// cũng phải truyền đúng bản của truyện. Gọi ngoài main (lần đầu bật tên Nhật sẽ đọc bảng ~0,9 MB).
+    /// Latin" hiệu lực của truyện (`LocalNameFilterLatinPreferenceStore.loosensLatin(bookId:)`); `japaneseNames` khác `nil`
+    /// ⇒ như bật "Ưu tiên tên Nhật" có bảng (chỗ gọi nạp qua `LocalNameFilterJapaneseNamesGate` khi truyện bật
+    /// `LocalNameFilterLatinPreferenceStore.japanese`). Không có mặc định để chỗ gọi nào cũng phải truyền đúng bản của truyện.
+    /// Gọi ngoài main.
     init?(
         bookId: String,
         suffixes: [LocalNameFilter.Suffix],
         latinModel: LocalNameFilterLatinModel?,
         prefixes: [LocalNameFilter.Suffix],
         loosensLatin: Bool,
-        prefersJapanese: Bool
+        japaneseNames: LocalNameFilterJapaneseNames?
     ) {
         guard let dictionaries = LocalNameFilterDictionaries.capture(bookId: bookId) else { return nil }
         let configuration = LocalNameFilter.Configuration(
@@ -69,7 +70,7 @@ final class LocalNameFilterMeaningComposer {
             prefersLatinNames: latinModel != nil,
             prefixes: prefixes,
             loosensLatinGuess: loosensLatin,
-            prefersJapaneseNames: prefersJapanese
+            prefersJapaneseNames: japaneseNames != nil
         )
         setup = LocalNameFilterSetup(configuration: configuration, dictionaries: dictionaries, rulesV3: true)
         self.configuration = configuration
@@ -78,7 +79,7 @@ final class LocalNameFilterMeaningComposer {
         self.suffixes = suffixes
         self.prefixes = prefixes
         self.loosensLatin = loosensLatin
-        japaneseNames = prefersJapanese ? LocalNameFilterJapaneseNames.shared : nil
+        self.japaneseNames = japaneseNames
     }
 
     /// Bộ ghép cho một bộ công tắc nới / tiền tố / hậu tố (nhớ lại để dùng cho các name sau).

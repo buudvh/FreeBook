@@ -2,7 +2,7 @@ import Foundation
 
 /// Bảng **tên Nhật** của Lọc name local — công tắc "Ưu tiên tên Nhật" theo truyện (2026-11-29, anh Bửu duyệt plan A + B
 /// ngày 28/11): tên người chưa có trong từ điển, viết bằng chữ Hán, ghép thành romaji (山中莉野 "Sơn Trung Lị Dã" ⇒
-/// "Yamanaka Rino"). Đóng trong app ở `Sources/Resources/Translation/NameFilterJapaneseNames.json` (định dạng 1, sinh bằng
+/// "Yamanaka Rino"). File `NameFilterJapaneseNames.json` (định dạng 1, sinh bằng
 /// `Tools/lac-export/export_jp_names.py` rồi lớp A2 `extend_jp_names.py`; bản tham chiếu Python dùng cùng file ở
 /// `Docs/Plans/local-name-filter-lac/jp-names-src/jp_names.json`):
 ///
@@ -14,8 +14,9 @@ import Foundation
 /// Phép ghép (`compose`) là bản chép đúng `jp_compose` của `Docs/Plans/local-name-filter-lac/name_meaning.py` (= `compose`
 /// trong `SPEC` của `export_jp_names.py`), chạy trên **code point** như `str` của Python.
 ///
-/// Đọc **một lần** mỗi tiến trình (`static let` khởi tạo lười, an toàn luồng) và chỉ khi có truyện bật công tắc — lượt lọc
-/// / bộ ghép nghĩa lấy `shared` ngoài main. Thiếu / hỏng file ⇒ `nil` + log ❌ ⇒ như tắt công tắc (không sập).
+/// Từ 1.3.1256 file **không đóng trong app**: tải từ kho dữ liệu app lần đầu cần, đọc một lần mỗi phiên app qua
+/// `LocalNameFilterJapaneseNamesGate.shared.table()` (async) — lượt lọc / bộ ghép nghĩa nhận bảng đã nạp qua tham số.
+/// Thiếu / hỏng file ⇒ log ❌ ⇒ như tắt công tắc (không sập).
 final class LocalNameFilterJapaneseNames: Sendable {
     typealias Word = LocalNameFilterWord
 
@@ -32,16 +33,12 @@ final class LocalNameFilterJapaneseNames: Sendable {
         let after: String
     }
 
-    static let resourceName = "NameFilterJapaneseNames"
     /// `format` của bảng mà bản này hiểu.
     static let supportedFormat = 1
     /// Độ dài phần tên (đã bóc danh xưng) được ghép — `jp_compose` của Python.
     static let nameLengths = 2...6
     /// Nguồn mecab-ipadic trong bảng (`JP_SOURCE_DICT`).
     private static let dictionarySource = 1
-
-    /// `nil` = thiếu / hỏng file (đã log ❌).
-    static let shared: LocalNameFilterJapaneseNames? = load()
 
     let maxPartLength: Int
     let surnames: [Word: Entry]
@@ -154,20 +151,7 @@ final class LocalNameFilterJapaneseNames: Sendable {
 
     // MARK: - Nạp
 
-    private static func load() -> LocalNameFilterJapaneseNames? {
-        guard let url = Bundle.main.url(forResource: resourceName, withExtension: "json"),
-              let data = try? Data(contentsOf: url) else {
-            AppLogger.shared.log("❌ [LọcName] Không đọc được \(resourceName).json trong bundle — tắt ghép tên Nhật")
-            return nil
-        }
-        guard let table = parse(data) else {
-            AppLogger.shared.log("❌ [LọcName] \(resourceName).json sai định dạng (cần format \(supportedFormat)) — tắt ghép tên Nhật")
-            return nil
-        }
-        return table
-    }
-
-    /// Đọc bảng định dạng 1; sai định dạng ⇒ `nil`. Mục lỗi lẻ (thiếu romaji, nguồn không phải số) bị bỏ qua.
+    /// Đọc bảng định dạng 1 (`LocalNameFilterJapaneseNamesGate`); sai định dạng ⇒ `nil`. Mục lỗi lẻ (thiếu romaji, nguồn không phải số) bị bỏ qua.
     static func parse(_ data: Data) -> LocalNameFilterJapaneseNames? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               (root["format"] as? Int) == supportedFormat,

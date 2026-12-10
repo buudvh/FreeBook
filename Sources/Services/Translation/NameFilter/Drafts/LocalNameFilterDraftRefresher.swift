@@ -113,9 +113,15 @@ enum LocalNameFilterDraftRefresher {
                 return nil
             }
         }
+        // Bật tên Nhật mà thiếu bảng ⇒ không ghép lại lần này (tránh ghi đè romaji bằng Hán-Việt), như thiếu mô hình Latin.
+        var japaneseNames: LocalNameFilterJapaneseNames?
+        if inputs.prefersJapaneseNames {
+            japaneseNames = await LocalNameFilterJapaneseNamesGate.shared.tableOrNil(context: "Gói tạm không ghép lại nghĩa")
+            if japaneseNames == nil { return nil }
+        }
         return LocalNameFilterMeaningComposer(
             bookId: inputs.bookId, suffixes: inputs.suffixes, latinModel: latinModel, prefixes: inputs.prefixes,
-            loosensLatin: inputs.loosensLatinGuess, prefersJapanese: inputs.prefersJapaneseNames
+            loosensLatin: inputs.loosensLatinGuess, japaneseNames: japaneseNames
         )
     }
 

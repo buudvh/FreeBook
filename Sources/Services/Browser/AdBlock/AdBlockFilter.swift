@@ -4,7 +4,8 @@ import Foundation
 /// (`https://filters.adtidy.org/ios/filters/<id>_optimized.txt`).
 ///
 /// `id` là filterId của AdGuard và là thứ **duy nhất** dùng để dựng tên file/định danh (`filters/<id>.txt`,
-/// `adblock-<id>`, `adguard-<id>.txt`) — không bao giờ nhận đường dẫn hay tên từ người dùng.
+/// `adblock-<id>`) — không bao giờ nhận đường dẫn hay tên từ người dùng. Từ 1.3.1256 app **không** đóng sẵn bộ nào (bỏ
+/// ~4,4 MB khỏi IPA): mọi bộ tải từ máy chủ AdGuard lần đầu bật, tới lúc tải xong trình duyệt chạy không luật.
 struct AdBlockFilter: Identifiable, Hashable, Sendable {
     let id: Int
     let name: String
@@ -15,12 +16,6 @@ struct AdBlockFilter: Identifiable, Hashable, Sendable {
     /// URL tải bản tối ưu cho iOS.
     var subscriptionURL: URL {
         URL(string: "https://filters.adtidy.org/ios/filters/\(id)_optimized.txt")!
-    }
-
-    /// Tên resource `.txt` của bản đóng gói kèm app (`Sources/Resources/AdBlock/adguard-<id>.txt`); `nil` với bộ
-    /// không đóng gói (chỉ có sau khi tải). Danh sách phải khớp `Scripts/update_adblock_snapshot.py`.
-    var bundledResourceName: String? {
-        Self.bundledFilterIds.contains(id) ? "adguard-\(id)" : nil
     }
 
     /// Đúng thứ tự hiển thị trong màn Cài đặt → Trình duyệt.
@@ -42,7 +37,4 @@ struct AdBlockFilter: Identifiable, Hashable, Sendable {
     static func filter(id: Int) -> AdBlockFilter? {
         catalog.first(where: { $0.id == id })
     }
-
-    /// Bốn bộ có bản đóng gói (`adguard-<id>.txt`).
-    private static let bundledFilterIds: Set<Int> = [2, 11, 214, 224]
 }

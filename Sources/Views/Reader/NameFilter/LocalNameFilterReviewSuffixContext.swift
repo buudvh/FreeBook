@@ -354,13 +354,21 @@ public final class LocalNameFilterReviewSuffixContext {
         }
         let model = latinModel
         let prefixes = LocalNameFilterPrefixStore.shared.allPrefixes(bookId: bookId)
-        let prefersJapanese = LocalNameFilterLatinPreferenceStore.japanese.isOn(bookId: bookId)
+        // Bật tên Nhật mà thiếu bảng (tải lỗi) ⇒ như thiếu mô hình Latin: không đổi gì.
+        var japaneseNames: LocalNameFilterJapaneseNames?
+        if LocalNameFilterLatinPreferenceStore.japanese.isOn(bookId: bookId) {
+            japaneseNames = await LocalNameFilterJapaneseNamesGate.shared.tableOrNil(
+                context: "Không ghép lại nghĩa sau khi \(reason)"
+            )
+            if japaneseNames == nil { return nil }
+        }
+        let japanese = japaneseNames
         // Tên Nhật: học tên rời từ các tên người máy ghép của màn duyệt (như lượt lọc).
         let personTerms = (autoMeanings ?? [:]).compactMap { $0.value.kind == .person ? $0.key : nil }
         return await Task.detached(priority: .userInitiated) { () -> [String: (meaning: String, isGuessed: Bool)] in
             guard let composer = LocalNameFilterMeaningComposer(
                 bookId: bookId, suffixes: suffixes, latinModel: model, prefixes: prefixes, loosensLatin: loosensLatin,
-                prefersJapanese: prefersJapanese
+                japaneseNames: japanese
             ) else {
                 return [:]
             }

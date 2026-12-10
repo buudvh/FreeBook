@@ -9,7 +9,8 @@ import Foundation
 ///   chạy **chỉ bộ luật** như trước bản LAC.
 /// - Bật "Ưu tiên tên Latin" (`Configuration.prefersLatinNames`): sau model LAC, trước chương đầu (để danh sách hiện dần đã
 ///   có tên đoán) nạp mô hình đoán tên Latin (`LocalNameFilterLatinModelGate`, ~155 KB, tải lần đầu, không phát sự kiện).
-///   Lỗi ⇒ log ❌ rồi lọc như tắt công tắc (không chọn nghĩa Latin, không đoán); huỷ ⇒ dừng như mọi bước khác.
+///   Lỗi ⇒ log ❌ rồi lọc như tắt công tắc (không chọn nghĩa Latin, không đoán); huỷ ⇒ dừng như mọi bước khác. Bật "Ưu
+///   tiên tên Nhật" ⇒ cũng vậy với bảng tên Nhật (`LocalNameFilterJapaneseNamesGate`, ~1 MB, tải lần đầu từ 1.3.1256).
 /// - Cập nhật dần như `run_live` của bản thử Python: sau mỗi khối, nếu từ lúc lần chụp trước **kết thúc** đã qua
 ///   ≥ max(1 s, 2 × thời gian lần chụp đó) thì chụp ⇒ `.update`. Khối cuối chỉ chụp một lần ⇒ `.finished`. Lần chụp nào
 ///   cũng phân tích lại toàn bộ phần đã đọc nên kết quả cuối y như chạy một lần.
@@ -133,8 +134,19 @@ public final class LocalNameFilterRun: @unchecked Sendable {
         }
         var latinModel: LocalNameFilterLatinModel?
         if configuration.prefersLatinNames {
-            switch await prepareLatinModel() {
-            case .model(let loaded): latinModel = loaded
+            switch await prepareExtra("mô hình đoán tên Latin — lọc như tắt Ưu tiên tên Latin", {
+                try await LocalNameFilterLatinModelGate.shared.model()
+            }) {
+            case .loaded(let loaded): latinModel = loaded
+            case .stop: return
+            }
+        }
+        var japaneseNames: LocalNameFilterJapaneseNames?
+        if configuration.prefersJapaneseNames {
+            switch await prepareExtra("bảng tên Nhật — lọc như tắt Ưu tiên tên Nhật", {
+                try await LocalNameFilterJapaneseNamesGate.shared.table()
+            }) {
+            case .loaded(let loaded): japaneseNames = loaded
             case .stop: return
             }
         }
@@ -144,7 +156,8 @@ public final class LocalNameFilterRun: @unchecked Sendable {
         emit(.progress(chaptersRead: 0, total: chapters.count))
 
         let engine = LocalNameFilterEngine(
-            configuration: configuration, dictionaries: dictionaries, usesLAC: tagger != nil, latinModel: latinModel
+            configuration: configuration, dictionaries: dictionaries, usesLAC: tagger != nil, latinModel: latinModel,
+            japaneseNames: japaneseNames
         )
         var stoppedEarly = false
         var lastReport: (report: LocalNameFilterEngine.Report, chapters: Int)?
@@ -222,25 +235,25 @@ public final class LocalNameFilterRun: @unchecked Sendable {
         )
     }
 
-    private enum LatinOutcome {
+    private enum ExtraOutcome<Value> {
         /// `nil` = không nạp được (đã log ❌) ⇒ lọc như tắt công tắc.
-        case model(LocalNameFilterLatinModel?)
+        case loaded(Value?)
         /// Bị huỷ.
         case stop
     }
 
-    /// Mô hình đoán tên Latin cho lượt bật "Ưu tiên tên Latin".
-    private func prepareLatinModel() async -> LatinOutcome {
+    /// Dữ liệu phụ của một công tắc (mô hình đoán tên Latin, bảng tên Nhật): lỗi ⇒ log ❌ "Không có `what`" rồi lọc như tắt
+    /// công tắc; huỷ ⇒ dừng như mọi bước khác.
+    private func prepareExtra<Value>(_ what: String, _ load: () async throws -> Value) async -> ExtraOutcome<Value> {
         do {
-            let model = try await LocalNameFilterLatinModelGate.shared.model()
-            return Task.isCancelled ? .stop : .model(model)
+            let value = try await load()
+            return Task.isCancelled ? .stop : .loaded(value)
         } catch is CancellationError {
             return .stop
         } catch {
             if Task.isCancelled { return .stop }
-            AppLogger.shared.log("❌ 🔎 [LọcName] Không có mô hình đoán tên Latin — lọc như tắt Ưu tiên tên Latin: "
-                + error.localizedDescription)
-            return .model(nil)
+            AppLogger.shared.log("❌ 🔎 [LọcName] Không có \(what): " + error.localizedDescription)
+            return .loaded(nil)
         }
     }
 

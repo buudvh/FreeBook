@@ -1,7 +1,7 @@
 import Foundation
 
-/// Nơi app tải model + dữ liệu VieNeu (Nano lẫn Turbo) từ 1.3.888: kho Hugging Face `raikiri1498/VieNeu-TTS`
-/// của anh Bửu. Đây là **bản sao nguyên văn** (từng byte) của các nguồn gốc, đúng revision app ghim trước đó:
+/// Nơi app tải model + dữ liệu VieNeu (Nano lẫn Turbo): thư mục `tts/vieneu/` của kho dữ liệu app `AppDataRepository`
+/// (1.3.1256; 1.3.888–1.3.1255 là kho Hugging Face `raikiri1498/VieNeu-TTS` của anh Bửu — thư mục này chép nguyên kho đó). Đây là **bản sao nguyên văn** (từng byte) của các nguồn gốc, đúng revision app ghim trước đó:
 /// - `common/` — file **dùng chung** cho Nano và Turbo:
 ///   - `sea_g2p.bin` = `pnnbao97/sea-g2p` @ `e825173f235d08ea19315b2b279fb11153b44cea` (`python/sea_g2p/sea_g2p.bin`)
 ///   - `speaker_encoder.onnx`, `denoiser.onnx` = có ở cả hai kho model bên dưới, trùng từng byte
@@ -16,16 +16,18 @@ import Foundation
 /// Ghim **commit** của kho mirror như trước: URL có sha là bất biến. Đổi file trong kho mà chưa đổi `revision` thì
 /// app vẫn tải bản cũ.
 enum VieNeuModelMirror {
-    static let repository = "raikiri1498/VieNeu-TTS"
-    /// Commit của `raikiri1498/VieNeu-TTS` có đủ file Nano + Turbo (2026-11-12).
-    static let revision = "3486d7dad160cf1b63d957bc5643d447b1e80cfb"
+    static let repository = AppDataRepository.id
+    /// Thư mục của VieNeu trong kho.
+    static let directory = "tts/vieneu"
+    /// Commit của kho dữ liệu app có đủ file Nano + Turbo (2026-12-10; file trùng từng byte bản `3486d7da` của kho cũ).
+    static let revision = "25cd290e5ac014233f4e05ab6b4e159cbdee7b46"
 
     /// File dùng chung cho Nano và Turbo — kho đặt ở `common/` thay vì thư mục của một model.
     static let commonFileNames: Set<String> = ["sea_g2p.bin", "speaker_encoder.onnx", "denoiser.onnx"]
 
-    /// `path` tương đối trong kho, vd `nano/text_encoder.onnx`, `turbo/gguf/voices/manifest.json`.
+    /// `path` tương đối thư mục `directory`, vd `nano/text_encoder.onnx`, `turbo/gguf/voices/manifest.json`.
     static func url(path: String) -> URL? {
-        URL(string: "https://huggingface.co/\(repository)/resolve/\(revision)/\(path)")
+        AppDataRepository.url(path: "\(directory)/\(path)", revision: revision)
     }
 
     /// Đường dẫn trong kho của một file mà `VieNeuModelStore` (Nano) tải theo tên: dùng chung ⇒ `common/`, còn lại

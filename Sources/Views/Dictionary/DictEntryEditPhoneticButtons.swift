@@ -29,8 +29,9 @@ enum DictEntryEditPhoneticButtons {
         }
     }
 
-    /// Phiên âm `source` (đã cắt khoảng trắng hai đầu): `nil` = không phiên được; ném lỗi khi không nạp được mô hình đoán
-    /// tên Latin (phiên âm Anh). Bóc tiền tố / hậu tố theo `affixes` rồi gắn lại nghĩa như trước.
+    /// Phiên âm `source` (đã cắt khoảng trắng hai đầu): `nil` = không phiên được; ném lỗi khi không nạp / tải được dữ liệu
+    /// (bảng tên Nhật — tải lần đầu từ 1.3.1256 —, mô hình đoán tên Latin). Bóc tiền tố / hậu tố theo `affixes` rồi gắn lại
+    /// nghĩa như trước.
     static func transliterate(
         _ source: String,
         kind: Kind,
@@ -39,9 +40,7 @@ enum DictEntryEditPhoneticButtons {
         let result: String?
         switch kind {
         case .japanese:
-            result = await Task.detached(priority: .userInitiated) {
-                LocalNameFilterPhonetic.japanese(source, affixes: affixes)
-            }.value
+            result = try await LocalNameFilterPhonetic.japanese(source, affixes: affixes)
         case .english:
             result = try await LocalNameFilterPhonetic.english(source, affixes: affixes)
         }

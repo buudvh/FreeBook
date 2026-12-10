@@ -48,11 +48,14 @@ final class LocalNameFilterEngine {
 
     /// `latinModel`: mô hình đoán tên Latin khi cấu hình bật "Ưu tiên tên Latin" và nạp được; `nil` ⇒ nghĩa như tắt
     /// (không chọn nghĩa Latin, không đoán; tập chữ phiên âm đóng trong app vẫn dùng để nhận mảnh tên chữ Latin).
+    /// `japaneseNames`: bảng tên Nhật (`LocalNameFilterJapaneseNamesGate`) khi cấu hình bật "Ưu tiên tên Nhật" và nạp được;
+    /// `nil` ⇒ như tắt.
     init(
         configuration: LocalNameFilter.Configuration,
         dictionaries: LocalNameFilterDictionaries,
         usesLAC: Bool,
-        latinModel: LocalNameFilterLatinModel? = nil
+        latinModel: LocalNameFilterLatinModel? = nil,
+        japaneseNames: LocalNameFilterJapaneseNames? = nil
     ) {
         let setup = LocalNameFilterSetup(configuration: configuration, dictionaries: dictionaries, rulesV3: usesLAC)
         self.setup = setup
@@ -65,7 +68,7 @@ final class LocalNameFilterEngine {
             prefixes: configuration.prefixes,
             affixes: configuration.suffixes,
             loosensLatinCore: configuration.loosensLatinGuess,
-            japaneseNames: configuration.prefersJapaneseNames ? LocalNameFilterJapaneseNames.shared : nil
+            japaneseNames: configuration.prefersJapaneseNames ? japaneseNames : nil
         )
     }
 

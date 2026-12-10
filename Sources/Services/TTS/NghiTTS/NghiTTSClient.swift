@@ -25,7 +25,8 @@ public final class NghiTTSClient {
         Voice(name: "adam")
     ]
 
-    private let baseURL = URL(string: "https://huggingface.co/raikiri1498/nghitts/resolve/main")!
+    /// Thư mục `tts/nghitts/` của kho dữ liệu app (`AppDataRepository`, 1.3.1256 — trước là kho `raikiri1498/nghitts`).
+    private let baseURL = AppDataRepository.baseURL(directory: "tts/nghitts")
     private let session: URLSession
     private let modelStore: ModelStore
 
@@ -184,14 +185,6 @@ public final class NghiTTSClient {
             throw TTSError.internalError("NGHI-TTS returned HTTP \(http.statusCode)")
         }
     }
-}
-
-public struct PrefetchResult: Codable {
-    public let voice: String
-    public let onnxCached: Bool
-    public let configCached: Bool
-    public let bytes: Int64
-    public let message: String
 }
 
 private extension CharacterSet {

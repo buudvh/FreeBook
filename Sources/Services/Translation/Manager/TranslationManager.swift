@@ -397,8 +397,8 @@ public final class TranslationManager: ObservableObject {
         var successCount = 0
         
         for (index, file) in files.enumerated() {
-            let urlString = "https://huggingface.co/datasets/raikiri1498/vietpharse/resolve/main/\(file.name)"
-            guard let url = URL(string: urlString) else { continue }
+            // Thư mục `translate/` của kho dữ liệu app (1.3.1256; trước là dataset `raikiri1498/vietpharse`).
+            guard let url = AppDataRepository.url(path: "translate/\(file.name)") else { continue }
             
             await MainActor.run {
                 self.downloadMessage = "Đang tải tệp \(file.name) (\(index + 1)/\(files.count))..."

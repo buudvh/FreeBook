@@ -243,9 +243,13 @@ struct MeaningTranslateButtonRow: View {
             switch action {
             case .quickTranslator:
                 break
-            case .phonetic:
-                AppLogger.shared.log("❌ [DictEdit] Không nạp được mô hình đoán tên Latin cho phiên âm Anh: \(error.localizedDescription)")
-                ToastManager.shared.show(message: "Không tải được mô hình phiên âm Anh", type: .error)
+            case .phonetic(let kind):
+                let data = kind == .japanese ? "bảng tên Nhật" : "mô hình đoán tên Latin"
+                AppLogger.shared.log("❌ [DictEdit] Không nạp được \(data) cho \(kind.noun): \(error.localizedDescription)")
+                ToastManager.shared.show(
+                    message: kind == .japanese ? "Không tải được bảng tên Nhật" : "Không tải được mô hình phiên âm Anh",
+                    type: .error
+                )
             case .extensionEngine(_, let target):
                 let name = engine?.name ?? "Tiện ích"
                 let message = TranslationExtensionResultParser.shortMessage(for: error)

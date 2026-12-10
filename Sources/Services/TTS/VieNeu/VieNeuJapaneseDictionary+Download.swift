@@ -8,7 +8,7 @@ extension VieNeuJapaneseDictionary {
     /// tiếp trong app**, không phải trọng số model. Bản tải về chỉ dùng để **trộn** (xem dưới) nên một
     /// bản mới hơn không thể làm hỏng thứ đang chạy.
     private static var remoteURL: URL? {
-        URL(string: "https://huggingface.co/raikiri1498/nghitts/resolve/main/\(fileName)")
+        AppDataRepository.baseURL(directory: "tts/nghitts").appendingPathComponent(fileName)
     }
 
     /// Tải từ điển tiếng Nhật ban đầu rồi **trộn** với bản dưới máy — **bản local thắng**.

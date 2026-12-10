@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// Gói graph **Core ML** của Nano cho "Tăng tốc Core ML" của trình đọc (`Scripts/vieneu_nano_coreml_export.py`): thư mục
-/// `nano-coreml/` của kho HF `raikiri1498/VieNeu-TTS`, kiểm dung lượng + sha256 theo `manifest.json`.
+/// `nano-coreml/` trong thư mục VieNeu của kho dữ liệu app (`VieNeuModelMirror`), kiểm dung lượng + sha256 theo `manifest.json`.
 ///
 /// Định dạng 3 (1.3.915): Gemm lưu trọng số chuyển vị (`transB=1`) để Core ML EP cất trọng số vào `weight.bin` thay vì
 /// viết thành chữ trong `model.mil` (báo cáo §13–14). File trọng số chuyển vị **cùng số byte** với bản cũ ⇒ `download`
@@ -18,9 +18,15 @@ import Foundation
 final class VieNeuCoreMLPackage: Sendable {
     /// **Ghim commit HF** (1.3.916, P2c): trình đọc dùng gói này, nên thử nghiệm sau ghi đè `nano-coreml/` trên `main`
     /// không được làm hỏng tính năng đã phát hành. Gói mới ⇒ đổi commit ở đây (cùng lúc với `supportedFormat` nếu
-    /// đổi định dạng). Commit `0d5d13ce` = định dạng 3 (Gemm `transB=1`, báo cáo §14–16).
-    static let revision = "0d5d13cecbd5eb00ce783374bd0666319975bf8b"
-    static let remoteBaseURL = "https://huggingface.co/\(VieNeuModelMirror.repository)/resolve/\(revision)/nano-coreml/"
+    /// đổi định dạng). Định dạng 3 (Gemm `transB=1`, báo cáo §14–16) — commit `0d5d13ce` của kho cũ `raikiri1498/VieNeu-TTS`,
+    /// từ 1.3.1256 là commit của kho dữ liệu app (file trùng từng byte).
+    static let revision = "25cd290e5ac014233f4e05ab6b4e159cbdee7b46"
+    /// Commit mà dấu "đã qua tự kiểm" (`VieNeuCoreMLAccelerator.isVerified`) coi là **cùng gói** với `revision`: `0d5d13ce`
+    /// của kho cũ chứa đúng các file này (1.3.1256 chỉ đổi kho) — máy đã tự kiểm không phải biên dịch + kiểm lại. Gói mới
+    /// thật sự ⇒ bỏ commit cũ khỏi đây.
+    static let verifiedRevisions: Set<String> = [revision, "0d5d13cecbd5eb00ce783374bd0666319975bf8b"]
+    static let remoteBaseURL = "https://huggingface.co/\(VieNeuModelMirror.repository)/resolve/\(revision)/"
+        + "\(VieNeuModelMirror.directory)/nano-coreml/"
     /// Dấu "đã qua tự kiểm" của trình đọc (`VieNeuCoreMLAccelerator`) — xoá cache là xoá dấu này.
     static let readerVerifiedMarkerName = "reader-verified.json"
     static let manifestName = "manifest.json"

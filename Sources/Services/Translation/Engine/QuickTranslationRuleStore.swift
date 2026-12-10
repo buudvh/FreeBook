@@ -17,9 +17,9 @@ public final class QuickTranslationRuleStore: ObservableObject {
     /// Tên file trên máy **và** tên file trên HuggingFace — giữ trùng nhau để người dùng tải tay rồi
     /// nhập vào cũng khớp.
     public static let ruleFileName = "QuickTranslateRules.txt"
-    /// Cùng dataset với `TranslationManager.downloadDefaultDictionaries`.
+    /// Thư mục `translate/` của kho dữ liệu app (`AppDataRepository`; trước 1.3.1256: dataset `raikiri1498/vietpharse`).
     public static let downloadURLString =
-        "https://huggingface.co/datasets/raikiri1498/vietpharse/resolve/main/QuickTranslateRules.txt"
+        "https://huggingface.co/\(AppDataRepository.id)/resolve/main/translate/QuickTranslateRules.txt"
 
     private static let maxStoredIssues = 400
     /// Chặn file lạ quá lớn trước khi parse: bộ rule lớn nhất đã biết (`Rule_new.txt`) là 690 KB.

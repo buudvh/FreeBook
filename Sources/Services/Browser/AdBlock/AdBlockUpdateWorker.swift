@@ -6,8 +6,7 @@ import Foundation
 /// - Hạn dùng đọc từ dòng `! Expires: N days` của chính bộ lọc (thiếu ⇒ 5 ngày).
 /// - Lỗi mạng/HTTP/nội dung ⇒ **giữ file cũ**, ghi `lastError`, log `❌`. Không có vòng retry: lần mở app sau
 ///   (`AdBlockRuleListProvider.warmUp`) hoặc nút "Cập nhật ngay" thử lại.
-/// - Chưa từng tải ⇒ nguồn là bản đóng gói (`adguard-<id>.txt` trong bundle), ngày lấy từ
-///   `adblock_bundled_meta.json`.
+/// - Chưa từng tải ⇒ chưa có nguồn, luôn tới hạn tải (1.3.1256 bỏ bản đóng gói `adguard-<id>.txt` khỏi app).
 ///
 /// Không biên dịch gì — `AdBlockRuleListProvider` điều phối chuyển đổi/biên dịch và gọi `recordCompiled` để lưu
 /// khoá biên dịch vào meta (cùng file, nên mọi ghi meta đi qua actor này).
@@ -22,7 +21,7 @@ actor AdBlockUpdateWorker {
         var checksum: String?
         var sourceRuleCount: Int?
         var safariRuleCount: Int?
-        /// sha256 của file nguồn (tải hoặc đóng gói) đã biên dịch vào `WKContentRuleListStore`.
+        /// sha256 của file nguồn đã tải đã biên dịch vào `WKContentRuleListStore`.
         var compiledSourceChecksum: String?
         /// sha256 của JSON luật WebKit đã biên dịch.
         var compiledJSONChecksum: String?
@@ -32,13 +31,12 @@ actor AdBlockUpdateWorker {
         var lastErrorAt: Date?
     }
 
-    /// Nội dung để biên dịch: file đã tải, nếu không có thì bản đóng gói.
+    /// Nội dung để biên dịch: file đã tải.
     struct FilterSource: Sendable {
         let text: String
         /// sha256 của đúng byte nguồn.
         let checksum: String
         let updatedAt: Date?
-        let isBundled: Bool
     }
 
     /// Dữ liệu để dựng `AdBlockFilterStatus` mà không cần biên dịch.
@@ -51,15 +49,11 @@ actor AdBlockUpdateWorker {
     }
 
     enum DownloadOutcome: Equatable, Sendable {
-        /// Nội dung khác bản đang có (hoặc trước đó chỉ có bản đóng gói) ⇒ cần biên dịch lại.
+        /// Nội dung khác bản đang có (hoặc trước đó chưa có) ⇒ cần biên dịch lại.
         case updated
         /// Tải được nhưng trùng checksum bản đã tải — chỉ làm mới hạn dùng.
         case unchanged
         case failed(String)
-    }
-
-    private struct BundledMeta: Decodable {
-        let downloadedAt: Date
     }
 
     static let defaultExpiresSeconds: TimeInterval = 5 * 24 * 60 * 60
@@ -76,8 +70,6 @@ actor AdBlockUpdateWorker {
     }()
 
     private var metaCache: [String: FilterMeta]?
-    private var bundledMetaLoaded = false
-    private var bundledDownloadedAt: Date?
 
     private init() {}
 
@@ -87,15 +79,14 @@ actor AdBlockUpdateWorker {
         allMeta()[Self.key(id)]
     }
 
-    /// Các bộ trong `ids` cần tải: `force`, hoặc file đã tải quá hạn, hoặc chưa tải mà bản đóng gói đã quá 5 ngày
-    /// (bộ không đóng gói mà chưa tải ⇒ luôn cần). Giữ thứ tự của `ids`.
+    /// Các bộ trong `ids` cần tải: `force`, hoặc file đã tải quá hạn, hoặc chưa tải. Giữ thứ tự của `ids`.
     func filtersDue(_ ids: [Int], force: Bool, now: Date = Date()) -> [Int] {
         guard !force else { return ids }
         return ids.filter { isExpired(id: $0, now: now) }
     }
 
     func hasSource(for filter: AdBlockFilter) -> Bool {
-        hasDownloadedFile(id: filter.id) || bundledURL(for: filter) != nil
+        hasDownloadedFile(id: filter.id)
     }
 
     func source(for filter: AdBlockFilter) -> FilterSource? {
@@ -105,29 +96,20 @@ actor AdBlockUpdateWorker {
             return FilterSource(
                 text: String(decoding: data, as: UTF8.self),
                 checksum: data.sha256Hex(),
-                updatedAt: meta(id: filter.id)?.downloadedAt ?? modifiedAt,
-                isBundled: false
+                updatedAt: meta(id: filter.id)?.downloadedAt ?? modifiedAt
             )
         }
-        guard let url = bundledURL(for: filter), let data = try? Data(contentsOf: url), !data.isEmpty else { return nil }
-        return FilterSource(
-            text: String(decoding: data, as: UTF8.self),
-            checksum: data.sha256Hex(),
-            updatedAt: bundledDate(),
-            isBundled: true
-        )
+        return nil
     }
 
     func statusSeed(for filter: AdBlockFilter) -> StatusSeed {
         let entry = meta(id: filter.id)
         let downloaded = hasDownloadedFile(id: filter.id)
-        let bundled = bundledURL(for: filter) != nil
-        let updatedAt: Date? = downloaded ? entry?.downloadedAt : (bundled ? bundledDate() : nil)
         return StatusSeed(
             safariRuleCount: entry?.safariRuleCount,
-            updatedAt: updatedAt,
+            updatedAt: downloaded ? entry?.downloadedAt : nil,
             lastError: entry?.lastError,
-            hasCompiledData: (downloaded || bundled) && entry?.compiledSourceChecksum != nil
+            hasCompiledData: downloaded && entry?.compiledSourceChecksum != nil
         )
     }
 
@@ -204,9 +186,7 @@ actor AdBlockUpdateWorker {
             // Đồng hồ máy từng chạy nhanh (ngày tải nằm ở tương lai) ⇒ coi như quá hạn, không kẹt mãi.
             return age >= expires || age < -86_400
         }
-        guard let filter = AdBlockFilter.filter(id: id), bundledURL(for: filter) != nil,
-              let bundledAt = bundledDate() else { return true }
-        return now.timeIntervalSince(bundledAt) >= Self.defaultExpiresSeconds
+        return true
     }
 
     /// `! Expires: 5 days (update frequency)` / `! Expires: 12 hours`. Kẹp trong 1 giờ … 30 ngày.
@@ -239,25 +219,6 @@ actor AdBlockUpdateWorker {
 
     private func hasDownloadedFile(id: Int) -> Bool {
         FileManager.default.fileExists(atPath: AdBlockPaths.filterFile(id: id).path)
-    }
-
-    private func bundledURL(for filter: AdBlockFilter) -> URL? {
-        guard let name = filter.bundledResourceName else { return nil }
-        return Bundle.main.url(forResource: name, withExtension: "txt")
-    }
-
-    private func bundledDate() -> Date? {
-        if bundledMetaLoaded { return bundledDownloadedAt }
-        bundledMetaLoaded = true
-        guard let url = Bundle.main.url(forResource: "adblock_bundled_meta", withExtension: "json"),
-              let data = try? Data(contentsOf: url) else {
-            AppLogger.shared.log("❌ 🛡️ [AdBlock] Thiếu adblock_bundled_meta.json trong bundle")
-            return nil
-        }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        bundledDownloadedAt = (try? decoder.decode(BundledMeta.self, from: data))?.downloadedAt
-        return bundledDownloadedAt
     }
 
     private func allMeta() -> [String: FilterMeta] {
