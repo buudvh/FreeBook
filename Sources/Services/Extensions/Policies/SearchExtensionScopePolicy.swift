@@ -15,8 +15,12 @@ import Foundation
 /// - **Nguồn Legado** (chung index với tiện ích JS): Khám phá dùng `isDiscoverable`, Tìm kiếm/Đổi nguồn dùng
 ///   `isSearchScoped` — nguồn tắt, loại không hỗ trợ hay thiếu rule không bao giờ lọt vào.
 public enum SearchExtensionScopePolicy {
-    /// Các loại hiện trên hàng chip, theo thứ tự cố định.
-    public static let browsableKinds: [ExtensionContentKind] = [.text, .comic, .video, .audio]
+    /// Các loại hiện trên hàng chip (Khám phá, Kệ), theo thứ tự cố định. Diễn đàn / tin tức (plan 2026-12-10) duyệt được
+    /// ở Khám phá nhưng **không** vào Tìm kiếm chung (`searchKinds`).
+    public static let browsableKinds: [ExtensionContentKind] = [.text, .comic, .video, .audio, .forum, .news]
+
+    /// Các loại của Tìm kiếm chung / Đổi nguồn (anh Bửu: diễn đàn / tin tức chỉ tìm trong nguồn).
+    public static let searchKinds: [ExtensionContentKind] = [.text, .comic, .video, .audio]
 
     public static func kind(of ext: Extension) -> ExtensionContentKind {
         ExtensionContentKind(typeString: ext.type)
@@ -69,7 +73,7 @@ public enum SearchExtensionScopePolicy {
     ) -> [Extension] {
         // Bỏ nguồn Legado không tìm được **trước** khi lọc loại/NSFW: hàng nghìn bản ghi Legado tắt không phải đi qua
         // bộ phân loại NSFW mỗi lượt vẽ.
-        let candidates = extensions.filter { isSearchScoped($0) }
+        let candidates = extensions.filter { isSearchScoped($0) && searchKinds.contains(kind(of: $0)) }
         let scoped: [Extension]
         if let packageId = changeSourcePackageId {
             if let bookKind = ExtensionContentKind.resolveIfKnown(packageId: packageId) {

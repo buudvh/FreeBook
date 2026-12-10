@@ -24,6 +24,8 @@ public struct ExtensionItemResult: Identifiable, Hashable {
     public let replySource: CommentReplySource?
     /// Tổng số trả lời script khai (`reply_count`); `nil` = không khai.
     public let replyCount: Int?
+    /// Trường diễn đàn / tin tức của item (`ForumListInfo`); `nil` = không có trường nào (item thường).
+    public var forumInfo: ForumListInfo? = nil
 
     public init(
         name: String,

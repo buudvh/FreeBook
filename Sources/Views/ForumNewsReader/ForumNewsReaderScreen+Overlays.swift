@@ -1,0 +1,97 @@
+import SwiftUI
+
+/// Ngăn kéo ⋯, sheet và màn phủ của màn đọc diễn đàn / tin tức: Cài đặt trình đọc (`ReaderSettingsView`, ẩn hai công tắc
+/// tên chương), Từ điển truyện (toàn màn như Reader — chỉ khi đã có sách), danh sách trang (nấc 0,88), trình xem ảnh,
+/// trình phát video / âm thanh, Tất cả bình luận (bài báo), trình duyệt (link trong bài, "Mở bằng trình duyệt", "Mở link
+/// lỗi").
+extension ForumNewsReaderScreen {
+    func withOverlays<Content: View>(_ content: Content) -> some View {
+        content
+            .sideDrawerMenu(isPresented: $showingMenu, title: request.kind == .news ? "Bài báo" : "Chủ đề") {
+                SideDrawerActionRow("Cài đặt trình đọc", systemImage: "textformat.size") { showingSettings = true }
+                if bookExists {
+                    SideDrawerActionRow("Từ điển truyện", systemImage: "book.closed") { showingDictionary = true }
+                }
+                SideDrawerActionRow("Mở bằng trình duyệt", systemImage: "safari") { openURL(request.detailUrl) }
+            }
+            .sheet(isPresented: $showingSettings, onDismiss: syncTranslation) {
+                ReaderSettingsView(
+                    bookId: bookId,
+                    fontSize: $fontSize,
+                    lineSpacing: $lineSpacing,
+                    fontFamily: $fontFamily,
+                    selectedTheme: $theme,
+                    isTranslationEnabled: $isTranslationEnabled,
+                    showChapterTitle: .constant(false),
+                    removeDuplicatedTitle: .constant(false),
+                    packageId: request.packageId,
+                    sourceName: request.sourceName,
+                    showsChapterTitleOptions: false,
+                    onShowChapterTitleChanged: { _ in },
+                    onRemoveDuplicatedTitleChanged: { _ in }
+                )
+            }
+            .fullScreenCover(isPresented: $showingDictionary, onDismiss: syncTranslation) {
+                NavigationStack {
+                    BookDictionaryView(bookId: bookId, bookName: request.title ?? "", isPresentedAsSheet: true)
+                }
+            }
+            .sheet(isPresented: $showingPageList) {
+                if let thread {
+                    ForumPageListSheet(session: thread, theme: theme) { index in
+                        showingPageList = false
+                        thread.open(pageIndex: index)
+                    }
+                    .presentationDetents([.fraction(0.88)])
+                    .presentationDragIndicator(.visible)
+                }
+            }
+            .fullScreenCover(item: $imageTarget) { target in
+                RichImageViewer(url: target.url, headers: target.headers) { imageTarget = nil }
+            }
+            .fullScreenCover(item: $mediaTarget) { target in
+                ZStack(alignment: .topLeading) {
+                    Color.black.ignoresSafeArea()
+                    RichMediaPlayerView(url: target.url, headers: target.headers)
+                        .ignoresSafeArea()
+                    Button { mediaTarget = nil } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: HeaderMetrics.iconFontSize, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Color.white.opacity(0.18), in: Circle())
+                    }
+                    .padding(16)
+                    .accessibilityLabel("Đóng trình phát")
+                }
+            }
+            .sheet(item: $commentsTarget) { target in
+                commentsSheet(target.comment)
+            }
+            .sourcePageBrowser(link: $browserLink, packageId: request.packageId)
+            .errorLinkBrowser(link: $errorLink, packageId: request.packageId) {
+                thread?.retry()
+                news?.start()
+            }
+    }
+
+    @ViewBuilder
+    private func commentsSheet(_ comment: NewsArticle.Comment) -> some View {
+        let ext = ExtensionLibraryRepository.snapshot(packageId: request.packageId)
+        Group {
+            NavigationStack {
+                AllCommentsView(
+                    category: CategoryResult(title: comment.title, input: comment.input, script: comment.script),
+                    localPath: ext?.localPath ?? "",
+                    downloadUrl: ext?.downloadUrl ?? "",
+                    configJson: ext?.configJson ?? "{}",
+                    chineseText: BookDetailText(options: translator?.metaOptions ?? .passthrough, store: translator?.meta),
+                    host: request.host,
+                    extensionPackageId: request.packageId
+                )
+            }
+            .presentationDragIndicator(.visible)
+        }
+        .appGlassSheet()
+    }
+}

@@ -84,7 +84,7 @@ enum DownloadStartChapterCatalog {
         case .audio:
             // Âm thanh chưa có bản tải trên máy ⇒ không bài nào "đã tải".
             return []
-        case .text, .unsupported:
+        case .text, .forum, .news, .unsupported:
             return nil
         }
     }

@@ -24,7 +24,7 @@ public enum BookExportFormat: String, CaseIterable, Sendable {
         switch kind {
         case .comic: return [.cbz, .pdf]
         case .video: return [.video]
-        case .audio: return []
+        case .audio, .forum, .news: return []
         case .text, .unsupported: return [.txt, .epub3, .fb2, .mobi]
         }
     }

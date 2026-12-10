@@ -15,6 +15,11 @@ public enum ExtensionContentKind: String, Sendable {
     case video
     /// Tiện ích loại `audio` (album / bài nghe): màn nghe riêng (`AudioPlaybackSession`), chưa có tải / xuất.
     case audio
+    /// Tiện ích diễn đàn của vbook (`type: "forum"`): chủ đề mở thẳng màn đọc từng trang (`posts.js`), không trang Chi
+    /// tiết, không mục lục / tải / xuất / TTS (plan `2026-12-10-plan-forum-news-extension.md`).
+    case forum
+    /// Tiện ích tin tức của vbook (`type: "news"`): bài báo mở thẳng màn đọc (`article.js`).
+    case news
     case unsupported
 
     /// Chuẩn hoá giá trị `type` thô (`novel`, `chinese_novel`, `"novel,comic"`, `comic`, `video`, `tts`…).
@@ -28,6 +33,10 @@ public enum ExtensionContentKind: String, Sendable {
             self = .video
         case ExtensionFilterGroups.audioGroup:
             self = .audio
+        case ExtensionFilterGroups.forumGroup:
+            self = .forum
+        case ExtensionFilterGroups.newsGroup:
+            self = .news
         default:
             self = .unsupported
         }
@@ -77,6 +86,26 @@ public enum ExtensionContentKind: String, Sendable {
         self == .video || self == .audio
     }
 
+    /// Diễn đàn / tin tức (vbook `forum` / `news`): đọc bằng màn riêng (`ForumNewsReaderScreen`), không đi pipeline chương.
+    public var isForumNews: Bool {
+        self == .forum || self == .news
+    }
+
+    /// Item danh sách mở **thẳng** màn của nó (phim, âm thanh, chủ đề, bài báo), không bao giờ mở trang Chi tiết.
+    public var opensDirectly: Bool {
+        isPlayable || isForumNews
+    }
+
+    /// Loại theo `type` của **một item** (hợp đồng vbook: item `type: "forum"` / `"news"` của tiện ích bất kỳ mở thẳng màn
+    /// đọc). Không phải hai giá trị đó ⇒ `nil` (theo loại của tiện ích).
+    public static func itemKind(_ rawType: String) -> ExtensionContentKind? {
+        switch rawType.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "forum": return .forum
+        case "news": return .news
+        default: return nil
+        }
+    }
+
     /// Nhãn trùng nhãn nhóm thể loại của kho (`ExtensionFilterGroups.typeGroupLabel`).
     public var label: String {
         switch self {
@@ -84,6 +113,8 @@ public enum ExtensionContentKind: String, Sendable {
         case .comic: return ExtensionFilterGroups.typeGroupLabel(ExtensionFilterGroups.comicGroup)
         case .video: return ExtensionFilterGroups.typeGroupLabel(ExtensionFilterGroups.videoGroup)
         case .audio: return ExtensionFilterGroups.typeGroupLabel(ExtensionFilterGroups.audioGroup)
+        case .forum: return ExtensionFilterGroups.typeGroupLabel(ExtensionFilterGroups.forumGroup)
+        case .news: return ExtensionFilterGroups.typeGroupLabel(ExtensionFilterGroups.newsGroup)
         case .unsupported: return "Không hỗ trợ"
         }
     }
@@ -94,6 +125,8 @@ public enum ExtensionContentKind: String, Sendable {
         switch self {
         case .video: return "video"
         case .audio: return "audio"
+        case .forum: return "chủ đề"
+        case .news: return "bài báo"
         case .text, .comic, .unsupported: return "truyện"
         }
     }
@@ -104,6 +137,8 @@ public enum ExtensionContentKind: String, Sendable {
         case .comic: return "photo.on.rectangle"
         case .video: return "play.rectangle"
         case .audio: return "music.note"
+        case .forum: return "bubble.left.and.bubble.right"
+        case .news: return "newspaper"
         case .unsupported: return "questionmark.square.dashed"
         }
     }

@@ -19,7 +19,7 @@ enum BookListLayoutScope: String, CaseIterable, Identifiable {
         case .comic: self = .comic
         case .video: self = .video
         case .audio: self = .audio
-        case .text, .unsupported: self = .text
+        case .text, .forum, .news, .unsupported: self = .text
         }
     }
 

@@ -47,6 +47,57 @@ extension ExtensionManager {
         }
     }
 
+    /// Trang khám phá của một **script bất kỳ** (tab / thể loại `type: "explore"`, action `explore`): `execute(input)` trả
+    /// sections như `explore.js` (hợp đồng vbook).
+    func exploreScript(localPath: String, downloadUrl: String = "", configJson: String = "{}", script scriptName: String,
+                       input: String) async throws -> [ExploreSection] {
+        let value = try await runExploreScript(localPath: localPath, downloadUrl: downloadUrl, configJson: configJson,
+                                               scriptName: scriptName, arguments: [input], label: "explore page")
+        let sourceHost = ExtensionHostResolver.sourceUrl(localPath: localPath)
+        return withExtendedLifetime(value.runner) { Self.exploreSections(from: value.data, sourceHost: sourceHost) }
+    }
+
+    /// Một trang của section **tự nạp**: `script` `execute(input, page)` (`page` = `""` ở trang đầu, sau là `data2` lượt
+    /// trước) trả item như item khám phá (`action`, `type`… áp như thường). `next` rỗng / trùng ⇒ `nil`.
+    func exploreSectionPage(localPath: String, downloadUrl: String = "", configJson: String = "{}",
+                            section: ExploreSection, page: String) async throws -> (items: [ExploreItem], next: String?) {
+        let value = try await runExploreScript(localPath: localPath, downloadUrl: downloadUrl, configJson: configJson,
+                                               scriptName: section.script, arguments: [section.input, page],
+                                               label: "explore section")
+        let sourceHost = ExtensionHostResolver.sourceUrl(localPath: localPath)
+        let pageId = page.isEmpty ? section.id : "\(section.id)@\(page)"
+        let items = withExtendedLifetime(value.runner) {
+            Self.exploreItems(value.data, sectionId: pageId, allowsUnnamed: section.kind == .banner, sourceHost: sourceHost)
+        }
+        let next = value.next.flatMap { $0 == page ? nil : $0 }
+        return (items, next)
+    }
+
+    /// Chạy `scriptName` (tên file trong gói) rồi trả `data` + token trang kế (`data2`). Lỗi bọc `ExtensionLoadError`.
+    private func runExploreScript(localPath: String, downloadUrl: String, configJson: String, scriptName: String,
+                                  arguments: [Any], label: String) async throws -> (data: JSValue, next: String?, runner: JSExecutor) {
+        var executor: JSExecutor?
+        do {
+            guard let script = ExtensionPackageReader.script(named: scriptName, localPath: localPath) else {
+                throw ExtensionManagerError.sourceResponse(message: "Không thấy script \(scriptName) trong tiện ích")
+            }
+            AppLogger.shared.log("🔍 [ExtensionManager][\(script.fileName)] \(label): arguments=\(arguments)")
+            let runner = JSExecutor(localPath: localPath, downloadUrl: downloadUrl)
+            executor = runner
+            runner.injectGlobals(getCombinedConfigs(localPath: localPath, configJson: configJson))
+            let raw = try await runner.runAsync(scriptContent: try script.text(), functionName: "execute", arguments: arguments)
+            let own = raw.isObject ? JSValueReader.cleanString(raw.objectForKeyedSubscript("next")) : nil
+            let next = own.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+            let data = try verifyJSResponse(raw, extName: ExtensionPackageReader.packageName(localPath: localPath), scriptName: label)
+            return (data, next, runner)
+        } catch {
+            if !(error is CancellationError) {
+                AppLogger.shared.log("❌ [ExtensionManager] \(label) \(scriptName) lỗi: \(error.localizedDescription)")
+            }
+            throw ExtensionLoadError.wrapping(error, executor: executor)
+        }
+    }
+
     // MARK: - Parse
 
     /// Mảng section gốc → `[ExploreSection]`. Giá trị không phải mảng ⇒ `[]`.
@@ -71,8 +122,10 @@ extension ExtensionManager {
             usedIds.insert(id)
 
             let items = exploreItems(raw.forProperty("items"), sectionId: id, allowsUnnamed: kind == .banner, sourceHost: sourceHost)
-            guard !items.isEmpty else { continue }
-            sections.append(ExploreSection(
+            // Section tự nạp (hợp đồng vbook): `script` (+ `input`) thay cho `items` — giữ lại dù chưa có item nào.
+            let script = items.isEmpty ? exploreText(raw.forProperty("script")) : ""
+            guard !items.isEmpty || !script.isEmpty else { continue }
+            var section = ExploreSection(
                 id: id,
                 title: exploreText(raw.forProperty("title")),
                 subtitle: exploreText(raw.forProperty("subtitle")),
@@ -80,7 +133,10 @@ extension ExtensionManager {
                 shape: ExploreSection.Shape(rawValue: exploreToken(raw.forProperty("shape"))) ?? .book,
                 items: items,
                 more: exploreAction(raw.forProperty("more"))
-            ))
+            )
+            section.script = script
+            section.input = JSValueReader.cleanString(raw.forProperty("input")) ?? ""
+            sections.append(section)
         }
         return sections
     }
@@ -109,7 +165,10 @@ extension ExtensionManager {
                 tag: base.tag,
                 host: base.host,
                 type: base.type.lowercased(),
-                action: action
+                action: action,
+                author: base.author,
+                avatar: base.avatar,
+                forumInfo: base.forumInfo
             ))
         }
         return items

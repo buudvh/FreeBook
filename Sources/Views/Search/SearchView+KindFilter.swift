@@ -23,7 +23,7 @@ extension SearchView {
         .padding(.vertical, 6)
 
         if searchAllSources && sameKindScopePackageId == nil {
-            ExtensionKindFilterBar(selection: $searchKindFilter)
+            ExtensionKindFilterBar(selection: $searchKindFilter, kinds: SearchExtensionScopePolicy.searchKinds)
                 .onChange(of: searchKindFilter) { _, _ in
                     rerunSearchAfterKindChange()
                 }

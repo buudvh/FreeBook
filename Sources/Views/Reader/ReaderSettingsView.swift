@@ -14,6 +14,8 @@ struct ReaderSettingsView: View {
 
     var packageId: String = ""
     var sourceName: String = ""
+    /// `false` ⇒ ẩn hai công tắc tên chương (màn đọc diễn đàn / tin tức không có chương).
+    var showsChapterTitleOptions = true
 
     /// Hai công tắc tiêu đề chương không tự đủ: `ReaderViewModel` đọc cờ từ UserDefaults theo từng
     /// truyện lúc dựng `[ParagraphItem]`, nên đổi binding thôi thì màn hình không đổi gì. `ReaderView`
@@ -123,7 +125,9 @@ struct ReaderSettingsView: View {
                     ruleEngineOptions
                 }
 
-                chapterTitleOptions
+                if showsChapterTitleOptions {
+                    chapterTitleOptions
+                }
             }
             .padding()
         }
@@ -131,9 +135,10 @@ struct ReaderSettingsView: View {
         // ở `ReaderView`). Lần đầu tính theo phần tử: lề 16 · tiêu đề 38 · cỡ chữ / giãn dòng 54 · kiểu chữ 22 · nền đọc 54 ·
         // khung dịch 209 · hai công tắc tiêu đề chương 91 · 5 khoảng × 16 · lề 16 · vạch home 34 ≈ 614 ⇒ 610; đang bật dịch
         // thêm hai hàng rule 86 + khoảng 16 ⇒ 720. Nhớ riêng theo trạng thái dịch lúc mở (bộ nấc dựng một lần ở lượt vẽ đầu).
+        // Màn đọc diễn đàn / tin tức (không hai công tắc tên chương: − 91 − 16) nhớ riêng.
         .fittedSheet(
-            "Cài đặt trình đọc · \(isTranslationEnabled ? "có dịch" : "không dịch")",
-            fallbackHeight: isTranslationEnabled ? 720 : 610
+            "Cài đặt trình đọc · \(isTranslationEnabled ? "có dịch" : "không dịch")\(showsChapterTitleOptions ? "" : " · diễn đàn")",
+            fallbackHeight: (isTranslationEnabled ? 720 : 610) - (showsChapterTitleOptions ? 0 : 107)
         )
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showingRulePriority) {

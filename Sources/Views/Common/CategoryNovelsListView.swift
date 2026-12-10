@@ -124,6 +124,8 @@ struct CategoryNovelsListView: View {
                         sourceName: sourceName,
                         modelContainer: modelContext.container
                     ),
+                    forumNewsKind: ExtensionContentKind.resolve(packageId: extensionPackageId),
+                    packageId: extensionPackageId,
                     onSelectNovel: { novel in
                         if let onSelectVideo, ContentDetailRouter.isVideo(packageId: extensionPackageId) {
                             onSelectVideo(novel)

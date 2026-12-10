@@ -10,6 +10,8 @@ import Foundation
 enum BookContentKindResolver {
     static func kind(bookId: String, packageId: String) -> ExtensionContentKind {
         if let override = LegadoBookTypeOverride.shared.contentKind(bookId: bookId, packageId: packageId) { return override }
+        // Chủ đề / bài báo mở từ item `type: forum|news` của tiện ích khác loại (`ForumNewsBookKindStore`).
+        if let forumNews = ForumNewsBookKindStore.shared.kind(bookId: bookId) { return forumNews }
         if let known = ExtensionContentKind.resolveIfKnown(packageId: packageId) { return known }
         if !ComicOfflineStore.downloadedChapterIndexes(bookId: bookId).isEmpty { return .comic }
         return VideoOfflineStore.downloadedEpisodeIndexes(bookId: bookId).isEmpty ? .text : .video
@@ -19,7 +21,7 @@ enum BookContentKindResolver {
     static func isTextBook(bookId: String, packageId: String) -> Bool {
         switch kind(bookId: bookId, packageId: packageId) {
         case .text, .unsupported: return true
-        case .comic, .video, .audio: return false
+        case .comic, .video, .audio, .forum, .news: return false
         }
     }
 }

@@ -33,15 +33,27 @@ struct SearchSingleSourceResultsView: View {
     /// Nguồn âm thanh / phim (không đổi nguồn) ⇒ mỗi hàng / thẻ có ⋮ "Thêm vào playlist / Thêm vào kệ" (1.3.810).
     var playlistContext: PlaylistListAddContext? = nil
 
+    /// Hàng chủ đề / bài báo (`ForumNewsListRow`) cần một store chữ — Tìm kiếm chỉ QT (`request: nil`).
+    @State private var forumTextStore = ExtensionTextTranslationStore()
+
     private static let preloadDistance = 5
     private static let footerId = "loadMoreFooter"
 
     var body: some View {
-        if layout.mode.isGrid {
-            gridBody
-        } else {
-            listBody
+        Group {
+            // Nguồn diễn đàn / tin tức luôn là danh sách (như Khám phá — `DiscoveryNovelsLayoutView`).
+            if layout.mode.isGrid && !isForumNewsSource {
+                gridBody
+            } else {
+                listBody
+            }
         }
+        .task(id: textOptions) { forumTextStore.update(options: textOptions, request: nil) }
+    }
+
+    private var isForumNewsSource: Bool {
+        guard let ext = items.first?.ext else { return false }
+        return ExtensionContentKind.resolve(packageId: ext.packageId).isForumNews
     }
 
     // MARK: - Danh sách
@@ -76,8 +88,22 @@ struct SearchSingleSourceResultsView: View {
         .buttonStyle(.plain)
     }
 
-    /// Cỡ theo `layout.rowSize`; nấc mặc định giữ đúng dòng cũ. Nấc gọn (1–2) bỏ chip tên nguồn, mô tả 1 dòng.
+    /// Chủ đề / ván / bài báo (tiện ích diễn đàn / tin tức hoặc item `type` forum / news) ⇒ hàng kiểu F1 / F2; còn lại hàng
+    /// sách (`bookRow`).
+    @ViewBuilder
     private func listRow(_ item: ExtensionItemResultWithExt) -> some View {
+        let sourceKind = ExtensionContentKind.resolve(packageId: item.ext.packageId)
+        if let kind = ForumNewsListRow.kind(for: item.result, sourceKind: sourceKind.isForumNews ? sourceKind : nil) {
+            ForumNewsListRow(item: item.result, kind: kind, packageId: item.ext.packageId,
+                             sourceHost: ExtensionHostResolver.sourceUrl(packageId: item.ext.packageId),
+                             textStore: forumTextStore)
+        } else {
+            bookRow(item)
+        }
+    }
+
+    /// Cỡ theo `layout.rowSize`; nấc mặc định giữ đúng dòng cũ. Nấc gọn (1–2) bỏ chip tên nguồn, mô tả 1 dòng.
+    private func bookRow(_ item: ExtensionItemResultWithExt) -> some View {
         let size = layout.rowSize
         return HStack(spacing: 12) {
             SearchView.searchResultCover(item.result, ext: item.ext, width: size.coverWidth, height: size.coverHeight)

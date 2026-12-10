@@ -70,7 +70,7 @@ struct BookActionSheet: View {
     /// Chi tiết chỉ mở được khi truyện có nguồn để mở: đúng điều kiện của hàng "Xem chi tiết" cũ.
     /// Phim / âm thanh thì không (1.3.737): bấm đã mở thẳng màn xem / màn nghe, trang Chi tiết không có lối vào từ đây.
     private var canOpenDetail: Bool {
-        guard !ExtensionContentKind.resolve(packageId: book.extensionPackageId).isPlayable else { return false }
+        guard !BookContentKindResolver.kind(bookId: book.bookId, packageId: book.extensionPackageId).opensDirectly else { return false }
         return target.mode == .history || !book.isLocalBook
     }
 
@@ -224,24 +224,31 @@ struct BookActionSheet: View {
     private var actionPanel: some View {
         let kind = ExtensionContentKind.resolve(packageId: book.extensionPackageId)
         let isLocalMedia = LocalMediaPackage.isLocalMedia(packageId: book.extensionPackageId)
+        // Chủ đề diễn đàn / bài báo (kể cả item forum / news của tiện ích khác loại): không đổi nguồn, không tải / xuất,
+        // không dịch lại tên chương (plan 2026-12-10).
+        let isForumNews = BookContentKindResolver.kind(bookId: book.bookId, packageId: book.extensionPackageId).isForumNews
         VStack(spacing: 8) {
             if !book.isLocalBook {
                 MissingSourceRebindActionRows(book: book) { close() }
             }
             BookActionTileGrid {
-                if !book.isLocalBook {
+                if !book.isLocalBook, !isForumNews {
                     tile(.changeSource, "Đổi nguồn", "arrow.triangle.2.circlepath")
+                }
+                if !book.isLocalBook {
                     tile(.openInBrowser, "Trình duyệt", "safari", full: "Mở trình duyệt")
                 }
-                if !isLocalMedia, kind != .audio {
+                if !isLocalMedia, kind != .audio, !isForumNews {
                     tile(.download, kind == .video ? "Tải video" : (kind == .comic ? "Tải ảnh" : "Tải truyện"), "arrow.down.circle",
                          full: kind == .video ? "Tải video offline" : (kind == .comic ? "Tải ảnh offline" : "Tải truyện"))
                 }
-                if kind != .audio {
+                if kind != .audio, !isForumNews {
                     tile(.exportEbook, kind == .video ? "Xuất video" : (kind == .comic ? "Xuất chương" : "Xuất ebook"), "square.and.arrow.up",
                          full: kind == .video ? "Xuất video đã tải" : (kind == .comic ? "Xuất chương đã tải" : "Xuất ebook"))
                 }
-                tile(.retranslateChapterTitles, "Dịch tên", "arrow.clockwise.circle", full: "Dịch lại tên chương")
+                if !isForumNews {
+                    tile(.retranslateChapterTitles, "Dịch tên", "arrow.clockwise.circle", full: "Dịch lại tên chương")
+                }
                 // Album / phim ⇒ thêm mọi bài / tập vào playlist (ô tự tải mục lục + mở sheet chọn playlist).
                 if let playlistKind = PlaylistKind(contentKind: BookContentKindResolver.kind(bookId: book.bookId, packageId: book.extensionPackageId)) {
                     PlaylistAddBookActionRow(book: book, kind: playlistKind)

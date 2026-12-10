@@ -12,6 +12,8 @@ struct ExploreAction: Hashable, Sendable {
         case list
         /// Mở chi tiết; `input` là URL item.
         case detail
+        /// Mở một trang khám phá: `script` chạy `execute(input)` trả sections như `explore.js` (vbook).
+        case explore
         /// Loại không hỗ trợ — chạm không làm gì.
         case unsupported
     }

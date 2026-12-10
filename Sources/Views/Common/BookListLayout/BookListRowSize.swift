@@ -60,6 +60,11 @@ struct BookListRowSize: Equatable {
         switch kind {
         case .video: return "Tập \(number)"
         case .audio: return "Bài \(number)"
+        case .forum:
+            // Màn đọc chủ đề ghi tên "Trang 3/12" (không có tổng ⇒ "Trang 3") vào tên mục đang đọc.
+            let raw = chapterTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            return raw.isEmpty ? "Trang \(number)" : raw
+        case .news: return "Bài báo"
         case .text, .comic, .unsupported:
             let raw = chapterTitle.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !raw.isEmpty else { return "Chương \(number)" }

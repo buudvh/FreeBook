@@ -65,6 +65,22 @@ struct BookContentDestination: View {
         case .audio:
             // Màn nghe (đĩa, danh sách bài, lời) như lối mở từ danh sách — `AudioListenRouteView`.
             AudioListenRouteView(launch: launch)
+        case .forum, .news:
+            // Chủ đề diễn đàn / bài báo: màn đọc riêng, mở đúng trang + bài đã đọc (`chapterIndex` = trang,
+            // `initialParagraphIndex` = bài — `Book.currentChapterPage` của hai loại này).
+            ForumNewsReaderScreen(request: ForumNewsReaderRequest(
+                kind: kind,
+                packageId: launch.extensionPackageId,
+                detailUrl: launch.bookDetailUrl ?? "",
+                sourceName: launch.bookSourceName ?? "",
+                host: launch.host,
+                title: launch.bookTitle,
+                coverUrl: launch.bookCoverUrl,
+                author: launch.bookAuthor,
+                bookId: launch.bookId,
+                startPageIndex: launch.chapterIndex,
+                startPostIndex: launch.initialParagraphIndex
+            ), onClose: nil)
         case .text, .unsupported:
             ReaderView(
                 bookId: launch.bookId,

@@ -52,7 +52,7 @@ extension ExtensionManager {
         let cover = firstString(dict, ["cover"]) ?? ""
         let assetHost = coverHost(itemHost: host, sourceHost: sourceHost)
         let isTopLevel = replyDepth == 0
-        return ExtensionItemResult(
+        var item = ExtensionItemResult(
             name: firstString(dict, nameKeys) ?? "",
             author: firstString(dict, ["author"]) ?? "",
             description: firstString(dict, ["description", "desc"]) ?? "",
@@ -67,6 +67,39 @@ extension ExtensionManager {
             replySource: isTopLevel ? commentReplySource(dict["reply_source"]) : nil,
             replyCount: JSValueReader.int(dict["reply_count"]).flatMap { $0 > 0 ? $0 : nil }
         )
+        if isTopLevel {
+            let info = forumListInfo(dict)
+            item.forumInfo = info.isEmpty ? nil : info
+        }
+        return item
+    }
+
+    /// Trường diễn đàn / tin tức của item (hợp đồng vbook). `replies` là **chữ / số** ở đây — mảng `replies` của bình luận
+    /// (đọc ở `commentReplies`) không phải chữ nên bị bỏ qua.
+    internal static func forumListInfo(_ dict: [String: JSValue]) -> ForumListInfo {
+        func text(_ key: String) -> String {
+            (JSValueReader.cleanString(dict[key]) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        func flag(_ key: String) -> Bool {
+            guard let value = dict[key], JSValueReader.isPresent(value) else { return false }
+            if value.isBoolean { return value.toBool() }
+            return ["true", "1"].contains((JSValueReader.string(value) ?? "").lowercased())
+        }
+        var info = ForumListInfo()
+        info.time = text("time")
+        info.replies = text("replies")
+        info.views = text("views")
+        info.board = text("board")
+        if let last = dict["last_post"], JSValueReader.isPlainObject(last) {
+            info.lastPostUser = (JSValueReader.cleanString(last.forProperty("user")) ?? "").trimmingCharacters(in: .whitespaces)
+            info.lastPostTime = (JSValueReader.cleanString(last.forProperty("time")) ?? "").trimmingCharacters(in: .whitespaces)
+        }
+        info.isPinned = flag("pinned")
+        info.isLocked = flag("locked")
+        info.isHot = flag("hot")
+        info.threadCount = text("threads")
+        info.postCount = text("posts")
+        return info
     }
 
     /// Trần độ sâu khi đọc `replies` lồng nhau — script lỗi trả vòng lặp object không làm treo parse.
@@ -123,7 +156,8 @@ extension ExtensionManager {
                 : firstString(dict, ["link"])
             guard let input else { return nil }
             let script = ExtensionHostResolver.nonEmpty(firstString(dict, ["script"])) ?? "search.js"
-            return CategoryResult(title: title, input: input, script: script)
+            let type = ExtensionHostResolver.nonEmpty(firstString(dict, ["type"]))
+            return CategoryResult(title: title, input: input, script: script, type: type)
         }
     }
 

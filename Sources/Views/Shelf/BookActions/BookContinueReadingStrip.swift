@@ -35,7 +35,7 @@ struct BookContinueReadingStrip: View {
         switch kind {
         case .video: verb = "Xem"
         case .audio: verb = "Nghe"
-        case .text, .comic, .unsupported: verb = "Đọc"
+        case .text, .comic, .forum, .news, .unsupported: verb = "Đọc"
         }
         return "\(verb) \(atStart ? "ngay" : "tiếp")"
     }
@@ -45,7 +45,7 @@ struct BookContinueReadingStrip: View {
         switch kind {
         case .video: return "play.fill"
         case .audio: return "headphones"
-        case .text, .comic, .unsupported: return atStart ? "play.fill" : "book.fill"
+        case .text, .comic, .forum, .news, .unsupported: return atStart ? "play.fill" : "book.fill"
         }
     }
 
@@ -61,7 +61,7 @@ struct BookContinueReadingStrip: View {
         case .video, .audio:
             guard book.currentChapterPage > 0 else { return progress }
             return "\(progress) · \(VideoTimelineRow.format(Double(book.currentChapterPage)))"
-        case .text, .comic, .unsupported:
+        case .text, .comic, .forum, .news, .unsupported:
             return progress
         }
     }

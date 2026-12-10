@@ -11,7 +11,7 @@ struct BookKindBadge: View {
     var hidesText = true
 
     var body: some View {
-        if kind != .unsupported && (kind.isMedia || !hidesText) {
+        if kind != .unsupported && (kind.isMedia || kind.isForumNews || !hidesText) {
             HStack(spacing: 3) {
                 Image(systemName: kind.symbolName)
                     .font(.system(size: showsLabel ? 9 : 10, weight: .semibold))
@@ -36,6 +36,8 @@ struct BookKindBadge: View {
         case .comic: return .purple
         case .video: return .red
         case .audio: return .orange
+        case .forum: return .teal
+        case .news: return .blue
         case .text, .unsupported: return .gray
         }
     }

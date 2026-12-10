@@ -52,6 +52,8 @@ public actor BookSourceMigrator {
         LocalNameFilterHistoryStore.copy(from: oldBookId, to: newBookId)
         // Lần lấy name gần nhất của "Name từ tiện ích": truyện đích đã có thì giữ.
         NameSourceResultStore.copy(from: oldBookId, to: newBookId)
+        // Loại theo sách của chủ đề / bài báo (item forum / news của tiện ích khác loại).
+        ForumNewsBookKindStore.shared.copy(from: oldBookId, to: newBookId)
         // Công tắc "Ưu tiên tên Latin" + "Nới đoán tên Latin" + "Ưu tiên tên Nhật" của Lọc name local (truyện đích đã có giá
         // trị riêng thì giữ).
         LocalNameFilterLatinPreferenceStore.shared.copy(from: oldBookId, to: newBookId)
@@ -98,6 +100,8 @@ public actor BookSourceMigrator {
         LocalNameFilterDraftStore.deleteAll(bookId: bookId)
         LocalNameFilterHistoryStore.deleteAll(bookId: bookId)
         NameSourceResultStore.delete(bookId: bookId)
+        ForumNewsBookKindStore.shared.remove(bookId: bookId)
+        ForumThreadPageStore.shared.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.shared.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.loose.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.japanese.remove(bookId: bookId)

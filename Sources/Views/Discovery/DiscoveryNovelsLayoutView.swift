@@ -44,6 +44,11 @@ struct DiscoveryNovelsLayoutView: View {
     let itemNoun: String
     /// Nguồn âm thanh / phim ⇒ mỗi hàng / thẻ có ⋮ "Thêm vào playlist / Thêm vào kệ" (1.3.810); `nil` ⇒ không có.
     let playlistContext: PlaylistListAddContext?
+    /// Nguồn diễn đàn / tin tức ⇒ luôn kiểu danh sách, hàng `ForumNewsListRow` (plan 2026-12-10); item `type: forum|news`
+    /// của nguồn khác cũng vẽ hàng đó. `nil` / loại khác ⇒ hàng truyện thường.
+    var forumNewsKind: ExtensionContentKind? = nil
+    /// Tiện ích của danh sách — dấu "đã đọc" của hàng diễn đàn / tin tức.
+    var packageId: String = ""
     let onSelectNovel: (ExtensionItemResult) -> Void
 
     init(
@@ -56,6 +61,8 @@ struct DiscoveryNovelsLayoutView: View {
         anchorCategoryId: String = "",
         itemNoun: String = "truyện",
         playlistContext: PlaylistListAddContext? = nil,
+        forumNewsKind: ExtensionContentKind? = nil,
+        packageId: String = "",
         onSelectNovel: @escaping (ExtensionItemResult) -> Void
     ) {
         _loader = ObservedObject(wrappedValue: loader)
@@ -67,11 +74,13 @@ struct DiscoveryNovelsLayoutView: View {
         self.anchorCategoryId = anchorCategoryId
         self.itemNoun = itemNoun
         self.playlistContext = playlistContext
+        self.forumNewsKind = forumNewsKind
+        self.packageId = packageId
         self.onSelectNovel = onSelectNovel
     }
 
     var body: some View {
-        if layout.mode.isGrid {
+        if layout.mode.isGrid && !(forumNewsKind?.isForumNews ?? false) {
             gridBody
         } else {
             listBody
@@ -100,12 +109,7 @@ struct DiscoveryNovelsLayoutView: View {
             Button {
                 onSelectNovel(novel)
             } label: {
-                DiscoveryNovelRowView(
-                    item: novel,
-                    sourceHost: sourceHost,
-                    textStore: textStore,
-                    rowSize: layout.rowSize
-                )
+                rowLabel(novel)
                 .padding(.trailing, playlistContext == nil ? 0 : 24)
                 .bookListPanel(layout.rowSize)
             }
@@ -124,6 +128,16 @@ struct DiscoveryNovelsLayoutView: View {
         if let phase = footerPhase {
             footer(phase)
                 .id(Self.footerId)
+        }
+    }
+
+    /// Hàng diễn đàn / tin tức (`ForumNewsListRow`) hoặc hàng truyện thường.
+    @ViewBuilder
+    private func rowLabel(_ novel: ExtensionItemResult) -> some View {
+        if let kind = ForumNewsListRow.kind(for: novel, sourceKind: forumNewsKind) {
+            ForumNewsListRow(item: novel, kind: kind, packageId: packageId, sourceHost: sourceHost, textStore: textStore)
+        } else {
+            DiscoveryNovelRowView(item: novel, sourceHost: sourceHost, textStore: textStore, rowSize: layout.rowSize)
         }
     }
 

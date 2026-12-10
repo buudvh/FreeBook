@@ -14,7 +14,7 @@ struct ContentDetailLink<Label: View>: View {
     @Environment(\.modelContext) private var modelContext
 
     var body: some View {
-        if ContentDetailRouter.opensPlayer(packageId: packageId) {
+        if ContentDetailRouter.opensDirectly(item: item, packageId: packageId) {
             Button {
                 ContentDetailRouter.openIfVideo(item, packageId: packageId, sourceName: sourceName, modelContainer: modelContext.container)
             } label: {

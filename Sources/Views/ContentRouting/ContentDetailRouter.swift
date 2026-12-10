@@ -21,6 +21,20 @@ enum ContentDetailRouter {
         ExtensionContentKind.resolve(packageId: packageId).isPlayable
     }
 
+    /// Item mở thẳng màn của nó (phim, âm thanh, chủ đề diễn đàn, bài báo — kể cả item `type: forum|news` của tiện ích khác
+    /// loại), không có trang Chi tiết.
+    static func opensDirectly(item: ExtensionItemResult, packageId: String) -> Bool {
+        directKind(itemType: item.type, packageId: packageId).opensDirectly
+    }
+
+    /// Loại quyết định màn mở cho một item: tiện ích diễn đàn / tin tức ⇒ luôn màn đọc của nó (hợp đồng vbook); không thì
+    /// item `type: forum|news` thắng; còn lại theo tiện ích.
+    static func directKind(itemType: String?, packageId: String) -> ExtensionContentKind {
+        let extensionKind = ExtensionContentKind.resolve(packageId: packageId)
+        if extensionKind.isForumNews { return extensionKind }
+        return ExtensionContentKind.itemKind(itemType ?? "") ?? extensionKind
+    }
+
     /// Video ⇒ mở màn xem, âm thanh ⇒ mở màn nghe, rồi trả `true`; loại khác ⇒ `false`, không làm gì. Tên giữ từ thời chỉ
     /// có phim (mọi lối mở item danh sách đã gọi hàm này nên tự nhận thêm âm thanh).
     @discardableResult
@@ -31,9 +45,12 @@ enum ContentDetailRouter {
         host: String?,
         title: String? = nil,
         coverUrl: String? = nil,
+        itemType: String? = nil,
+        author: String? = nil,
         modelContainer: ModelContainer
     ) -> Bool {
-        switch ExtensionContentKind.resolve(packageId: packageId) {
+        let kind = directKind(itemType: itemType, packageId: packageId)
+        switch kind {
         case .video:
             AppLogger.shared.log("🎬 [VideoWatch] Mở phim từ danh sách ⇒ màn xem (tiện ích=\(packageId))")
             VideoWatchPresenter.present(
@@ -62,6 +79,15 @@ enum ContentDetailRouter {
                 modelContainer: modelContainer
             )
             return true
+        case .forum, .news:
+            ForumNewsReaderPresenter.present(
+                ForumNewsReaderRequest(
+                    kind: kind, packageId: packageId, detailUrl: detailUrl, sourceName: sourceName, host: host,
+                    title: title, coverUrl: coverUrl, author: author
+                ),
+                modelContainer: modelContainer
+            )
+            return true
         case .text, .comic, .unsupported:
             return false
         }
@@ -82,6 +108,8 @@ enum ContentDetailRouter {
             host: item.host,
             title: item.name,
             coverUrl: item.cover,
+            itemType: item.type,
+            author: item.author,
             modelContainer: modelContainer
         )
     }

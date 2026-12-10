@@ -127,6 +127,8 @@ struct BookActionRunner {
               !ext.localPath.isEmpty else { return nil }
         // Nguồn Legado đang tắt / loại chưa hỗ trợ: không tự gửi request (lượt tự động lúc mở Kệ chạy không hỏi ai).
         if LegadoSourcePolicy.isLegado(ext) && !LegadoSourcePolicy.isRunnable(ext) { return nil }
+        // Chủ đề diễn đàn / bài báo không có mục lục để kiểm chương mới (`posts.js` / `article.js`, không `toc`).
+        if BookContentKindResolver.kind(bookId: book.bookId, packageId: book.extensionPackageId).isForumNews { return nil }
 
         let host: String?
         if let bookHost = book.host, !bookHost.isEmpty {

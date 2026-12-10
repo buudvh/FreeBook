@@ -126,6 +126,8 @@ struct DiscoveryCategoryTabView: View {
                         anchorCategoryId: category.id,
                         itemNoun: layoutScope.itemNoun,
                         playlistContext: PlaylistListAddContext.make(packageId: packageId, modelContainer: modelContext.container),
+                        forumNewsKind: ExtensionContentKind.resolve(packageId: packageId),
+                        packageId: packageId,
                         onSelectNovel: onSelectNovel
                     )
                     // Neo có thể được đặt lúc dữ liệu chưa nạp xong, nên phải thử lại khi danh sách

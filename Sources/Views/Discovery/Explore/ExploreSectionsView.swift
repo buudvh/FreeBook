@@ -28,6 +28,8 @@ struct ExploreSectionsView: View {
     let textStore: ExtensionTextTranslationStore
     let onSelectNovel: (ExtensionItemResult) -> Void
     let onSelectCategory: (CategoryResult) -> Void
+    /// Trang khám phá của tab / thể loại `type: "explore"` hoặc action `explore` (`script` `execute(input)`); `nil` = `explore.js`.
+    var page: CategoryResult? = nil
 
     /// Container cho ⋮ "Thêm vào playlist / Thêm vào kệ" của item nguồn âm thanh / phim.
     @Environment(\.modelContext) private var modelContext
@@ -49,7 +51,14 @@ struct ExploreSectionsView: View {
             textStore: textStore,
             sizes: ExploreLayoutSizePreferences.shared.sizes(for: sizeScope),
             onSelect: { handleTap($0) },
-            playlist: PlaylistListAddContext.make(packageId: ext.packageId, sourceName: ext.name, modelContainer: modelContext.container)
+            playlist: PlaylistListAddContext.make(packageId: ext.packageId, sourceName: ext.name, modelContainer: modelContext.container),
+            packageId: ext.packageId,
+            loadSection: { [ext] section, page in
+                try await ExtensionManager.shared.exploreSectionPage(
+                    localPath: ext.localPath, downloadUrl: ext.downloadUrl, configJson: ext.configJson,
+                    section: section, page: page
+                )
+            }
         )
         ScrollView(.vertical, showsIndicators: false) {
             if sections.isEmpty {
@@ -61,9 +70,9 @@ struct ExploreSectionsView: View {
             } else {
                 LazyVStack(alignment: .leading, spacing: 24) {
                     ForEach(sections) { section in
-                        ExploreSectionView(section: section, context: context) { more in
+                        ExploreSectionView(section: section, context: context, onSelectMore: { more in
                             openList(more, fallbackTitle: section.title)
-                        }
+                        }, isLast: section.id == sections.last?.id)
                     }
                 }
                 .padding(.vertical, 12)
@@ -154,11 +163,19 @@ struct ExploreSectionsView: View {
         isLoading = true
         defer { isLoading = false }
         do {
-            let loaded = try await ExtensionManager.shared.explore(
-                localPath: ext.localPath,
-                downloadUrl: ext.downloadUrl,
-                configJson: ext.configJson
-            )
+            let loaded: [ExploreSection]
+            if let page {
+                loaded = try await ExtensionManager.shared.exploreScript(
+                    localPath: ext.localPath, downloadUrl: ext.downloadUrl, configJson: ext.configJson,
+                    script: page.script, input: page.input
+                )
+            } else {
+                loaded = try await ExtensionManager.shared.explore(
+                    localPath: ext.localPath,
+                    downloadUrl: ext.downloadUrl,
+                    configJson: ext.configJson
+                )
+            }
             sections = loaded
             errorMessage = ""
             errorLink = nil
@@ -189,6 +206,8 @@ struct ExploreSectionsView: View {
             openDetail(item, url: input)
         case .list:
             openList(action, fallbackTitle: item.name)
+        case .explore:
+            openList(action, fallbackTitle: item.name, type: "explore")
         case .unsupported:
             AppLogger.shared.log("⚠️ [ExploreSectionsView] Bỏ qua action kiểu '\(action.rawType)' của mục \(item.name)")
         }
@@ -199,12 +218,12 @@ struct ExploreSectionsView: View {
         onSelectNovel(ExploreRenderContext.listItem(item, detailUrl: url))
     }
 
-    private func openList(_ action: ExploreAction, fallbackTitle: String) {
+    private func openList(_ action: ExploreAction, fallbackTitle: String, type: String? = nil) {
         guard let script = ExtensionHostResolver.nonEmpty(action.script) else {
             AppLogger.shared.log("⚠️ [ExploreSectionsView] Action list thiếu script: \(fallbackTitle)")
             return
         }
         let title = ExtensionHostResolver.nonEmpty(action.name) ?? ExtensionHostResolver.nonEmpty(fallbackTitle) ?? "Danh sách"
-        onSelectCategory(CategoryResult(title: title, input: action.input, script: script))
+        onSelectCategory(CategoryResult(title: title, input: action.input, script: script, type: type))
     }
 }

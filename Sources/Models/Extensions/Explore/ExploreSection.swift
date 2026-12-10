@@ -17,6 +17,22 @@ struct ExploreSection: Identifiable, Hashable, Sendable {
         case ranking
         /// Hàng chip/thẻ chữ.
         case chip
+        /// Tin tức: bài đầu thẻ ảnh lớn, còn lại hàng bài báo (vbook "News & Forum").
+        case newsHero = "news_hero"
+        /// Tin tức: hàng bài báo (ảnh bên phải; không ảnh ⇒ chỉ chữ).
+        case newsList = "news_list"
+        /// Diễn đàn: hàng ván (chuyên mục).
+        case boardList = "board_list"
+        /// Diễn đàn: hàng chủ đề.
+        case threadList = "thread_list"
+
+        /// Bố cục xếp dọc — section **cuối** loại này có `script` + `data2` thì cuộn tiếp (hợp đồng "last section scrolls on").
+        var isVertical: Bool {
+            switch self {
+            case .grid, .list, .newsHero, .newsList, .boardList, .threadList: return true
+            case .banner, .horizontalList, .ranking, .chip: return false
+            }
+        }
     }
 
     /// Hình dạng thẻ của các item. Thiếu/lạ ⇒ `book`.
@@ -42,4 +58,10 @@ struct ExploreSection: Identifiable, Hashable, Sendable {
     let items: [ExploreItem]
     /// "Xem thêm" ở header section — thường là action `list`.
     let more: ExploreAction?
+    /// Section **tự nạp** (hợp đồng: `script` + `input` thay cho `items`): trang hiện trước, section gọi
+    /// `script` `execute(input, "")` sau (`ExploreLazySectionView`). Rỗng ⇒ section có sẵn `items`.
+    var script: String = ""
+    var input: String = ""
+
+    var loadsOnItsOwn: Bool { items.isEmpty && !script.isEmpty }
 }

@@ -751,4 +751,9 @@ public struct CategoryResult: Identifiable, Codable {
     public let title: String
     public let input: String
     public let script: String
+    /// `"explore"` ⇒ tab / thể loại là **trang khám phá** (`script` `execute(input)` trả sections), không phải danh sách
+    /// (hợp đồng vbook `home` / `genre`). `nil` = danh sách như cũ.
+    public var type: String? = nil
+
+    public var isExplore: Bool { type?.lowercased() == "explore" }
 }

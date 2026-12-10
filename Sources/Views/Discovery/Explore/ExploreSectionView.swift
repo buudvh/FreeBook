@@ -6,6 +6,8 @@ struct ExploreSectionView: View {
     let section: ExploreSection
     let context: ExploreRenderContext
     let onSelectMore: (ExploreAction) -> Void
+    /// Section cuối trang — section tự nạp kiểu xếp dọc thì cuộn tiếp (`ExploreLazySectionView`).
+    var isLast = false
 
     private var listMore: ExploreAction? {
         guard let more = section.more, more.kind == .list,
@@ -18,12 +20,16 @@ struct ExploreSectionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if hasHeader {
-                header
-                    .padding(.horizontal, 16)
+        if section.loadsOnItsOwn {
+            ExploreLazySectionView(section: section, context: context, isLast: isLast, onSelectMore: onSelectMore)
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                if hasHeader {
+                    header
+                        .padding(.horizontal, 16)
+                }
+                content
             }
-            content
         }
     }
 
@@ -80,6 +86,8 @@ struct ExploreSectionView: View {
             ExploreRankingView(items: section.items, shape: section.shape, context: context)
         case .chip:
             ExploreChipRowView(items: section.items, context: context)
+        case .newsHero, .newsList, .boardList, .threadList:
+            ExploreForumNewsSectionView(kind: section.kind, items: section.items, context: context)
         }
     }
 }

@@ -46,7 +46,7 @@ enum PlaylistKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch contentKind {
         case .audio: self = .audio
         case .video: self = .video
-        case .text, .comic, .unsupported: return nil
+        case .text, .comic, .forum, .news, .unsupported: return nil
         }
     }
 

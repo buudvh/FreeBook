@@ -269,7 +269,7 @@ final class ExtensionCheckProbe {
         case .comic: return .comic
         case .video: return .video
         case .audio: return .audio
-        case .unsupported: return .other
+        case .forum, .news, .unsupported: return .other
         }
     }
 

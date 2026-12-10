@@ -13,6 +13,10 @@ struct ExploreRenderContext {
     /// Nguồn âm thanh / phim ⇒ item mở được có ⋮ "Thêm vào playlist / Thêm vào kệ" (1.3.810); `nil` với truyện chữ /
     /// truyện tranh.
     var playlist: PlaylistListAddContext? = nil
+    /// Tiện ích của trang — dấu "đã đọc" của hàng diễn đàn / tin tức.
+    var packageId: String = ""
+    /// Nạp một trang của section tự nạp (`script` + `input`, token trang `""` = trang đầu). `nil` ⇒ section tự nạp hiện rỗng.
+    var loadSection: ((ExploreSection, String) async throws -> (items: [ExploreItem], next: String?))? = nil
 
     /// Referer gửi kèm khi tải bìa: host của item → `source` của tiện ích (nhiều CDN trả 403 khi thiếu Referer).
     /// Truyền nguyên văn; `RemoteCoverImage` tự chuẩn hoá về origin.
@@ -49,14 +53,18 @@ struct ExploreRenderContext {
 
     /// Item danh sách dựng từ mục Khám phá (như lúc mở chi tiết): `link` = link chi tiết.
     static func listItem(_ item: ExploreItem, detailUrl: String) -> ExtensionItemResult {
-        ExtensionItemResult(
+        var result = ExtensionItemResult(
             name: item.name,
+            author: item.author,
             description: item.description,
             cover: item.cover,
             link: detailUrl,
             host: item.host,
             tag: item.tag,
-            type: item.type
+            type: item.type,
+            avatar: item.avatar
         )
+        result.forumInfo = item.forumInfo
+        return result
     }
 }

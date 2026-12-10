@@ -1,0 +1,206 @@
+import SwiftUI
+
+/// Vẽ một `RichBlock` (đợt C plan 2026-12-10): đoạn / tiêu đề (dịch cả khối một lượt — chữ không đổi thì giữ đậm / nghiêng /
+/// link), ảnh (chạm mở trình xem), trích dẫn (dài thì thu gọn "Xem thêm ⌄"), danh sách, bảng (cuộn ngang), mã, kẻ ngang,
+/// video / âm thanh (ô poster + ▶), embed, thẻ link. Khối lồng (trích dẫn, danh sách) dựng lại chính view này qua `AnyView`
+/// (kiểu `some View` không tự tham chiếu được).
+struct RichBlockView: View {
+    let block: RichBlock
+    let style: RichContentStyle
+    let headers: [String: String]
+    /// Chữ hiển thị của một khối chữ theo cấu hình dịch (không dịch ⇒ trả nguyên văn).
+    let translate: (String) -> String
+    /// Nhấn giữ khối ⇒ hiện chữ gốc (`RichContentView` giữ trạng thái).
+    var showsOriginal = false
+    let onOpenURL: (String) -> Void
+    let onOpenImage: (String) -> Void
+    let onPlayMedia: (String) -> Void
+
+    @State private var isExpanded = false
+
+    var body: some View {
+        switch block {
+        case .paragraph(let inlines):
+            textBlock(inlines, scale: 1, weight: .regular)
+        case .heading(let level, let inlines):
+            textBlock(inlines, scale: [1.5, 1.35, 1.2, 1.1, 1.05, 1.0][min(max(level, 1), 6) - 1], weight: .bold)
+        case .image(let url, let caption):
+            imageBlock(url: url, caption: caption)
+        case .quote(let blocks, let foldable):
+            quoteBlock(blocks, foldable: foldable)
+        case .list(let ordered, let items):
+            listBlock(ordered: ordered, items: items)
+        case .table(let rows):
+            tableBlock(rows)
+        case .code(let text):
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(text)
+                    .font(.system(size: style.fontSize * 0.85, design: .monospaced))
+                    .foregroundColor(style.textColor)
+                    .padding(10)
+            }
+            .background(style.cardColor, in: RoundedRectangle(cornerRadius: 8))
+        case .rule:
+            Divider()
+        case .media(let kind, let src, let poster):
+            mediaBlock(kind: kind, src: src, poster: poster)
+        case .embed(let embed):
+            RichEmbedCard(embed: embed, style: style, onOpenURL: onOpenURL)
+        case .linkCard(let url, let title):
+            Button { onOpenURL(url) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "link")
+                    Text(translate(title))
+                        .lineLimit(2)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                }
+                .font(style.font(scale: 0.9))
+                .foregroundColor(style.linkColor)
+                .padding(10)
+                .background(style.cardColor, in: RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    // MARK: - Chữ
+
+    @ViewBuilder
+    private func textBlock(_ inlines: [RichBlock.Inline], scale: CGFloat, weight: Font.Weight) -> some View {
+        let original = RichBlock.plainText(inlines)
+        let shown = showsOriginal ? original : translate(original)
+        Group {
+            if shown == original {
+                Text(RichInlineText.attributed(inlines, style: style, scale: scale, weight: weight))
+            } else {
+                Text(shown).font(style.font(scale: scale, weight: weight))
+            }
+        }
+        .foregroundColor(style.textColor)
+        .lineSpacing(style.lineSpacing)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: - Ảnh / media
+
+    private func imageBlock(url: String, caption: String) -> some View {
+        VStack(spacing: 4) {
+            Button { onOpenImage(url) } label: {
+                RichRemoteImage(url: url, headers: headers)
+            }
+            .buttonStyle(.plain)
+            if !caption.isEmpty {
+                Text(translate(caption))
+                    .font(style.font(scale: 0.8))
+                    .foregroundColor(style.secondaryColor)
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mediaBlock(kind: RichBlock.MediaKind, src: String, poster: String) -> some View {
+        Button { onPlayMedia(src) } label: {
+            if kind == .audio {
+                HStack(spacing: 8) {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 28))
+                    Text("Âm thanh")
+                        .font(style.font(scale: 0.9))
+                    Spacer(minLength: 0)
+                }
+                .foregroundColor(style.linkColor)
+                .padding(10)
+                .background(style.cardColor, in: RoundedRectangle(cornerRadius: 8))
+            } else {
+                ZStack {
+                    if poster.isEmpty {
+                        Color.black.aspectRatio(16.0 / 9.0, contentMode: .fit)
+                    } else {
+                        RichRemoteImage(url: poster, headers: headers)
+                    }
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 48))
+                        .foregroundColor(.white.opacity(0.9))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(kind == .audio ? "Phát âm thanh" : "Phát video")
+    }
+
+    // MARK: - Khối lồng
+
+    private func nested(_ block: RichBlock) -> AnyView {
+        AnyView(RichBlockView(block: block, style: style, headers: headers, translate: translate,
+                              showsOriginal: showsOriginal, onOpenURL: onOpenURL, onOpenImage: onOpenImage,
+                              onPlayMedia: onPlayMedia))
+    }
+
+    private func quoteBlock(_ blocks: [RichBlock], foldable: Bool) -> some View {
+        let folded = foldable && !isExpanded
+        return HStack(alignment: .top, spacing: 10) {
+            Rectangle()
+                .fill(style.secondaryColor.opacity(0.5))
+                .frame(width: 3)
+            VStack(alignment: .leading, spacing: style.fontSize * 0.5) {
+                ForEach(Array(blocks.enumerated()), id: \.offset) { _, inner in nested(inner) }
+            }
+            .frame(maxHeight: folded ? style.fontSize * 6 : nil, alignment: .top)
+            .clipped()
+            .overlay(alignment: .bottomLeading) {
+                if foldable {
+                    Button(isExpanded ? "Thu gọn ⌃" : "Xem thêm ⌄") {
+                        withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
+                    }
+                    .font(style.font(scale: 0.8, weight: .semibold))
+                    .foregroundColor(style.linkColor)
+                    .padding(.horizontal, 6)
+                    .background(style.cardColor)
+                    .offset(y: isExpanded ? 22 : 0)
+                }
+            }
+            .padding(.bottom, foldable && isExpanded ? 22 : 0)
+        }
+        .padding(8)
+        .background(style.cardColor.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func listBlock(ordered: Bool, items: [[RichBlock]]) -> some View {
+        VStack(alignment: .leading, spacing: style.fontSize * 0.35) {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(ordered ? "\(index + 1)." : "•")
+                        .font(style.font())
+                        .foregroundColor(style.secondaryColor)
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(Array(item.enumerated()), id: \.offset) { _, inner in nested(inner) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func tableBlock(_ rows: [[String]]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
+                    GridRow {
+                        ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
+                            Text(translate(cell))
+                                .font(style.font(scale: 0.85, weight: rowIndex == 0 ? .semibold : .regular))
+                                .foregroundColor(style.textColor)
+                                .padding(6)
+                                .frame(minWidth: 60, alignment: .leading)
+                                .border(style.secondaryColor.opacity(0.3), width: 0.5)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

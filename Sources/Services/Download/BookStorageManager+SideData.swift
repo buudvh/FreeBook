@@ -40,6 +40,9 @@ extension BookStorageManager {
         // Tiền tố / hậu tố riêng truyện của Lọc name local (UserDefaults).
         LocalNameFilterBookAffixStore.suffixes.remove(bookId: bookId)
         LocalNameFilterBookAffixStore.prefixes.remove(bookId: bookId)
+        // Loại theo sách + trang đã biết của chủ đề diễn đàn (UserDefaults).
+        ForumNewsBookKindStore.shared.remove(bookId: bookId)
+        ForumThreadPageStore.shared.remove(bookId: bookId)
         // "Không phải name" riêng truyện (UserDefaults).
         LocalNameFilterBookBlocklistStore.shared.remove(bookId: bookId)
         await MainActor.run { BookAnnotationRepository.shared.invalidate(bookId: bookId) }

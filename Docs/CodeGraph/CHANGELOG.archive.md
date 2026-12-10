@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1239] - 2026-12-05
+
+### docs: tách ghi chú vtts sang tts-vtts.md và bộ lọc name sang name-filter-engine.md (/doctor)
+
+- Anh Bửu chạy `/doctor` (session "Doctor command") sửa tài liệu: `tts.md` và `name-filter.md` vượt 40k ký tự ⇒ tách.
+- `.claude/rules/tts-vtts.md` (mới, `paths` theo file vtts + `Vendor/vtts/**`): nguyên đoạn "vtts Việt–Anh" chuyển từ `tts.md`. Đầu `tts.md` liệt kê mọi chỗ còn nhánh vtts (`localPlaybackRate`, `loadParamsForCurrentTool`, `persist*`, `resetPrefetchSettings`, `TTSManager+LiveSpeed`, fingerprint `TTSSettingsSnapshot`, `PhoneticDictionaryWriter.Destination`, `TTSOnlineFallbackSettings.Engine.vtts`, `BackupPaths.ttsDictionaryFiles`) để sửa chỗ đó thì đọc file mới.
+- `.claude/rules/name-filter-engine.md` (mới, `paths` bộ lọc + `Views/Reader/NameFilter/CharSets/**` + `Tools/lac-export/**`): Bộ chữ của luật, LAC + bộ luật, luật rác, nghĩa, tên Latin / Nhật, tách tên. `name-filter.md` còn danh sách, luồng Reader, màn duyệt, gói tạm, lịch sử lọc (`paths` thêm `ReaderAINameReview*`, bỏ `Tools/lac-export/**`); `translation.md` trỏ tới cả hai file.
+- Gạch "Cài đặt TTS kiểu thẻ" chuyển từ `ui-conventions.md` sang `tts.md`; `ui-conventions.md` bỏ câu cũ về "Sửa mục" của `BaseDictionaryListView`.
+- `AGENTS.md`: bảng "Ghi chú theo phân hệ" thêm `tts-vtts.md`, `name-filter-engine.md`. Chỉ tài liệu, không đổi code.
+
 ## [1.3.1238] - 2026-12-05
 
 ### feat: màn Giọng dự phòng kiểu thẻ như Cài đặt TTS — Trình đọc dự phòng, Tốc độ, Phát âm, Nâng cao; hàng phát âm dùng chung hai màn

@@ -167,7 +167,7 @@ extension ExtensionCheckProbe {
                 switch item.action?.kind {
                 case nil: url = nonEmpty(item.link)
                 case .detail?: url = nonEmpty(item.action?.input) ?? nonEmpty(item.link)
-                case .list?, .unsupported?: url = nil
+                case .list?, .explore?, .unsupported?: url = nil
                 }
                 guard let url else { continue }
                 let book = BookRef(link: url, host: nonEmpty(item.host), name: nonEmpty(item.name), source: "explore")

@@ -22,4 +22,8 @@ struct ExploreItem: Identifiable, Hashable, Sendable {
     let type: String
     /// `nil` ⇒ chạm mở chi tiết theo `link`.
     let action: ExploreAction?
+    /// Tác giả / avatar / trường diễn đàn – tin tức (section `news_*`, `board_list`, `thread_list` — plan 2026-12-10).
+    var author: String = ""
+    var avatar: String = ""
+    var forumInfo: ForumListInfo? = nil
 }

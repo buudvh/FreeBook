@@ -23,6 +23,9 @@ enum ExtensionFilterGroups {
     static let comicGroup = "comic"
     static let videoGroup = "video"
     static let audioGroup = "audio"
+    /// Tiện ích diễn đàn / tin tức của vbook (`type: "forum"` / `"news"`): danh sách chủ đề / bài báo, chạm mở thẳng màn đọc.
+    static let forumGroup = "forum"
+    static let newsGroup = "news"
     /// Tiện ích lấy bộ name từ trang truyện (`type: "name"`, loại riêng của Tàng Công Các — `ExtensionManager+NameSource`).
     /// Không phải nguồn nội dung ⇒ `ExtensionContentKind.unsupported` (không vào Khám phá / Tìm kiếm / dò link nhập truyện).
     static let nameGroup = "name"
@@ -30,7 +33,8 @@ enum ExtensionFilterGroups {
 
     /// Thứ tự cố định của chip thể loại.
     static let typeGroupOrder = [
-        novelGroup, comicGroup, videoGroup, audioGroup, "tts", "translate", nameGroup, "tool", "ai", otherGroup
+        novelGroup, comicGroup, videoGroup, audioGroup, forumGroup, newsGroup, "tts", "translate", nameGroup, "tool", "ai",
+        otherGroup
     ]
 
     /// Giá trị `type` thô → khoá nhóm. Rỗng ⇒ `novel` (hợp đồng extension coi thiếu `metadata.type` là novel).
@@ -40,6 +44,8 @@ enum ExtensionFilterGroups {
         if value.contains("comic") || value.contains("image") { return comicGroup }
         if value.contains("video") || value == "phim" { return videoGroup }
         if value == "audio" || value == "music" { return audioGroup }
+        if value == "forum" { return forumGroup }
+        if value == "news" { return newsGroup }
         if value == "tts" { return "tts" }
         if value.contains("trans") || value.contains("dịch") { return "translate" }
         if value == "tool" || value == "tools" { return "tool" }
@@ -54,6 +60,8 @@ enum ExtensionFilterGroups {
         case comicGroup: return "Truyện tranh"
         case videoGroup: return "Phim/Video"
         case audioGroup: return "Âm thanh"
+        case forumGroup: return "Diễn đàn"
+        case newsGroup: return "Tin tức"
         case "tts": return "Giọng đọc (TTS)"
         case "translate": return "Dịch thuật"
         case "tool": return "Công cụ"
@@ -69,6 +77,8 @@ enum ExtensionFilterGroups {
         case comicGroup: return "photo.on.rectangle"
         case videoGroup: return "play.rectangle"
         case audioGroup: return "music.note"
+        case forumGroup: return "bubble.left.and.bubble.right"
+        case newsGroup: return "newspaper"
         case "tts": return "waveform"
         case "translate": return "character.bubble"
         case "tool": return "wrench.and.screwdriver"

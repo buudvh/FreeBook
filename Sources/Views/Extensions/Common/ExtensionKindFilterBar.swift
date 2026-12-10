@@ -8,6 +8,8 @@ import SwiftUI
 /// (hàng chip cuộn ngang tranh với vuốt đóng ngăn kéo).
 struct ExtensionKindFilterBar: View {
     @Binding var selection: String
+    /// Các loại có chip; Tìm kiếm truyền `SearchExtensionScopePolicy.searchKinds` (không có diễn đàn / tin tức).
+    var kinds: [ExtensionContentKind] = SearchExtensionScopePolicy.browsableKinds
 
     private var selectedKind: ExtensionContentKind? {
         SearchExtensionScopePolicy.selectedKind(selection)
@@ -19,7 +21,7 @@ struct ExtensionKindFilterBar: View {
                 chip(title: "Tất cả", symbol: nil, isSelected: selectedKind == nil) {
                     selection = ""
                 }
-                ForEach(SearchExtensionScopePolicy.browsableKinds, id: \.self) { kind in
+                ForEach(kinds, id: \.self) { kind in
                     chip(title: kind.label, symbol: kind.symbolName, isSelected: selectedKind == kind) {
                         selection = kind.rawValue
                     }

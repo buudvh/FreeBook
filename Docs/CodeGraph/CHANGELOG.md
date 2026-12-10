@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1269] - 2026-12-10
+
+### feat: Diễn đàn & tin tức — tiện ích forum / news, màn đọc kiểu Reader, bộ vẽ HTML gốc
+
+- Anh Bửu (grill-me 2026-12-10, plan `Docs/Plans/2026-12-10-plan-forum-news-extension.md`, mockup F1–F6 bản 2 đã duyệt): loại tiện ích `forum` / `news` của vbook. `ExtensionContentKind.forum/.news` (nhóm "Diễn đàn" / "Tin tức"), item `type: forum|news` của tiện ích bất kỳ cũng mở thẳng màn đọc; loại theo sách lưu ở `ForumNewsBookKindStore`. Tìm kiếm chung bỏ hai loại (`SearchExtensionScopePolicy.searchKinds`), Tìm một nguồn vẫn chạy.
+- Danh sách: hàng ván / chủ đề / bài báo `ForumNewsListRow` (chip `<tag>`, ghim / khoá / hot, "đã đọc" — `ForumNewsReadMarks`) ở Khám phá, Thể loại, Tìm một nguồn. Khám phá: section `news_hero`, `news_list`, `board_list`, `thread_list`, section tự nạp `script` + `input` (cuộn tiếp ở section cuối), action / tab / thể loại `explore` (`ExplorePageView`).
+- Bộ vẽ HTML / Markdown gốc SwiftUI: `RichContentParser` (+ `RichEmbedDetector`, `RichMarkdownParser`) ⇒ `RichBlock`, `RichContentView` (ảnh có header, trình xem ảnh, video / âm thanh AVPlayer, embed xem trước + phát tại chỗ, trích dẫn thu gọn, bảng).
+- Màn đọc `ForumNewsReaderScreen`: chữ theo cài đặt Reader, dịch ba cấp + nút dịch Reader, nhấn giữ khối ⇒ chữ gốc; chủ đề phân trang ‹ ☰ › (`ForumThreadSession`, token trang `ForumThreadPageStore`, sheet `ForumPageListSheet` 0,88), bài báo + Ý kiến (`NewsArticleSession`, `AllCommentsView`). Vào Lịch sử / Kệ như truyện (`ForumNewsLibraryRecorder`): `currentChapterIndex` = trang, `currentChapterPage` = bài / khối (nghĩa thứ tư). Sheet nhấn giữ ẩn Đổi nguồn / Tải / Xuất; kiểm chương mới bỏ qua.
+- Tiện ích mẫu `vnexpress` ở repo `leech_story_ext` (đã push). Chưa build / chưa thử trên máy (Windows).
+
 ## [1.3.1268] - 2026-12-10
 
 ### feat: Name từ tiện ích — loại tiện ích "name" lấy bộ name từ trang truyện vào Name riêng
@@ -367,13 +377,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - `tts.md`: gạch "Cài đặt TTS kiểu thẻ" — màn Giọng dự phòng nay cũng kiểu thẻ (Trình đọc dự phòng · Tốc độ · Phát âm · Nâng cao), mảnh dùng chung thêm `TTSReaderPronunciationRows` (chung hai màn ⇒ công tắc phát âm mới chỉ sửa một nơi) + `TTSReaderSettingsLinkRow`, `TTSNumericNormalizationRow` bỏ `showsIcon`; checklist thêm trình đọc offline bước (3) đổi sang nhánh trong `TTSReaderPronunciationRows`; đoạn "Phiên âm tiếng Nhật" bỏ câu lặp "màn Giọng dự phòng"; gạch "Giọng dự phòng khi TTS online lỗi" mô tả màn mới.
 - `tts-vtts.md`: thanh Tự đọc nhanh tối đa và hàng từ điển vtts dùng chung hai màn (`VttsNativeSpeedRow`, `VttsReaderManagementRows` bỏ ở 1.3.1238).
 - `tts-vieneu.md`: hàng tên Nhật / Đọc chậm đoạn có tên nằm ở `TTSReaderPronunciationRows` chung hai màn (trước phải thêm cả hai nơi). Chỉ tài liệu, không đổi code.
-
-## [1.3.1239] - 2026-12-05
-
-### docs: tách ghi chú vtts sang tts-vtts.md và bộ lọc name sang name-filter-engine.md (/doctor)
-
-- Anh Bửu chạy `/doctor` (session "Doctor command") sửa tài liệu: `tts.md` và `name-filter.md` vượt 40k ký tự ⇒ tách.
-- `.claude/rules/tts-vtts.md` (mới, `paths` theo file vtts + `Vendor/vtts/**`): nguyên đoạn "vtts Việt–Anh" chuyển từ `tts.md`. Đầu `tts.md` liệt kê mọi chỗ còn nhánh vtts (`localPlaybackRate`, `loadParamsForCurrentTool`, `persist*`, `resetPrefetchSettings`, `TTSManager+LiveSpeed`, fingerprint `TTSSettingsSnapshot`, `PhoneticDictionaryWriter.Destination`, `TTSOnlineFallbackSettings.Engine.vtts`, `BackupPaths.ttsDictionaryFiles`) để sửa chỗ đó thì đọc file mới.
-- `.claude/rules/name-filter-engine.md` (mới, `paths` bộ lọc + `Views/Reader/NameFilter/CharSets/**` + `Tools/lac-export/**`): Bộ chữ của luật, LAC + bộ luật, luật rác, nghĩa, tên Latin / Nhật, tách tên. `name-filter.md` còn danh sách, luồng Reader, màn duyệt, gói tạm, lịch sử lọc (`paths` thêm `ReaderAINameReview*`, bỏ `Tools/lac-export/**`); `translation.md` trỏ tới cả hai file.
-- Gạch "Cài đặt TTS kiểu thẻ" chuyển từ `ui-conventions.md` sang `tts.md`; `ui-conventions.md` bỏ câu cũ về "Sửa mục" của `BaseDictionaryListView`.
-- `AGENTS.md`: bảng "Ghi chú theo phân hệ" thêm `tts-vtts.md`, `name-filter-engine.md`. Chỉ tài liệu, không đổi code.

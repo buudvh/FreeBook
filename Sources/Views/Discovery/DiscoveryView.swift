@@ -337,6 +337,14 @@ struct DiscoveryView: View {
                                                     .nsfwCoverContext(ExtensionNsfwCache.shared.isNsfw(ext)) // "Mờ bìa NSFW"
                                                     .id(pageIdentity) // đổi nguồn/config ⇒ dựng lại, tải lại theo giá trị mới
                                                     .tag(item.id)
+                                            } else if item.isExplore {
+                                                // Tab `type: "explore"` (vbook): trang khám phá của `script(input)`.
+                                                ExploreSectionsView(ext: ext, textStore: textStore, onSelectNovel: openNovel,
+                                                                    onSelectCategory: { selectedGenre = $0; navigateToGenre = true },
+                                                                    page: item)
+                                                    .nsfwCoverContext(ExtensionNsfwCache.shared.isNsfw(ext))
+                                                    .id("\(pageIdentity)#\(item.id)")
+                                                    .tag(item.id)
                                             } else if shouldRenderCategoryTab(id: item.id) {
                                                 DiscoveryCategoryTabView(
                                                     category: item,
@@ -516,7 +524,9 @@ struct DiscoveryView: View {
                 )
             }
             .navigationDestination(isPresented: $navigateToGenre) {
-                if let genre = selectedGenre {
+                if let genre = selectedGenre, genre.isExplore, let ext = selectedExtension {
+                    ExplorePageView(page: genre, ext: ext)
+                } else if let genre = selectedGenre {
                     CategoryNovelsListView(
                         category: genre,
                         extensionPackageId: selectedExtensionId,
