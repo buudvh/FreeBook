@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1266",
+          "buildVersion": "1449",
+          "date": "2026-12-10T07:38:28Z",
+          "localizedDescription": "- fix: lọc name local — danh xưng tên người theo \"Nghĩa đứng\" của hậu tố Nhân danh",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1449/TangCongCac-1.3.1266-1449.ipa",
+          "size": 32724740,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1265",
           "buildVersion": "1448",
           "date": "2026-12-10T07:25:40Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1445/TangCongCac-1.3.1258-1445.ipa",
           "size": 32953288,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1257",
-          "buildVersion": "1444",
-          "date": "2026-12-10T04:00:31Z",
-          "localizedDescription": "- feat: gợi ý chữ Hán ở ô Tìm đoán được qua nghĩa đầu của VietPhrase / Name\n- feat: dữ liệu tải về chuyển sang kho HF TangCongCacData, bảng tên Nhật và bộ lọc AdBlock tải khi cần, IPA bỏ mã nguồn espeak\n- fix: gợi ý chữ Hán hiện ngay chip Hán Việt, bảng nghĩa dựng nền không chặn luồng; AdBlock dùng tạm rule list cũ khi chưa tải",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1444/TangCongCac-1.3.1257-1444.ipa",
-          "size": 32951014,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1265",
-      "versionDate": "2026-12-10T07:25:40Z",
-      "versionDescription": "- feat: viên về chương đang đọc ở mục lục Reader và mục lục sheet nghe",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1448/TangCongCac-1.3.1265-1448.ipa",
-      "size": 32723406,
+      "version": "1.3.1266",
+      "versionDate": "2026-12-10T07:38:28Z",
+      "versionDescription": "- fix: lọc name local — danh xưng tên người theo \"Nghĩa đứng\" của hậu tố Nhân danh",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1449/TangCongCac-1.3.1266-1449.ipa",
+      "size": 32724740,
       "appPermissions": {}
     }
   ],
