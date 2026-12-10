@@ -2,6 +2,13 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1237] - 2026-12-05
+
+### docs: sửa chú thích cũ "lưu xong mới xoá gói" của Lọc name local
+
+- `LocalNameFilterSession+Drafts.swift` (doc đầu file) và `LocalNameFilterSession.swift` › `savePending` còn ghi "lưu xong mới xoá gói" — từ 1.3.1176 `LocalNameFilterSheet.save` lưu xong **ghi đè** gói (gói rỗng thì xoá), lưu lỗi thì ghi lại ⇒ ghi lại đúng.
+- Lượt `/doctor` 2026-12-05 tìm ra. Chỉ chú thích, không đổi code chạy. CHANGELOG 31 entry ⇒ đẩy 1.3.1207 sang `CHANGELOG.archive.md`.
+
 ## [1.3.1236] - 2026-12-05
 
 ### docs: sửa chú thích cũ của resetPrefetchSettings theo Cài đặt TTS kiểu thẻ

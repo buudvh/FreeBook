@@ -3,7 +3,8 @@ import SwiftUI
 /// Phần danh sách chương của `ReaderChapterListView`: `List`, cuộn tới chương hiện tại và nạp trang khi
 /// hàng xuất hiện. Tên chương do worker trang (`BackgroundPagingWorker`) chọn sẵn (bản lưu / dịch sống / gốc).
 /// Góc dưới phải có viên "về chương đang đọc" (`ChapterTOCCurrentChapterPill`, 2026-12-10) — `List` chừa lề dưới để
-/// hàng cuối cuộn lên khỏi viên.
+/// hàng cuối cuộn lên khỏi viên. Viên chỉ hiện khi hàng chương đang đọc đã cuộn khuất (1.3.1267, `ChapterTOCVisibleRows`:
+/// hàng báo hiện / khuất, cả danh sách đủ lẫn kết quả tìm).
 ///
 /// Tách khỏi `ReaderChapterListView.swift` vì file đó đã vượt baseline dòng của
 /// `check_architecture.py` nên chỉ được giảm, mà 1.3.334 còn thêm nút tải từng chương vào **cả hai**
@@ -28,16 +29,20 @@ extension ReaderChapterListView {
                             chapterRow(at: displayPosition, logicalIndex: logicalIndex, ordinalDigits: ordinalDigits)
                                 .id(logicalIndex)
                                 .onAppear {
+                                    trackRowVisibility(logicalIndex, appeared: true)
                                     guard !isPositioningInitialChapter else {
                                         return
                                     }
                                     scheduleVisiblePageWork(displayPosition: displayPosition)
                                 }
+                                .onDisappear { trackRowVisibility(logicalIndex, appeared: false) }
                         }
                     } else {
                         ForEach(store.searchResults) { item in
                             chapterRow(at: item.id, logicalIndex: item.index, ordinalDigits: ordinalDigits)
                                 .id(item.index)
+                                .onAppear { trackRowVisibility(item.index, appeared: true) }
+                                .onDisappear { trackRowVisibility(item.index, appeared: false) }
                         }
                     }
                 }
@@ -54,7 +59,7 @@ extension ReaderChapterListView {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if store.totalCount > 0 {
+                if store.totalCount > 0, !isCurrentChapterRowVisible {
                     ChapterTOCCurrentChapterPill(
                         title: currentChapterTitle,
                         chapterIndex: currentChapterIndex,
@@ -62,6 +67,7 @@ extension ReaderChapterListView {
                         tint: tocPalette.title,
                         action: { jumpToCurrentChapterFromPill(proxy: proxy) }
                     )
+                    .transition(ChapterTOCCurrentChapterPill.transition)
                 }
             }
             .onChange(of: searchQuery) { _, newValue in
@@ -144,6 +150,8 @@ extension ReaderChapterListView {
                 proxy.scrollTo(item.index, anchor: .center)
             }
             isPositioningInitialChapter = false
+            // Viên "về chương đang đọc": kiểm lại sau khi cú cuộn xong (nạp trang có thể lâu) — lỡ hàng chưa báo hiện.
+            scheduleCurrentRowCheck(delay: 0.3)
         }
     }
 
@@ -158,6 +166,21 @@ extension ReaderChapterListView {
         searchQuery = ""
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             scrollToCurrentChapter(proxy: proxy)
+        }
+    }
+
+    /// Hàng chương `index` hiện ra / khuất đi: ghi vào bộ đếm; là hàng chương đang đọc ⇒ hẹn kiểm lại viên.
+    internal func trackRowVisibility(_ index: Int, appeared: Bool) {
+        if appeared { visibleRows.appeared(index) } else { visibleRows.disappeared(index) }
+        guard index == currentChapterIndex else { return }
+        scheduleCurrentRowCheck()
+    }
+
+    /// Hẹn tính lại "hàng chương đang đọc còn hiện" (gộp trong `delay`), đổi thì hiện / ẩn viên kèm hiệu ứng.
+    internal func scheduleCurrentRowCheck(delay: TimeInterval = 0.15) {
+        visibleRows.scheduleCheck(index: currentChapterIndex, delay: delay) { visible in
+            guard isCurrentChapterRowVisible != visible else { return }
+            withAnimation(ChapterTOCCurrentChapterPill.animation) { isCurrentChapterRowVisible = visible }
         }
     }
 

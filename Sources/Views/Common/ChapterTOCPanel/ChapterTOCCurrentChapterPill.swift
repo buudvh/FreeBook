@@ -5,7 +5,10 @@ import SwiftUI
 /// hạn chế 1 dòng và độ rộng, không cần icon". Chạm ⇒ danh sách cuộn chương đang đọc / đang nghe vào giữa (chỉ cuộn, không
 /// đổi chương); bên gọi tự xoá chữ tìm trước khi cuộn.
 ///
-/// - Luôn có mặt (luật thiết kế "thành phần cố định"), kể cả khi chương đó đang nằm trên màn.
+/// - Chỉ hiện khi hàng của chương đó đã cuộn khuất (1.3.1267, anh Bửu: "nút về chương ở hai mục lục phải ẩn nếu chương đó
+///   còn thấy được" — 1.3.1265 luôn có mặt); bên gọi đếm hàng bằng `ChapterTOCVisibleRows`, hiện / ẩn bằng `transition` +
+///   `animation` dưới đây: chỉ phóng / thu, **không** mờ dần (alpha < 1 trên lớp cha tắt nhoè của kính —
+///   `FloatingGlassBackground`).
 /// - Tên chương: bên gọi truyền tên **đã dịch** như chỗ hiện tên chương của màn; rỗng ⇒ "Chương N" (không "Ch. N" —
 ///   `ui-conventions.md`). Một dòng, viên rộng tối đa `maxWidthFraction` bề ngang vùng chứa, dài thì cắt đuôi "…", ngắn
 ///   thì viên co theo chữ.
@@ -22,6 +25,9 @@ struct ChapterTOCCurrentChapterPill: View {
     static let bottomContentInset: CGFloat = height + bottomInset + 8
     /// Viên rộng tối đa 60% bề ngang vùng chứa (mockup đã duyệt).
     static let maxWidthFraction: CGFloat = 0.6
+    /// Hiện / ẩn: phóng từ góc dưới phải, không mờ dần.
+    static var transition: AnyTransition { .scale(scale: 0.01, anchor: .bottomTrailing) }
+    static var animation: Animation { .spring(response: 0.3, dampingFraction: 0.8) }
 
     let title: String
     let chapterIndex: Int

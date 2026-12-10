@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1267] - 2026-12-10
+
+### feat: viên về chương ở hai mục lục ẩn khi hàng chương đó còn trên màn
+
+- Anh Bửu: "nút về chương ở hai mục lục phải ẩn nếu chương đó còn thấy được" (duyệt qua /restate) — đổi luật "luôn có mặt" của 1.3.1265.
+- `ChapterTOCVisibleRows` (mới, `Views/Common/ChapterTOCPanel/`): hàng báo hiện / khuất theo `onAppear` / `onDisappear` của ô `List`, đếm theo số lần (dựng lại danh sách có thể báo hiện của hàng mới trước khuất của hàng cũ); lớp thường, không `@Observable` ⇒ cuộn không làm danh sách vẽ lại. Chỉ hàng của chính chương đang đọc / đang phát mới hẹn kiểm (`scheduleCheck`, gộp 0,15 s ⇒ viên không nháy lúc dựng lại danh sách), đổi thì đẩy vào một `@State Bool`.
+- **Mục lục Reader**: cả danh sách đủ lẫn kết quả tìm báo hiện / khuất; viên hiện khi `!isCurrentChapterRowVisible`; mở sheet (danh sách tự cuộn tới chương đang đọc) coi như đang hiện; mỗi lần `scrollToCurrentChapter` cuộn xong (mở sheet, đổi chương, bấm viên) kiểm lại sau 0,3 s — nạp trang từ DB có thể lâu.
+- **Mục lục sheet nghe**: cùng cách; TTS sang chương mới lúc sheet đang mở ⇒ kiểm lại.
+- Hiện / ẩn: phóng / thu từ góc dưới phải (`ChapterTOCCurrentChapterPill.transition` + `.animation`), không mờ dần (alpha < 1 tắt nhoè của kính). Lề dưới chừa sẵn giữ nguyên ⇒ danh sách không nhảy.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1266] - 2026-12-10
 
 ### fix: lọc name local — danh xưng tên người theo "Nghĩa đứng" của hậu tố Nhân danh
@@ -370,10 +381,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Bỏ `VieNeuReaderManagementRows`, `VttsReaderManagementRows`, `VttsNativeSpeedRow` (không còn nơi gọi; câu giải thích chuyển sang `TTSReaderSettingsLinkRow.vieNeuEngineConfigHelp`, `TTSReaderPronunciationRows.vttsDictionaryHelp`, `VttsNativeSpeedSliderRow.helpParagraphs` / `decimal`; giải thích Tốc độ của VieNeu sang `VieNeuSynthesisSpeedRow.helpParagraphs`). `TTSNumericNormalizationRow` bỏ tham số `showsIcon` (mọi nơi gọi đều dùng icon); `TTSJapaneseTransliterationRow` giữ (Cấu hình NghiTTS còn nhãn chữ trơn). Chú thích các file liên quan ghi lại theo chỗ mới.
 - Giữ như cũ, không có ở màn dự phòng: bộ đệm / tải trước, Cao độ, Đọc lai, Thay thế ký tự, Ngắt cụm số; dòng "Turbo theo kịp tới…" dưới thanh Tốc độ (Cài đặt TTS có) cũng không thêm. Không đổi khoá `@AppStorage` / logic.
 - Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. CHANGELOG 31 entry ⇒ đẩy 1.3.1208 sang `CHANGELOG.archive.md`.
-
-## [1.3.1237] - 2026-12-05
-
-### docs: sửa chú thích cũ "lưu xong mới xoá gói" của Lọc name local
-
-- `LocalNameFilterSession+Drafts.swift` (doc đầu file) và `LocalNameFilterSession.swift` › `savePending` còn ghi "lưu xong mới xoá gói" — từ 1.3.1176 `LocalNameFilterSheet.save` lưu xong **ghi đè** gói (gói rỗng thì xoá), lưu lỗi thì ghi lại ⇒ ghi lại đúng.
-- Lượt `/doctor` 2026-12-05 tìm ra. Chỉ chú thích, không đổi code chạy. CHANGELOG 31 entry ⇒ đẩy 1.3.1207 sang `CHANGELOG.archive.md`.

@@ -22,7 +22,8 @@ import UIKit
 ///   `body` của hàng (chỉ ô đang hiện); `scrollTo` dùng id của `ForEach`.
 /// - Góc dưới phải có viên "về chương đang nghe" (`ChapterTOCCurrentChapterPill`, 2026-12-10, anh Bửu duyệt mockup): tên
 ///   chương đang phát, chạm ⇒ xoá chữ tìm (`onClearSearch`) rồi cuộn tới chương đó — chỉ cuộn, không đổi chương. `List` chừa
-///   lề dưới để hàng cuối cuộn lên khỏi viên.
+///   lề dưới để hàng cuối cuộn lên khỏi viên. Viên chỉ hiện khi hàng chương đang phát đã cuộn khuất (1.3.1267,
+///   `ChapterTOCVisibleRows`); TTS sang chương mới lúc sheet đang mở ⇒ tính lại.
 /// - Chạm một chương ⇒ TTS chuyển sang chương đó (`jumpToChapter`) rồi báo `onSelect` (sheet nghe đóng các sheet và đưa
 ///   Reader tới đầu chương đó — anh Bửu 2026-12-01: "chọn chương trong mục lục của sheet cũng nhảy tới phần đang đọc trong
 ///   reader").
@@ -44,6 +45,10 @@ struct TTSQuickChapterList: View {
     @State private var searchTask: Task<Void, Never>? = nil
     /// Tăng để cuộn lại tới chương đang phát (xoá chữ tìm, đảo thứ tự).
     @State private var scrollToPlayingRequest = 0
+    /// Hàng đang hiện + hàng chương đang phát có đang hiện không (viên "về chương đang nghe"). Mở sheet là danh sách tự cuộn
+    /// tới chương đó ⇒ mặc định coi như đang hiện.
+    @State private var visibleRows = ChapterTOCVisibleRows()
+    @State private var isPlayingRowVisible = true
 
     private static let rowFont = Font.system(size: 14)
     /// Hai thẻ cách nhau 8 (4 + 4) như `LazyVStack(spacing: 8)` cũ; lề ngang 16.
@@ -92,6 +97,8 @@ struct TTSQuickChapterList: View {
                 ForEach(rows, id: \.index) { chapter in
                     ChapterRow(chapter: chapter, isPlaying: chapter.index == playingIndex, ordinalDigits: ordinalDigits,
                                onSelect: onSelect)
+                        .onAppear { trackRowVisibility(chapter.index, appeared: true) }
+                        .onDisappear { trackRowVisibility(chapter.index, appeared: false) }
                         .listRowInsets(Self.rowInsets)
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -115,17 +122,38 @@ struct TTSQuickChapterList: View {
             .contentMargins(.bottom, ChapterTOCCurrentChapterPill.bottomContentInset, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, 0)
             .scrollDismissesKeyboard(.immediately)
-            .onAppear { scrollToPlaying(proxy) }
+            .onAppear {
+                scrollToPlaying(proxy)
+                // Lỡ cú cuộn lúc mở không tới được chương đang phát ⇒ kiểm lại sau khi danh sách đã đứng yên.
+                schedulePlayingRowCheck(delay: 0.6)
+            }
             .onChange(of: scrollToPlayingRequest) { _, _ in scrollToPlaying(proxy) }
+            .onChange(of: playingIndex) { _, _ in schedulePlayingRowCheck(delay: 0.4) }
             .overlay(alignment: .bottomTrailing) {
-                if playingIndex >= 0, !chapters.isEmpty {
+                if playingIndex >= 0, !chapters.isEmpty, !isPlayingRowVisible {
                     PlayingChapterPill(chapter: Self.chapter(at: playingIndex, in: chapters), chapterIndex: playingIndex) {
                         AppLogger.shared.log("📑 [TTSTOC] Viên về chương đang nghe (chương \(playingIndex + 1))")
                         if !searchQuery.isEmpty { onClearSearch() }
                         scrollToPlayingRequest += 1
                     }
+                    .transition(ChapterTOCCurrentChapterPill.transition)
                 }
             }
+        }
+    }
+
+    /// Hàng chương `index` hiện ra / khuất đi: ghi vào bộ đếm; là hàng chương đang phát ⇒ hẹn kiểm lại viên.
+    private func trackRowVisibility(_ index: Int, appeared: Bool) {
+        if appeared { visibleRows.appeared(index) } else { visibleRows.disappeared(index) }
+        guard index == reader.playingChapterIndex else { return }
+        schedulePlayingRowCheck()
+    }
+
+    /// Hẹn tính lại "hàng chương đang phát còn hiện" (gộp trong `delay`), đổi thì hiện / ẩn viên kèm hiệu ứng.
+    private func schedulePlayingRowCheck(delay: TimeInterval = 0.15) {
+        visibleRows.scheduleCheck(index: reader.playingChapterIndex, delay: delay) { visible in
+            guard isPlayingRowVisible != visible else { return }
+            withAnimation(ChapterTOCCurrentChapterPill.animation) { isPlayingRowVisible = visible }
         }
     }
 
