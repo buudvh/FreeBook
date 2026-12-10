@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Một nhóm từ điển trong màn "Quản lý nghĩa từ": nhãn (Name / VP / Pronoun + Riêng / Chung) bên trái, các chip nghĩa tràn dòng
 /// bên phải, chip `+` ở cuối; chip đang chọn thì hiện ô sửa ngay dưới nhóm kèm hai nút đổi chỗ sang trái / phải.
+/// Nhóm HV (1.3.1254): nhãn "HV" + chữ Hán (`labelIsCharacter`, dòng 2 cỡ chữ thường), chip là cách đọc Phiên âm.
 ///
 /// View này không giữ trạng thái: bản nháp, chip đang chọn và focus đều do `ManageDefinitionsView` giữ.
 struct ManageDefinitionGroupView: View {
@@ -21,6 +22,8 @@ struct ManageDefinitionGroupView: View {
     /// Đổi chỗ chip đang chọn: `-1` sang trái, `+1` sang phải.
     let onMoveSelected: (Int) -> Void
     let onSubmit: () -> Void
+    /// Nhóm HV: `scopeName` là chữ Hán của nhóm ⇒ dòng 2 của nhãn to như chữ thường, màu chính.
+    var labelIsCharacter = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -74,9 +77,16 @@ struct ManageDefinitionGroupView: View {
                 .foregroundColor(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8) // "Pronoun" vừa sát cột nhãn 52pt khi chữ hệ thống to hơn mặc định
-            Text(scopeName)
-                .font(.caption2)
-                .foregroundColor(isBookScope ? .accentColor : .secondary)
+            if labelIsCharacter {
+                Text(scopeName)
+                    .font(.body)
+                    .foregroundColor(.primary)
+                    .lineLimit(1)
+            } else {
+                Text(scopeName)
+                    .font(.caption2)
+                    .foregroundColor(isBookScope ? .accentColor : .secondary)
+            }
         }
         .frame(width: Self.labelWidth, alignment: .leading)
         .padding(.top, ManageDefinitionChipView.badgeInset + 3)
@@ -99,12 +109,14 @@ struct ManageDefinitionGroupView: View {
         }
         .buttonStyle(.plain)
         .padding(.top, ManageDefinitionChipView.badgeInset)
-        .accessibilityLabel("Thêm nghĩa vào \(dictionaryName) \(scopeName)")
+        .accessibilityLabel(
+            labelIsCharacter ? "Thêm cách đọc Hán Việt cho \(scopeName)" : "Thêm nghĩa vào \(dictionaryName) \(scopeName)"
+        )
     }
 
     private func editor(index: Int) -> some View {
         HStack(spacing: 0) {
-            TextField("Nghĩa…", text: editorText)
+            TextField(labelIsCharacter ? "Cách đọc…" : "Nghĩa…", text: editorText)
                 .font(.body)
                 .textInputAutocapitalization(.never)
                 .submitLabel(.done)

@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1254] - 2026-12-10
+
+### feat: màn Quản lý nghĩa từ thêm nhóm HV theo từng chữ để sửa cách đọc Phiên âm
+
+- Anh Bửu: "thêm quản lý hán việt vào cả quản lý nghĩa từ", "cho tôi mockup" ⇒ chọn **phương án B** (mockup https://claude.ai/artifact/AcJyeGSG7nTYPXqZgnQWtA, khung "B · Gộp chung một thẻ").
+- Sau nhóm Pronoun, cùng thẻ, vạch ngăn đậm hơn: mỗi chữ Hán **khác nhau** của từ một nhóm, nhãn "HV" + chữ. Chip = cách đọc trong `ChinesePhienAmWords.txt` (tách `/` `|` `;` `¦`, bỏ phần rỗng); chip đầu (màu nhấn) = cách đọc dùng khi ghép (`PhienAmReading`) ⇒ ← → để đổi cách đọc chính. Thêm / sửa / xoá / hoàn tác như nhóm nghĩa; chữ chưa có phiên âm chỉ có "+". Ô sửa vẫn chèn dưới nhóm như cũ.
+- Dòng Hán Việt cạnh chữ đọc bản nháp ⇒ đổi ngay khi sửa.
+- Lưu khi đóng màn: mọi chữ đã đổi ghi **một lượt** vào file Phiên âm gốc qua hàng đợi `GlobalDictionaryEditor.applyBaseChanges` (mới; hết cách đọc ⇒ xoá mục), nạp lại riêng Phiên âm, xoá cache dịch, báo đổi từ điển. Lưu được ⇒ chip Hán Việt của màn gọi đổi theo.
+- Code: `ManageDefinitionsDraft` (+ `ManageDefinitionsDraft+HanViet`: `hanVietSources`, `hanVietReading`, `hanVietChanges`), `ManageDefinitionGroupView.labelIsCharacter`, `ManageDefinitionsView` (bản nháp lúc mở giữ làm `initialDraft`, thay `initialMeanings` và bản dựng lại lúc lưu). Hằng mới `ManageDefinitionsDraft.phienAmSource` thay chuỗi trần `"Phiên âm"` ở `ReaderView+Selection` / `+Suggestions`.
+- Sheet: khoá nhớ chiều cao `Quản lý nghĩa từ|HV<n>` (n = số nhóm HV, tối đa 6), lần đầu 480 + 60 × n.
+- Rules: `translation.md` (đoạn "Nhóm HV của Quản lý nghĩa từ" + đoạn Hán Việt của một từ), `ui-conventions.md` (chiều cao lần đầu).
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1253] - 2026-12-07
 
 ### fix: sheet Mục lục của màn đọc truyện tranh bỏ nấc toàn màn, chỉ còn nấc 0,88
@@ -368,26 +381,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `ScheduledAutoJobsRunner.swift` thêm `import Observation` (quy ước của repo: mọi type `@Observable` import tường minh, không trông vào module khác kéo theo).
 - `audio-playlist.md`: câu cũ "màn xem phim dùng chung hàng này, không truyền `rowSize`" đã sai từ 1.3.1223 ⇒ trỏ sang `comic-video.md`.
 - Không đổi hành vi. Chưa build trên macOS (máy Windows) — kiểm bằng CI.
-
-## [1.3.1224] - 2026-12-05
-
-### fix: việc tự động theo lịch (sao lưu, dọn truyện lâu không đọc, dọn dung lượng, kiểm chương mới) kiểm lại khi quay lại app và mỗi 15 phút khi app đang mở
-
-- Anh Bửu 2026-12-05: "vì sao mấy việc tự động khi đến giờ như sao lưu lại không tự chạy, chỉ khi tôi tắt mở lại máy chạy"; duyệt cách làm Javis trình lại ("Đúng, làm cả hai luôn").
-- Nguyên nhân: ba việc chỉ nằm trong `.task` lúc `MainTabView` dựng lần đầu, còn kiểm chương mới chỉ chạy trong `.task` lúc Kệ hiện. App để chạy qua giờ hẹn (LiveContainer giữ app sống trong nền) thì không tới lượt cho tới khi tắt hẳn app rồi mở lại.
-- `ScheduledAutoJobsRunner` mới (`Sources/Views/`, `@MainActor @Observable`) chạy một **lượt** (ba việc song song như trước, mỗi việc tự hỏi policy, chưa tới kỳ thì về ngay):
-  - lúc mở app (một lần mỗi tiến trình);
-  - mỗi lần **quay lại từ nền** — cờ đặt ở `.background`, dùng ở `.active`; kéo Trung tâm điều khiển hay màn chuyển app chỉ qua `.inactive` nên không tính;
-  - mỗi **15 phút khi app đang hiện**; vào nền là dừng nhịp, không kiểm trong nền để khỏi tranh với TTS / phim.
-- Lượt trước còn chạy ⇒ bỏ lượt mới.
-- Việc nào hết nhịp hoãn (25 / 40 / 45 s) mà app đã vào nền ⇒ bỏ lượt, không đánh dấu kỳ. Chốt `isAppInForeground` nằm ở sao lưu / dọn truyện; dọn dung lượng dùng tham số mới `shouldProceed` của `StorageAutoCleanupCoordinator.runIfDue`. Việc đã bắt tay làm thì chạy xong.
-- `runAutomaticBackupIfDue` / `runStaleBookCleanupIfDue` dời từ `MainTabView` sang `ScheduledAutoJobsRunner+Jobs`, giữ nguyên nội dung toast.
-- Kệ kiểm chương mới lại khi `passToken` tăng (lượt quay lại app / theo nhịp), qua `ShelfView` `onChange` + Task rời. Cửa giãn cách / giờ chọn của `NewChapterCheckPolicy` vẫn áp; `autoCheck` đang chạy thì lượt chồng trả `nil`.
-- Lời nhắc "Tự động sao lưu đang bật nhưng chưa cấu hình Telegram" (chỉ bật Telegram) giãn 24 giờ như lời nhắc Drive (`DriveAutoBackupPolicy.shouldWarnTelegramNotConfigured`). Không giãn thì sẽ thành toast lỗi mỗi lượt kiểm. Đường bấm tay vẫn báo ngay.
-- Kèm theo (1.3.1223): danh sách xổ ở màn xem phim, khi chưa đo được khung, ước lượng theo bề ngang màn thật trừ lề, thay cho 343 pt cố định. Nhờ vậy máy rộng không lật từ "hiện hết" sang khung cuộn ở khung hình đầu.
-- Giới hạn: app bị tắt hẳn thì không có gì chạy được (iOS).
-- Tài liệu: `storage.md` có đoạn "Việc tự động theo lịch khi app đang mở"; `ui-conventions.md` trỏ khuôn toast sang `ScheduledAutoJobsRunner`.
-- Kiểm tra:
-  - `check_architecture.py` vẫn chỉ đỏ vi phạm cũ `JSDom.swift`.
-  - Chưa build trên macOS (máy Windows), kiểm bằng CI.
-  - Chưa thử trên máy. Kiểm bằng log `⏰ [AutoJobs]` (cần bật log).

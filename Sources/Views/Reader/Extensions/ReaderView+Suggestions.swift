@@ -31,8 +31,9 @@ extension ReaderView {
     /// Nguồn được lên chip, theo đúng thứ tự mục của màn Quản lý nghĩa (`ManageDefinitionsView`): năm mục sửa được
     /// (`ManageDefinitionsDraft.editableSources` — Name/VP Riêng/Chung rồi Pronoun) rồi Phiên âm ở cuối.
     /// Nhãn là hợp đồng với `dictionaryMatches(for:bookId:)` (`ReaderView+Selection`) — đổi nhãn ở đó là chip mất im
-    /// lặng, sửa cả hai chỗ (nhãn Pronoun dùng chung hằng `ManageDefinitionsDraft.pronounSource`).
-    private nonisolated static let chipSourceOrder = ManageDefinitionsDraft.editableSources + ["Phiên âm"]
+    /// lặng, sửa cả hai chỗ (nhãn Pronoun / Phiên âm dùng chung hằng `ManageDefinitionsDraft.pronounSource` / `.phienAmSource`).
+    private nonisolated static let chipSourceOrder = ManageDefinitionsDraft.editableSources
+        + [ManageDefinitionsDraft.phienAmSource]
 
     /// Mỗi nguồn tách theo `/` (và `¦`; riêng Pronoun thêm `|`) thành chip, bỏ nghĩa trùng. Thứ tự theo
     /// `chipSourceOrder` chứ **không** theo thứ tự của `matches` (màn quản lý nối nguồn mới thêm vào cuối danh sách —
@@ -93,7 +94,7 @@ extension ReaderView {
     private nonisolated static func suggestionCategory(forSource source: String) -> SuggestionChipCategory {
         if source.hasPrefix("Names") { return .name }
         if source == ManageDefinitionsDraft.pronounSource { return .pronoun }
-        if source == "Phiên âm" { return .hanViet }
+        if source == ManageDefinitionsDraft.phienAmSource { return .hanViet }
         return .vietPhrase
     }
 }

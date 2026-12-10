@@ -180,7 +180,7 @@ extension ReaderView {
         // 7. PhienAm
         let phienAm = ReaderSelectionCoordinator.hanViet(for: word)
         if !phienAm.isEmpty {
-            matches.append(DictionaryMatchInfo(source: "Phiên âm", translation: phienAm))
+            matches.append(DictionaryMatchInfo(source: ManageDefinitionsDraft.phienAmSource, translation: phienAm))
         }
 
         return matches

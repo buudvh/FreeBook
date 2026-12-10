@@ -27,6 +27,10 @@ struct ManageDefinitionsDraft {
     /// đúng hằng này, thanh chip (`ReaderView+Suggestions`) và màn này nhận ra nhóm Pronoun bằng nó.
     static let pronounSource = "Xưng hô (Pronouns)"
 
+    /// Nhãn nguồn chip Hán Việt (chỉ đọc) trong `[DictionaryMatchInfo]` — `ReaderView.dictionaryMatches` gắn, thanh chip nhận
+    /// ra nó; màn này thay giá trị sau khi lưu nhóm HV (`ManageDefinitionsView.mergedMatches`).
+    static let phienAmSource = "Phiên âm"
+
     /// Năm nhóm từ điển sửa được ở màn này, theo thứ tự hiển thị — cũng là thứ tự chip nghĩa (`ReaderView+Suggestions`).
     /// Pronoun (anh Bửu, 2026-11-27) đứng sau VP Chung, chỉ có bản chung, lưu thẳng file Pronouns gốc. Nhóm còn lại trong
     /// `[DictionaryMatchInfo]` (Phiên âm) chỉ đọc nên không có mặt ở đây.
@@ -38,14 +42,47 @@ struct ManageDefinitionsDraft {
         pronounSource
     ]
 
-    private var rowsBySource: [String: [Row]] = [:]
+    /// Một mảnh của dòng Hán Việt dưới chữ: chữ Hán ⇒ nhóm HV của nó (cách đọc đầu đang có trong bản nháp), chữ khác ⇒
+    /// cách đọc chốt lúc mở (`PhienAmReading`, như `ReaderSelectionCoordinator.hanViet`).
+    enum HanVietPiece {
+        case source(String)
+        case fixed(String)
+    }
 
-    init(matches: [DictionaryMatchInfo]) {
+    private var rowsBySource: [String: [Row]] = [:]
+    /// Nhóm HV (1.3.1254): mỗi chữ Hán **khác nhau** của từ một nhóm, theo thứ tự xuất hiện — khoá `hanVietSource(for:)`.
+    /// Không nằm trong `editableSources` (hằng đó còn là thứ tự chip của `ReaderView+Suggestions`).
+    let hanVietSources: [String]
+    let hanVietPieces: [HanVietPiece]
+
+    /// `phienAm` = `TranslationManager.phienAmMap` lúc mở màn; chỉ đọc giá trị của các chữ trong `word`.
+    init(matches: [DictionaryMatchInfo], word: String = "", phienAm: [String: String] = [:]) {
+        var sources: [String] = []
+        var pieces: [HanVietPiece] = []
+        var readings: [String: [String]] = [:]
+        for character in word {
+            let key = String(character)
+            guard ChineseCharacterClassifier.isHan(character) else {
+                pieces.append(.fixed(PhienAmReading.reading(of: key, in: phienAm)))
+                continue
+            }
+            let source = Self.hanVietSource(for: key)
+            pieces.append(.source(source))
+            guard readings[source] == nil else { continue }
+            sources.append(source)
+            readings[source] = Self.splitReadings(phienAm[key] ?? "")
+        }
+        hanVietSources = sources
+        hanVietPieces = pieces
+
         for source in Self.editableSources {
             let translation = matches.first(where: { $0.source == source })?.translation ?? ""
             rowsBySource[source] = Self.splitMeanings(translation, source: source).map {
                 Row(text: $0, preservesEmpty: $0.isEmpty)
             }
+        }
+        for (source, values) in readings {
+            rowsBySource[source] = values.map { Row(text: $0) }
         }
     }
 
@@ -121,6 +158,7 @@ struct ManageDefinitionsDraft {
     /// Như `splitMeanings(_:)`, thêm luật riêng nguồn: nghĩa Pronoun còn ngăn bằng `|` (file Pronouns cũ), coi như `/`.
     /// Bản nháp và phép so "đã sửa chưa" lúc lưu phải cùng gọi hàm này — tách khác nhau là mục không đụng tới vẫn bị ghi lại.
     static func splitMeanings(_ translation: String, source: String) -> [String] {
+        if isHanVietSource(source) { return splitReadings(translation) }
         guard source == pronounSource else { return splitMeanings(translation) }
         return splitMeanings(translation.replacingOccurrences(of: "|", with: "/"))
     }

@@ -7,6 +7,10 @@ import SwiftUI
 /// Đóng màn ⇒ ghi nhóm đã đổi: Name / VP vào lớp sửa đổi (`saveCustomEntry` / `deleteCustomEntry`); Pronoun ghi thẳng
 /// **file Pronouns gốc** qua hàng đợi `GlobalDictionaryEditor` (cùng đường danh sách Pronouns: dựng lại `.dat`, nạp lại
 /// riêng Pronouns, xoá cache dịch), nghĩa nối bằng `/`, hết nghĩa ⇒ xoá mục.
+///
+/// Sau Pronoun (1.3.1254, phương án B): mỗi chữ Hán của từ một nhóm **HV** — cách đọc trong file Phiên âm gốc, chip đầu là
+/// cách đọc dùng khi ghép (`ManageDefinitionsDraft+HanViet`). Dòng Hán Việt cạnh chữ đổi theo bản nháp. Đóng màn ⇒ mọi chữ
+/// đã đổi ghi **một lượt** (`GlobalDictionaryEditor.applyBaseChanges`, nạp lại riêng Phiên âm).
 struct ManageDefinitionsView: View {
     /// Chip đang mở ô sửa. Khoá theo `id` của hàng — hàng đổi chỗ được nên không dùng chỉ số.
     private struct Selection: Equatable {
@@ -25,27 +29,32 @@ struct ManageDefinitionsView: View {
     @State private var selection: Selection?
     @FocusState private var isEditorFocused: Bool
 
-    /// Tính một lần lúc mở: `body` chạy lại theo từng ký tự gõ, không tra `phienAmMap` ở đó.
-    private let hanViet: String
-    /// Nghĩa của từng nhóm lúc mở màn — chỉ để đếm số nhóm đã sửa cho dòng trạng thái.
-    private let initialMeanings: [String: [String]]
+    /// Bản nháp lúc mở màn — đếm số nhóm đã sửa cho dòng trạng thái và so "đã sửa chưa" lúc lưu. `phienAmMap` chỉ tra ở
+    /// đây (lúc mở); `body` chạy lại theo từng ký tự gõ, dòng Hán Việt đọc bản nháp.
+    private let initialDraft: ManageDefinitionsDraft
 
     init(word: String, bookId: String, matches: Binding<[DictionaryMatchInfo]>, onChanged: @escaping () -> Void) {
         self.word = word
         self.bookId = bookId
         self._matches = matches
         self.onChanged = onChanged
-        let draft = ManageDefinitionsDraft(matches: matches.wrappedValue)
-        self._draft = State(initialValue: draft)
-        self.hanViet = Self.makeHanViet(for: word)
-        self.initialMeanings = Dictionary(
-            uniqueKeysWithValues: ManageDefinitionsDraft.editableSources.map { ($0, draft.activeMeanings(for: $0)) }
+        let draft = ManageDefinitionsDraft(
+            matches: matches.wrappedValue,
+            word: word,
+            phienAm: TranslationManager.shared.phienAmMap
         )
+        self._draft = State(initialValue: draft)
+        self.initialDraft = draft
     }
 
-    /// Cùng luật với chip Hán Việt (chữ nhiều cách đọc ⇒ cách đọc đầu, 1.3.1145), chỉ hạ chữ thường.
-    private static func makeHanViet(for word: String) -> String {
-        ReaderSelectionCoordinator.hanViet(for: word).lowercased()
+    /// Cùng luật với chip Hán Việt (chữ nhiều cách đọc ⇒ cách đọc đầu, 1.3.1145), theo bản nháp, hạ chữ thường.
+    private var hanViet: String {
+        draft.hanVietReading.lowercased()
+    }
+
+    /// Số nhóm HV tính vào chiều cao lần đầu + khoá nhớ chiều cao (mỗi nhóm ≈ 60pt; quá 6 chữ coi như 6).
+    private var hanVietRowCount: Int {
+        min(initialDraft.hanVietSources.count, 6)
     }
 
     var body: some View {
@@ -64,9 +73,13 @@ struct ManageDefinitionsView: View {
             .pageTitle("Quản lý nghĩa từ")
             // Cao vừa nội dung (1.3.1206, anh Bửu: "Màn quản lý nghĩa phần dưới dư quá nhiều" — trước mở toàn màn). Lần đầu
             // 480, tính theo phần tử: tiêu đề 56 · chữ + Hán Việt 34 · thẻ 5 nhóm × 56 · dòng trạng thái 18 · khoảng cách
-            // 28 · lề 28 · vạch home 34 ≈ 478. Từ lần sau mở đúng số đã đo; không đổi nấc khi đang mở (ô sửa hiện dưới nhóm
-            // ⇒ cuộn), kéo lên toàn màn được (`.fittedSheet`).
-            .fittedSheet("Quản lý nghĩa từ", fallbackHeight: 480)
+            // 28 · lề 28 · vạch home 34 ≈ 478; mỗi nhóm HV (1.3.1254) thêm ≈ 60 (nhãn "HV" + chữ 38 · đệm 14 · vạch ngăn
+            // 1 ⇒ 53, chip tràn dòng thì hơn). Số nhóm HV đổi theo từ ⇒ khoá nhớ chiều cao theo số nhóm. Từ lần sau mở đúng
+            // số đã đo; không đổi nấc khi đang mở (ô sửa hiện dưới nhóm ⇒ cuộn), kéo lên toàn màn được (`.fittedSheet`).
+            .fittedSheet(
+                "Quản lý nghĩa từ|HV\(hanVietRowCount)",
+                fallbackHeight: 480 + CGFloat(hanVietRowCount) * 60
+            )
             .presentationDragIndicator(.visible)
             .onDisappear {
                 saveAllChangesToDisk()
@@ -93,11 +106,17 @@ struct ManageDefinitionsView: View {
         .accessibilityLabel("\(word), phiên âm \(hanViet)")
     }
 
+    /// Năm nhóm nghĩa rồi các nhóm HV trong **một** thẻ (phương án B); vạch ngăn trước nhóm HV đầu đậm hơn.
     private var groupsCard: some View {
-        let sources = ManageDefinitionsDraft.editableSources
+        let sources = draft.allSources
         return VStack(spacing: 0) {
             ForEach(Array(sources.enumerated()), id: \.element) { index, source in
-                if index > 0 {
+                if index == ManageDefinitionsDraft.editableSources.count {
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.35))
+                        .frame(height: 1)
+                        .padding(.leading, 12)
+                } else if index > 0 {
                     Divider()
                         .padding(.leading, 12)
                 }
@@ -109,9 +128,10 @@ struct ManageDefinitionsView: View {
 
     private func group(for source: String) -> some View {
         let selectedRowId = selection?.source == source ? selection?.rowId : nil
+        let character = ManageDefinitionsDraft.hanVietCharacter(of: source)
         return ManageDefinitionGroupView(
-            dictionaryName: Self.dictionaryName(for: source),
-            scopeName: source.hasSuffix("(Riêng)") ? "Riêng" : "Chung",
+            dictionaryName: character == nil ? Self.dictionaryName(for: source) : "HV",
+            scopeName: character ?? (source.hasSuffix("(Riêng)") ? "Riêng" : "Chung"),
             isBookScope: source.hasSuffix("(Riêng)"),
             rows: draft.rows(for: source),
             selectedRowId: selectedRowId,
@@ -121,7 +141,8 @@ struct ManageDefinitionsView: View {
             onToggleDeleted: { toggleDeleted($0, source: source) },
             onAdd: { addRow(source: source) },
             onMoveSelected: { moveSelected(by: $0) },
-            onSubmit: { select(nil) }
+            onSubmit: { select(nil) },
+            labelIsCharacter: character != nil
         )
     }
 
@@ -132,8 +153,8 @@ struct ManageDefinitionsView: View {
     }
 
     private var statusLine: some View {
-        let changed = ManageDefinitionsDraft.editableSources.filter {
-            draft.activeMeanings(for: $0) != (initialMeanings[$0] ?? [])
+        let changed = draft.allSources.filter {
+            draft.activeMeanings(for: $0) != initialDraft.activeMeanings(for: $0)
         }.count
         return Text(changed == 0 ? "Thay đổi được lưu khi đóng" : "Đã sửa \(changed) nhóm · lưu khi đóng")
             .font(.footnote)
@@ -221,7 +242,8 @@ struct ManageDefinitionsView: View {
         let snapshot = draft
         // Bản gốc chuẩn hoá **y như** bản nháp (cùng phép tách + bỏ trùng của `activeMeanings`): so thẳng với
         // `splitMeanings` thì nghĩa trùng sẵn trong file (vd Pronoun `ta/ta`) làm mở-rồi-đóng cũng ghi lại cả file gốc.
-        let initialDraft = ManageDefinitionsDraft(matches: originals)
+        let initialDraft = self.initialDraft
+        let hanVietChanges = snapshot.hanVietChanges(from: initialDraft)
 
         Task {
             for source in ManageDefinitionsDraft.editableSources {
@@ -258,8 +280,22 @@ struct ManageDefinitionsView: View {
                 }
             }
 
+            // Mọi chữ HV đã đổi: một lượt ghi file Phiên âm gốc (nạp lại riêng Phiên âm, xoá cache dịch, báo đổi từ điển).
+            var savedHanViet: String?
+            if !hanVietChanges.isEmpty {
+                do {
+                    try await GlobalDictionaryEditor.shared.applyBaseChanges(hanVietChanges, type: "phienam")
+                    savedHanViet = snapshot.hanVietReading
+                } catch {
+                    AppLogger.shared.log(
+                        "❌ [ManageDefinitions] Không lưu được Hán Việt của '\(word)': \(error.localizedDescription)"
+                    )
+                }
+            }
+
+            let hanVietForMatches = savedHanViet
             await MainActor.run {
-                self.matches = Self.mergedMatches(originals: originals, draft: snapshot)
+                self.matches = Self.mergedMatches(originals: originals, draft: snapshot, hanViet: hanVietForMatches)
                 self.onChanged()
             }
         }
@@ -278,18 +314,23 @@ struct ManageDefinitionsView: View {
         }
     }
 
-    /// Ghép lại danh sách cho màn gọi: nhóm chỉ đọc (Phiên âm) giữ nguyên,
-    /// các nhóm sửa được lấy theo bản nháp và biến mất nếu không còn nghĩa nào.
+    /// Ghép lại danh sách cho màn gọi: các nhóm sửa được lấy theo bản nháp và biến mất nếu không còn nghĩa nào; mục
+    /// Phiên âm (chip Hán Việt) đổi sang `hanViet` khi nhóm HV vừa lưu được, không thì giữ nguyên.
     private static func mergedMatches(
         originals: [DictionaryMatchInfo],
-        draft: ManageDefinitionsDraft
+        draft: ManageDefinitionsDraft,
+        hanViet: String?
     ) -> [DictionaryMatchInfo] {
         var result: [DictionaryMatchInfo] = []
         var handled: Set<String> = []
 
         for match in originals {
             guard ManageDefinitionsDraft.editableSources.contains(match.source) else {
-                result.append(match)
+                if match.source == ManageDefinitionsDraft.phienAmSource, let hanViet {
+                    result.append(DictionaryMatchInfo(source: match.source, translation: hanViet))
+                } else {
+                    result.append(match)
+                }
                 continue
             }
             handled.insert(match.source)

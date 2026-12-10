@@ -1,7 +1,8 @@
 import Foundation
 
 /// **Hàng đợi duy nhất** cho mọi lượt ghi từ điển gốc dùng chung: nhập từ thẻ (Cài đặt dịch thuật › Từ điển chung), nhập
-/// từ danh sách Phiên âm / Pronouns, sửa / xoá một hàng của hai danh sách đó (và nhóm Pronoun của màn Quản lý nghĩa từ),
+/// từ danh sách Phiên âm / Pronouns, sửa / xoá một hàng của hai danh sách đó (và nhóm Pronoun, các nhóm HV của màn Quản lý
+/// nghĩa từ),
 /// xoá cả từ điển ở thẻ, lượt chuẩn hoá `|` → `/` một lần của Pronouns, lượt nhập file Gộp VietPhrase (1.3.1216).
 ///
 /// Vì sao phải xếp hàng **cả phần nạp lại**: một lượt = đọc file gốc ⇒ đổi ⇒ ghi ⇒ nạp lại (`loadAllDictionaries` mất vài
@@ -82,6 +83,23 @@ actor GlobalDictionaryEditor {
     func delete(key: String, type: String) async throws {
         try await rewrite(type: type) { entries in
             entries.removeAll { $0.key == key }
+        }
+    }
+
+    /// Nhiều mục trong **một** lượt đọc + ghi + nạp lại (nhóm HV của màn Quản lý nghĩa từ, 1.3.1254: mỗi chữ đã sửa một mục
+    /// Phiên âm — file vài chục nghìn dòng, ghi lại N lần là N lần nạp lại). `value` rỗng / `nil` ⇒ xoá mục; còn lại ⇒ thêm
+    /// hoặc đè. Khoá rỗng hay có `=` ⇒ lỗi, không ghi gì.
+    func applyBaseChanges(_ changes: [(key: String, value: String?)], type: String) async throws {
+        let cleaned = changes.map { change -> (key: String, value: String) in
+            (key: change.key.trimmingCharacters(in: .whitespacesAndNewlines),
+             value: (change.value ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        guard !cleaned.isEmpty else { return }
+        guard cleaned.allSatisfy({ !$0.key.isEmpty && !$0.key.contains("=") }) else { throw EditError.emptyField }
+        let keys = Set(cleaned.map { $0.key })
+        try await rewrite(type: type) { entries in
+            entries.removeAll { keys.contains($0.key) }
+            entries.append(contentsOf: cleaned.filter { !$0.value.isEmpty })
         }
     }
 
