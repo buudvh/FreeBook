@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1281",
+          "buildVersion": "1458",
+          "date": "2026-12-10T13:31:35Z",
+          "localizedDescription": "- fix: nhãn góc icon tiện ích NSFW ghi \"18+\", cỡ co theo icon, icon nhỏ chỉ chấm đỏ",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1458/TangCongCac-1.3.1281-1458.ipa",
+          "size": 33273809,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1280",
           "buildVersion": "1457",
           "date": "2026-12-10T12:22:22Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1454/TangCongCac-1.3.1273-1454.ipa",
           "size": 33212491,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1272",
-          "buildVersion": "1453",
-          "date": "2026-12-10T10:25:16Z",
-          "localizedDescription": "- feat: Name từ tiện ích — loại tiện ích \"name\" lấy bộ name từ trang truyện vào Name riêng\n- feat: Diễn đàn & tin tức — tiện ích forum / news, màn đọc kiểu Reader, bộ vẽ HTML gốc\n- docs: ghi chú phân hệ Diễn đàn & tin tức (comic-video, extensions-js)\n- fix: diễn đàn & tin tức — nút kệ bật ngay lần mở đầu, không ghi tiến độ khi chưa có sách\n- fix: dấu \"đã đọc\" ở danh sách diễn đàn / tin tức tự cập nhật khi quay về từ màn đọc\n- fix: lỗi biên dịch DiscoveryCategoryTabView (packageId tuỳ chọn)",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1453/TangCongCac-1.3.1272-1453.ipa",
-          "size": 33204605,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1280",
-      "versionDate": "2026-12-10T12:22:22Z",
-      "versionDescription": "- fix: diễn đàn & tin tức — ảnh khối không phóng to quá cỡ thật, icon đứng riêng vẽ cỡ thật\n- fix: diễn đàn — tên chủ đề ở Kệ / Lịch sử bỏ nhãn <tag>",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1457/TangCongCac-1.3.1280-1457.ipa",
-      "size": 33275943,
+      "version": "1.3.1281",
+      "versionDate": "2026-12-10T13:31:35Z",
+      "versionDescription": "- fix: nhãn góc icon tiện ích NSFW ghi \"18+\", cỡ co theo icon, icon nhỏ chỉ chấm đỏ",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1458/TangCongCac-1.3.1281-1458.ipa",
+      "size": 33273809,
       "appPermissions": {}
     }
   ],
