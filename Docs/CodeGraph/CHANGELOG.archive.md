@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1248] - 2026-12-07
+
+### feat: hàng Tiền / Hậu ở màn Sửa từ của Lọc name local chỉ hiện tiền tố / hậu tố thuộc Phân loại đang chọn
+
+- Anh Bửu: "Thanh tiền tố hậu tố chỉ được hiển thị tiền tố hậu tố trong danh sách thuộc phân loại đang chọn".
+- `LocalNameFilterSuffixQuickRow`: chip ✓ (mục có sẵn trong danh sách hiệu lực của truyện) chỉ hiện khi loại của mục = Phân loại đang chọn của name (`kind`) — name Nhân danh chỉ thấy tiền tố / hậu tố Nhân danh, Địa danh chỉ thấy Địa danh… Cùng cách lọc với nguồn bóc lõi của cụm nút dịch (`phoneticAffixes`, 1.3.1187 / 1.3.1245).
+- Ảnh chụp chip vẫn tính cho mọi loại một lần (`reload`), `body` lọc theo `kind` ⇒ đổi Phân loại tại chỗ là hàng đổi ngay, không đọc lại danh sách.
+- Không đổi: chip "+ X" (đoạn đầu / cuối chưa có trong danh sách — chữ đã có ở loại khác vẫn không gợi ý thêm), "+ Thêm", dấu ● (vẫn theo bộ ghép: Nhân danh ⇄ tên người, ba loại còn lại ⇄ name không phải người), bộ ghép nghĩa, màn Quản lý tiền tố, hậu tố.
+- Trường hợp biên: name không phải người mà phần đang ghép nghĩa là mục khác loại (vd name Địa danh, hậu tố 宗 loại Tổ chức) ⇒ chip đó ẩn khỏi hàng; gạch chân ở hàng chữ gốc vẫn chỉ ra phần đang áp, sửa ở màn Quản lý.
+- Rules: `name-filter.md` (đoạn luồng Reader, câu hai hàng Tiền / Hậu).
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1247] - 2026-12-07
 
 ### fix: TTS offline đọc ngày tháng không còn lặp "ngày ngày" / "tháng tháng"

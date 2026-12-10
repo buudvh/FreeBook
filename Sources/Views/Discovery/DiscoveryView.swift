@@ -494,7 +494,7 @@ struct DiscoveryView: View {
             .sheet(isPresented: $showingLayoutSheet) {
                 Group {
                     // Tính scope lúc mở từ nguồn hiện tại, không bắt `layoutScope` của lượt body cũ.
-                    BookListLayoutSheet(scope: Self.layoutScope(for: selectedExtension), showsExploreSizes: homeItems.contains(where: ExploreSectionsView.isTab))
+                    BookListLayoutSheet(scope: Self.layoutScope(for: selectedExtension), showsExploreSizes: homeItems.contains(where: { ExploreSectionsView.isTab($0) }))
                 }
                 .appGlassSheet()
             }
@@ -598,6 +598,12 @@ struct DiscoveryView: View {
             ? ExploreSectionsView.makeTab() : nil
         if let exploreTab {
             homeItems = [exploreTab] + homeItems.filter { !ExploreSectionsView.isTab($0) }
+            selectedCategoryId = Self.resolveCategoryId(current: selectedCategoryId, saved: lastSelectedCategoryId,
+                                                        home: homeItems, hasGenre: !genreItems.isEmpty, genresTabId: genresTabId)
+        } else if homeItems.contains(where: { ExploreSectionsView.isTab($0) }) {
+            // Tải lại cùng nguồn mà nguồn không còn `explore` (bản cập nhật bỏ script): tab "Trang chủ" cũ dựng lại theo
+            // `pageIdentity` mới sẽ gọi `explore` ⇒ "Script key 'explore' not defined" (log anh Bửu 1.3.1272). Bỏ tab ngay.
+            homeItems.removeAll(where: { ExploreSectionsView.isTab($0) })
             selectedCategoryId = Self.resolveCategoryId(current: selectedCategoryId, saved: lastSelectedCategoryId,
                                                         home: homeItems, hasGenre: !genreItems.isEmpty, genresTabId: genresTabId)
         }

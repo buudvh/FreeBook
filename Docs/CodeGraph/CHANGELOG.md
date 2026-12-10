@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1278] - 2026-12-10
+
+### fix: Khám phá — bỏ tab "Trang chủ" cũ khi nguồn không còn script explore
+
+- Log anh Bửu (1.3.1272) có hai dòng "explore lỗi: Script key 'explore' not defined" (log không ghi tên tiện ích). Đường gọi `explore` duy nhất của Khám phá là tab "Trang chủ" (`__explore__`); tải lại **cùng nguồn** (cập nhật tiện ích, đổi cấu hình) mà nguồn không còn `explore` thì `loadDiscoveryData` giữ tab cũ tới khi danh mục mới về, tab dựng lại theo `pageIdentity` mới và gọi `explore` ⇒ lỗi. Nguyên nhân **suy ra**, chưa xác nhận được tiện ích nào.
+- Không còn `explore` ⇒ bỏ tab "Trang chủ" cũ ngay và chọn lại tab (`resolveCategoryId`) như nhánh có `explore`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1277] - 2026-12-10
 
 ### fix: danh sách tiện ích — trang kế lỗi hiện lý do và "Mở link lỗi"
@@ -354,16 +362,4 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Hệ quả: Tìm trong chương gõ "120000000" không khớp "120 000 000"; tên chương do rule dịch in số ≥ 10 000 cũng có dấu ngăn; chỗ hiện chữ của giọng đọc (câu đang đọc ở sheet nghe) thấy số liền.
 - Không đổi: `<y> <h> <d> <m>`, số do VietPhrase dịch, bản Android (repo riêng).
 - Rules: `translation.md` (đoạn Token số lớn `<n>`), `tts.md` (đoạn thay thế từ theo token).
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1248] - 2026-12-07
-
-### feat: hàng Tiền / Hậu ở màn Sửa từ của Lọc name local chỉ hiện tiền tố / hậu tố thuộc Phân loại đang chọn
-
-- Anh Bửu: "Thanh tiền tố hậu tố chỉ được hiển thị tiền tố hậu tố trong danh sách thuộc phân loại đang chọn".
-- `LocalNameFilterSuffixQuickRow`: chip ✓ (mục có sẵn trong danh sách hiệu lực của truyện) chỉ hiện khi loại của mục = Phân loại đang chọn của name (`kind`) — name Nhân danh chỉ thấy tiền tố / hậu tố Nhân danh, Địa danh chỉ thấy Địa danh… Cùng cách lọc với nguồn bóc lõi của cụm nút dịch (`phoneticAffixes`, 1.3.1187 / 1.3.1245).
-- Ảnh chụp chip vẫn tính cho mọi loại một lần (`reload`), `body` lọc theo `kind` ⇒ đổi Phân loại tại chỗ là hàng đổi ngay, không đọc lại danh sách.
-- Không đổi: chip "+ X" (đoạn đầu / cuối chưa có trong danh sách — chữ đã có ở loại khác vẫn không gợi ý thêm), "+ Thêm", dấu ● (vẫn theo bộ ghép: Nhân danh ⇄ tên người, ba loại còn lại ⇄ name không phải người), bộ ghép nghĩa, màn Quản lý tiền tố, hậu tố.
-- Trường hợp biên: name không phải người mà phần đang ghép nghĩa là mục khác loại (vd name Địa danh, hậu tố 宗 loại Tổ chức) ⇒ chip đó ẩn khỏi hàng; gạch chân ở hàng chữ gốc vẫn chỉ ra phần đang áp, sửa ở màn Quản lý.
-- Rules: `name-filter.md` (đoạn luồng Reader, câu hai hàng Tiền / Hậu).
 - Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
