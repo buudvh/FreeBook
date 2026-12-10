@@ -3,10 +3,10 @@ import SwiftUI
 /// Chân của danh sách cuộn vô hạn (1.3.678): Khám phá + Thể loại (`DiscoveryNovelsLayoutView`), Tìm trong một nguồn
 /// (`SearchSingleSourceResultsView`), Tất cả bình luận (`AllCommentsView`), Kệ / Lịch sử (`ShelfBooksLayoutView`).
 ///
-/// Ba trạng thái (mockup đã duyệt): vòng xoay lúc đang nạp trang kế; "Không tải được trang kế" + "Thử lại" khi trang kế
-/// lỗi hết lượt tự thử; "Đã hết · N truyện" giữa hai vạch mờ khi hết trang. Không có nút "Xem thêm" — nạp vẫn tự chạy
-/// khi cuộn tới (bộ nạp của nơi dùng tự chặn gọi trùng). Nơi dùng nên tải trước vài mục trước khi tới chân (1.3.819);
-/// kích hoạt ở đây là lưới an toàn.
+/// Ba trạng thái (mockup đã duyệt): vòng xoay lúc đang nạp trang kế; "Không tải được trang kế" + lý do (2 dòng) + "Thử lại"
+/// (+ "Mở link lỗi" khi nơi dùng truyền link — 1.3.1277) khi trang kế lỗi hết lượt tự thử; "Đã hết · N truyện" giữa hai
+/// vạch mờ khi hết trang. Không có nút "Xem thêm" — nạp vẫn tự chạy khi cuộn tới (bộ nạp của nơi dùng tự chặn gọi trùng).
+/// Nơi dùng nên tải trước vài mục trước khi tới chân (1.3.819); kích hoạt ở đây là lưới an toàn.
 ///
 /// **Hàng chân giữ id cố định** (1.3.819): nơi dùng **không** gắn `.id(số mục)` cho hàng chân nữa. Mẹo đó (1.3.679) làm
 /// mỗi trang mới về thì hàng chân đang hiện bị xoá + chèn hàng id mới cùng lúc N hàng mới ⇒ `List` nạp lại cả bảng:
@@ -31,6 +31,10 @@ struct LoadMoreFooter: View {
     var token = 0
     var onAppear: () -> Void = {}
     var onRetry: () -> Void = {}
+    /// Trang kế lỗi có link ⇒ nút "Mở link lỗi" cạnh "Thử lại" (1.3.1277); nơi dùng gắn `.errorLinkBrowser` với cùng
+    /// binding. Cả hai không phải closure — đừng thêm closure sau `onRetry` (closure đuôi không nhãn khớp ngược, 1.3.1273).
+    var errorLink: SourceErrorLink? = nil
+    var openingErrorLink: Binding<SourceErrorLink?>? = nil
 
     var body: some View {
         content
@@ -54,11 +58,26 @@ struct LoadMoreFooter: View {
                 Text("Không tải được trang kế")
                     .font(.footnote)
                     .foregroundStyle(.red)
-                Button(action: onRetry) {
-                    Label("Thử lại", systemImage: "arrow.clockwise")
-                        .font(.footnote.weight(.semibold))
+                // Lý do của nguồn (vd Weibo: phải mở trình duyệt đăng nhập) — trước 1.3.1277 chỉ VoiceOver đọc được.
+                if !message.isEmpty {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .padding(.horizontal, 16)
                 }
-                .buttonStyle(.bordered)
+                HStack(spacing: 8) {
+                    Button(action: onRetry) {
+                        Label("Thử lại", systemImage: "arrow.clockwise")
+                            .font(.footnote.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    if let openingErrorLink {
+                        ErrorLinkButton(link: errorLink, presenting: openingErrorLink, style: .bordered)
+                            .font(.footnote.weight(.semibold))
+                    }
+                }
                 .buttonBorderShape(.capsule)
                 .controlSize(.small)
             }

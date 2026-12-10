@@ -16,6 +16,9 @@ final class PaginatedNovelLoader: ObservableObject {
     /// Trang kế lỗi hết lượt tự thử ⇒ chân danh sách hiện "Thử lại" (`retryLoadMore()`); tự nạp khi cuộn tới bị chặn
     /// tới khi người dùng bấm, kéo làm mới hoặc áp bộ lọc.
     @Published private(set) var loadMoreError: String?
+    /// "Mở link lỗi" của `loadMoreError` (1.3.1277 — Weibo báo phải đăng nhập ở trang 2 mà chân danh sách chỉ có "Thử lại");
+    /// gán / xoá cùng chỗ với chữ lỗi.
+    @Published private(set) var loadMoreErrorLink: SourceErrorLink?
 
     private let localPath: String
     private let downloadUrl: String
@@ -65,6 +68,7 @@ final class PaginatedNovelLoader: ObservableObject {
     /// Nút "Thử lại" ở chân danh sách: xoá lỗi, tính lại lượt tự thử từ đầu.
     func retryLoadMore() async {
         loadMoreError = nil
+        loadMoreErrorLink = nil
         retryCount = 0
         await loadMore()
     }
@@ -84,6 +88,7 @@ final class PaginatedNovelLoader: ObservableObject {
         canLoadMore = false
         isLoadingMore = false
         loadMoreError = nil
+        loadMoreErrorLink = nil
         await load(page: 1)
     }
 
@@ -94,6 +99,7 @@ final class PaginatedNovelLoader: ObservableObject {
             errorMessage = ""
             errorLink = nil
             loadMoreError = nil
+            loadMoreErrorLink = nil
             retryCount = 0
         } else {
             isLoadingMore = true
@@ -171,6 +177,8 @@ final class PaginatedNovelLoader: ObservableObject {
                 }
             } else {
                 isLoadingMore = false
+                let sourceUrl = ExtensionHostResolver.sourceUrl(localPath: localPath)
+                loadMoreErrorLink = SourceErrorLink.resolve(from: error, fallbacks: [nextPageUrl, input, sourceUrl], host: sourceUrl)
                 loadMoreError = error.localizedDescription
             }
         }

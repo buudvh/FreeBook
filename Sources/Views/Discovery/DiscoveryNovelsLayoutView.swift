@@ -50,6 +50,8 @@ struct DiscoveryNovelsLayoutView: View {
     /// Tiện ích của danh sách — dấu "đã đọc" của hàng diễn đàn / tin tức.
     var packageId: String = ""
     let onSelectNovel: (ExtensionItemResult) -> Void
+    /// "Mở link lỗi" ở chân danh sách khi trang kế lỗi (1.3.1277); đóng trình duyệt ⇒ chép cookie rồi tải lại trang kế.
+    @State private var openingErrorLink: SourceErrorLink?
 
     init(
         loader: PaginatedNovelLoader,
@@ -80,10 +82,15 @@ struct DiscoveryNovelsLayoutView: View {
     }
 
     var body: some View {
-        if layout.mode.isGrid && !(forumNewsKind?.isForumNews ?? false) {
-            gridBody
-        } else {
-            listBody
+        Group {
+            if layout.mode.isGrid && !(forumNewsKind?.isForumNews ?? false) {
+                gridBody
+            } else {
+                listBody
+            }
+        }
+        .errorLinkBrowser(link: $openingErrorLink, packageId: packageId.isEmpty ? nil : packageId) {
+            Task { await loader.retryLoadMore() }
         }
     }
 
@@ -216,7 +223,9 @@ struct DiscoveryNovelsLayoutView: View {
             phase: phase,
             token: loader.novels.count,
             onAppear: { Task { await loader.loadMore() } },
-            onRetry: { Task { await loader.retryLoadMore() } }
+            onRetry: { Task { await loader.retryLoadMore() } },
+            errorLink: loader.loadMoreErrorLink,
+            openingErrorLink: $openingErrorLink
         )
     }
 

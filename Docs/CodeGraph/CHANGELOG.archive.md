@@ -2,6 +2,19 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1247] - 2026-12-07
+
+### fix: TTS offline đọc ngày tháng không còn lặp "ngày ngày" / "tháng tháng"
+
+- Phát hiện khi thử bộ đọc chữ của bản Android (Kotlin chép từ Swift, cùng regex): "ngày 20/11/2026" đọc "ngày ngày hai mươi tháng mười một …", "Ngày 20-11-2026" ⇒ "Ngày ngày …", "tháng 3-5/2020" ⇒ "tháng tháng ba đến tháng năm …". Anh Bửu bảo sửa cả iOS, regex hai bên giống nhau.
+- Nguyên nhân: bản đọc của `fullDate`, `monthRangeYear` luôn mở đầu bằng "ngày" / "tháng" nhưng regex không nuốt chữ đó khi nó đứng ngay trước. Rà cùng file thấy thêm hai chỗ cùng lỗi: `dayMonthWord` ("ngày 5 tháng 8" ⇒ "ngày ngày năm tháng tám") và `monthYear` chỉ nuốt "tháng" viết thường ("Tháng 8/1999" ⇒ "Tháng tháng tám …").
+- `VietnameseReadingRegex`: bốn regex thêm nhóm 1 tuỳ chọn — `(?:(?<!\p{L})(ngày|Ngày|NGÀY)\s+)?` cho `fullDate`, `dayMonthWord`; `(?:(?<!\p{L})(tháng|Tháng|THÁNG)\s+)?` cho `monthRangeYear`, `monthYear` (giữ chặn `(?<![\d/])` ở đầu mẫu). Ba kiểu hoa / thường viết rõ thay cho `(?i)` để bản Kotlin chép y được.
+- `VietnameseTextNormalizer+Dates`: chỉ số các nhóm số dời +1; bản đọc mở đầu bằng đúng chữ đã bắt (giữ hoa / thường), không bắt được thì "ngày" / "tháng" như cũ (`leadingWord`).
+- Không đổi: "Sinh ngày 1/2/2000", "ngày 5-7/8/2020", "tháng 8/1999", "ngày 5/8", "Hôm 20/11/2026" ⇒ "Hôm ngày hai mươi …". vtts: runtime vẫn tự đọc ngày đủ và ngày / tháng; phần Swift đổi với vtts là khoảng tháng ("tháng 3-5/2020") và "Tháng 8/1999".
+- Còn sót, chưa sửa (lỗi khác): "ngày 5-8-2020" (gạch nối, ngày ≤ 12) bị `monthRangeYear` đọc thành khoảng tháng "ngày tháng năm đến tháng tám năm …".
+- Rules: `tts.md` (gạch "Profile").
+- Kiểm bằng mô phỏng Python cùng chuỗi regex và thứ tự luật (`\p{L}` thay bằng `[^\W\d_]`). Chưa build được (Windows), chưa nghe thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1246] - 2026-12-06
 
 ### feat: mục lục Reader cập nhật lỗi ⇒ nút đỏ gộp ↻ Lỗi | la bàn ở đầu panel Mục lục, mở link lỗi bằng trình duyệt rồi tự thử lại

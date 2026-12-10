@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1277] - 2026-12-10
+
+### fix: danh sách tiện ích — trang kế lỗi hiện lý do và "Mở link lỗi"
+
+- Log anh Bửu (1.3.1272): Weibo trang 2 báo "phải mở Weibo bằng trình duyệt để đăng nhập / xác minh" 16 lần — chân danh sách chỉ có "Không tải được trang kế" + "Thử lại", lý do của nguồn chỉ VoiceOver đọc, không có trình duyệt để đăng nhập ⇒ bấm Thử lại mãi vẫn lỗi.
+- `PaginatedNovelLoader.loadMoreErrorLink` (dựng trong `catch` như lỗi trang 1: fetch lỗi → fetch gần nhất → token trang kế / URL mục / nguồn), xoá cùng chỗ với `loadMoreError`.
+- `LoadMoreFooter` trạng thái lỗi: thêm lý do (2 dòng, chữ phụ) và nút "Mở link lỗi" cạnh "Thử lại" khi nơi dùng truyền `errorLink` + `openingErrorLink` (không phải closure — giữ luật closure đuôi của 1.3.1273). `DiscoveryNovelsLayoutView` (Khám phá, Thể loại / Xem thêm) gắn `.errorLinkBrowser`: đóng trình duyệt ⇒ chép cookie rồi tải lại trang kế. Nơi dùng khác của chân danh sách chỉ thêm dòng lý do.
+- bbs-ypshuo "HTTP 500" ở trang 1 trong cùng log là lỗi máy chủ của trang, app không sửa.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1276] - 2026-12-10
 
 ### feat: video diễn đàn & tin tức — toàn màn kiểu trình phát phim, khung tại chỗ cùng giao diện
@@ -357,16 +367,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Trường hợp biên: name không phải người mà phần đang ghép nghĩa là mục khác loại (vd name Địa danh, hậu tố 宗 loại Tổ chức) ⇒ chip đó ẩn khỏi hàng; gạch chân ở hàng chữ gốc vẫn chỉ ra phần đang áp, sửa ở màn Quản lý.
 - Rules: `name-filter.md` (đoạn luồng Reader, câu hai hàng Tiền / Hậu).
 - Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1247] - 2026-12-07
-
-### fix: TTS offline đọc ngày tháng không còn lặp "ngày ngày" / "tháng tháng"
-
-- Phát hiện khi thử bộ đọc chữ của bản Android (Kotlin chép từ Swift, cùng regex): "ngày 20/11/2026" đọc "ngày ngày hai mươi tháng mười một …", "Ngày 20-11-2026" ⇒ "Ngày ngày …", "tháng 3-5/2020" ⇒ "tháng tháng ba đến tháng năm …". Anh Bửu bảo sửa cả iOS, regex hai bên giống nhau.
-- Nguyên nhân: bản đọc của `fullDate`, `monthRangeYear` luôn mở đầu bằng "ngày" / "tháng" nhưng regex không nuốt chữ đó khi nó đứng ngay trước. Rà cùng file thấy thêm hai chỗ cùng lỗi: `dayMonthWord` ("ngày 5 tháng 8" ⇒ "ngày ngày năm tháng tám") và `monthYear` chỉ nuốt "tháng" viết thường ("Tháng 8/1999" ⇒ "Tháng tháng tám …").
-- `VietnameseReadingRegex`: bốn regex thêm nhóm 1 tuỳ chọn — `(?:(?<!\p{L})(ngày|Ngày|NGÀY)\s+)?` cho `fullDate`, `dayMonthWord`; `(?:(?<!\p{L})(tháng|Tháng|THÁNG)\s+)?` cho `monthRangeYear`, `monthYear` (giữ chặn `(?<![\d/])` ở đầu mẫu). Ba kiểu hoa / thường viết rõ thay cho `(?i)` để bản Kotlin chép y được.
-- `VietnameseTextNormalizer+Dates`: chỉ số các nhóm số dời +1; bản đọc mở đầu bằng đúng chữ đã bắt (giữ hoa / thường), không bắt được thì "ngày" / "tháng" như cũ (`leadingWord`).
-- Không đổi: "Sinh ngày 1/2/2000", "ngày 5-7/8/2020", "tháng 8/1999", "ngày 5/8", "Hôm 20/11/2026" ⇒ "Hôm ngày hai mươi …". vtts: runtime vẫn tự đọc ngày đủ và ngày / tháng; phần Swift đổi với vtts là khoảng tháng ("tháng 3-5/2020") và "Tháng 8/1999".
-- Còn sót, chưa sửa (lỗi khác): "ngày 5-8-2020" (gạch nối, ngày ≤ 12) bị `monthRangeYear` đọc thành khoảng tháng "ngày tháng năm đến tháng tám năm …".
-- Rules: `tts.md` (gạch "Profile").
-- Kiểm bằng mô phỏng Python cùng chuỗi regex và thứ tự luật (`\p{L}` thay bằng `[^\W\d_]`). Chưa build được (Windows), chưa nghe thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
