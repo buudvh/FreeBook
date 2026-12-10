@@ -38,7 +38,11 @@ struct ForumNewsListRow: View {
     }
 
     private var info: ForumListInfo { item.forumInfo ?? ForumListInfo() }
-    private var isRead: Bool { kind != .board && ForumNewsReadMarks.shared.isRead(packageId: packageId, link: item.link) }
+    /// Đọc mốc của kho trước khi tra ⇒ hàng vẽ lại khi vừa mở mục từ danh sách rồi quay về (kho không tự phát thay đổi).
+    private var isRead: Bool {
+        _ = ForumNewsReadMarks.Revision.shared.value
+        return kind != .board && ForumNewsReadMarks.shared.isRead(packageId: packageId, link: item.link)
+    }
     private var referer: String? { ExtensionHostResolver.nonEmpty(item.host) ?? sourceHost }
 
     var body: some View {

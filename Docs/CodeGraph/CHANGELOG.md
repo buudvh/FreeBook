@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1271] - 2026-12-10
+
+### fix: dấu "đã đọc" ở danh sách diễn đàn / tin tức tự cập nhật khi quay về từ màn đọc
+
+- Anh Bửu: "sửa luôn dấu đã đọc không tự cập nhật" (phát hiện còn lại của review mức cao 1.3.1270).
+- `ForumNewsReadMarks` là kho có khoá, không phát thay đổi ⇒ hàng `ForumNewsListRow` đọc `isRead` trong `body` giữ chữ / màu cũ tới khi danh sách tự vẽ lại. Thêm mốc `ForumNewsReadMarks.Revision` (`@MainActor @Observable`, tăng khi một mục **mới** được đánh dấu — đọc lại mục cũ chỉ dời thứ tự, không tăng); hàng đọc mốc trước khi tra ⇒ vẽ lại ngay khi màn đọc ghi dấu.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1270] - 2026-12-10
 
 ### fix: diễn đàn & tin tức — nút kệ bật ngay lần mở đầu, không ghi tiến độ khi chưa có sách
@@ -364,17 +372,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - **Cụm nút dịch** (`MeaningTranslateButtonRow`, `MeaningTranslateButton`, `MeaningTranslateEngineSupport`) ở hàng aa…AA, trước ⚙, cuộn ngang: [QT] icon app (`translateTerm` của phần chọn, như nghĩa gợi ý — panel theo truyện, màn Sửa từ theo `scopeBookId`) · [Nhật][Anh] dính sau QT ở 4 màn Sửa từ chế độ từ điển (VP / Name / Pronouns, duyệt AI, Lọc name — kiểu A) · mỗi tiện ích loại `translate` đã cài một cặp [EN][VI] (icon tiện ích, badge xám / trắng). Có ở panel Dịch và mọi màn Sửa từ có ô nghĩa, kể cả chế độ danh sách (Hậu tố, Tiền tố, Họ, token tùy chọn — không có Nhật / Anh). Tiện ích dịch từ tiếng Trung theo mã nó khai (`zh*`, không có thì Tự nhận), không khai đích EN / VI ⇒ nút mờ; đọc danh sách lỗi hoặc không khai ⇒ đoán zh → en / vi; model / kiểu dịch theo cấu hình tiện ích; mỗi lần bấm gọi script (`bypassCache`). Đang chạy: viền màu nhấn ở nút, nút khác chờ, vòng xoay thay nút xoá, chữ cũ mờ 0,45; lỗi ⇒ toast + log `❌ [MeaningTranslate]`, ô nghĩa giữ; đổi phần chọn / rời màn ⇒ bỏ kết quả.
 - `DictEntryEditPhoneticButtons` thôi là view: còn `AffixSource` + khoá môi trường `dictEntryPhoneticAffixes` (giữ nguyên tên để duyệt name AI / Lọc name không phải sửa) và hàm `transliterate`; log `🔤 [DictEdit]`, toast lỗi mô hình phiên âm Anh như cũ.
 - `check_architecture.py`: vẫn chỉ violation cũ `JSDom.swift`. Chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1241] - 2026-12-05
-
-### feat: màn duyệt name so nghĩa với Name / VP đang áp dụng — badge KHÁC, chọn sẵn từ mới và khác nghĩa, menu Chọn theo nhóm, sắp từ mới → khác nghĩa → còn lại
-
-- Anh Bửu: "Ở danh sách name của lọc name và AI hãy thêm so sánh nghĩa của kết quả thu được với của vp/name cao nhất đang áp dụng. Nếu có khác nhau hãy chọn luôn. Thêm option chọn/bỏ chọn nghĩa khác, từ mới, tất cả" — mockup https://claude.ai/artifact/1Wa6YRT7dqDbyJroLRHQw3. Áp cả luồng Lọc name local lẫn AI (chung thẻ `ReaderAINameReviewCardView`).
-- `AIBookDataInspector.decorateExtractedNames` ghi thêm `AIExtractedName.appliedMeaning` = vế đầu nghĩa ở lớp cao nhất có name: Name riêng › Name Chung › Name gốc › VP riêng › VP Chung › VP gốc (`nameMeaning` / `vietPhraseMeaning` thay `checkWordInNames` / `checkWordInVietPhrase`). Trường mới tuỳ chọn trong JSON (gói tạm / tin cũ đọc được, thiếu ⇒ coi như trùng nghĩa).
-- Luật so anh chốt (`AIExtractedName+MeaningComparison`): chỉ so vế đầu ("khi dịch chỉ dùng vế đầu tiên"), khác chữ hoa / thường không tính là khác, dấu thanh vẫn tính.
-- Hàng khác nghĩa: badge **KHÁC** viền hồng, dòng nghĩa "<nghĩa mới> · đang: <nghĩa đang dùng>" cùng một dòng — hàng vẫn hai dòng cao cố định.
-- Ô tích lúc vào màn duyệt (vừa lọc / quét xong, mở lại gói tạm, ↶ Hoàn tác hàng gạch): từ mới + khác nghĩa chọn sẵn, chỉ trùng nghĩa bỏ chọn (trước: mọi name đã có trong Name / VP đều bỏ chọn).
-- Nút "Chọn hết / Bỏ chọn" ⇒ menu **"Chọn ⌄"** (`ReaderAINameReviewCardView+MeaningCompare`): nghĩa khác · từ mới · tất cả, mỗi nhóm "Chọn … (N)" / "Bỏ chọn …"; áp lên hàng đang hiện (ô tìm + chip), bỏ hàng gạch. Nút "?" cạnh "Tên riêng (N)" giải thích thứ tự ưu tiên và ba nhóm.
-- Sắp mặc định cả hai luồng "Mới, khác nghĩa trước" (anh Bửu: "mặc định sắp xếp hãy cho từ mới trước từ khác nghĩa trước từ còn lại"; `SortMode.newThenDifferentFirst` thay `notInDictionaryFirst`, luồng AI trước đây "Đã chọn trước"); mỗi nhóm số lần giảm dần rồi chữ Hán. "Nhiều lần nhất" chỉ ở luồng local.
-- Lưu giữ popup ghi đè như cũ (anh chọn "để popup như cũ"). Log `🔎 [LọcName] Màn duyệt` ghi thêm số name khác nghĩa. Ghi chú: `.claude/rules/name-filter.md` đoạn "So nghĩa với từ điển ở màn duyệt name".
-- Chưa build (máy Windows), chưa thử trên máy.

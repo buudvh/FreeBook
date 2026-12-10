@@ -2,6 +2,20 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1241] - 2026-12-05
+
+### feat: màn duyệt name so nghĩa với Name / VP đang áp dụng — badge KHÁC, chọn sẵn từ mới và khác nghĩa, menu Chọn theo nhóm, sắp từ mới → khác nghĩa → còn lại
+
+- Anh Bửu: "Ở danh sách name của lọc name và AI hãy thêm so sánh nghĩa của kết quả thu được với của vp/name cao nhất đang áp dụng. Nếu có khác nhau hãy chọn luôn. Thêm option chọn/bỏ chọn nghĩa khác, từ mới, tất cả" — mockup https://claude.ai/artifact/1Wa6YRT7dqDbyJroLRHQw3. Áp cả luồng Lọc name local lẫn AI (chung thẻ `ReaderAINameReviewCardView`).
+- `AIBookDataInspector.decorateExtractedNames` ghi thêm `AIExtractedName.appliedMeaning` = vế đầu nghĩa ở lớp cao nhất có name: Name riêng › Name Chung › Name gốc › VP riêng › VP Chung › VP gốc (`nameMeaning` / `vietPhraseMeaning` thay `checkWordInNames` / `checkWordInVietPhrase`). Trường mới tuỳ chọn trong JSON (gói tạm / tin cũ đọc được, thiếu ⇒ coi như trùng nghĩa).
+- Luật so anh chốt (`AIExtractedName+MeaningComparison`): chỉ so vế đầu ("khi dịch chỉ dùng vế đầu tiên"), khác chữ hoa / thường không tính là khác, dấu thanh vẫn tính.
+- Hàng khác nghĩa: badge **KHÁC** viền hồng, dòng nghĩa "<nghĩa mới> · đang: <nghĩa đang dùng>" cùng một dòng — hàng vẫn hai dòng cao cố định.
+- Ô tích lúc vào màn duyệt (vừa lọc / quét xong, mở lại gói tạm, ↶ Hoàn tác hàng gạch): từ mới + khác nghĩa chọn sẵn, chỉ trùng nghĩa bỏ chọn (trước: mọi name đã có trong Name / VP đều bỏ chọn).
+- Nút "Chọn hết / Bỏ chọn" ⇒ menu **"Chọn ⌄"** (`ReaderAINameReviewCardView+MeaningCompare`): nghĩa khác · từ mới · tất cả, mỗi nhóm "Chọn … (N)" / "Bỏ chọn …"; áp lên hàng đang hiện (ô tìm + chip), bỏ hàng gạch. Nút "?" cạnh "Tên riêng (N)" giải thích thứ tự ưu tiên và ba nhóm.
+- Sắp mặc định cả hai luồng "Mới, khác nghĩa trước" (anh Bửu: "mặc định sắp xếp hãy cho từ mới trước từ khác nghĩa trước từ còn lại"; `SortMode.newThenDifferentFirst` thay `notInDictionaryFirst`, luồng AI trước đây "Đã chọn trước"); mỗi nhóm số lần giảm dần rồi chữ Hán. "Nhiều lần nhất" chỉ ở luồng local.
+- Lưu giữ popup ghi đè như cũ (anh chọn "để popup như cũ"). Log `🔎 [LọcName] Màn duyệt` ghi thêm số name khác nghĩa. Ghi chú: `.claude/rules/name-filter.md` đoạn "So nghĩa với từ điển ở màn duyệt name".
+- Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1240] - 2026-12-05
 
 ### chore: ghi chú rules theo màn Giọng dự phòng kiểu thẻ (1.3.1238)
