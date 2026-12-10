@@ -17,7 +17,7 @@ struct RichMediaPlayerView: UIViewControllerRepresentable {
         return controller
     }
 
-    /// `AVPlayer` của media trong bài, gửi kèm header của bài — dùng chung với video phát tại chỗ (`RichInlineVideoView`).
+    /// `AVPlayer` của media trong bài, gửi kèm header của bài — dùng chung với video phát tại chỗ / toàn màn (`RichVideoPlayback`).
     static func makePlayer(url: String, headers: [String: String]) -> AVPlayer? {
         guard let target = URL(string: url) else { return nil }
         var options: [String: Any] = [:]

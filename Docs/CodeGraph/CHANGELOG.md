@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1276] - 2026-12-10
+
+### feat: video diễn đàn & tin tức — toàn màn kiểu trình phát phim, khung tại chỗ cùng giao diện
+
+- Anh Bửu: "Phát video full thì cho giống trình phát video ngang vậy". 1.3.1275 phát tại chỗ bằng `AVPlayerViewController`, toàn màn là màn của hệ thống.
+- Một bản phát dùng chung (`RichVideoPlayback`, giữ ở `RichInlinePlaybackCenter`, mỗi lúc một video): khung tại chỗ và màn toàn màn cùng một `AVPlayer` ⇒ phóng to / thu về phát tiếp, không tải lại. Mỗi lúc chỉ một khung vẽ hình (`RichVideoSurface` dùng `VideoPlayerLayerView`): toàn màn thì khung tại chỗ hiện poster + "Đang phát toàn màn".
+- Lớp điều khiển `RichVideoControls` cùng dáng trình phát phim (`VideoPlayerControlsOverlay`): nền chuyển màu, lùi 10 giây · phát / dừng · tới 10 giây, thanh tua `VideoSeekBar` + thời gian, nút tắt / bật tiếng, ⤢ Toàn màn; tự ẩn sau 4 giây khi đang phát (`RichVideoChromeState`). Khung tại chỗ: chạm ẩn / hiện điều khiển (lớp chạm SwiftUI riêng — không lọt xuống cử chỉ ẩn / hiện thanh đầu màn đọc).
+- Màn toàn màn `RichFullscreenVideoView` (UIKit `.overFullScreen` — `RichFullscreenVideoPresenter`, màn đọc bên dưới vẫn sống): video ngang hoặc chưa biết khung ⇒ xoay ngang ngay như nút Toàn màn của trình phát phim, video dọc ⇒ toàn màn dọc; thanh trên ⌄ thoát, thanh dưới thêm Xoay + Thoát toàn màn; cử chỉ `VideoGestureLayer` kiểu toàn màn (chạm đúp ±10 giây cộng dồn, vuốt ngang tua, vuốt dọc độ sáng / âm lượng, nhấn giữ 2×) + `VideoPlayerGestureHUD`; ẩn widget nổi (`FloatingWidgetSuppression`) và giữ độ sáng phim (`VideoBrightnessKeeper`) như màn xem phim. Thoát ⇒ `VideoOrientationLock.resetForExit` về dọc.
+- Dừng hẳn khi khung cuối của video khuất (cuộn đi, rời bài) mà video không ở toàn màn; thu về từ toàn màn mà sau 1 giây không còn khung nào hiện (hàng bị `LazyVStack` gỡ lúc màn nằm ngang) ⇒ dừng. Không PiP, không màn khoá, không đi `VideoPlaybackSession`; `<audio>` vẫn mở `RichMediaPlayerView`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy: xoay ngang từ màn đọc, vị trí cuộn của màn đọc sau khi thu về, âm thanh khi TTS đang đọc / gạt im lặng (giữ như 1.3.1275, không đổi phiên âm thanh).
+
 ## [1.3.1275] - 2026-12-10
 
 ### fix: diễn đàn & tin tức — icon trong dòng chữ vẽ cỡ chữ, video phát tại chỗ, lưới ảnh Weibo
@@ -359,15 +370,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Còn sót, chưa sửa (lỗi khác): "ngày 5-8-2020" (gạch nối, ngày ≤ 12) bị `monthRangeYear` đọc thành khoảng tháng "ngày tháng năm đến tháng tám năm …".
 - Rules: `tts.md` (gạch "Profile").
 - Kiểm bằng mô phỏng Python cùng chuỗi regex và thứ tự luật (`\p{L}` thay bằng `[^\W\d_]`). Chưa build được (Windows), chưa nghe thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1246] - 2026-12-06
-
-### feat: mục lục Reader cập nhật lỗi ⇒ nút đỏ gộp ↻ Lỗi | la bàn ở đầu panel Mục lục, mở link lỗi bằng trình duyệt rồi tự thử lại
-
-- Anh Bửu: "khi load danh sách chương mới ở reader nếu có lỗi hãy thêm nút mở bằng browser và … thử lại như ở chi tiết", "Làm cho hiển thị lỗi gọn hơn"; chọn kiểu B ở mockup https://claude.ai/artifact/R5UU5XQpFc8JAbYpKwbPvY.
-- View mới `ReaderTOCRefreshErrorPill` ở ô `accessory` của `ChapterTOCPanelHeader`, trước nút sắp xếp: viên thuốc cao 28 nền đỏ mờ (vùng chạm 36), "↻ Lỗi" = thử lại (`refreshChapters`, cùng nút ↻ cạnh bìa), vạch ngăn, la bàn = mở link lỗi. Đỏ theo nền đọc: Tối #FF453A nền 16 %, sáng / trầm ấm #D70015 nền 10 %. Lỗi trước khi gọi nguồn (thiếu tiện ích, sai đường dẫn) ⇒ chỉ "↻ Lỗi". Đang thử lại ⇒ viên thuốc ẩn, ↻ cạnh bìa thành vòng xoay.
-- Bỏ dòng chữ đỏ "Lỗi cập nhật: …" dưới bìa; lý do lỗi chỉ ở toast (đã có).
-- `ReaderChapterListView+Refresh`: dựng link trong `catch` bằng `SourceErrorLink.resolve(from:fallback:host:)` (URL fetch lỗi ⇒ fetch cuối ⇒ URL chi tiết truyện, như "Tải lại lỗi" của Chi tiết). `.errorLinkBrowser` gắn ở sheet mục lục: đóng trình duyệt ⇒ chép cookie, toast "Đang thử lại…", cập nhật lại mục lục.
-- Trình duyệt mở từ sheet vẫn làm `ReaderView` nằm dưới sheet chạy `onDisappear` (cùng kiểu `LocalNameFilterSheet` từng gặp) ⇒ sheet báo `onErrorLinkBrowserChange(true)` trước khi mở, `false` khi đóng (qua `ReaderChapterListHost`, closure không vào `==`); `ReaderView` giữ `tocErrorBrowserCoversReader` và bỏ `shutdown` + bootstrap lần hiện lại như với link lỗi tải chương.
-- Rules: `extensions-js.md` (đoạn "Mở link lỗi"), `ui-conventions.md` (Mục lục & thẻ Chi tiết).
-- Chưa build được (Windows), chưa thử trên máy.

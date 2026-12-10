@@ -1,39 +1,49 @@
-import AVKit
 import SwiftUI
 import UIKit
 
 /// `<video>` trong bài báo / bài diễn đàn **phát tại chỗ** (1.3.1275, anh Bửu: "Sửa video trong diễn đàn cho phép xem tại chỗ
-/// luôn, người dùng cần full màn hình thì bấm vào xem"): ô poster + ▶ ⇒ chạm ⇒ `AVPlayerViewController` nhúng ngay trong bài,
-/// nút điều khiển của hệ thống — nút phóng to của nó mở toàn màn. Trước đó chạm ▶ luôn mở toàn màn (`RichMediaPlayerView`,
-/// nay chỉ còn cho `<audio>`).
+/// luôn, người dùng cần full màn hình thì bấm vào xem"): ô poster + ▶ ⇒ chạm ⇒ phát ngay trong bài. Từ 1.3.1276 (anh Bửu:
+/// "Phát video full thì cho giống trình phát video ngang vậy") khung tại chỗ và màn toàn màn dùng chung một bản phát
+/// (`RichVideoPlayback`) và lớp điều khiển dáng trình phát phim (`RichVideoControls`) thay `AVPlayerViewController`: chạm
+/// khung ẩn / hiện điều khiển, nút ⤢ mở `RichFullscreenVideoPresenter` (phát tiếp, không tải lại). `<audio>` vẫn mở
+/// `RichMediaPlayerView` toàn màn.
 ///
-/// - Player chỉ tạo khi bấm (chủ đề dài nhiều video); mỗi lúc **một** video (`RichInlinePlaybackCenter`) — bấm video khác thì
-///   video này dừng, về poster. Hàng bị `LazyVStack` gỡ khi cuộn xa ⇒ `dismantleUIViewController` dừng và nhả player.
-/// - Không PiP (PiP hệ thống đã bỏ từ 1.3.751), không giành màn khoá (`updatesNowPlayingInfoCenter = false`), không đi phiên
-///   phim của app (`VideoPlaybackSession`).
+/// - Bản phát chỉ tạo khi bấm (chủ đề dài nhiều video); mỗi lúc **một** video (`RichInlinePlaybackCenter`) — bấm video khác
+///   thì video này dừng, về poster. Khung khuất (cuộn xa, rời bài) mà video không ở toàn màn ⇒ dừng hẳn.
+/// - Không PiP (đã bỏ từ 1.3.751), không giành màn khoá, không đi phiên phim của app (`VideoPlaybackSession`).
 /// - Khung theo tỉ lệ poster (kẹp 4:5 … 2:1; chưa có poster ⇒ 16:9) để bấm ▶ không đổi chiều cao bài.
 struct RichInlineVideoView: View {
     let src: String
     let poster: String
     let headers: [String: String]
 
-    @State private var id = UUID()
-    @State private var player: AVPlayer?
     @State private var posterImage: UIImage?
+    @State private var chrome = RichVideoChromeState()
+
+    @MainActor
+    private var playback: RichVideoPlayback? {
+        RichInlinePlaybackCenter.shared.playback(for: src)
+    }
 
     var body: some View {
         ZStack {
             Color.black
-            if let player {
-                PlayerController(player: player)
+            if let playback {
+                if playback.isFullscreen {
+                    posterLayer
+                    Label("Đang phát toàn màn", systemImage: "arrow.up.left.and.arrow.down.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Capsule().fill(Color.black.opacity(0.55)))
+                } else {
+                    player(playback)
+                }
             } else {
                 Button(action: start) {
                     ZStack {
-                        if let posterImage {
-                            Image(uiImage: posterImage)
-                                .resizable()
-                                .scaledToFit()
-                        }
+                        posterLayer
                         Image(systemName: "play.circle.fill")
                             .font(.system(size: 48))
                             .foregroundColor(.white.opacity(0.9))
@@ -49,24 +59,51 @@ struct RichInlineVideoView: View {
         .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .task(id: poster) { await loadPoster() }
-        .onChange(of: RichInlinePlaybackCenter.shared.activeID) { _, active in
-            if active != id { stop() }
+        .onAppear { RichInlinePlaybackCenter.shared.noteInlineAppeared(src: src) }
+        .onDisappear {
+            chrome.cancelTimers()
+            RichInlinePlaybackCenter.shared.noteInlineDisappeared(src: src)
+        }
+    }
+
+    @ViewBuilder
+    private var posterLayer: some View {
+        if let posterImage {
+            Image(uiImage: posterImage)
+                .resizable()
+                .scaledToFit()
+        }
+    }
+
+    @MainActor
+    private func player(_ playback: RichVideoPlayback) -> some View {
+        ZStack {
+            RichVideoSurface(player: playback.player)
+            // Lớp chạm SwiftUI riêng: view hình không nhận chạm (`VideoPlayerLayerView`). Chạm trong khung không lọt xuống
+            // cử chỉ ẩn / hiện thanh đầu của màn đọc.
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { chrome.toggleControls(playback) }
+            RichVideoControls(
+                playback: playback,
+                chrome: chrome,
+                isFullscreen: false,
+                isLandscape: false,
+                onToggleFullscreen: { RichFullscreenVideoPresenter.present(playback) },
+                onRotate: nil
+            )
+        }
+        .onChange(of: playback.isPlaying) { _, playing in
+            if playing { chrome.scheduleAutoHide(playback) } else { chrome.showControls(playback) }
         }
     }
 
     @MainActor
     private func start() {
-        guard player == nil, let created = RichMediaPlayerView.makePlayer(url: src, headers: headers) else { return }
-        RichInlinePlaybackCenter.shared.activate(id)
-        player = created
+        guard playback == nil, let created = RichVideoPlayback(src: src, headers: headers) else { return }
+        RichInlinePlaybackCenter.shared.activate(created)
         created.play()
-    }
-
-    @MainActor
-    private func stop() {
-        guard let player else { return }
-        player.pause()
-        self.player = nil
+        chrome.showControls(created)
     }
 
     @MainActor
@@ -82,31 +119,5 @@ struct RichInlineVideoView: View {
     private static func aspectRatio(of image: UIImage?) -> CGFloat {
         guard let size = image?.size, size.width > 0, size.height > 0 else { return 16.0 / 9.0 }
         return min(max(size.width / size.height, 0.8), 2)
-    }
-
-    /// `AVPlayerViewController` nhúng trong bài (nút điều khiển + nút toàn màn của hệ thống).
-    private struct PlayerController: UIViewControllerRepresentable {
-        let player: AVPlayer
-
-        func makeUIViewController(context: Context) -> AVPlayerViewController {
-            let controller = AVPlayerViewController()
-            controller.player = player
-            controller.allowsPictureInPicturePlayback = false
-            controller.updatesNowPlayingInfoCenter = false
-            controller.entersFullScreenWhenPlaybackBegins = false
-            controller.exitsFullScreenWhenPlaybackEnds = true
-            controller.videoGravity = .resizeAspect
-            controller.view.backgroundColor = .black
-            return controller
-        }
-
-        func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {
-            if controller.player !== player { controller.player = player }
-        }
-
-        static func dismantleUIViewController(_ controller: AVPlayerViewController, coordinator: ()) {
-            controller.player?.pause()
-            controller.player = nil
-        }
     }
 }

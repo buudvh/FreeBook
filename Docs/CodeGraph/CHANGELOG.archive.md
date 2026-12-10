@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1246] - 2026-12-06
+
+### feat: mục lục Reader cập nhật lỗi ⇒ nút đỏ gộp ↻ Lỗi | la bàn ở đầu panel Mục lục, mở link lỗi bằng trình duyệt rồi tự thử lại
+
+- Anh Bửu: "khi load danh sách chương mới ở reader nếu có lỗi hãy thêm nút mở bằng browser và … thử lại như ở chi tiết", "Làm cho hiển thị lỗi gọn hơn"; chọn kiểu B ở mockup https://claude.ai/artifact/R5UU5XQpFc8JAbYpKwbPvY.
+- View mới `ReaderTOCRefreshErrorPill` ở ô `accessory` của `ChapterTOCPanelHeader`, trước nút sắp xếp: viên thuốc cao 28 nền đỏ mờ (vùng chạm 36), "↻ Lỗi" = thử lại (`refreshChapters`, cùng nút ↻ cạnh bìa), vạch ngăn, la bàn = mở link lỗi. Đỏ theo nền đọc: Tối #FF453A nền 16 %, sáng / trầm ấm #D70015 nền 10 %. Lỗi trước khi gọi nguồn (thiếu tiện ích, sai đường dẫn) ⇒ chỉ "↻ Lỗi". Đang thử lại ⇒ viên thuốc ẩn, ↻ cạnh bìa thành vòng xoay.
+- Bỏ dòng chữ đỏ "Lỗi cập nhật: …" dưới bìa; lý do lỗi chỉ ở toast (đã có).
+- `ReaderChapterListView+Refresh`: dựng link trong `catch` bằng `SourceErrorLink.resolve(from:fallback:host:)` (URL fetch lỗi ⇒ fetch cuối ⇒ URL chi tiết truyện, như "Tải lại lỗi" của Chi tiết). `.errorLinkBrowser` gắn ở sheet mục lục: đóng trình duyệt ⇒ chép cookie, toast "Đang thử lại…", cập nhật lại mục lục.
+- Trình duyệt mở từ sheet vẫn làm `ReaderView` nằm dưới sheet chạy `onDisappear` (cùng kiểu `LocalNameFilterSheet` từng gặp) ⇒ sheet báo `onErrorLinkBrowserChange(true)` trước khi mở, `false` khi đóng (qua `ReaderChapterListHost`, closure không vào `==`); `ReaderView` giữ `tocErrorBrowserCoversReader` và bỏ `shutdown` + bootstrap lần hiện lại như với link lỗi tải chương.
+- Rules: `extensions-js.md` (đoạn "Mở link lỗi"), `ui-conventions.md` (Mục lục & thẻ Chi tiết).
+- Chưa build được (Windows), chưa thử trên máy.
+
 ## [1.3.1245] - 2026-12-06
 
 ### feat: nút QT và EN / VI tiện ích ở màn Sửa từ của Lọc name local chỉ dịch phần lõi rồi ghép lại tiền tố / hậu tố
