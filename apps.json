@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1280",
+          "buildVersion": "1457",
+          "date": "2026-12-10T12:22:22Z",
+          "localizedDescription": "- fix: diễn đàn & tin tức — ảnh khối không phóng to quá cỡ thật, icon đứng riêng vẽ cỡ thật\n- fix: diễn đàn — tên chủ đề ở Kệ / Lịch sử bỏ nhãn <tag>",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1457/TangCongCac-1.3.1280-1457.ipa",
+          "size": 33275943,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1278",
           "buildVersion": "1456",
           "date": "2026-12-10T12:06:00Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1453/TangCongCac-1.3.1272-1453.ipa",
           "size": 33204605,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1267",
-          "buildVersion": "1450",
-          "date": "2026-12-10T08:03:31Z",
-          "localizedDescription": "- feat: viên về chương ở hai mục lục ẩn khi hàng chương đó còn trên màn",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1450/TangCongCac-1.3.1267-1450.ipa",
-          "size": 32738974,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1278",
-      "versionDate": "2026-12-10T12:06:00Z",
-      "versionDescription": "- feat: video diễn đàn & tin tức — toàn màn kiểu trình phát phim, khung tại chỗ cùng giao diện\n- fix: danh sách tiện ích — trang kế lỗi hiện lý do và \"Mở link lỗi\"\n- fix: Khám phá — bỏ tab \"Trang chủ\" cũ khi nguồn không còn script explore",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1456/TangCongCac-1.3.1278-1456.ipa",
-      "size": 33272204,
+      "version": "1.3.1280",
+      "versionDate": "2026-12-10T12:22:22Z",
+      "versionDescription": "- fix: diễn đàn & tin tức — ảnh khối không phóng to quá cỡ thật, icon đứng riêng vẽ cỡ thật\n- fix: diễn đàn — tên chủ đề ở Kệ / Lịch sử bỏ nhãn <tag>",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1457/TangCongCac-1.3.1280-1457.ipa",
+      "size": 33275943,
       "appPermissions": {}
     }
   ],
