@@ -82,10 +82,20 @@ struct SearchChineseSuggestionBar: View {
         guard !Task.isCancelled else { return }
         // Hàm tra là đồng bộ: gọi thẳng từ `.task` vẫn chạy trên main ⇒ đẩy sang luồng nền rồi quay lại gán.
         let limit = Self.suggestionLimit
-        let result = await Task.detached(priority: .userInitiated) {
+        let first = await Task.detached(priority: .userInitiated) {
             ChineseQuerySuggester.suggestions(for: query, limit: limit)
         }.value
         guard !Task.isCancelled else { return }
-        suggestions = result
+        suggestions = first.suggestions
+        // Bảng nghĩa chưa dựng (lần đầu sau khi mở app / từ điển chung đổi): hiện ngay chip Hán Việt, chờ dựng xong (`await`,
+        // mọi lượt gõ chờ chung một lần dựng) rồi tra lại để thêm đoạn nghĩa.
+        guard !first.meaningIndexReady else { return }
+        await ChineseQuerySuggester.prepareMeaningIndex()
+        guard !Task.isCancelled else { return }
+        let second = await Task.detached(priority: .userInitiated) {
+            ChineseQuerySuggester.suggestions(for: query, limit: limit)
+        }.value
+        guard !Task.isCancelled else { return }
+        suggestions = second.suggestions
     }
 }

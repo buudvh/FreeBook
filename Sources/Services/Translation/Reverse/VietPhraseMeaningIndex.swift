@@ -14,8 +14,10 @@ import Foundation
 /// UTF-16. Từ điển tuỳ chỉnh thắng từ điển chung cùng khoá; khoá đã xoá của từ điển chung bị bỏ (như `VietPhraseTokenizer`).
 /// Không dùng từ điển riêng truyện.
 ///
-/// Dựng lần đầu cần (trong khoá), nhớ theo revision của `TranslationDictionaryState` như `HanVietReverseIndex` — từ điển đổi
-/// thì lần tra sau dựng lại. Log `🔎 [HanSuggest] Dựng bảng nghĩa …`.
+/// Dựng lần đầu cần, **ngoài khoá** trên một task nền (gộp mọi người chờ cùng revision — `prepare`), nhớ theo
+/// `TranslationDictionaryState.globalSnapshot().revision` (chỉ đổi khi từ điển chung đổi). Người tra đồng bộ chỉ lấy bản đã
+/// sẵn (`readyIndex`), không bao giờ chờ dựng — review 1.3.1256: dựng trong `NSLock` trên task tách rời của mỗi lượt gõ
+/// từng chặn nhiều luồng của pool concurrency vài giây. Log `🔎 [HanSuggest] Dựng bảng nghĩa …`.
 struct VietPhraseMeaningIndex: Sendable {
     enum Source: UInt8, Sendable {
         case customNames, names, customVietPhrase, vietPhrase
@@ -158,21 +160,43 @@ struct VietPhraseMeaningIndex: Sendable {
 
     private static let cacheLock = NSLock()
     private static var cached: (revision: UInt64, index: VietPhraseMeaningIndex)?
+    private static var building: (revision: UInt64, task: Task<VietPhraseMeaningIndex, Never>)?
 
-    /// Bản dựng cho đúng `revision` của từ điển; dựng (trong khoá, chỉ lần đầu sau mỗi lần từ điển đổi) khi chưa có. Bản cũ
-    /// bỏ **trước** khi dựng để không giữ hai bảng cùng lúc.
-    static func index(global: TranslationDictionaryState.Global, revision: UInt64) -> VietPhraseMeaningIndex {
-        cacheLock.lock()
-        defer { cacheLock.unlock() }
-        if let cached, cached.revision == revision { return cached.index }
-        cached = nil
-        let startedAt = CFAbsoluteTimeGetCurrent()
-        let built = build(from: global)
-        cached = (revision, built)
-        let ms = Int((CFAbsoluteTimeGetCurrent() - startedAt) * 1000)
-        let kilobytes = (built.records.count * MemoryLayout<Record>.stride + built.pool.count * 2) / 1024
-        AppLogger.shared.log("🔎 [HanSuggest] Dựng bảng nghĩa: \(built.records.count) mục, ~\(kilobytes) KB, \(ms) ms")
-        return built
+    /// Bản đã dựng cho đúng `revision`; chưa có ⇒ `nil` (không dựng, không chờ).
+    static func readyIndex(revision: UInt64) -> VietPhraseMeaningIndex? {
+        cacheLock.withLock {
+            guard let cached, cached.revision == revision else { return nil }
+            return cached.index
+        }
+    }
+
+    /// Bản cho đúng `revision`: có sẵn ⇒ trả ngay; chưa có ⇒ dựng một lần trên task nền (mọi lượt gọi cùng revision chờ
+    /// chung task đó — `await`, không giữ luồng). Bản cũ bỏ **trước** khi dựng để không giữ hai bảng cùng lúc.
+    static func prepare(global: TranslationDictionaryState.Global, revision: UInt64) async -> VietPhraseMeaningIndex {
+        let task: Task<VietPhraseMeaningIndex, Never> = cacheLock.withLock {
+            if let cached, cached.revision == revision {
+                let ready = cached.index
+                return Task { ready }
+            }
+            if let building, building.revision == revision { return building.task }
+            cached = nil
+            let task = Task.detached(priority: .utility) { () -> VietPhraseMeaningIndex in
+                let startedAt = CFAbsoluteTimeGetCurrent()
+                let built = Self.build(from: global)
+                Self.cacheLock.withLock {
+                    // Từ điển đã đổi tiếp trong lúc dựng ⇒ lượt mới hơn đang dựng, không ghi đè.
+                    if Self.building?.revision == revision { Self.building = nil }
+                    if (Self.cached?.revision ?? 0) < revision || Self.cached == nil { Self.cached = (revision, built) }
+                }
+                let ms = Int((CFAbsoluteTimeGetCurrent() - startedAt) * 1000)
+                let kilobytes = (built.records.count * MemoryLayout<Record>.stride + built.pool.count * 2) / 1024
+                AppLogger.shared.log("🔎 [HanSuggest] Dựng bảng nghĩa: \(built.records.count) mục, ~\(kilobytes) KB, \(ms) ms")
+                return built
+            }
+            building = (revision, task)
+            return task
+        }
+        return await task.value
     }
 
     private static func build(from global: TranslationDictionaryState.Global) -> VietPhraseMeaningIndex {

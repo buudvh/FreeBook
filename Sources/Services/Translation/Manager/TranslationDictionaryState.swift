@@ -28,6 +28,10 @@ final class TranslationDictionaryState: @unchecked Sendable {
     private var order: [String] = []
     private var loadRevision: UInt64 = 0
     private var publicationRevision: UInt64 = 0
+    /// Chỉ tăng khi từ điển **chung** đổi (`update`) — `invalidate(bookId:)` (sửa từ điển riêng truyện) không đụng. Bảng tra
+    /// ngược chỉ dựng từ từ điển chung (`VietPhraseMeaningIndex`, `HanVietReverseIndex`) nhớ theo số này để không dựng lại
+    /// cả VietPhrase mỗi lần sửa từ điển riêng.
+    private var globalRevision: UInt64 = 0
 
     func revision() -> UInt64 {
         lock.lock()
@@ -47,11 +51,19 @@ final class TranslationDictionaryState: @unchecked Sendable {
         return (global, publicationRevision)
     }
 
+    /// Từ điển chung + `globalRevision` chụp cùng lúc.
+    func globalSnapshot() -> (global: Global, revision: UInt64) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (global, globalRevision)
+    }
+
     func update(_ change: (inout Global) -> Void) {
         lock.lock()
         defer { lock.unlock() }
         change(&global)
         publicationRevision &+= 1
+        globalRevision &+= 1
     }
 
     func invalidate(bookId: String?) {

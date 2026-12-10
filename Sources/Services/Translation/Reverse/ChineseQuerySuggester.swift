@@ -20,8 +20,9 @@ import Foundation
 ///    mã. Bỏ: đường trộn giản + phồn, đường có quá nửa số âm tiết là đoạn một âm tiết (chỉ là đoán chữ đồng âm), đường
 ///    nhiều hơn đường tốt nhất quá một đoạn.
 ///
-/// Không dùng từ điển riêng truyện (màn Tìm không gắn truyện). Đồng bộ, vài ms (lần đầu sau khi từ điển đổi thêm thời
-/// gian dựng hai bảng đảo — bảng nghĩa duyệt cả VietPhrase, có thể cỡ giây) — caller gọi **ngoài main**.
+/// Không dùng từ điển riêng truyện (màn Tìm không gắn truyện). Đồng bộ, vài ms (lần đầu sau khi từ điển chung đổi thêm thời
+/// gian dựng bảng âm đảo) — caller gọi **ngoài main**. Bảng nghĩa (duyệt cả VietPhrase, cỡ giây) **không** dựng ở đây: chưa
+/// sẵn ⇒ `Result.meaningIndexReady == false`, kết quả chỉ có đoạn Hán Việt; nơi gọi `await prepareMeaningIndex()` rồi tra lại.
 enum ChineseQuerySuggester {
     static let minSyllables = 2
     static let maxSyllables = 8
@@ -102,10 +103,26 @@ enum ChineseQuerySuggester {
         return result
     }
 
-    nonisolated static func suggestions(for query: String, limit: Int = 6) -> [String] {
-        guard limit > 0, let querySyllables = Self.syllables(of: query) else { return [] }
+    /// `meaningIndexReady == false` ⇒ bảng nghĩa chưa dựng nên kết quả **chỉ** có đoạn Hán Việt (trả ngay, không chờ) —
+    /// nơi gọi `await prepareMeaningIndex()` rồi gọi lại để có thêm đoạn nghĩa.
+    struct Result: Sendable {
+        let suggestions: [String]
+        let meaningIndexReady: Bool
+    }
+
+    /// Dựng bảng nghĩa cho từ điển chung hiện tại (một lần mỗi lần từ điển chung đổi; `await`, không giữ luồng).
+    nonisolated static func prepareMeaningIndex() async {
+        let snapshot = TranslationManager.shared.dictionaryState.globalSnapshot()
+        _ = await VietPhraseMeaningIndex.prepare(global: snapshot.global, revision: snapshot.revision)
+    }
+
+    nonisolated static func suggestions(for query: String, limit: Int = 6) -> Result {
+        guard limit > 0, let querySyllables = Self.syllables(of: query) else {
+            return Result(suggestions: [], meaningIndexReady: true)
+        }
         let startedAt = CFAbsoluteTimeGetCurrent()
-        let snapshot = TranslationManager.shared.dictionaryState.snapshot()
+        // Chỉ từ điển chung + số đổi của riêng nó: sửa từ điển riêng truyện không làm dựng lại hai bảng đảo.
+        let snapshot = TranslationManager.shared.dictionaryState.globalSnapshot()
         var characterSets = [Set<UInt16>](repeating: [], count: querySyllables.count)
         if !snapshot.global.phienAm.isEmpty {
             let reverseIndex = HanVietReverseIndex.index(phienAm: snapshot.global.phienAm, revision: snapshot.revision)
@@ -114,9 +131,8 @@ enum ChineseQuerySuggester {
                 characterSets[offset] = reverseIndex.characters(for: syllable, matchingDiacritics: syllable.hasDiacritics)
             }
         }
-        let meaningWords = Self.meaningWords(
-            syllables: querySyllables, global: snapshot.global, revision: snapshot.revision
-        )
+        let meaningIndex = VietPhraseMeaningIndex.readyIndex(revision: snapshot.revision)
+        let meaningWords = Self.meaningWords(syllables: querySyllables, global: snapshot.global, index: meaningIndex)
         let edges = wordEdges(characterSets: characterSets, meaningWords: meaningWords, global: snapshot.global)
         let results = bestPaths(edges: edges, syllableCount: querySyllables.count, limit: limit)
         // Không log từ khoá, chỉ số âm tiết.
@@ -125,20 +141,21 @@ enum ChineseQuerySuggester {
         let meaningCount = edges.reduce(0) { $0 + $1.filter(\.isMeaning).count }
         AppLogger.shared.log(
             "🔎 [HanSuggest] syllables=\(querySyllables.count) edges=\(edgeCount) meaning=\(meaningCount) "
-                + "results=\(results.count) ms=\(ms)"
+                + "index=\(meaningIndex == nil ? "chưa" : "có") results=\(results.count) ms=\(ms)"
         )
-        return results
+        return Result(suggestions: results, meaningIndexReady: meaningIndex != nil)
     }
 
     // MARK: - Từ có nghĩa đầu khớp một cụm âm tiết
 
-    /// Theo vị trí bắt đầu: mọi từ có nghĩa đầu đúng bằng cụm `start..<start+L` (L = 1–8, không vượt cuối câu).
+    /// Theo vị trí bắt đầu: mọi từ có nghĩa đầu đúng bằng cụm `start..<start+L` (L = 1–8, không vượt cuối câu). Bảng chưa
+    /// sẵn ⇒ không có đoạn nghĩa nào.
     private static func meaningWords(
         syllables: [HanVietReverseIndex.Syllable],
         global: TranslationDictionaryState.Global,
-        revision: UInt64
+        index: VietPhraseMeaningIndex?
     ) -> [[MeaningWord]] {
-        let index = VietPhraseMeaningIndex.index(global: global, revision: revision)
+        guard let index else { return syllables.map { _ in [] } }
         return syllables.indices.map { start in
             let longest = min(VietPhraseMeaningIndex.maxSyllables, syllables.count - start)
             return (1...longest).flatMap { span in

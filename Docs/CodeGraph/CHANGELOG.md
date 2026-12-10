@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1257] - 2026-12-10
+
+### fix: gợi ý chữ Hán hiện ngay chip Hán Việt, bảng nghĩa dựng nền không chặn luồng; AdBlock dùng tạm rule list cũ khi chưa tải
+
+- Review mức cao (anh Bửu: "review mức cao") trên 1.3.1255 + 1.3.1256 trước khi push, sửa 4 điểm:
+  - **Bảng nghĩa dựng trong `NSLock` trên task tách rời của mỗi lượt gõ** ⇒ nhiều luồng pool concurrency bị chặn vài giây (TTS, tải chương… đứng theo). Nay `VietPhraseMeaningIndex.prepare` dựng một lần trên task nền, mọi lượt chờ chung (`await`); đường tra đồng bộ chỉ đọc `readyIndex`.
+  - **Sửa từ điển riêng truyện làm dựng lại cả bảng** (khoá nhớ là `publicationRevision`, `invalidate(bookId:)` cũng tăng): thêm `TranslationDictionaryState.globalRevision` (chỉ `update` tăng) + `globalSnapshot()`; bảng nghĩa và bảng âm đảo nhớ theo số này.
+  - **Chip Hán Việt phải chờ dựng bảng nghĩa** (lần gõ đầu sau mở app chậm cỡ giây, trước 1.3.1255 vài ms): `ChineseQuerySuggester.suggestions` trả `Result` — bảng chưa sẵn ⇒ chỉ đoạn Hán Việt, trả ngay; `SearchChineseSuggestionBar` hiện ngay rồi `await prepareMeaningIndex()` và tra lại để thêm đoạn nghĩa.
+  - **AdBlock**: máy lên từ bản có bộ lọc đóng gói mà chưa từng tải ⇒ rule list biên dịch từ bản đóng gói còn trong WebKit được dùng tạm (`AdBlockRuleListProvider.loadFilter`, cùng `compilerKey`) tới khi tải xong — trước sửa thì trình duyệt chạy không luật lúc chưa tải được.
+- Rules: `translation.md` (đoạn gợi ý chữ Hán qua nghĩa).
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1256] - 2026-12-10
 
 ### feat: dữ liệu tải về chuyển sang kho HF TangCongCacData, bảng tên Nhật và bộ lọc AdBlock tải khi cần, IPA bỏ mã nguồn espeak
@@ -376,14 +388,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
   - `tts.md` › "Widget TTS chỉ một kiểu": `modelContainer` lấy từ `MediaDiscWindowManager` giờ chỉ còn cho màn Cài đặt TTS toàn màn.
 - CHANGELOG 33 entry ⇒ đẩy 1.3.1196–1.3.1198 sang `CHANGELOG.archive.md`.
 - Không đổi code. Các thay đổi chưa commit khác đang có trong `.claude/rules/` và `AGENTS.md` không thuộc commit này.
-
-## [1.3.1227] - 2026-12-05
-
-### fix: "Giọng đọc" của sheet nghe TTS mở Cài đặt TTS toàn màn như màn Trợ lý AI — sheet nghe không còn bị thu nhỏ, giật khi đóng
-
-- Anh Bửu 2026-12-05: "cho giọng đọc hiển thị full màn, kiểu giống AI ấy" (duyệt bản diễn đạt, chọn tông "Tối như hiện giờ"). Nối tiếp 1.3.1226: Cài đặt TTS mở bằng `.sheet` (`NavigationStack`, nấc `.large`) chồng lên sheet nghe ⇒ iOS đẩy sheet nghe lùi ra sau (thu nhỏ), đóng thì giật — cùng lỗi Hẹn giờ · mục lục cũ.
-- `TTSQuickControlSheet`: nút "Giọng đọc" ⇒ `fullScreenCover` (thay `.sheet` + `.appGlassSheet()`), gắn tường minh `.environment(\.colorScheme, .dark)` để giữ tông tối của sheet nghe. Đóng xong về lại sheet nghe đứng yên bên dưới.
-- `TTSSettingsSheet` (vỏ, giữ tên cho khỏi đổi tên file): truyền `dismiss` của cover xuống `TTSSettingsView(onClose:)`; bỏ `.presentationDragIndicator` (cover không vuốt đóng được); nền đặc `systemGroupedBackground` phủ cả vùng an toàn (luật "Màn toàn màn thay sheet" — màn có sheet con); bỏ `@ObservedObject ttsManager` không dùng (vỏ thôi dựng lại theo mỗi thay đổi của `TTSManager`). Phiên tạm dừng vẫn khép ở `onDisappear` của vỏ.
-- `TTSSettingsView`: thêm `onClose` (mặc định `nil`) ⇒ nút ⌄ `HeaderLeadingIconButton` trước tiêu đề "Cài đặt TTS" (`.pageTitle(_:style:leadingIcon:)`, như màn Trợ lý AI / Lọc name local); trang đẩy ở tab Cài đặt không truyền ⇒ không đổi.
-- Comment cập nhật: `TTSQuickControlSheet`, `TTSSettingsPauseSession`. Ghi chú `.claude/rules/ui-conventions.md` (danh sách "Màn toàn màn thay sheet") cần thêm Cài đặt TTS — đề xuất ở ghi chú chung cho session chính.
-- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.

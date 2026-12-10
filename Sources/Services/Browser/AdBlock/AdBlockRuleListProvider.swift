@@ -138,6 +138,14 @@ final class AdBlockRuleListProvider {
     private func loadFilter(_ filter: AdBlockFilter) async -> Bool {
         let id = filter.id
         guard let source = await worker.source(for: filter) else {
+            // Máy lên từ bản có bộ lọc đóng gói (trước 1.3.1256), chưa từng tải: rule list biên dịch từ bản đóng gói vẫn
+            // còn trong WebKit ⇒ dùng tạm tới khi tải xong (không thì trình duyệt chạy không luật lúc chưa tải được).
+            let previous = await worker.meta(id: id)
+            if previous?.compiledSourceChecksum != nil, previous?.compilerKey == AdBlockRuleCompiler.compilerKey,
+               let cached = await AdBlockRuleCompiler.lookUp(filterId: id) {
+                install(cached, for: id, ruleCount: previous?.safariRuleCount, updatedAt: nil)
+                return true
+            }
             refreshHasData(for: id)
             return false
         }
