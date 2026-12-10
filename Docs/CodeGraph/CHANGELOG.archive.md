@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1225] - 2026-12-05
+
+### chore: ScheduledAutoJobsRunner import Observation tường minh như các type @Observable khác; ghi chú playlist bỏ câu "màn xem phim không truyền rowSize"
+
+- `ScheduledAutoJobsRunner.swift` thêm `import Observation` (quy ước của repo: mọi type `@Observable` import tường minh, không trông vào module khác kéo theo).
+- `audio-playlist.md`: câu cũ "màn xem phim dùng chung hàng này, không truyền `rowSize`" đã sai từ 1.3.1223 ⇒ trỏ sang `comic-video.md`.
+- Không đổi hành vi. Chưa build trên macOS (máy Windows) — kiểm bằng CI.
+
 ## [1.3.1224] - 2026-12-05
 
 ### fix: việc tự động theo lịch (sao lưu, dọn truyện lâu không đọc, dọn dung lượng, kiểm chương mới) kiểm lại khi quay lại app và mỗi 15 phút khi app đang mở

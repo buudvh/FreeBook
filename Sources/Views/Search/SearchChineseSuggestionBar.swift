@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Hàng chip **"Chữ Hán:"** ngay dưới ô tìm của `SearchView` (tìm một nguồn và mọi nguồn): gõ âm Hán Việt
-/// (`đấu phá thương khung`) ⇒ tối đa 6 cách viết chữ Hán (`ChineseQuerySuggester`), cuộn ngang. Không tự đổi gì —
-/// bấm Tìm vẫn tìm đúng chữ đã gõ; chạm chip ⇒ `onPick(chữ Hán)` (ô tìm thành chữ đó và tìm ngay).
+/// (`đấu phá thương khung`), nghĩa đầu của VietPhrase / Name (1.3.1255) hoặc trộn cả hai (`đấu phá trời xanh`) ⇒ tối đa
+/// 6 cách viết chữ Hán (`ChineseQuerySuggester`), cuộn ngang. Không tự đổi gì — bấm Tìm vẫn tìm đúng chữ đã gõ; chạm
+/// chip ⇒ `onPick(chữ Hán)` (ô tìm thành chữ đó và tìm ngay).
 ///
 /// Tính ngoài main sau khi ngừng gõ 300 ms; gõ tiếp ⇒ `.task(id:)` huỷ lượt cũ và kết quả muộn bị bỏ. Truy vấn chắc
 /// chắn không có gợi ý (rỗng, đã có chữ Hán, một âm tiết…) ⇒ ẩn ngay, không chờ debounce, để không còn chip cũ bấm

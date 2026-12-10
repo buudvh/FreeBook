@@ -1,20 +1,27 @@
 import Foundation
 
-/// Gợi ý cách viết **chữ Hán** cho truy vấn gõ bằng âm Hán Việt ở màn Tìm: `đấu phá thương khung` ⇒ `斗破苍穹`,
-/// `鬥破蒼穹`… Người dùng tự chọn; bấm Tìm vẫn tìm đúng chữ đã gõ.
+/// Gợi ý cách viết **chữ Hán** cho truy vấn gõ bằng âm Hán Việt và / hoặc **nghĩa** ở màn Tìm: `đấu phá thương khung` ⇒
+/// `斗破苍穹`, `鬥破蒼穹`…; `đấu phá trời xanh` ⇒ 斗破 (âm Hán Việt) + từ có nghĩa đầu "trời xanh". Người dùng tự chọn; bấm
+/// Tìm vẫn tìm đúng chữ đã gõ.
 ///
 /// 1. Tách 2–8 âm tiết; mỗi âm tiết ⇒ tập chữ có âm đó (`HanVietReverseIndex`). Xét từng âm tiết: âm mang dấu ⇒ khớp
-///    đúng dấu; âm không dấu ⇒ khớp bỏ dấu (gõ dấu một phần vẫn ra). Âm tiết không ra chữ nào ⇒ không gợi ý.
-/// 2. Mỗi vị trí bắt đầu: hỏi Name (tuỳ chỉnh, chung) và VietPhrase (tuỳ chỉnh, chung) các khoá **có thật** dài tới
-///    6 chữ mà chữ thứ k thuộc tập của âm tiết thứ k (`FrozenTrieDictionary.keys(matchingCharacterSets:limit:)`, đi
-///    cây có cắt nhánh — không thử mọi tổ hợp, không duyệt cả từ điển). Khoá nằm trong danh sách đã xoá chỉ bị bỏ ở từ
+///    đúng dấu; âm không dấu ⇒ khớp bỏ dấu (gõ dấu một phần vẫn ra). Âm tiết không ra chữ nào ⇒ tập rỗng (đoạn Hán Việt
+///    không đi qua âm đó, đoạn nghĩa vẫn có thể phủ nó).
+/// 2. Đoạn **Hán Việt** — mỗi vị trí bắt đầu: hỏi Name (tuỳ chỉnh, chung) và VietPhrase (tuỳ chỉnh, chung) các khoá **có
+///    thật** dài tới 6 chữ mà chữ thứ k thuộc tập của âm tiết thứ k (`FrozenTrieDictionary.keys(matchingCharacterSets:limit:)`,
+///    đi cây có cắt nhánh — không thử mọi tổ hợp, không duyệt cả từ điển). Khoá nằm trong danh sách đã xoá chỉ bị bỏ ở từ
 ///    điển **chung** (từ điển tuỳ chỉnh vốn đã loại), giống `VietPhraseTokenizer`.
-/// 3. Quy hoạch động ghép cả câu, giữ `pathsPerPosition` đường tốt nhất mỗi vị trí. Xếp: ít đoạn ⇒ ít đoạn một chữ ⇒
-///    ít đoạn VietPhrase (Name trước) ⇒ ít đoạn phồn thể (giản thể trước) ⇒ thứ tự mã. Bỏ: đường trộn giản + phồn,
-///    đường có quá nửa số âm tiết là đoạn một chữ (chỉ là đoán chữ đồng âm), đường nhiều hơn đường tốt nhất quá một đoạn.
+/// 3. Đoạn **nghĩa** (1.3.1255, anh Bửu: "tôi cần đoán được qua vp nữa"): mỗi cụm 1–8 âm tiết liền nhau khớp đúng **nghĩa
+///    đầu** của một từ Name / VietPhrase (chung + tuỳ chỉnh) ⇒ chữ Hán của từ đó (`VietPhraseMeaningIndex`; dấu như bước 1,
+///    lùi bỏ dấu khi không ứng viên nào khớp dấu). Tối đa `meaningWordsPerSpan` từ mỗi cụm; trùng (cuối, chữ) với đoạn Hán
+///    Việt thì bỏ.
+/// 4. Quy hoạch động ghép cả câu, giữ `pathsPerPosition` đường tốt nhất mỗi vị trí. Xếp: ít đoạn ⇒ ít đoạn một âm tiết ⇒
+///    ít đoạn nghĩa (thuần Hán Việt trước) ⇒ ít đoạn VietPhrase (Name trước) ⇒ ít đoạn phồn thể (giản thể trước) ⇒ thứ tự
+///    mã. Bỏ: đường trộn giản + phồn, đường có quá nửa số âm tiết là đoạn một âm tiết (chỉ là đoán chữ đồng âm), đường
+///    nhiều hơn đường tốt nhất quá một đoạn.
 ///
 /// Không dùng từ điển riêng truyện (màn Tìm không gắn truyện). Đồng bộ, vài ms (lần đầu sau khi từ điển đổi thêm thời
-/// gian dựng bảng đảo) — caller gọi **ngoài main**.
+/// gian dựng hai bảng đảo — bảng nghĩa duyệt cả VietPhrase, có thể cỡ giây) — caller gọi **ngoài main**.
 enum ChineseQuerySuggester {
     static let minSyllables = 2
     static let maxSyllables = 8
@@ -23,9 +30,12 @@ enum ChineseQuerySuggester {
     private static let keysPerLookup = 400
     /// Đoạn một chữ tối đa mỗi vị trí — chữ đơn chỉ để lấp chỗ, càng nhiều đồng âm càng là đoán.
     private static let singleCharacterEdgesPerStart = 16
+    /// Từ tối đa mỗi cụm âm tiết của đoạn nghĩa.
+    private static let meaningWordsPerSpan = 16
     private static let pathsPerPosition = 16
     private static let traditionalToSimplified = StringTransform("Traditional-Simplified")
-    private static let separators: Set<Character> = ["-", ",", ".", "_", "/", "·", ":", ";", "!", "?", "\"", "'"]
+    /// Dấu ngăn âm tiết của truy vấn — `VietPhraseMeaningIndex` tách nghĩa bằng cùng bộ này.
+    static let separators: Set<Character> = ["-", ",", ".", "_", "/", "·", ":", ";", "!", "?", "\"", "'"]
 
     private struct Edge {
         let end: Int
@@ -33,21 +43,38 @@ enum ChineseQuerySuggester {
         let isName: Bool
         let isTraditional: Bool
         let isSimplified: Bool
+        /// Đoạn ghép qua nghĩa đầu (bước 3), không qua âm Hán Việt.
+        var isMeaning = false
+    }
+
+    /// Từ của đoạn nghĩa trước khi thành `Edge` (chưa xét giản / phồn).
+    private struct MeaningWord {
+        let end: Int
+        let word: String
+        let isName: Bool
+    }
+
+    private struct EdgeKey: Hashable {
+        let end: Int
+        let word: String
     }
 
     private struct Path {
         var text = ""
         var segments = 0
         var singleSegments = 0
+        var meaningSegments = 0
         var vietPhraseSegments = 0
         var traditionalSegments = 0
         var simplifiedSegments = 0
 
+        /// `length` = số âm tiết đoạn phủ (đoạn nghĩa một âm tiết cũng tính là đoạn đơn).
         func appending(_ edge: Edge, length: Int) -> Path {
             var next = self
             next.text += edge.word
             next.segments += 1
             if length == 1 { next.singleSegments += 1 }
+            if edge.isMeaning { next.meaningSegments += 1 }
             if !edge.isName { next.vietPhraseSegments += 1 }
             if edge.isTraditional { next.traditionalSegments += 1 }
             if edge.isSimplified { next.simplifiedSegments += 1 }
@@ -55,8 +82,10 @@ enum ChineseQuerySuggester {
         }
 
         static func ranks(_ lhs: Path, before rhs: Path) -> Bool {
-            (lhs.segments, lhs.singleSegments, lhs.vietPhraseSegments, lhs.traditionalSegments, lhs.text)
-                < (rhs.segments, rhs.singleSegments, rhs.vietPhraseSegments, rhs.traditionalSegments, rhs.text)
+            (lhs.segments, lhs.singleSegments, lhs.meaningSegments, lhs.vietPhraseSegments, lhs.traditionalSegments,
+             lhs.text)
+                < (rhs.segments, rhs.singleSegments, rhs.meaningSegments, rhs.vietPhraseSegments,
+                   rhs.traditionalSegments, rhs.text)
         }
     }
 
@@ -77,30 +106,54 @@ enum ChineseQuerySuggester {
         guard limit > 0, let querySyllables = Self.syllables(of: query) else { return [] }
         let startedAt = CFAbsoluteTimeGetCurrent()
         let snapshot = TranslationManager.shared.dictionaryState.snapshot()
-        guard !snapshot.global.phienAm.isEmpty else { return [] }
-        let reverseIndex = HanVietReverseIndex.index(phienAm: snapshot.global.phienAm, revision: snapshot.revision)
-        var characterSets: [Set<UInt16>] = []
-        for syllable in querySyllables {
-            // Xét **từng** âm tiết: gõ dấu một phần ("đấu pha thương khung") thì âm không dấu vẫn khớp bỏ dấu.
-            let characters = reverseIndex.characters(for: syllable, matchingDiacritics: syllable.hasDiacritics)
-            guard !characters.isEmpty else { return [] }
-            characterSets.append(characters)
+        var characterSets = [Set<UInt16>](repeating: [], count: querySyllables.count)
+        if !snapshot.global.phienAm.isEmpty {
+            let reverseIndex = HanVietReverseIndex.index(phienAm: snapshot.global.phienAm, revision: snapshot.revision)
+            for (offset, syllable) in querySyllables.enumerated() {
+                // Xét **từng** âm tiết: gõ dấu một phần ("đấu pha thương khung") thì âm không dấu vẫn khớp bỏ dấu.
+                characterSets[offset] = reverseIndex.characters(for: syllable, matchingDiacritics: syllable.hasDiacritics)
+            }
         }
-        let edges = wordEdges(characterSets: characterSets, global: snapshot.global)
+        let meaningWords = Self.meaningWords(
+            syllables: querySyllables, global: snapshot.global, revision: snapshot.revision
+        )
+        let edges = wordEdges(characterSets: characterSets, meaningWords: meaningWords, global: snapshot.global)
         let results = bestPaths(edges: edges, syllableCount: querySyllables.count, limit: limit)
         // Không log từ khoá, chỉ số âm tiết.
         let ms = Int((CFAbsoluteTimeGetCurrent() - startedAt) * 1000)
         let edgeCount = edges.reduce(0) { $0 + $1.count }
+        let meaningCount = edges.reduce(0) { $0 + $1.filter(\.isMeaning).count }
         AppLogger.shared.log(
-            "🔎 [HanSuggest] syllables=\(querySyllables.count) edges=\(edgeCount) results=\(results.count) ms=\(ms)"
+            "🔎 [HanSuggest] syllables=\(querySyllables.count) edges=\(edgeCount) meaning=\(meaningCount) "
+                + "results=\(results.count) ms=\(ms)"
         )
         return results
     }
 
+    // MARK: - Từ có nghĩa đầu khớp một cụm âm tiết
+
+    /// Theo vị trí bắt đầu: mọi từ có nghĩa đầu đúng bằng cụm `start..<start+L` (L = 1–8, không vượt cuối câu).
+    private static func meaningWords(
+        syllables: [HanVietReverseIndex.Syllable],
+        global: TranslationDictionaryState.Global,
+        revision: UInt64
+    ) -> [[MeaningWord]] {
+        let index = VietPhraseMeaningIndex.index(global: global, revision: revision)
+        return syllables.indices.map { start in
+            let longest = min(VietPhraseMeaningIndex.maxSyllables, syllables.count - start)
+            return (1...longest).flatMap { span in
+                index.matches(for: syllables[start..<(start + span)], global: global, limit: meaningWordsPerSpan)
+                    .map { MeaningWord(end: start + span, word: $0.key, isName: $0.isName) }
+            }
+        }
+    }
+
     // MARK: - Từ có thật bắt đầu ở mỗi âm tiết
 
+    /// Đoạn Hán Việt (bước 2, cắt bớt chữ đơn) rồi đoạn nghĩa (bước 3) của mỗi vị trí bắt đầu. Đoạn Hán Việt dài đúng số
+    /// chữ (mỗi âm một chữ BMP); đoạn nghĩa dài theo số âm tiết của cụm, chữ Hán dài bao nhiêu cũng được.
     private static func wordEdges(
-        characterSets: [Set<UInt16>], global: TranslationDictionaryState.Global
+        characterSets: [Set<UInt16>], meaningWords: [[MeaningWord]], global: TranslationDictionaryState.Global
     ) -> [[Edge]] {
         let sources: [(dictionary: FrozenTrieDictionary?, isName: Bool, deleted: Set<String>)] = [
             (global.customNames, true, []),
@@ -110,8 +163,13 @@ enum ChineseQuerySuggester {
         ]
         var isNameByStart: [[String: Bool]] = []
         for start in characterSets.indices {
-            let window = Array(characterSets[start..<min(start + maxWordLength, characterSets.count)])
             var isNameByWord: [String: Bool] = [:]
+            // Âm đầu không ra chữ Hán nào ⇒ không đoạn Hán Việt nào bắt đầu ở đây.
+            guard !characterSets[start].isEmpty else {
+                isNameByStart.append(isNameByWord)
+                continue
+            }
+            let window = Array(characterSets[start..<min(start + maxWordLength, characterSets.count)])
             for source in sources {
                 guard let dictionary = source.dictionary else { continue }
                 for word in dictionary.keys(matchingCharacterSets: window, limit: keysPerLookup)
@@ -125,6 +183,9 @@ enum ChineseQuerySuggester {
         var usedUnits: Set<UInt16> = []
         for words in isNameByStart {
             for word in words.keys { usedUnits.formUnion(word.utf16) }
+        }
+        for words in meaningWords {
+            for meaningWord in words { usedUnits.formUnion(meaningWord.word.utf16) }
         }
         let scripts = scriptClasses(of: usedUnits)
 
@@ -145,11 +206,25 @@ enum ChineseQuerySuggester {
                     < (rhs.isName ? 0 : 1, rhs.isTraditional ? 1 : 0, rhs.word)
             }
             var singles = 0
-            edgesByStart.append(edges.filter { edge in
+            var kept = edges.filter { edge in
                 guard edge.end == start + 1 else { return true }
                 singles += 1
                 return singles <= singleCharacterEdgesPerStart
-            })
+            }
+            // Đoạn nghĩa thêm sau bộ lọc chữ đơn (đã giới hạn mỗi cụm ở `meaningWords`); trùng đoạn Hán Việt thì bỏ.
+            var seen = Set(kept.map { EdgeKey(end: $0.end, word: $0.word) })
+            for meaningWord in meaningWords[start]
+            where seen.insert(EdgeKey(end: meaningWord.end, word: meaningWord.word)).inserted {
+                kept.append(Edge(
+                    end: meaningWord.end,
+                    word: meaningWord.word,
+                    isName: meaningWord.isName,
+                    isTraditional: meaningWord.word.utf16.contains { scripts.traditional.contains($0) },
+                    isSimplified: meaningWord.word.utf16.contains { scripts.simplified.contains($0) },
+                    isMeaning: true
+                ))
+            }
+            edgesByStart.append(kept)
         }
         return edgesByStart
     }
