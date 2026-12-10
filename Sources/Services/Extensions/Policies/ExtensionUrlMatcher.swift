@@ -19,9 +19,12 @@ enum ExtensionUrlMatcher {
     private static let lock = NSLock()
     private static var regexpCache: [String: String] = [:]
 
-    /// Tiện ích đem ra dò: bản cài hiện tại trừ nguồn Legado.
+    /// Tiện ích đem ra dò: bản cài hiện tại trừ nguồn Legado và tiện ích lấy name (`type: "name"` — `regexp` của nó khớp
+    /// link truyện STV / Wikidich nhưng nó không nhập / dịch được trang truyện).
     static func candidates(from installed: [Extension]) -> [Extension] {
-        LegadoSourcePolicy.excludingLegado(installed)
+        LegadoSourcePolicy.excludingLegado(installed).filter {
+            ExtensionFilterGroups.typeGroup(for: $0.type) != ExtensionFilterGroups.nameGroup
+        }
     }
 
     /// Các tiện ích có `regexp` khớp `urlString` (không phân biệt hoa thường), giữ thứ tự `extensions`. Chỉ nhận link

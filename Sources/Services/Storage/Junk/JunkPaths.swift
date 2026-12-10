@@ -63,6 +63,8 @@ enum JunkPaths {
     static var nameFilterDraftsRoot: URL { LocalNameFilterDraftStore.directoryURL }
     /// `LocalNameFilterHistoryStore.directoryURL` — `<sha256(bookId)>.json` (Lịch sử lọc của Lọc name local).
     static var nameFilterHistoryRoot: URL { LocalNameFilterHistoryStore.directoryURL }
+    /// `NameSourceResultStore.directoryURL` — `<sha256(bookId)>.json` (lần lấy name gần nhất của "Name từ tiện ích").
+    static var nameSourceResultsRoot: URL { NameSourceResultStore.directoryURL }
     /// `BookSourceChangeJournal.fileURL` (private ở owner) — còn file ⇒ đang có lượt đổi nguồn dở.
     static var sourceChangeJournal: URL {
         applicationSupport
@@ -107,6 +109,6 @@ enum JunkPaths {
     /// Các gốc mà một mục rác được phép nằm trong — mục mang gốc khác bị từ chối lúc xoá.
     static var allowedRoots: [URL] {
         [freeBookRoot, translateRoot, temporaryRoot, booksRoot, comicsRoot, videosRoot, annotationsRoot, nameFilterDraftsRoot,
-         nameFilterHistoryRoot, extensionLegacyDirectory]
+         nameFilterHistoryRoot, nameSourceResultsRoot, extensionLegacyDirectory]
     }
 }

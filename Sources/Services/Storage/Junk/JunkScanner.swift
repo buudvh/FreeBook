@@ -88,8 +88,10 @@ enum JunkScanner {
         }
 
         // Dấu trang + ghi chú (`BookAnnotationStore`, 1.3.1040), gói name tạm và Lịch sử lọc của Lọc name local
-        // (`LocalNameFilterDraftStore`, `LocalNameFilterHistoryStore`): `<sha256(bookId)>.json`, cùng hàm băm với phim / comic.
-        for root in [JunkPaths.annotationsRoot, JunkPaths.nameFilterDraftsRoot, JunkPaths.nameFilterHistoryRoot] {
+        // (`LocalNameFilterDraftStore`, `LocalNameFilterHistoryStore`), lần lấy name gần nhất (`NameSourceResultStore`):
+        // `<sha256(bookId)>.json`, cùng hàm băm với phim / comic.
+        for root in [JunkPaths.annotationsRoot, JunkPaths.nameFilterDraftsRoot, JunkPaths.nameFilterHistoryRoot,
+                     JunkPaths.nameSourceResultsRoot] {
             result += hashedJSONCandidates(in: root, owned: mediaHashes, now: now)
         }
         return result

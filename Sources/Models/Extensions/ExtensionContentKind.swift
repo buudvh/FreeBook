@@ -8,7 +8,7 @@ import Foundation
 ///
 /// Ánh xạ đi qua `ExtensionFilterGroups.typeGroup(for:)` để nhãn chip ở kho, Khám phá và Tìm kiếm không trôi
 /// khỏi loại dùng để định tuyến: `novel`/lạ/rỗng → `text`, `comic` → `comic`, `video` → `video`,
-/// `audio`/`music` → `audio`, còn lại (`tts`, `translate`, `ai`, `tool`) → `unsupported`.
+/// `audio`/`music` → `audio`, còn lại (`tts`, `translate`, `name`, `ai`, `tool`) → `unsupported`.
 public enum ExtensionContentKind: String, Sendable {
     case text
     case comic

@@ -337,6 +337,9 @@ extension ReaderView {
         } else if showingLocalNameFilter {
             covering = "Lọc name local"
             showingLocalNameFilter = false
+        } else if showingNameSource {
+            covering = "Name từ tiện ích"
+            showingNameSource = false
         } else if navigateToBookDetail {
             covering = "Chi tiết"
             navigateToBookDetail = false

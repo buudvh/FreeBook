@@ -45,8 +45,12 @@ public struct ReaderAINameReviewCardView: View {
     /// có màu. Chip (cùng ô tìm) **chỉ ẩn hàng**: menu "Chọn ⌄" áp lên mục đang hiện, còn số ở tiêu đề và nút Lưu
     /// của sheet vẫn tính trên cả `names`, kể cả mục đang bị ẩn (`+Filtering`). Luồng AI: `false` (không chip, badge xám).
     public var showsCategoryFilter: Bool = false
+    /// "Name từ tiện ích" (mockup N4): hàng chip Tất cả · Giữ · Bị loại · từng lý do (`NameSourceReviewChipBar`) — chỉ ẩn hàng.
+    var showsAutoFilterBar: Bool = false
 
     // `internal` (không `private`): `+Sorting` / `+Filtering` dùng chung.
+    /// Chip lọc kiểu web đang chọn (`nil` = Tất cả); chỉ dùng khi `showsAutoFilterBar`.
+    @State var autoFilterChip: NameSourceReviewChipBar.Chip?
     @State var sortMode: SortMode
     /// Nhóm chip đang chọn (`nil` = Tất cả); chỉ dùng khi `showsCategoryFilter`.
     @State var categoryFilter: LocalNameFilter.Category?
@@ -142,7 +146,7 @@ public struct ReaderAINameReviewCardView: View {
                                         .lineLimit(2)
 
                                     ReaderAINameReviewBadges(item: item, colorsCategory: showsCategoryFilter)
-                                    if let reason = item.localStrike { strikeReasonLabel(reason) }
+                                    if let reason = item.localStrike { strikeReasonLabel(reason, autoReason: item.autoFilterReason) }
                                 }
 
                                 // Hàng khác nghĩa: "<nghĩa mới> · đang: <nghĩa đang dùng>" cùng một dòng (`+MeaningCompare`).
@@ -228,6 +232,9 @@ public struct ReaderAINameReviewCardView: View {
 
             if showsCategoryFilter {
                 ReaderAINameReviewCategoryBar(names: names, active: activeFilter) { categoryFilter = $0 }
+            }
+            if showsAutoFilterBar {
+                NameSourceReviewChipBar(names: names, active: activeAutoFilterChip) { autoFilterChip = $0 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -332,7 +339,7 @@ public struct ReaderAINameReviewCardView: View {
     private func restoreLocal(id: UUID) {
         guard let index = names.firstIndex(where: { $0.id == id }), let reason = names[index].localStrike else { return }
         switch reason {
-        case .skipped: break
+        case .skipped, .autoFiltered: break
         case .blockedBook: guard onUnblock?(id, .book) ?? true else { return }
         case .blockedCommon: guard onUnblock?(id, .common) ?? true else { return }
         }
@@ -343,17 +350,18 @@ public struct ReaderAINameReviewCardView: View {
         names = updated
     }
 
-    /// Lý do gạch của hàng luồng lọc local (chữ nhỏ cạnh badge, không gạch ngang).
-    private func strikeReasonLabel(_ reason: AIExtractedName.LocalStrike) -> some View {
+    /// Lý do gạch của hàng luồng lọc local (chữ nhỏ cạnh badge, không gạch ngang). `autoReason`: luật lọc của "Name từ tiện ích".
+    private func strikeReasonLabel(_ reason: AIExtractedName.LocalStrike, autoReason: String?) -> some View {
         let text: String
         switch reason {
         case .skipped: text = "bỏ lần này"
         case .blockedBook: text = "không phải name · riêng"
         case .blockedCommon: text = "không phải name · chung"
+        case .autoFiltered: text = NameSourceFilterRule.rule(rawValue: autoReason)?.shortTitle ?? "bị lọc"
         }
         return Text(text)
             .font(.system(size: 11))
-            .foregroundColor(reason == .skipped ? Color.secondary : Color.red.opacity(0.85))
+            .foregroundColor(reason == .skipped || reason == .autoFiltered ? Color.secondary : Color.red.opacity(0.85))
             .lineLimit(1)
             .fixedSize()
     }

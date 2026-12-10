@@ -29,6 +29,10 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
     /// gói cũ chưa tra lại; `""` = có trong từ điển gốc nhưng không đọc được nghĩa. Đổi khoá ⇒ về `nil` cùng hai cờ NE / VP.
     /// So nghĩa ở `AIExtractedName+MeaningComparison`.
     public var appliedMeaning: String?
+    /// "Name từ tiện ích" (plan 2026-12-10): luật lọc dòng đã loại hàng này (`NameSourceFilterRule.rawValue`). Đi cùng
+    /// `localStrike == .autoFiltered` khi đang gạch; còn giá trị mà không gạch = anh đã ↶ phục hồi — đổi luật không gạch lại
+    /// (`NameSourceLineFilter.reapply`). Luồng khác luôn `nil`.
+    public var autoFilterReason: String?
 
     /// Lý do gạch một hàng ở màn duyệt Lọc name local.
     public enum LocalStrike: String, Codable, Sendable {
@@ -38,6 +42,8 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
         case blockedBook
         /// "Không phải name · mọi truyện" — đã thêm vào danh sách chung.
         case blockedCommon
+        /// "Name từ tiện ích": luật lọc dòng loại hàng (`autoFilterReason`); ↶ chỉ bỏ gạch, không đụng danh sách nào.
+        case autoFiltered
     }
 
     public init(
@@ -51,7 +57,8 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
         hasInBookVP: Bool = false,
         isGuessedMeaning: Bool = false,
         localStrike: LocalStrike? = nil,
-        appliedMeaning: String? = nil
+        appliedMeaning: String? = nil,
+        autoFilterReason: String? = nil
     ) {
         self.id = id
         self.original = original
@@ -64,11 +71,12 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
         self.isGuessedMeaning = isGuessedMeaning
         self.localStrike = localStrike
         self.appliedMeaning = appliedMeaning
+        self.autoFilterReason = autoFilterReason
     }
 
     enum CodingKeys: String, CodingKey {
         case id, original, suggestedMeaning, category, occurrenceCount, isSelected
-        case hasInBookNames, hasInBookVP, isGuessedMeaning, localStrike, appliedMeaning
+        case hasInBookNames, hasInBookVP, isGuessedMeaning, localStrike, appliedMeaning, autoFilterReason
     }
 
     public init(from decoder: Decoder) throws {
@@ -85,6 +93,7 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
         // Giá trị lạ (bản sau thêm lý do mới) ⇒ coi như không gạch, không làm hỏng cả gói.
         self.localStrike = (try? container.decodeIfPresent(LocalStrike.self, forKey: .localStrike)) ?? nil
         self.appliedMeaning = try container.decodeIfPresent(String.self, forKey: .appliedMeaning)
+        self.autoFilterReason = try container.decodeIfPresent(String.self, forKey: .autoFilterReason)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -101,5 +110,6 @@ public struct AIExtractedName: Identifiable, Codable, Sendable, Equatable {
         if isGuessedMeaning { try container.encode(true, forKey: .isGuessedMeaning) }
         try container.encodeIfPresent(localStrike, forKey: .localStrike)
         try container.encodeIfPresent(appliedMeaning, forKey: .appliedMeaning)
+        try container.encodeIfPresent(autoFilterReason, forKey: .autoFilterReason)
     }
 }

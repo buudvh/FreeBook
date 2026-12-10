@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1268] - 2026-12-10
+
+### feat: Name từ tiện ích — loại tiện ích "name" lấy bộ name từ trang truyện vào Name riêng
+
+- Anh Bửu (grill-me 2026-12-10, plan `Docs/Plans/2026-12-10-plan-name-extension.md`, mockup N1–N5 đã duyệt): loại tiện ích mới `type: "name"` (riêng của Tàng Công Các) — `search.js` tuỳ chọn + `name.js(url)` ⇒ `{ title, packs: [{ title, source, content, error?, link? }] }` (`ExtensionManager+NameSource`, model `NameSourcePack`). `ExtensionFilterGroups.nameGroup` ("Lấy name") ⇒ `ExtensionContentKind.unsupported` (không vào Khám phá / Tìm kiếm); `ExtensionUrlMatcher.candidates` bỏ tiện ích name (không nhận nhập truyện / dịch trang).
+- Reader › … › "Name từ tiện ích" (ngay dưới Lọc name local, `ReaderView+NameSource`, toàn màn `NameSourceScreen` + `NameSourceSession`): chọn tiện ích, tìm theo tên gốc hoặc dán link (link chi tiết khớp `regexp` ⇒ điền sẵn), danh sách bộ (giữ / loại / mới, "✓ Đã lưu N", nguồn lỗi + Mở link lỗi, ↻), **duyệt từng bộ** trong `ReaderAINameReviewSheet` (`.nameSource`, ⚙ Luật lọc, chip Tất cả · Giữ · Bị loại · từng lý do).
+- Lọc dòng như trang get-name (`NameSourceLineFilter`, `NameSourceFilterRule`): bỏ luật trùng VP chung (dùng badge NE / VP + so nghĩa), thêm "Không phải name"; dòng bị loại **gạch** (`LocalStrike.autoFiltered` + `AIExtractedName.autoFilterReason`), ↶ phục hồi; đổi luật (sheet `NameSourceFilterRulesSheet`, `UserDefaults` `nameSourceFilterRules`, chung mọi truyện) giữ chỉnh tay. "Sai dạng" khoá bật (dòng sai dạng không thành hàng).
+- Nhớ lần lấy gần nhất mỗi truyện: `NameSourceResultStore` (`name_source_results/<sha256(bookId)>.json`) — Dung lượng chung hàng `nameFilterDrafts`, Dọn rác, xoá truyện, đổi nguồn (chép khi đích chưa có).
+- Tiện ích mẫu `stv.name`, `wikidich.name` ở repo ext `leech_story_ext` (đã push). Chưa build / chưa thử trên máy (Windows).
+
 ## [1.3.1267] - 2026-12-10
 
 ### feat: viên về chương ở hai mục lục ẩn khi hàng chương đó còn trên màn
@@ -367,17 +377,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - `.claude/rules/name-filter-engine.md` (mới, `paths` bộ lọc + `Views/Reader/NameFilter/CharSets/**` + `Tools/lac-export/**`): Bộ chữ của luật, LAC + bộ luật, luật rác, nghĩa, tên Latin / Nhật, tách tên. `name-filter.md` còn danh sách, luồng Reader, màn duyệt, gói tạm, lịch sử lọc (`paths` thêm `ReaderAINameReview*`, bỏ `Tools/lac-export/**`); `translation.md` trỏ tới cả hai file.
 - Gạch "Cài đặt TTS kiểu thẻ" chuyển từ `ui-conventions.md` sang `tts.md`; `ui-conventions.md` bỏ câu cũ về "Sửa mục" của `BaseDictionaryListView`.
 - `AGENTS.md`: bảng "Ghi chú theo phân hệ" thêm `tts-vtts.md`, `name-filter-engine.md`. Chỉ tài liệu, không đổi code.
-
-## [1.3.1238] - 2026-12-05
-
-### feat: màn Giọng dự phòng kiểu thẻ như Cài đặt TTS — Trình đọc dự phòng, Tốc độ, Phát âm, Nâng cao; hàng phát âm dùng chung hai màn
-
-- Anh Bửu 2026-12-05: "bạn sót chưa chuẩn hóa cài đặt cho giọng dư phòng của tts online". Màn `TTSFallbackVoiceSettingsView` bỏ bố cục cũ (header "Quản lý riêng của trình đọc" / "Đọc số" / "Cấu hình giọng nói", Stepper + Slider, nút chữ "Đặt lại", Picker trơn) ⇒ bốn thẻ theo khuôn Cài đặt TTS 1.3.1234, giải thích chỉ sau nút "?":
-  1. **Trình đọc dự phòng**: menu "Trình đọc" (`TTSSettingsMenuRow`, icon phao cứu sinh như hàng "Giọng dự phòng" dẫn vào; menu nhãn đầy đủ Không dùng / NghiTTS (Piper Offline) / VieNeu-TTS v3 (Offline) / vtts Việt–Anh (Offline), cuối hàng tên ngắn) rồi hàng giọng đọc — menu đứng trước để chọn engine từ "Không dùng" không đẩy menu xuống.
-  2. **Tốc độ**: thanh "Tốc độ nghe" (`TTSSettingsSliderRow`, `TTSSpeedPolicy.playbackRange` bước 0,1, vẫn ghi qua `TTSOnlineFallbackSettings.setPlaybackSpeed`), Nano thêm "Tốc độ tổng hợp", vtts thêm "Tự đọc nhanh tối đa"; ↺ ở tiêu đề thay nút "Đặt lại" (hàm `reset` giữ nguyên).
-  3. **Phát âm**: hàng riêng của trình đọc + "Chuẩn hóa cách đọc số". vtts: hàng "Từ điển phiên âm vtts · Bật ›" (công tắc Áp dụng ở đầu trang từ điển) thay hai hàng cũ; VieNeu: Đọc chậm đoạn có tên dạng menu, từ điển tiếng Nhật một hàng cao cố định; NghiTTS: từ điển phiên âm cá nhân, "Tiền xử lý & ngắt nghỉ", Phiên âm tiếng Nhật.
-  4. **Nâng cao**: Cài đặt VieNeu TTS (vẫn `selectsForFallback: true`) / Cài đặt NghiTTS; vtts không có lối vào nào nên không có thẻ.
-- Dùng chung thay vì chép (thêm công tắc lần sau chỉ sửa một nơi): `TTSReaderPronunciationRows` (mới, `Views/Settings/TTS/SettingsCard/` — các hàng phát âm riêng của mọi trình đọc + `helpParagraphs(forTool:)`, thay `readerPronunciationRows` / `vieNeuPronunciationRows` của Cài đặt TTS) và `TTSReaderSettingsLinkRow` (mới — lối vào Cài đặt VieNeu TTS / NghiTTS của mục Nâng cao); `VieNeuSynthesisSpeedRow` đổi sang thanh kiểu thẻ, Cài đặt TTS dùng lại (truyền `onSaved` bỏ đệm, màn dự phòng không truyền như cũ); `VttsNativeSpeedSliderRow` dùng cho cả hai màn.
-- Bỏ `VieNeuReaderManagementRows`, `VttsReaderManagementRows`, `VttsNativeSpeedRow` (không còn nơi gọi; câu giải thích chuyển sang `TTSReaderSettingsLinkRow.vieNeuEngineConfigHelp`, `TTSReaderPronunciationRows.vttsDictionaryHelp`, `VttsNativeSpeedSliderRow.helpParagraphs` / `decimal`; giải thích Tốc độ của VieNeu sang `VieNeuSynthesisSpeedRow.helpParagraphs`). `TTSNumericNormalizationRow` bỏ tham số `showsIcon` (mọi nơi gọi đều dùng icon); `TTSJapaneseTransliterationRow` giữ (Cấu hình NghiTTS còn nhãn chữ trơn). Chú thích các file liên quan ghi lại theo chỗ mới.
-- Giữ như cũ, không có ở màn dự phòng: bộ đệm / tải trước, Cao độ, Đọc lai, Thay thế ký tự, Ngắt cụm số; dòng "Turbo theo kịp tới…" dưới thanh Tốc độ (Cài đặt TTS có) cũng không thêm. Không đổi khoá `@AppStorage` / logic.
-- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. CHANGELOG 31 entry ⇒ đẩy 1.3.1208 sang `CHANGELOG.archive.md`.

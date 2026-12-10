@@ -63,6 +63,8 @@ public struct ReaderAINameReviewSheet: View {
     /// Tên truyện cho tên file "Xuất file" (`+Export`) — luồng AI truyền tên đang hiện ở màn AI (màn đó có thể mở bằng UIKit,
     /// môi trường không có `ModelContainer`). `nil` (luồng lọc local) ⇒ tra `Book` theo `bookId` trong `modelContext`.
     let exportBookTitle: String?
+    /// "Name từ tiện ích" (`+NameSource`): tiêu đề bộ, ⚙ Luật lọc, chip lọc kiểu web. `nil` = hai luồng cũ.
+    var nameSourceContext: NameSourceReviewContext? = nil
     /// `\.sheetPageBack` của nơi trình bày — trả lại cho sheet Sửa từ để nút ‹ của màn duyệt không lan vào đó.
     @Environment(\.sheetPageBack) private var inheritedSheetPageBack
     // `internal` (không `private`): `+Export` tra tên truyện; chỉ đọc khi `exportBookTitle == nil`.
@@ -201,10 +203,11 @@ public struct ReaderAINameReviewSheet: View {
             onBlock: blockHandler,
             struckKeys: struckKeys,
             onToggleStrike: strikeHandler,
-            showsCategoryFilter: prefilledNames != nil,
+            showsCategoryFilter: prefilledNames != nil && nameSourceContext == nil,
             onUnblock: unblockHandler
         )
         card.affixHighlight = affixHighlight
+        card.showsAutoFilterBar = nameSourceContext != nil
         return card
     }
 
@@ -242,10 +245,10 @@ public struct ReaderAINameReviewSheet: View {
                     .scrollDismissesKeyboard(.interactively)
                 }
             }
-            .pageTitle("Duyệt tên riêng & VP", style: onBack == nil ? .leading : .centered)
+            .pageTitle(nameSourceContext?.title ?? "Duyệt tên riêng & VP", style: onBack == nil ? .leading : .centered)
             .presentationDragIndicator(.visible)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { saveMenu }
+                ToolbarItem(placement: .topBarTrailing) { trailingHeaderButtons }
             }
             // Có name đã có trong file đích ⇒ popup ba cách lưu như nhập file (`+Save`); "Gộp" chọn sẵn.
             .dataImportModePopup(
@@ -268,6 +271,7 @@ public struct ReaderAINameReviewSheet: View {
             .onChange(of: names) { _, newNames in
                 onNamesChange?(newNames)
             }
+            .modifier(NameSourceReviewContext.Sync(context: nameSourceContext, names: $names))
             .task {
                 if prefilledNames != nil {
                     // Danh sách có sẵn: chỉ tra lại cờ NE/VP + nghĩa đang áp dụng (badge, KHÁC), giữ nguyên trạng thái chọn.
@@ -282,8 +286,8 @@ public struct ReaderAINameReviewSheet: View {
         .environment(\.sheetPageBack, onBack ?? inheritedSheetPageBack)
     }
 
-    /// Nút ▼ góc phải header (khung M1): icon chuẩn header 17pt nửa đậm, mép phải chạm lề.
-    private var saveMenu: some View {
+    /// Nút ▼ góc phải header (khung M1): icon chuẩn header 17pt nửa đậm, mép phải chạm lề. `internal`: `+NameSource` ghép ⚙.
+    var saveMenu: some View {
         Menu {
             Button { requestSave(isName: true) } label: { Label("Lưu vào Name riêng", systemImage: "person.fill") }
                 .disabled(selectedCount == 0)

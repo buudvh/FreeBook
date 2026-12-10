@@ -7,6 +7,8 @@ struct ReaderHeaderFooterOverlayView: View {
     @Binding var showingBookDictionary: Bool
     /// Sheet "Lọc name local" (`ReaderView+LocalNameFilter`).
     @Binding var showingLocalNameFilter: Bool
+    /// Màn "Name từ tiện ích" (`ReaderView+NameSource`).
+    @Binding var showingNameSource: Bool
     @Binding var showingBypassBrowser: Bool
     @Binding var showingSettings: Bool
     @Binding var showingChapterList: Bool
@@ -235,6 +237,7 @@ struct ReaderHeaderFooterOverlayView: View {
             if hasLocalBook {
                 SideDrawerActionRow("Từ điển truyện", systemImage: "book.closed") { showingBookDictionary = true }
                 SideDrawerActionRow("Lọc name local", systemImage: "tag") { showingLocalNameFilter = true }
+                SideDrawerActionRow("Name từ tiện ích", systemImage: "puzzlepiece.extension") { showingNameSource = true }
             }
             SideDrawerActionRow("Mở bằng trình duyệt", systemImage: "safari") { showingBypassBrowser = true }
             if !isLocalTXTBook {

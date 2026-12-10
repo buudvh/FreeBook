@@ -33,14 +33,22 @@ extension ReaderAINameReviewCardView {
     /// "Tất cả".
     func visibleNameIDs(activeFilter: LocalNameFilter.Category?) -> Set<UUID>? {
         let query = Self.searchKey(searchText)
-        guard activeFilter != nil || !query.isEmpty else { return nil }
+        let autoChip = activeAutoFilterChip
+        guard activeFilter != nil || !query.isEmpty || autoChip != nil else { return nil }
         var ids = Set<UUID>()
         for item in names {
             if let activeFilter, LocalNameFilterCategoryBadge.category(forLabel: item.category) != activeFilter { continue }
+            if let autoChip, !autoChip.matches(item) { continue }
             if !query.isEmpty, !Self.matchesSearch(item, query: query) { continue }
             ids.insert(item.id)
         }
         return ids
+    }
+
+    /// Chip lọc kiểu web có hiệu lực ("Name từ tiện ích"): chip đã chọn không còn hàng nào (vd phục hồi hết) ⇒ về Tất cả.
+    var activeAutoFilterChip: NameSourceReviewChipBar.Chip? {
+        guard showsAutoFilterBar, let autoFilterChip, names.contains(where: { autoFilterChip.matches($0) }) else { return nil }
+        return autoFilterChip
     }
 
     /// Chỉ số các hàng chọn được đang hiện (bỏ hàng gạch). `internal`: menu "Chọn ⌄" (`+MeaningCompare`) dùng.

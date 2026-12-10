@@ -242,6 +242,7 @@ struct ReaderView: View {
     @State internal var showingBookDictionary = false
     @State internal var pendingPlayingChapterJump: (chapterIndex: Int, paragraphIndex: Int)? = nil // `+Controls`
     @State internal var showingLocalNameFilter = false // `ReaderView+LocalNameFilter`
+    @State internal var showingNameSource = false // `ReaderView+NameSource`
     @State internal var currentOnlineChapters: [ChapterResult] = []
     @State internal var chapterListStore: ReaderChapterListStore? = nil
     @State internal var titleTranslations = ReaderTitleTranslationStore() // tên đầu trang / mục lục (`+TitleTranslation`)
@@ -402,7 +403,7 @@ struct ReaderView: View {
 
     /// Hai panel bôi đen (Dịch, Xoá từ rác) là sheet gốc gắn ở đây — xem `ReaderView+SelectionSheets`.
     internal var readerSheetLayer: some View {
-        withLocalNameFilterSheet(withTTSSameChapterPrompt(withSelectionSheets(readerOverlayStack)))
+        withNameSourceScreen(withLocalNameFilterSheet(withTTSSameChapterPrompt(withSelectionSheets(readerOverlayStack))))
         .sheet(isPresented: $showingSettings) {
             ReaderSettingsView(
                 bookId: bookId,
@@ -905,6 +906,7 @@ struct ReaderView: View {
                 isAutoScrollDisabled: $isAutoScrollDisabled,
                 showingBookDictionary: $showingBookDictionary,
                 showingLocalNameFilter: $showingLocalNameFilter,
+                showingNameSource: $showingNameSource,
                 showingBypassBrowser: $showingBypassBrowser,
                 showingSettings: $showingSettings,
                 showingChapterList: $showingChapterList,

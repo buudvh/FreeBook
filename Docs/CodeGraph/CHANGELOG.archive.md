@@ -2,6 +2,20 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1238] - 2026-12-05
+
+### feat: màn Giọng dự phòng kiểu thẻ như Cài đặt TTS — Trình đọc dự phòng, Tốc độ, Phát âm, Nâng cao; hàng phát âm dùng chung hai màn
+
+- Anh Bửu 2026-12-05: "bạn sót chưa chuẩn hóa cài đặt cho giọng dư phòng của tts online". Màn `TTSFallbackVoiceSettingsView` bỏ bố cục cũ (header "Quản lý riêng của trình đọc" / "Đọc số" / "Cấu hình giọng nói", Stepper + Slider, nút chữ "Đặt lại", Picker trơn) ⇒ bốn thẻ theo khuôn Cài đặt TTS 1.3.1234, giải thích chỉ sau nút "?":
+  1. **Trình đọc dự phòng**: menu "Trình đọc" (`TTSSettingsMenuRow`, icon phao cứu sinh như hàng "Giọng dự phòng" dẫn vào; menu nhãn đầy đủ Không dùng / NghiTTS (Piper Offline) / VieNeu-TTS v3 (Offline) / vtts Việt–Anh (Offline), cuối hàng tên ngắn) rồi hàng giọng đọc — menu đứng trước để chọn engine từ "Không dùng" không đẩy menu xuống.
+  2. **Tốc độ**: thanh "Tốc độ nghe" (`TTSSettingsSliderRow`, `TTSSpeedPolicy.playbackRange` bước 0,1, vẫn ghi qua `TTSOnlineFallbackSettings.setPlaybackSpeed`), Nano thêm "Tốc độ tổng hợp", vtts thêm "Tự đọc nhanh tối đa"; ↺ ở tiêu đề thay nút "Đặt lại" (hàm `reset` giữ nguyên).
+  3. **Phát âm**: hàng riêng của trình đọc + "Chuẩn hóa cách đọc số". vtts: hàng "Từ điển phiên âm vtts · Bật ›" (công tắc Áp dụng ở đầu trang từ điển) thay hai hàng cũ; VieNeu: Đọc chậm đoạn có tên dạng menu, từ điển tiếng Nhật một hàng cao cố định; NghiTTS: từ điển phiên âm cá nhân, "Tiền xử lý & ngắt nghỉ", Phiên âm tiếng Nhật.
+  4. **Nâng cao**: Cài đặt VieNeu TTS (vẫn `selectsForFallback: true`) / Cài đặt NghiTTS; vtts không có lối vào nào nên không có thẻ.
+- Dùng chung thay vì chép (thêm công tắc lần sau chỉ sửa một nơi): `TTSReaderPronunciationRows` (mới, `Views/Settings/TTS/SettingsCard/` — các hàng phát âm riêng của mọi trình đọc + `helpParagraphs(forTool:)`, thay `readerPronunciationRows` / `vieNeuPronunciationRows` của Cài đặt TTS) và `TTSReaderSettingsLinkRow` (mới — lối vào Cài đặt VieNeu TTS / NghiTTS của mục Nâng cao); `VieNeuSynthesisSpeedRow` đổi sang thanh kiểu thẻ, Cài đặt TTS dùng lại (truyền `onSaved` bỏ đệm, màn dự phòng không truyền như cũ); `VttsNativeSpeedSliderRow` dùng cho cả hai màn.
+- Bỏ `VieNeuReaderManagementRows`, `VttsReaderManagementRows`, `VttsNativeSpeedRow` (không còn nơi gọi; câu giải thích chuyển sang `TTSReaderSettingsLinkRow.vieNeuEngineConfigHelp`, `TTSReaderPronunciationRows.vttsDictionaryHelp`, `VttsNativeSpeedSliderRow.helpParagraphs` / `decimal`; giải thích Tốc độ của VieNeu sang `VieNeuSynthesisSpeedRow.helpParagraphs`). `TTSNumericNormalizationRow` bỏ tham số `showsIcon` (mọi nơi gọi đều dùng icon); `TTSJapaneseTransliterationRow` giữ (Cấu hình NghiTTS còn nhãn chữ trơn). Chú thích các file liên quan ghi lại theo chỗ mới.
+- Giữ như cũ, không có ở màn dự phòng: bộ đệm / tải trước, Cao độ, Đọc lai, Thay thế ký tự, Ngắt cụm số; dòng "Turbo theo kịp tới…" dưới thanh Tốc độ (Cài đặt TTS có) cũng không thêm. Không đổi khoá `@AppStorage` / logic.
+- Chưa build (máy Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. CHANGELOG 31 entry ⇒ đẩy 1.3.1208 sang `CHANGELOG.archive.md`.
+
 ## [1.3.1237] - 2026-12-05
 
 ### docs: sửa chú thích cũ "lưu xong mới xoá gói" của Lọc name local

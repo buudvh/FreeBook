@@ -50,6 +50,8 @@ public actor BookSourceMigrator {
         LocalNameFilterDraftStore.copy(from: oldBookId, to: newBookId)
         // Lịch sử lọc: gộp theo id (= id gói tạm), mục của truyện đích giữ nguyên, không giới hạn số mục.
         LocalNameFilterHistoryStore.copy(from: oldBookId, to: newBookId)
+        // Lần lấy name gần nhất của "Name từ tiện ích": truyện đích đã có thì giữ.
+        NameSourceResultStore.copy(from: oldBookId, to: newBookId)
         // Công tắc "Ưu tiên tên Latin" + "Nới đoán tên Latin" + "Ưu tiên tên Nhật" của Lọc name local (truyện đích đã có giá
         // trị riêng thì giữ).
         LocalNameFilterLatinPreferenceStore.shared.copy(from: oldBookId, to: newBookId)
@@ -95,6 +97,7 @@ public actor BookSourceMigrator {
         Task { @MainActor in BookAnnotationRepository.shared.invalidate(bookId: bookId) }
         LocalNameFilterDraftStore.deleteAll(bookId: bookId)
         LocalNameFilterHistoryStore.deleteAll(bookId: bookId)
+        NameSourceResultStore.delete(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.shared.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.loose.remove(bookId: bookId)
         LocalNameFilterLatinPreferenceStore.japanese.remove(bookId: bookId)

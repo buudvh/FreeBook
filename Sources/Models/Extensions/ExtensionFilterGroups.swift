@@ -23,10 +23,15 @@ enum ExtensionFilterGroups {
     static let comicGroup = "comic"
     static let videoGroup = "video"
     static let audioGroup = "audio"
+    /// Tiện ích lấy bộ name từ trang truyện (`type: "name"`, loại riêng của Tàng Công Các — `ExtensionManager+NameSource`).
+    /// Không phải nguồn nội dung ⇒ `ExtensionContentKind.unsupported` (không vào Khám phá / Tìm kiếm / dò link nhập truyện).
+    static let nameGroup = "name"
     static let otherGroup = "other"
 
     /// Thứ tự cố định của chip thể loại.
-    static let typeGroupOrder = [novelGroup, comicGroup, videoGroup, audioGroup, "tts", "translate", "tool", "ai", otherGroup]
+    static let typeGroupOrder = [
+        novelGroup, comicGroup, videoGroup, audioGroup, "tts", "translate", nameGroup, "tool", "ai", otherGroup
+    ]
 
     /// Giá trị `type` thô → khoá nhóm. Rỗng ⇒ `novel` (hợp đồng extension coi thiếu `metadata.type` là novel).
     static func typeGroup(for rawType: String) -> String {
@@ -39,6 +44,7 @@ enum ExtensionFilterGroups {
         if value.contains("trans") || value.contains("dịch") { return "translate" }
         if value == "tool" || value == "tools" { return "tool" }
         if value == "ai" { return "ai" }
+        if value == "name" || value == "names" { return nameGroup }
         return otherGroup
     }
 
@@ -52,6 +58,7 @@ enum ExtensionFilterGroups {
         case "translate": return "Dịch thuật"
         case "tool": return "Công cụ"
         case "ai": return "AI"
+        case nameGroup: return "Lấy name"
         default: return "Khác"
         }
     }
@@ -66,6 +73,7 @@ enum ExtensionFilterGroups {
         case "translate": return "character.bubble"
         case "tool": return "wrench.and.screwdriver"
         case "ai": return "sparkles"
+        case nameGroup: return "character.book.closed"
         default: return "book.closed"
         }
     }

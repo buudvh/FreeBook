@@ -27,7 +27,8 @@ public enum StorageUsageCategory: String, CaseIterable, Sendable, Identifiable, 
     /// Dấu trang + ghi chú của Reader (`annotations/`, 1.3.1040).
     case annotations
     /// Gói name tạm + Lịch sử lọc của "Lọc name local" (`name_filter_drafts/` — `LocalNameFilterDraftStore`,
-    /// `name_filter_history/` — `LocalNameFilterHistoryStore`). Giữ rawValue để bản đo đã lưu vẫn đọc được.
+    /// `name_filter_history/` — `LocalNameFilterHistoryStore`) + lần lấy name gần nhất của "Name từ tiện ích"
+    /// (`name_source_results/` — `NameSourceResultStore`). Giữ rawValue để bản đo đã lưu vẫn đọc được.
     case nameFilterDrafts
     case exports
     case logs
@@ -60,7 +61,7 @@ public enum StorageUsageCategory: String, CaseIterable, Sendable, Identifiable, 
         case .library: return "Thư viện (danh sách truyện)"
         case .playlists: return "Playlist"
         case .annotations: return "Ghi chú & dấu trang"
-        case .nameFilterDrafts: return "Lọc name (gói tạm, lịch sử)"
+        case .nameFilterDrafts: return "Lọc name (gói tạm, lịch sử, name tiện ích)"
         case .exports: return "File xuất (TXT, EPUB…)"
         case .logs: return "Nhật ký (log)"
         case .checkReports: return "Báo cáo kiểm tra"
@@ -118,7 +119,8 @@ public enum StorageUsageCategory: String, CaseIterable, Sendable, Identifiable, 
         case .playlists: return [dir(PlaylistStore.directoryName)]
         case .annotations: return [dir(BookAnnotationStore.directoryName)]
         case .nameFilterDrafts: return [
-            dir(LocalNameFilterDraftStore.directoryName), dir(LocalNameFilterHistoryStore.directoryName)
+            dir(LocalNameFilterDraftStore.directoryName), dir(LocalNameFilterHistoryStore.directoryName),
+            dir(NameSourceResultStore.directoryName)
         ]
         case .exports: return [.directory(ExportFileNaming.exportsDirectoryURL())]
         case .logs: return [.filesWithPrefix(directory: support, prefix: "app_logs")]
