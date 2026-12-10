@@ -1,6 +1,6 @@
 import Foundation
 
-/// Công tắc "Tự phát bài gợi ý" của trình nghe âm thanh (Cài đặt › Đọc & Nghe › Âm thanh, nhóm "Khi hết bài", và hàng
+/// Công tắc "Tự phát bài gợi ý" của trình nghe âm thanh (Cài đặt › Đọc & Nghe › Video & âm thanh, nhóm "Âm thanh · khi hết bài", và hàng
 /// công tắc trong ngăn kéo `…` của màn nghe), mặc định **bật**. Bật ⇒ hết bài lẻ / hết album khi đang tắt lặp thì
 /// `AudioAutoNextCoordinator` phát ngay mục gợi ý đầu tiên của nguồn.
 ///

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Tuỳ chọn "Tắt tiếng khi mở phim" (Cài đặt › Đọc & Nghe › Video, từ 1.3.740). Chỉ áp lúc **mở một phim mới**
+/// Tuỳ chọn "Tắt tiếng khi mở phim" (Cài đặt › Đọc & Nghe › Video & âm thanh, từ 1.3.740). Chỉ áp lúc **mở một phim mới**
 /// (`VideoPlaybackSession.open` với phim khác phim đang chạy); mở lại trình phát đang thu nhỏ (hub, cửa sổ nhỏ) hay đổi
 /// tập giữ nguyên trạng thái tiếng hiện tại (`AVPlayer.isMuted` gắn với player). Tự sang phim đề xuất cũng giữ tiếng của
 /// phim vừa hết (`open(muteOverride:)`). Ngoài lúc mở phim, phim **NSFW đang phát** còn tắt tiếng theo cùng tuỳ chọn khi

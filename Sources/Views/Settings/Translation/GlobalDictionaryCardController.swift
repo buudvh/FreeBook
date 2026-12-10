@@ -180,7 +180,8 @@ final class GlobalDictionaryCardController: ObservableObject {
 
     // MARK: - Làm mới + xoá
 
-    /// **Một** hàm cho nút "Làm mới dữ liệu dịch" của màn và mục "Làm mới dữ liệu" của mọi thẻ.
+    /// Mục "Làm mới dữ liệu" của mọi thẻ (nút "Làm mới dữ liệu dịch" riêng của màn đã bỏ ở 1.3.1262); đang chạy thì mọi
+    /// thẻ báo "Đang xử lý..." (`TranslationSettingsView.statusText`).
     func refreshTranslationData() {
         guard importState.importingTypes.isEmpty else { return }
         importState.importingTypes.insert("refresh")

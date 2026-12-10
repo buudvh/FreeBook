@@ -2,6 +2,19 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1232] - 2026-12-05
+
+### feat: sheet nghe TTS thêm nút Tốc độ mở popup chỉnh tốc độ phát; hàng nút đổi kiểu icon tròn trên, chữ nhỏ dưới
+
+- Anh Bửu 2026-12-05: "thêm 1 nút tốc độ, bấm vào hiển thị popup điều chỉnh tốc độ phát / nút tốc độ nằm cùng hàng mục lục/giọng đọc/dừng / đổi cách hiển thị các nút này kiểu icon to phía trên, chữ nhỏ phía dưới căn đều vừa đủ icon"; duyệt mockup ("Duyệt").
+- **Hàng dưới sheet nghe** (`TTSQuickControlSheet.actionRow`): Mục lục · Giọng đọc · **Tốc độ** · Dừng — bốn cột đều, mỗi nút là icon trong vòng tròn 50 + nhãn 11 bên dưới (`actionButton`); Dừng giữ màu đỏ. Nút Tốc độ hiện số đang dùng ("1,2×") thay icon — `TTSWidgetSnapshot.speed` mới, `TTSWidgetStateReader` nghe thêm `TTSManager.$speed`.
+- **Popup Tốc độ phát giữa màn** (`TTSSpeedPopup` + `.ttsSpeedPopup(isPresented:)` ở `TTSSpeedPopupModifier`, khuôn popup Hẹn giờ 1.3.1226; gắn ở gốc sheet nghe): số lớn với nút − / + bước 0,1, thanh kéo theo `TTSSpeedPolicy.playbackRange` (0,5–5,0×), "Mức nhanh" 0,8 / 1,0 / 1,2 / 1,5 / 2,0 / 3,0×, nút "Về 1,0×", giải thích sau nút "?". Chạm ngoài thẻ ⇒ đóng.
+- **Đổi ngay khi đang nghe, không tạm dừng**: popup ghi thẳng `TTSManager.speed` (cùng biến với thanh Tốc độ ở Cài đặt TTS, lưu theo trình đọc như cũ) ⇒ VieNeu / NghiTTS / vtts / TTS tiện ích đổi tốc độ phát ở đoạn đang phát, Siri từ đoạn kế. Không đi đường tạm dừng + dựng lại đoạn của Cài đặt TTS.
+- **vtts tự đọc nhanh** (`TTSManager+LiveSpeed.liveSpeedChangeDidFinish(from:)`, gọi một lần khi popup đóng): trình đọc là vtts và tốc độ tự đọc đổi (chỉ khi "vtts tự đọc nhanh tối đa" > 1,0) ⇒ bỏ tiếng đã đệm sau đoạn đang phát qua `discardVieNeuAudioAfterCurrent` (nay `internal`, cùng đường bỏ đệm khi đổi tốc độ tổng hợp VieNeu). Giới hạn: lúc popup còn mở, vài đoạn vtts đã đệm vẫn mang tốc độ tự đọc cũ. Log `[TTSRoute] popup toc do: …` (cần bật log).
+- Ghi chú `.claude/rules/tts.md` (đoạn vtts "Tốc độ chỉ đổi ở sheet Cài đặt TTS…") và `floating-pills.md` (hàng nút sheet nghe) **chưa** cập nhật: hook không cho session con sửa `.claude/` — nội dung cần thêm đã chuyển cho session chính.
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1202 sang `CHANGELOG.archive.md`.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1231] - 2026-12-05
 
 ### fix: về chương đang đọc từ sheet nghe khi đang ở Từ điển truyện / danh sách con — đóng màn che rồi Reader mới nhảy

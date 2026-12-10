@@ -11,11 +11,18 @@ import SwiftUI
 /// - `.presentationCompactAdaptation(.popover)`: iPhone vẫn hiện bong bóng nổi thay vì tự đổi thành sheet; chạm ra
 ///   ngoài là đóng.
 /// - Cao theo nội dung, tối đa `maxHeight`; dài hơn thì `ViewThatFits` chọn bản cuộn.
+/// - `actionTitle` + `action` (1.3.1262, tuỳ chọn): một dòng chữ màu nhấn "… ›" ở cuối bong bóng — vd "Hướng dẫn viết
+///   rule" của màn Quản lý rule dịch thay cho một hàng riêng. Bấm ⇒ đóng bong bóng, **đóng xong** mới chạy `action`
+///   (đẩy trang ngay lúc popover còn đang đóng dễ bị SwiftUI bỏ qua).
 struct SectionHelpButton: View {
     let accessibilityLabel: String
     let texts: [Text]
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
 
     @State private var isPresented = false
+    /// Hành động chờ bong bóng đóng hẳn (`onChange(of: isPresented)`).
+    @State private var pendingAction = false
 
     private static let width: CGFloat = 300
     private static let maxHeight: CGFloat = 320
@@ -25,9 +32,11 @@ struct SectionHelpButton: View {
         self.texts = paragraphs.map { Text($0) }
     }
 
-    init(accessibilityLabel: String, texts: [Text]) {
+    init(accessibilityLabel: String, texts: [Text], actionTitle: String? = nil, action: (() -> Void)? = nil) {
         self.accessibilityLabel = accessibilityLabel
         self.texts = texts
+        self.actionTitle = actionTitle
+        self.action = action
     }
 
     var body: some View {
@@ -56,6 +65,11 @@ struct SectionHelpButton: View {
             .presentationCompactAdaptation(.popover)
             .appGlassPopover()
         }
+        .onChange(of: isPresented) { _, presented in
+            guard !presented, pendingAction else { return }
+            pendingAction = false
+            action?()
+        }
     }
 
     private var helpContent: some View {
@@ -67,6 +81,19 @@ struct SectionHelpButton: View {
                     .textCase(nil)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let actionTitle, action != nil {
+                Button {
+                    pendingAction = true
+                    isPresented = false
+                } label: {
+                    Text(actionTitle + " ›")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundColor(.accentColor)
+                        .textCase(nil)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.borderless)
             }
         }
         .padding(16)

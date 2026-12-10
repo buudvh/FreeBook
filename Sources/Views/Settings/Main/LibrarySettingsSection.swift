@@ -3,6 +3,7 @@ import SwiftUI
 /// Section "Thư Viện" của tab Cài đặt (1.3.520): gom 3 dòng trước đây mỗi dòng một section riêng
 /// (`NewChapterSettingsSection`, `BackupSettingsSection`, `StaleBookCleanupSettingsSection`). Đích, nhãn và icon
 /// giữ nguyên. "Nội dung nhạy cảm" và "Kiểu hiển thị danh sách" chuyển vào Chung › Giao diện từ 1.3.636.
+/// "Tự động xoá truyện lâu không đọc" dời vào màn Dung lượng (`StaleBookCleanupRow`, 1.3.1262).
 /// "Truyện mất nguồn" (1.3.690): cách chuyển truyện có tiện ích nguồn đã gỡ sang tiện ích khớp link
 /// (`MissingSourceRebindBanner`).
 struct LibrarySettingsSection: View {
@@ -19,9 +20,6 @@ struct LibrarySettingsSection: View {
             }
             NavigationLink(destination: BackupHubView()) {
                 Label("Sao lưu & khôi phục dữ liệu", systemImage: "externaldrive.badge.timemachine")
-            }
-            NavigationLink(destination: StaleBookCleanupSettingsView()) {
-                Label("Tự động xoá truyện lâu không đọc", systemImage: "trash.circle")
             }
             Picker(selection: $missingSourceRebindMode) {
                 ForEach(MissingSourceRebindMode.allCases) { mode in

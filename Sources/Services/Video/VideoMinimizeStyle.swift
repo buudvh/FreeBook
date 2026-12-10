@@ -1,6 +1,6 @@
 import Foundation
 
-/// Kiểu thu nhỏ khi **vuốt xuống** khung phim ở màn dọc (Cài đặt › Đọc & Nghe › Video, ghi đè theo tiện ích ở mục Video
+/// Kiểu thu nhỏ khi **vuốt xuống** khung phim ở màn dọc (Cài đặt › Đọc & Nghe › Video & âm thanh, ghi đè theo tiện ích ở mục Video
 /// của Cấu hình tiện ích). Nút ⌄ không theo tuỳ chọn này: luôn thu nhỏ vào hub. Cả hai kiểu đều co khung phim theo tay
 /// (`VideoMinimizeDragState`) rồi mới tới đích.
 ///

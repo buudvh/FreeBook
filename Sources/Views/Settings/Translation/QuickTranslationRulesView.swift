@@ -1,16 +1,18 @@
 import SwiftUI
 
-/// Màn hình quản lý rule dịch: trạng thái bộ đang chạy, tải bộ mặc định từ HuggingFace (chỉ khi máy chưa có rule) và
-/// đường vào các công cụ (danh sách rule, cấu hình token, thứ tự ưu tiên, thử nhanh một câu).
+/// Màn hình quản lý rule dịch (gọn lại ở 1.3.1262, anh Bửu duyệt mockup https://claude.ai/artifact/XSnn6HKC2A2JaSqascuib6
+/// khung 1): hai nhóm.
+/// - **Bộ rule**: hàng "Bộ chung · N rule · M tắt ›" và "Tên chương · N rule ›" (chạm mở danh sách — thay 7 hàng số liệu
+///   + 2 lối vào danh sách cũ), hàng cam "N lỗi / cảnh báo ›" chỉ khi có, nút "Tải bộ rule mặc định" chỉ khi máy chưa
+///   có rule. Nguồn đang dùng, mã bộ rule, giờ nạp, dòng quá phức tạp và lời giải thích nằm trong nút "?" của nhóm; cuối
+///   bong bóng là lối vào "Hướng dẫn viết rule" (trước là một hàng riêng).
+/// - **Cấu hình**: Cấu hình token rule, Thứ tự ưu tiên rule.
 ///
-/// Nhập / xuất / xoá bộ rule **không** còn ở đây: chúng ở ngăn kéo "…" của danh sách rule từng bộ và ở thẻ "Rule dịch"
-/// của Cài đặt dịch thuật (xuất = một file đã bỏ rule tắt, `QuickTranslationRuleExporter`).
+/// Trang "Thử nhanh một câu" đã bỏ — trùng sheet "Thử rule" mở từ pill đầu danh sách rule (ô "Chế độ token" của trang
+/// đó dời vào sheet). Nhập / xuất / xoá bộ rule ở ngăn kéo "…" của danh sách và thẻ "Rule dịch" của Cài đặt dịch thuật
+/// (xuất = một file đã bỏ rule tắt, `QuickTranslationRuleExporter`).
 ///
-/// Danh sách rule **không** nằm ở đây mà ở `QuickTranslationRuleListView`: ô tìm kiếm phải lọc đúng
-/// thứ nó nói, và màn này còn có thẻ trạng thái + các nút hành động không liên quan tới truy vấn.
-///
-/// Bộ rule **không** đi kèm app — chưa tải thì màn này chỉ hiện lời mời tải, và pipeline dịch chạy
-/// đúng như trước khi có tính năng.
+/// Bộ rule **không** đi kèm app — chưa tải thì pipeline dịch chạy đúng như trước khi có tính năng.
 ///
 /// Ranh giới tầng: mọi thao tác file/mạng nằm ở `QuickTranslationRuleStore` (Service); View chỉ gọi
 /// hàm store rồi tự phát toast.
@@ -29,6 +31,7 @@ struct QuickTranslationRulesView: View {
     }
 
     @State private var showingIssues = false
+    @State private var showingGuide = false
     @State private var rejectedIssues: [QuickTranslationRuleIssue] = []
     @State private var dictionaryIssues: [QuickTranslationRuleIssue] = []
 
@@ -42,10 +45,11 @@ struct QuickTranslationRulesView: View {
 
     var body: some View {
         List { Group {
-            statusSection
-            toolsSection
+            ruleSetSection
+            configurationSection
         }.glassSheetRows() }
         .backPageTitle("Quản lý rule dịch")
+        .navigationDestination(isPresented: $showingGuide) { QuickTranslationRuleGuideView() }
         .onAppear {
             store.prewarm()
             dictionaryIssues = store.dictionaryIssues()
@@ -59,10 +63,10 @@ struct QuickTranslationRulesView: View {
         }
     }
 
-    // MARK: - Thẻ trạng thái
+    // MARK: - Bộ rule
 
     @ViewBuilder
-    private var statusSection: some View {
+    private var ruleSetSection: some View {
         Section {
             if !isQuickTranslateRuleEnabled {
                 Label("Rule đang tắt trong Cài đặt — màn hình này vẫn xem và sửa được.", systemImage: "exclamationmark.triangle")
@@ -70,42 +74,45 @@ struct QuickTranslationRulesView: View {
                     .foregroundColor(.orange)
             }
 
-            if !store.status.isLoaded {
-                Label("Chưa có bộ rule nào trên máy. Bấm \"Tải bộ rule mặc định\" bên dưới.", systemImage: "arrow.down.circle")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+            NavigationLink {
+                QuickTranslationRuleListView(extraIssues: dictionaryIssues)
+            } label: {
+                LabeledContent {
+                    Text(globalSummary)
+                } label: {
+                    Label("Bộ chung", systemImage: "list.number")
+                }
             }
 
-            LabeledContent("Đang dùng", value: store.status.sourceLabel)
-            LabeledContent("Rule đã nạp", value: "\(store.status.ruleCount)")
-            LabeledContent("Đang tắt", value: "\(disabledCount)")
-            LabeledContent("Cảnh báo", value: "\(store.status.warningCount + dictionaryIssues.count)")
-            if !store.status.sourceHash.isEmpty {
-                LabeledContent("Mã bộ rule", value: store.status.sourceHash)
-            }
-            if let loadedAt = store.status.loadedAt {
-                LabeledContent("Nạp lúc", value: loadedAt.formatted(date: .abbreviated, time: .shortened))
-            }
-            if !store.status.complexRuleLines.isEmpty {
-                LabeledContent(
-                    "Rule quá phức tạp",
-                    value: store.status.complexRuleLines.prefix(6).map { String($0) }.joined(separator: ", ")
-                )
-                .foregroundColor(.orange)
+            // Bộ rule tên chương (1.3.683): file riêng, chỉ áp khi dịch tên chương.
+            NavigationLink {
+                QuickTranslationRuleListView(scope: .chapterTitle)
+            } label: {
+                LabeledContent {
+                    Text("\(chapterStore.ruleCount) rule")
+                } label: {
+                    Label("Tên chương", systemImage: "list.bullet.rectangle")
+                }
             }
 
             if !allIssues.isEmpty {
                 Button {
                     showingIssues = true
                 } label: {
-                    Label("Xem \(allIssues.count) lỗi / cảnh báo", systemImage: "list.bullet.rectangle")
+                    HStack {
+                        Label("\(allIssues.count) lỗi / cảnh báo", systemImage: "exclamationmark.triangle")
+                            .foregroundColor(.orange)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundColor(.secondary)
+                    }
                 }
             }
 
-            // Ẩn khi máy đã có rule: bộ mặc định chỉ dùng để **bắt đầu**, và nút này ghi đè bộ đang
-            // chạy — người dùng đã sửa/nhập bộ riêng rồi thì đó là một cú mất dữ liệu chỉ cách một
-            // lần bấm. Xoá bộ rule (`ruleCount` về 0) là nút hiện lại. (Section "Bộ rule" cũ đã gộp vào đây khi
-            // ba nút Nhập / Xuất / Xoá dời sang ngăn kéo của danh sách rule và thẻ Rule dịch.)
+            // Chỉ khi máy chưa có rule: bộ mặc định dùng để **bắt đầu**, và nút này ghi đè bộ đang chạy — người dùng đã
+            // sửa/nhập bộ riêng rồi thì đó là một cú mất dữ liệu chỉ cách một lần bấm. Xoá bộ rule (`ruleCount` về 0)
+            // là nút hiện lại.
             if store.status.ruleCount == 0 {
                 Button {
                     downloadDefaultRules()
@@ -121,54 +128,50 @@ struct QuickTranslationRulesView: View {
                 .disabled(store.isDownloading)
             }
         } header: {
-            SectionHelpHeader("Trạng thái", paragraphs: [
-                "Rule chạy sau khi chuyển Phồn thể → Giản thể và trước khi tách từ. Chỉ vùng khớp rule bị thay, phần còn lại vẫn dịch bằng từ điển như cũ.",
-                "Bộ rule mặc định tải từ HuggingFace, cùng chỗ với VietPhrase / PhienAm (\(QuickTranslationRuleStore.ruleFileName)). File tải về được kiểm tra trước khi thay bộ đang chạy.",
-                "Nhập, xuất (một file, bỏ rule đang tắt) và xoá bộ rule nằm ở menu … của **Danh sách rule** và ở thẻ **Rule dịch** của Cài đặt dịch thuật."
-            ])
-        } footer: {
-            // Số rule đang có + lý do nút tải bị ẩn (trạng thái) giữ ở footer; phần giải thích nằm ở nút "?".
-            if store.status.ruleCount > 0 {
-                Text("Máy đã có \(store.status.ruleCount) rule nên nút tải bộ mặc định được ẩn — nó ghi đè bộ đang chạy. Cần tải lại thì xoá bộ rule chung trước (menu … của Danh sách rule).")
+            SectionHelpHeader("Bộ rule", texts: ruleSetHelp, actionTitle: "Hướng dẫn viết rule") {
+                showingGuide = true
             }
         }
     }
 
-    // MARK: - Công cụ
+    /// "1.234 rule · 12 tắt" — phần "tắt" chỉ khi có; chưa có bộ nào ⇒ "Chưa có rule".
+    private var globalSummary: String {
+        guard store.status.isLoaded else { return "Chưa có rule" }
+        let count = store.status.ruleCount
+        return disabledCount > 0 ? "\(count) rule · \(disabledCount) tắt" : "\(count) rule"
+    }
 
-    /// Các công cụ đều là **màn riêng**: danh sách vì `.searchable` phải nói đúng phạm vi nó lọc
-    /// (xem `QuickTranslationRuleListView`), còn cấu hình token và ô thử nhanh có state runtime riêng.
-    @ViewBuilder
-    private var toolsSection: some View {
-        Section(header: Text("Công cụ")) {
-            // Hàng đầu (1.3.692): nội dung ở `QuickTranslationRuleGuide`, cùng nguồn với các nút "?" của màn sửa rule.
-            NavigationLink(destination: QuickTranslationRuleGuideView()) {
-                Label("Hướng dẫn viết rule", systemImage: "text.book.closed")
-            }
+    /// Nội dung nút "?" của nhóm Bộ rule: thông tin bộ đang chạy (trước là các hàng số liệu) rồi lời giải thích.
+    private var ruleSetHelp: [Text] {
+        var texts: [Text] = []
+        var info = "Đang dùng: \(store.status.sourceLabel)"
+        if !store.status.sourceHash.isEmpty {
+            info += " · mã \(store.status.sourceHash)"
+        }
+        if let loadedAt = store.status.loadedAt {
+            info += " · nạp \(loadedAt.formatted(date: .abbreviated, time: .shortened))"
+        }
+        texts.append(Text(info))
+        if !store.status.complexRuleLines.isEmpty {
+            let lines = store.status.complexRuleLines.prefix(6).map { String($0) }.joined(separator: ", ")
+            texts.append(Text("Rule quá phức tạp (dòng): \(lines)").foregroundColor(.orange))
+        }
+        texts.append(Text("Rule chạy sau khi chuyển Phồn thể → Giản thể và trước khi tách từ. Chỉ vùng khớp rule bị thay, phần còn lại vẫn dịch bằng từ điển như cũ."))
+        texts.append(Text("Bộ rule mặc định tải từ HuggingFace (\(QuickTranslationRuleStore.ruleFileName)), kiểm tra trước khi thay bộ đang chạy. Nút tải chỉ hiện khi máy chưa có rule vì nó ghi đè bộ đang chạy — cần tải lại thì xoá bộ rule chung trước (menu … của danh sách)."))
+        texts.append(Text("Nhập, xuất (một file, bỏ rule đang tắt) và xoá bộ rule nằm ở menu … của danh sách và ở thẻ **Rule dịch** của Cài đặt dịch thuật."))
+        return texts
+    }
 
-            NavigationLink {
-                QuickTranslationRuleListView(extraIssues: dictionaryIssues)
-            } label: {
-                Label("Danh sách rule (\(store.status.ruleCount))", systemImage: "list.number")
-            }
+    // MARK: - Cấu hình
 
-            // Bộ rule tên chương (1.3.683): file riêng, chỉ áp khi dịch tên chương.
-            NavigationLink {
-                QuickTranslationRuleListView(scope: .chapterTitle)
-            } label: {
-                Label("Danh sách rule tên chương (\(chapterStore.ruleCount))", systemImage: "list.bullet.rectangle")
-            }
-
+    private var configurationSection: some View {
+        Section(header: Text("Cấu hình")) {
             NavigationLink(destination: QuickTranslationRuleTokenSettingsView()) {
                 Label("Cấu hình token rule", systemImage: "switch.2")
             }
 
             NavigationLink(destination: QuickTranslationRulePrioritySettingsView()) {
                 Label("Thứ tự ưu tiên rule", systemImage: "arrow.up.arrow.down")
-            }
-
-            NavigationLink(destination: QuickTranslationRuleTesterView()) {
-                Label("Thử nhanh một câu", systemImage: "text.magnifyingglass")
             }
         }
     }

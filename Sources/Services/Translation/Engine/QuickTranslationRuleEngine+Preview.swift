@@ -1,10 +1,10 @@
 import Foundation
 
-/// Ô thử rule (trang "Thử nhanh một câu" và sheet "Thử rule" của danh sách rule): luôn bỏ qua công tắc tổng và không
+/// Ô thử rule (sheet "Thử rule" của danh sách rule; trang "Thử nhanh một câu" đã bỏ ở 1.3.1262): luôn bỏ qua công tắc tổng và không
 /// dùng memo, nhưng **vẫn tôn trọng file tắt** — nếu không nó nói khác kết quả thật của Reader.
 ///
 /// Bộ rule áp theo **phạm vi** của chỗ mở ô thử, như khi dịch thật:
-/// - `.global`: bộ chung — như trang "Thử nhanh một câu" từ trước tới nay.
+/// - `.global`: bộ chung — như trang "Thử nhanh một câu" cũ.
 /// - `.chapterTitle`: bộ tên chương + bộ chung — như khi dịch **tên chương** (tên chương thắng chung khi hoà). Trước
 ///   đây ô thử bỏ hẳn bộ tên chương nên rule tên chương không bao giờ khớp ở đây.
 /// - `.book(bookId)`: bộ riêng của truyện + bộ chung, với `bookId` của truyện (file tắt riêng, token, thứ tự ưu tiên,

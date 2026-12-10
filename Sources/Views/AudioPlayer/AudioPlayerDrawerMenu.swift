@@ -7,7 +7,7 @@ import SwiftUI
 ///
 /// Ngăn kéo nằm ở cửa sổ nổi riêng (`SideDrawerMenuWindowManager`) ⇒ không thừa hưởng environment của màn: mọi giá trị và
 /// hành động truyền vào từ màn (màn vẽ lại thì ngăn kéo nhận bản mới). Ngoại lệ: công tắc "Tự phát bài gợi ý" tự đọc
-/// `@AppStorage` (không cần environment) — cùng khoá với Cài đặt › Đọc & Nghe › Âm thanh.
+/// `@AppStorage` (không cần environment) — cùng khoá với Cài đặt › Đọc & Nghe › Video & âm thanh.
 struct AudioPlayerDrawerMenu: View {
     /// Mặc định bật — khớp `AudioAutoNextPolicy.isEnabled`.
     @AppStorage(AudioAutoNextPolicy.defaultsKey) private var autoNextSuggest = AudioAutoNextPolicy.defaultValue

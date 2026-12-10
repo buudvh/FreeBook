@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Ruột ô thử rule: dán một câu Trung → xem text sau rewrite và **rule nào khớp ở offset nào**. Chỉ gồm các `Section`
-/// — chỗ dùng bọc trong `Form`: trang đẩy "Thử nhanh một câu" (`QuickTranslationRuleTesterView`, có chọn chế độ token)
-/// và sheet "Thử rule" mở từ đầu danh sách rule (`QuickTranslationRuleTesterSheet`).
+/// — chỗ dùng bọc trong `Form`: sheet "Thử rule" mở từ pill đầu danh sách rule (`QuickTranslationRuleTesterSheet`). Trang
+/// đẩy "Thử nhanh một câu" cũ đã bỏ ở 1.3.1262 (trùng sheet này); section "Chế độ token" chỉ trang đó có nay luôn hiện.
 ///
 /// Bộ rule áp theo `scope` của chỗ mở (`QuickTranslationRuleEngine.preview(_:scope:contextBookId:mode:)`): chung ⇒ bộ
 /// chung; tên chương ⇒ bộ tên chương + chung; riêng ⇒ bộ riêng của truyện + chung, với `bookId` của truyện. Danh sách
@@ -14,8 +14,6 @@ struct QuickTranslationRuleTesterPanel: View {
     let scope: QuickTranslationRuleScope
     /// Truyện đang đọc khi danh sách chung / tên chương mở từ Reader; `nil` = mở từ Cài đặt.
     var contextBookId: String? = nil
-    /// Trang đẩy có section chọn chế độ token; sheet gọn chỉ chạy theo cấu hình token hiện hành.
-    var showsTokenModePicker = false
 
     /// Truyện mà ô thử áp bộ riêng + cấu hình riêng: chính truyện của bộ riêng, không thì truyện đang đọc.
     private var testBookId: String? {
@@ -51,21 +49,19 @@ struct QuickTranslationRuleTesterPanel: View {
             SectionHelpHeader("Câu tiếng Trung", paragraphs: scopeHelp)
         }
 
-        if showsTokenModePicker {
-            Section {
-                Picker("Áp dụng token", selection: $previewMode) {
-                    Text("Theo cấu hình token")
-                        .tag(QuickTranslationRuleEngine.PreviewMode.respectTokenConfiguration)
-                    Text("Bỏ qua cấu hình token")
-                        .tag(QuickTranslationRuleEngine.PreviewMode.ignoreTokenConfiguration)
-                }
-                .pickerStyle(.menu)
-            } header: {
-                SectionHelpHeader("Chế độ token", paragraphs: ["Cả hai chế độ đều thử rule trực tiếp, không phụ thuộc công tắc tổng Quick Translate. Nhưng ô thử **tôn trọng file tắt rule**: rule đã tắt sẽ không khớp ở đây, đúng như khi đọc."])
+        Section {
+            Picker("Áp dụng token", selection: $previewMode) {
+                Text("Theo cấu hình token")
+                    .tag(QuickTranslationRuleEngine.PreviewMode.respectTokenConfiguration)
+                Text("Bỏ qua cấu hình token")
+                    .tag(QuickTranslationRuleEngine.PreviewMode.ignoreTokenConfiguration)
             }
-            .onChange(of: previewMode) { _, _ in
-                if didRun { run() }
-            }
+            .pickerStyle(.menu)
+        } header: {
+            SectionHelpHeader("Chế độ token", paragraphs: ["Cả hai chế độ đều thử rule trực tiếp, không phụ thuộc công tắc tổng Quick Translate. Nhưng ô thử **tôn trọng file tắt rule**: rule đã tắt sẽ không khớp ở đây, đúng như khi đọc."])
+        }
+        .onChange(of: previewMode) { _, _ in
+            if didRun { run() }
         }
 
         if didRun {

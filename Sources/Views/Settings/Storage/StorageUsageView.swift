@@ -38,6 +38,9 @@ struct StorageUsageView: View {
                 .bookListPanelRow()
             StorageAutoCleanupRow()
                 .bookListPanelRow()
+            // Dời từ Cài đặt › Thư viện (1.3.1262) — cùng kiểu dọn theo lịch với hàng trên.
+            StaleBookCleanupRow()
+                .bookListPanelRow()
             JunkCleanupRow(junkBytes: snapshot?.junkBytes)
                 .bookListPanelRow()
             if let snapshot {

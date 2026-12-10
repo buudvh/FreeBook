@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// Màn **Video** (Cài đặt › Đọc & Nghe › Video, 1.3.740) — gom cài đặt của trình phát phim:
+/// Màn **Video & âm thanh** (Cài đặt › Đọc & Nghe › Video & âm thanh; màn Video từ 1.3.740, gộp màn Âm thanh ở 1.3.1262
+/// — anh Bửu duyệt mockup https://claude.ai/artifact/XSnn6HKC2A2JaSqascuib6 khung 5) — gom cài đặt của trình phát phim:
 /// - Nhóm **Khi mở phim**: "Tự phát khi mở phim" (`VideoAutoplayPolicy`, cùng khoá với hàng đầu ngăn kéo `⋯` của trình
 ///   phát; dời từ section Đọc & Nghe) và "Tắt tiếng khi mở phim" (`VideoMutePolicy`; dời từ màn Nội dung nhạy cảm).
 /// - Nhóm **Khi hết phim**: "Tự sang phim đề xuất" (`VideoAutoNextPolicy`, cùng khoá với hàng thứ hai ngăn kéo `⋯`).
 /// - Nhóm **Khi rời app**: "Rời app thì thu phim vào hub" (`VideoLeaveAppPolicy`, mặc định bật).
 /// - Nhóm **Vuốt xuống trình phát**: kiểu thu nhỏ (hub / cửa sổ nhỏ) khi vuốt xuống khung phim ở màn dọc, riêng phim thường / phim NSFW
 ///   (`VideoMinimizePolicy`). Tiện ích ghi đè được ở mục Video của Cấu hình tiện ích. Nút ⌄ luôn thu nhỏ vào hub.
+/// - Nhóm cuối **Âm thanh · khi hết bài**: "Tự phát bài gợi ý" của trình nghe âm thanh (`AudioAutoNextPolicy`, cùng khoá
+///   với công tắc trong ngăn kéo `…` của màn nghe) — trước là cả màn Âm thanh riêng chỉ có hàng này.
 ///
 /// Mọi giá trị đọc/ghi bằng `@AppStorage` trên đúng khoá tầng nền đọc — đổi là có hiệu lực từ lượt kế tiếp.
 struct VideoSettingsView: View {
@@ -20,6 +23,8 @@ struct VideoSettingsView: View {
     @AppStorage(VideoMutePolicy.defaultsKey) private var mutePolicy: VideoMutePolicy = VideoMutePolicy.defaultValue
     @AppStorage(VideoMinimizePolicy.normalDefaultsKey) private var normalMinimize: VideoMinimizeStyle = VideoMinimizePolicy.defaultValue
     @AppStorage(VideoMinimizePolicy.nsfwDefaultsKey) private var nsfwMinimize: VideoMinimizeStyle = VideoMinimizePolicy.defaultValue
+    /// Mặc định bật — khớp `AudioAutoNextPolicy.isEnabled` (khoá chưa ghi = bật).
+    @AppStorage(AudioAutoNextPolicy.defaultsKey) private var audioAutoNextSuggest = AudioAutoNextPolicy.defaultValue
 
     var body: some View {
         Form { Group {
@@ -75,8 +80,19 @@ struct VideoSettingsView: View {
                     "Từng tiện ích chỉnh riêng được ở mục Video của Cấu hình tiện ích."
                 ])
             }
+
+            Section {
+                Toggle(isOn: $audioAutoNextSuggest) {
+                    Label("Tự phát bài gợi ý", systemImage: "forward.end.circle")
+                }
+            } header: {
+                SectionHelpHeader("Âm thanh · khi hết bài", paragraphs: [
+                    "**Tự phát bài gợi ý**: nghe hết bài lẻ, hoặc hết album khi đang tắt lặp, thì phát ngay mục đầu tiên của nhóm gợi ý đầu tiên của nguồn: bài lẻ sang bài gợi ý, playlist sang playlist liên quan. Chạy cả khi màn nghe đã thu nhỏ, ở màn khoá hay khi app chạy nền.",
+                    "Mục đã phát trong cùng một chuỗi tự phát bị bỏ qua để không lặp qua lại. Mỗi mục tự phát được lưu vào Lịch sử như khi tự mở. Đang lặp album hoặc lặp một bài thì album không bao giờ hết nên không tự phát."
+                ])
+            }
         }.glassSheetRows() }
-        .backPageTitle("Video")
+        .backPageTitle("Video & âm thanh")
     }
 
     private func minimizePicker(

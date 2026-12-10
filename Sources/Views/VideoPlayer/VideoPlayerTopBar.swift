@@ -23,7 +23,7 @@ struct VideoPlayerTopBar: View {
     @State private var showingMoreMenu = false // Ngăn kéo `⋯`
     /// Hàng đầu ngăn kéo `⋯` — cùng khoá với Cài đặt › Đọc & Nghe (`VideoAutoplayPolicy`).
     @AppStorage(VideoAutoplayPolicy.defaultsKey) private var autoplayOnOpen = VideoAutoplayPolicy.defaultValue
-    /// Hàng thứ hai ngăn kéo `⋯` — cùng khoá với Cài đặt › Đọc & Nghe › Video (`VideoAutoNextPolicy`).
+    /// Hàng thứ hai ngăn kéo `⋯` — cùng khoá với Cài đặt › Đọc & Nghe › Video & âm thanh (`VideoAutoNextPolicy`).
     @AppStorage(VideoAutoNextPolicy.defaultsKey) private var autoNextSuggest = VideoAutoNextPolicy.defaultValue
     /// Kiểu hiện phụ đề có bản dịch — cùng khoá với `VideoSubtitleOverlay`.
     @AppStorage(MediaCaptionDisplayMode.videoDefaultsKey) private var subtitleDisplayMode = MediaCaptionDisplayMode.defaultValue

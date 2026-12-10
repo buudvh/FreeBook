@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Màn "Nội dung nhạy cảm (NSFW)" trong Cài đặt › Chung › Giao diện: công tắc NSFW **toàn app** kèm giải thích.
-/// "Tắt tiếng khi mở phim" (`VideoMutePolicy`) đã dời sang Cài đặt › Đọc & Nghe › Video (`VideoSettingsView`, 1.3.740).
+/// "Tắt tiếng khi mở phim" (`VideoMutePolicy`) đã dời sang Cài đặt › Đọc & Nghe › Video & âm thanh (`VideoSettingsView`, 1.3.740).
 ///
 /// Dùng chung khoá `RepositoryFilterPolicy.includeNsfwDefaultsKey` với công tắc NSFW trong bộ lọc Kho, nên đổi ở một
 /// chỗ là chỗ kia đổi theo. Khoá về `false` mỗi lần mở app (`RepositoryFilterPolicy.resetNsfwVisibilityOnLaunch`).

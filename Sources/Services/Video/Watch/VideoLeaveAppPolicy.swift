@@ -1,6 +1,6 @@
 import Foundation
 
-/// Công tắc "Rời app thì thu phim vào hub" (Cài đặt › Đọc & Nghe › Video, nhóm "Khi rời app"), mặc định **bật**. Bật ⇒ app
+/// Công tắc "Rời app thì thu phim vào hub" (Cài đặt › Đọc & Nghe › Video & âm thanh, nhóm "Khi rời app"), mặc định **bật**. Bật ⇒ app
 /// vào nền lúc có phim đang chạy ⇒ `VideoLeaveToHubCoordinator` thu màn xem / cửa sổ nhỏ vào hub (phim phát tiếp chỉ tiếng,
 /// không bao giờ dừng) rồi áp luật như nút Home. Tắt ⇒ như cũ: màn giữ nguyên, phim chỉ phát tiếng khi ở nền.
 ///

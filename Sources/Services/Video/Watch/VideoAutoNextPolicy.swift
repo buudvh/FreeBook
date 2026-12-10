@@ -1,6 +1,6 @@
 import Foundation
 
-/// Công tắc "Tự sang phim đề xuất" (Cài đặt › Đọc & Nghe › Video, nhóm "Khi hết phim", và hàng thứ hai ngăn kéo `⋯` của
+/// Công tắc "Tự sang phim đề xuất" (Cài đặt › Đọc & Nghe › Video & âm thanh, nhóm "Khi hết phim", và hàng thứ hai ngăn kéo `⋯` của
 /// trình phát), mặc định **bật**. Bật ⇒ phim hết tập cuối thì `VideoAutoNextCoordinator` phát ngay phim đề xuất đầu tiên.
 ///
 /// Một nguồn cho khoá + giá trị mặc định như `VideoAutoplayPolicy`: View đọc bằng

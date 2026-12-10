@@ -8,6 +8,8 @@ import SwiftUI
 /// - **Panel không tiêu đề, luôn hiện**: quy tắc TOC, lọc rác, Cấu hình dịch riêng biệt — ba thứ này vẫn có tác dụng khi
 ///   tắt QT (TOC cho nhập TXT, lọc rác chạy mọi chương, cấu hình riêng có thể bật dịch cho truyện / nguồn khi toàn cục tắt).
 ///
+/// Làm mới dữ liệu dịch chỉ còn ở menu của từng thẻ (nút riêng dưới lưới bỏ ở 1.3.1262 — trùng việc).
+///
 /// Từ điển chung là lưới 5 thẻ VietPhrase.txt / Name.txt / PhienAm.txt / Pronouns.txt / **Rule dịch** (thay ô LuatNhan đã
 /// gỡ); mỗi thẻ là `Menu` thả xuống Sửa / Nhập file (popup 3 cách nhập) / Xuất file / Làm mới dữ liệu / Xoá —
 /// `GlobalDictionaryCardMenu` + `GlobalDictionaryCardController` + `GlobalDictionaryCardPresentations`.
@@ -108,18 +110,8 @@ struct TranslationSettingsView: View {
             .disabled(!importingTypes.isEmpty)
         }
 
-        // Cùng một hàm với mục "Làm mới dữ liệu" của mọi thẻ.
-        Button(action: { cards.refreshTranslationData() }) {
-            HStack {
-                Label("Làm mới dữ liệu dịch", systemImage: "arrow.clockwise")
-                if importingTypes.contains("refresh") {
-                    Spacer()
-                    ProgressView()
-                }
-            }
-            .padding(.leading, 16)
-        }
-        .disabled(!importingTypes.isEmpty)
+        // Nút "Làm mới dữ liệu dịch" đã bỏ (1.3.1262, anh Bửu duyệt mockup): trùng mục "Làm mới dữ liệu" trong menu của
+        // mọi thẻ — cùng `cards.refreshTranslationData()`, nạp lại cả 5 thẻ; lúc đang làm mới thẻ hiện "Đang xử lý...".
 
         NavigationLink(destination: SearchEnginesConfigView()) {
             Label("Cấu hình công cụ tra cứu", systemImage: "magnifyingglass")
@@ -139,7 +131,9 @@ struct TranslationSettingsView: View {
     }
 
     private func statusText(for kind: GlobalDictionaryCardController.Kind) -> String {
-        if importingTypes.contains(kind.rawValue) {
+        // "refresh" = lượt làm mới cả 5 thẻ (mục "Làm mới dữ liệu" của menu thẻ) — mọi thẻ cùng báo, thay vòng xoay của
+        // nút riêng đã bỏ.
+        if importingTypes.contains(kind.rawValue) || importingTypes.contains("refresh") {
             return "Đang xử lý..."
         }
         if cards.exportingKind == kind {
