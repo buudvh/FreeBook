@@ -155,7 +155,7 @@ struct LocalNameFilterMeaningBuilder {
         }
         if let title {
             let proper = properNames.properAll(word.dropLast(title.key.count), surnameLength: surnameLength, kind: .person)
-            return Built(meaning: proper.text + " " + title.meaning, title: title.key, isGuessed: proper.isGuessed)
+            return Built(meaning: titled(proper.text, title), title: title.key, isGuessed: proper.isGuessed)
         }
         let proper = properNames.properAll(word, surnameLength: surnameLength, kind: .person)
         return Built(meaning: proper.text, title: nil, isGuessed: proper.isGuessed)
@@ -191,8 +191,14 @@ struct LocalNameFilterMeaningBuilder {
             return Built(meaning: core.text + "-" + honorific.romaji, title: title?.key, isGuessed: core.isGuessed)
         }
         guard let composed = japanese.compose(word.dropLast(title?.key.count ?? 0), learned: learned) else { return nil }
-        let text = title.map { composed.text + " " + $0.meaning } ?? composed.text
+        let text = title.map { titled(composed.text, $0) } ?? composed.text
         return Built(meaning: text, title: title?.key, isGuessed: composed.isGuessed)
+    }
+
+    /// Phần tên + nghĩa danh xưng theo "Nghĩa đứng" của hậu tố Nhân danh (`LocalNameFilterSetup.personTitlePosition`, 1.3.1266):
+    /// "Trước tên" ⇒ "trưởng lão Ban Sâm", còn lại ⇒ "Ban Sâm trưởng lão".
+    private func titled(_ name: String, _ title: (key: Word, meaning: String)) -> String {
+        setup.personTitlePosition(of: title.key) == .before ? "\(title.meaning) \(name)" : "\(name) \(title.meaning)"
     }
 
     private func plain(_ word: Word, kind: LocalNameFilter.SuffixKind?) -> Built {

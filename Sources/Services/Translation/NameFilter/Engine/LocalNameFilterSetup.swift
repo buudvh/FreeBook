@@ -68,6 +68,9 @@ struct LocalNameFilterSetup {
     private let meaningSuffixes: [LocalNameFilter.SuffixKind: [LocalNameFilterWord: LocalNameFilter.Suffix]]
     /// Danh sách người dùng, hậu tố Nhân danh → nghĩa đầu — danh xưng của nghĩa tên người (`personTitle`).
     private let personSuffixes: [LocalNameFilterWord: String]
+    /// "Nghĩa đứng" của từng hậu tố Nhân danh (cùng mục với `personSuffixes`) — danh xưng trước / sau phần tên
+    /// (`personTitlePosition`, 1.3.1266).
+    private let personSuffixPositions: [LocalNameFilterWord: LocalNameFilter.MeaningPosition]
     private let personSuffixMaxLength: Int
     /// Đợt 13 (1.3.1174): hậu tố Nhân danh **1 chữ** người dùng tự thêm / tự sửa (khác dòng file gốc) — danh xưng ngay, không
     /// cần chốt thân tộc của bộ luật (`USER_SINGLE_TITLES` của `lacpipe.py`).
@@ -130,6 +133,7 @@ struct LocalNameFilterSetup {
         // Danh sách người dùng nhận khoá 1–6 chữ (việc 7, 2026-11-27); chia theo loại (xem doc của type).
         var meaningSuffixes: [LocalNameFilter.SuffixKind: [LocalNameFilterWord: LocalNameFilter.Suffix]] = [:]
         var personSuffixes: [LocalNameFilterWord: String] = [:]
+        var personSuffixPositions: [LocalNameFilterWord: LocalNameFilter.MeaningPosition] = [:]
         var glueKeepWords = Set<LocalNameFilterWord>()
         for suffix in configuration.suffixes {
             let word = LocalNameFilterWord(suffix.key)
@@ -138,6 +142,7 @@ struct LocalNameFilterSetup {
             if suffix.kind == .person {
                 if personSuffixes[word] == nil {
                     personSuffixes[word] = LocalNameFilterRules.firstReading(suffix.meaning) ?? suffix.key
+                    personSuffixPositions[word] = suffix.position
                 }
             } else if meaningSuffixes[suffix.kind]?[word] == nil {
                 meaningSuffixes[suffix.kind, default: [:]][word] = suffix
@@ -145,6 +150,7 @@ struct LocalNameFilterSetup {
         }
         self.meaningSuffixes = meaningSuffixes
         self.personSuffixes = personSuffixes
+        self.personSuffixPositions = personSuffixPositions
         personSuffixMaxLength = personSuffixes.keys.map(\.count).max() ?? 0
         // Đợt 13: hậu tố Nhân danh 1 chữ khác dòng file gốc (thêm mới, đổi nghĩa / loại / vị trí) ⇒ người dùng tự đặt.
         var userSingles = Set<UInt32>()
@@ -248,6 +254,14 @@ struct LocalNameFilterSetup {
             return (word.suffix(1), meaning)
         }
         return nil
+    }
+
+    /// Chỗ đặt nghĩa danh xưng `key` (khoá `personTitle` trả về) so với phần tên: "Nghĩa đứng" của hậu tố Nhân danh đó trong
+    /// danh sách người dùng; danh xưng không thuộc danh sách (lấy từ từ điển) ⇒ sau. Trước 1.3.1266 tên người luôn đặt danh
+    /// xưng sau — đổi hậu tố Nhân danh sang "Trước tên" không đổi nghĩa (anh Bửu: "chuyển hậu tố thành trước tên nhưng không
+    /// được cập nhật trước tên, bấm nút qt nó mới hoạt động").
+    func personTitlePosition(of key: LocalNameFilterWord) -> LocalNameFilter.MeaningPosition {
+        personSuffixPositions[key] ?? .after
     }
 
     /// `key in PERSON_SUFFIXES` của `lacpipe.py` (L21): `word` đúng là một hậu tố Nhân danh của danh sách người dùng.

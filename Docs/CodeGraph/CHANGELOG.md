@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1266] - 2026-12-10
+
+### fix: lọc name local — danh xưng tên người theo "Nghĩa đứng" của hậu tố Nhân danh
+
+- Anh Bửu: "fix lỗi chuyển hậu tố thành trước tên nhưng không được cập nhật trước tên, bấm nút qt nó mới hoạt động" (duyệt qua /restate).
+- Nguyên nhân: bộ ghép nghĩa tên người (`LocalNameFilterMeaningBuilder.person` + đường tên Nhật `japanesePerson`) luôn nối nghĩa danh xưng vào **sau** phần tên — bảng `personSuffixes` của `LocalNameFilterSetup` chỉ nhớ chữ + nghĩa, không nhớ vị trí. Địa danh / tổ chức / thuật ngữ và đường tên Latin vốn đọc vị trí; nút QT ở màn Sửa từ đi đường khác (bóc lõi rồi `Split.assemble` theo vị trí) nên bấm QT mới ra đúng. Lưu hậu tố xong màn duyệt có ghép lại nhưng ra y nghĩa cũ ⇒ "ghép lại 0 name".
+- Sửa: `LocalNameFilterSetup.personTitlePosition(of:)` (vị trí của hậu tố Nhân danh; danh xưng lấy từ từ điển ⇒ sau); `LocalNameFilterMeaningBuilder.titled` ghép "Trước tên" ⇒ "trưởng lão Ban Sâm". Đường "-kun" của kính ngữ Nhật giữ nguyên. Áp cho cả lượt lọc mới lẫn ghép lại ở màn duyệt / gói tạm.
+- Bộ ghép lại nhận danh xưng 1 chữ đã dùng khi nghĩa trước **kết thúc hoặc mở đầu** bằng nó (`singleCharacterTitle`) — đổi "Nghĩa đứng" qua lại không mất danh xưng.
+- `rulesVersion` 6 → 7 ⇒ mọi gói name tạm ghép lại một lần (nghĩa đã sửa tay giữ).
+- Bản Python tham chiếu (`lacpipe.py` / `name_meaning.py`) không có trên máy này — chưa chép luật sang. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1265] - 2026-12-10
 
 ### feat: viên về chương đang đọc ở mục lục Reader và mục lục sheet nghe
@@ -366,11 +377,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 
 - `LocalNameFilterSession+Drafts.swift` (doc đầu file) và `LocalNameFilterSession.swift` › `savePending` còn ghi "lưu xong mới xoá gói" — từ 1.3.1176 `LocalNameFilterSheet.save` lưu xong **ghi đè** gói (gói rỗng thì xoá), lưu lỗi thì ghi lại ⇒ ghi lại đúng.
 - Lượt `/doctor` 2026-12-05 tìm ra. Chỉ chú thích, không đổi code chạy. CHANGELOG 31 entry ⇒ đẩy 1.3.1207 sang `CHANGELOG.archive.md`.
-
-## [1.3.1236] - 2026-12-05
-
-### docs: sửa chú thích cũ của resetPrefetchSettings theo Cài đặt TTS kiểu thẻ
-
-- `TTSManager+VieNeu.swift` › `resetPrefetchSettings()`: doc còn ghi tên mục cũ "Tải trước dữ liệu" và lý do "`TTSSettingsView` ở trần 519 dòng" (file nay 147 dòng sau 1.3.1234) ⇒ ghi lại đúng hai lối gọi hiện có: ↺ ở tiêu đề mục "Nâng cao" (bộ đệm một thiết lập, `TTSSettingsView+Advanced`) và ↺ ở header trang "Bộ đệm & tải trước" (`TTSBufferSettingsView`); giữ lý do gom về service (chuỗi cũ thiếu nhánh `vieneu` ⇒ đặt lại nhầm engine).
-- Cùng hàm: chú thích nhánh `vieneu` ghi mặc định "200 ký tự, ngưỡng `NghiSynthesisPolicy.defaultSafeCachedTimeThreshold`" sai với code (`applyVieNeuParamsIfNeeded` và chính nhánh đó dùng 100 ký tự, `VieNeuSynthesisPolicy.bufferedSecondsTarget`) ⇒ sửa cho khớp.
-- Chỉ chú thích, không đổi code chạy. CHANGELOG 31 entry ⇒ đẩy 1.3.1206 sang `CHANGELOG.archive.md`.

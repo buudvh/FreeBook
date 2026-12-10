@@ -169,8 +169,9 @@ final class LocalNameFilterMeaningComposer {
     /// Hermes ngữ"). 4 = 2026-11-28: lõi tên kiểu Latin tin Name / VP riêng (图铎家族 ⇒ "Tudor gia tộc") + công tắc "Nới
     /// đoán tên Latin". 5 = 2026-12-01 (1.3.1181): tiền tố Nhân danh ghép cả tên người kiểu Hán (老张 ⇒ "lão Trương"). 6 =
     /// 2026-12-07: mỗi Phân loại một danh sách tiền tố / hậu tố, name chỉ ghép với danh sách đúng loại của nó (青云宗 xếp
-    /// Địa danh không lấy 宗 = tông của danh sách Tổ chức).
-    static let rulesVersion = 6
+    /// Địa danh không lấy 宗 = tông của danh sách Tổ chức). 7 = 2026-12-10 (1.3.1266): danh xưng của tên người theo "Nghĩa
+    /// đứng" của hậu tố Nhân danh ("Trước tên" ⇒ "trưởng lão Ban Sâm"; trước đó luôn đặt sau).
+    static let rulesVersion = 7
 
     /// Loại ghép lại được: tên người, địa danh, tổ chức (không phải họ tộc), thuật ngữ.
     static func canRecompose(_ kind: LocalNameFilter.Kind) -> Bool {
@@ -218,12 +219,13 @@ final class LocalNameFilterMeaningComposer {
     }
 
     /// Danh xưng 1 chữ đã dùng ở nghĩa trước: chữ cuối là chữ thân tộc, là hậu tố Nhân danh của danh sách, và nghĩa trước
-    /// kết thúc bằng " " + nghĩa của nó.
+    /// kết thúc bằng " " + nghĩa của nó — hoặc **mở đầu** bằng nghĩa của nó + " " (danh xưng "Trước tên", 1.3.1266; nhận cả
+    /// hai chiều để đổi "Nghĩa đứng" qua lại không làm mất danh xưng).
     private func singleCharacterTitle(of word: LocalNameFilterWord, previousMeaning: String?) -> Set<LocalNameFilterTermKey> {
         guard let previousMeaning, word.count >= 2, let key = word.suffix(1).termKey,
               LocalNameFilterRules.has(key[0], .kinship),
               let suffix = suffixes.first(where: { $0.kind == .person && $0.key == key.string }) else { return [] }
         let meaning = LocalNameFilterRules.firstReading(suffix.meaning) ?? suffix.key
-        return previousMeaning.hasSuffix(" " + meaning) ? [key] : []
+        return previousMeaning.hasSuffix(" " + meaning) || previousMeaning.hasPrefix(meaning + " ") ? [key] : []
     }
 }
