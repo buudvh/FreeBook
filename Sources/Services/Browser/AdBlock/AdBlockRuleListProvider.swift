@@ -38,6 +38,8 @@ final class AdBlockRuleListProvider {
     private var ruleLists: [Int: WKContentRuleList] = [:]
 
     @ObservationIgnored private var didWarmUp = false
+    /// Lượt "tự tải bộ thiếu" gần nhất (`downloadMissingIfNeeded`) — giãn `missingRetryInterval` giữa hai lượt.
+    @ObservationIgnored private var lastMissingAttempt: Date?
     @ObservationIgnored private var isUpdateQueued = false
     @ObservationIgnored private var workTail: Task<Void, Never>?
 
@@ -65,8 +67,34 @@ final class AdBlockRuleListProvider {
     func warmUp() {
         guard !didWarmUp else { return }
         didWarmUp = true
+        lastMissingAttempt = Date()
         enqueue { await self.loadEnabledFilters() }
         enqueue { await self.updateIfNeeded(force: false) }
+    }
+
+    /// Giãn tối thiểu giữa hai lượt tự tải bộ thiếu (mạng hỏng thì không gọi máy chủ AdGuard mỗi lượt nạp trang).
+    private static let missingRetryInterval: TimeInterval = 60
+
+    /// **Tự tải khi thiếu** (1.3.1258, anh Bửu: "để adblock tự tải dữ liệu khi thiếu đi"): từ 1.3.1256 app không đóng gói
+    /// bộ lọc nào, nên lượt tải lúc mở app (`warmUp`) hỏng — máy offline, AdGuard lỗi — là trình duyệt chạy không luật tới
+    /// lần mở app sau. Hàm này được gọi mỗi lần webview áp luật chặn (`WebContentConfigurator.apply`) và mỗi lần app quay
+    /// lại (`MainTabView`): bộ đang bật mà chưa có file tải về ⇒ xếp một lượt nạp + tải bộ thiếu.
+    /// Rẻ khi đủ (chỉ đọc trạng thái trong RAM); giãn ≥ `missingRetryInterval`; chưa `warmUp` / đang cập nhật ⇒ bỏ qua.
+    func downloadMissingIfNeeded() {
+        guard didWarmUp, !isUpdating, !isUpdateQueued else { return }
+        // "Thiếu" = chưa có file tải về (kể cả bộ đang dùng tạm rule list cũ của bản đóng gói). Bộ đã tải mà chuyển đổi /
+        // biên dịch hỏng không tính — thử lại mỗi phút chỉ tốn CPU mà vẫn hỏng.
+        let missing = enabledFilterIds.contains { statuses[$0]?.updatedAt == nil }
+        guard missing else { return }
+        if let last = lastMissingAttempt, Date().timeIntervalSince(last) < Self.missingRetryInterval { return }
+        lastMissingAttempt = Date()
+        isUpdateQueued = true
+        AppLogger.shared.log("🛡️ [AdBlock] Còn bộ lọc đang bật chưa có dữ liệu ⇒ tự tải")
+        enqueue {
+            self.isUpdateQueued = false
+            await self.loadEnabledFilters()
+            await self.updateIfNeeded(force: false)
+        }
     }
 
     /// Nút "Cập nhật ngay": tải lại mọi bộ đang bật bất kể hạn dùng. Đang cập nhật / đã xếp hàng ⇒ bỏ qua.

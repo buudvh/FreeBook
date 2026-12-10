@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1258] - 2026-12-10
+
+### feat: bộ lọc AdBlock tự tải lại khi còn thiếu dữ liệu, không chờ lần mở app sau
+
+- Anh Bửu: "để adblock tự tải dữ liệu khi thiếu đi" (từ 1.3.1256 app không đóng gói bộ lọc nào).
+- Trước: bộ chưa có chỉ được tải lúc mở app (`warmUp`) hoặc khi bật bộ đó; lượt đó hỏng (máy offline, AdGuard lỗi) ⇒ trình duyệt chạy không luật tới lần mở app sau / bấm "Cập nhật ngay".
+- `AdBlockRuleListProvider.downloadMissingIfNeeded()`: bộ đang bật chưa có file tải về ⇒ xếp một lượt nạp + tải bộ thiếu; giãn ≥ 60 s giữa hai lượt, chỉ sau `warmUp`, bỏ qua khi đang cập nhật. Gọi ở mỗi lần webview áp luật chặn (`WebContentConfigurator.apply`) và mỗi lần app quay lại (`MainTabView`, `scenePhase == .active`). Log `🛡️ [AdBlock] Còn bộ lọc đang bật chưa có dữ liệu ⇒ tự tải`.
+- Rules: `browser.md`.
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1257] - 2026-12-10
 
 ### fix: gợi ý chữ Hán hiện ngay chip Hán Việt, bảng nghĩa dựng nền không chặn luồng; AdBlock dùng tạm rule list cũ khi chưa tải
@@ -377,14 +387,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Danh sách thuộc tính, khoá `UserDefaults`, danh sách chỗ dùng chép lại từ code thay bằng chỗ trỏ: doc comment `OfflineTTSTextPipeline`, `PremeasuredSheetController`, `FittedSheetModifier`, `DictEntryEditScopeToggle`, `LocalNameFilterPhonetic`, `LocalNameFilterMeaningComposer`, `AppReleaseNotesLoader`, đầu `Scripts/ci/vtts_bridge_smoke.c`; grep `.premeasuredSheet(` / `.glassPremeasuredSheet(` / `fallbackHeight:`; `MainTabView.announceExtensionUpdatesOnLaunch`.
 - `tts.md` bỏ bảng 3 đường tổng hợp + câu cache `ChapterContentRepository` (còn ở `reader-text-pipeline.md`); "Mờ bìa NSFW" dời từ `AGENTS.md` sang `ui-conventions.md`; mục log và codegraph của `AGENTS.md` gọn lại.
 - 13 file: `AGENTS.md` + `.claude/rules/` audio-playlist, ci-release, comic-video, extensions-js, floating-pills, name-filter, network-dns, storage, translation, tts-vieneu, tts, ui-conventions. Đã kiểm các chỗ trỏ tới có thật trong `Sources/` / `Scripts/ci/`. Không đổi code.
-
-## [1.3.1228] - 2026-12-05
-
-### chore: ghi chú rules theo sheet nghe TTS mới (popup Hẹn giờ, Mục lục 0,88, Cài đặt TTS toàn màn); đẩy CHANGELOG cũ sang archive
-
-- Session sửa 1.3.1226–1227 không sửa được thư mục `.claude/` ⇒ session chính ghi hộ theo ghi chú của nó (đã đối chiếu tên type trong `Sources/`):
-  - `ui-conventions.md` › "Sheet cao vừa nội dung": sheet Mục lục TTS (`TTSQuickChapterListSheet`, chỉ nấc 0,88, không đo) vào nhóm không đổi, kèm lý do lỗi cũ (đầu dò đo nhầm khung trang ngang ⇒ nhớ toàn màn ⇒ sheet nghe lùi, giật); bỏ "Hẹn giờ · mục lục TTS 710" khỏi danh sách số đo. "Màn toàn màn thay sheet": thêm Cài đặt TTS mở từ "Giọng đọc" của sheet nghe.
-  - `floating-pills.md` › "Đĩa nghe": ⏱ ⇒ popup `TTSSleepTimerPopup`; Mục lục ⇒ `TTSQuickChapterListSheet` (thay tên cũ `TTSQuickTimerSheet`); "(sheet Hẹn giờ, hub…)" ⇒ "(sheet Mục lục TTS, hub…)".
-  - `tts.md` › "Widget TTS chỉ một kiểu": `modelContainer` lấy từ `MediaDiscWindowManager` giờ chỉ còn cho màn Cài đặt TTS toàn màn.
-- CHANGELOG 33 entry ⇒ đẩy 1.3.1196–1.3.1198 sang `CHANGELOG.archive.md`.
-- Không đổi code. Các thay đổi chưa commit khác đang có trong `.claude/rules/` và `AGENTS.md` không thuộc commit này.

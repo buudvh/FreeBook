@@ -167,6 +167,7 @@ struct MainTabView: View {
                 FileDescriptorCensus.record(event: "active")
                 Task { await recoverInterruptedSourceChange(container: modelContext.container) }
                 Task { await AppUpdateRepository.shared.checkOnForeground() } // quá 30 phút từ lần kiểm trước
+                AdBlockRuleListProvider.shared.downloadMissingIfNeeded() // bộ lọc đang bật còn thiếu ⇒ tự tải lại
                 ScheduledAutoJobsRunner.shared.sceneBecameActive(container: modelContext.container)
                 return
             }

@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1228] - 2026-12-05
+
+### chore: ghi chú rules theo sheet nghe TTS mới (popup Hẹn giờ, Mục lục 0,88, Cài đặt TTS toàn màn); đẩy CHANGELOG cũ sang archive
+
+- Session sửa 1.3.1226–1227 không sửa được thư mục `.claude/` ⇒ session chính ghi hộ theo ghi chú của nó (đã đối chiếu tên type trong `Sources/`):
+  - `ui-conventions.md` › "Sheet cao vừa nội dung": sheet Mục lục TTS (`TTSQuickChapterListSheet`, chỉ nấc 0,88, không đo) vào nhóm không đổi, kèm lý do lỗi cũ (đầu dò đo nhầm khung trang ngang ⇒ nhớ toàn màn ⇒ sheet nghe lùi, giật); bỏ "Hẹn giờ · mục lục TTS 710" khỏi danh sách số đo. "Màn toàn màn thay sheet": thêm Cài đặt TTS mở từ "Giọng đọc" của sheet nghe.
+  - `floating-pills.md` › "Đĩa nghe": ⏱ ⇒ popup `TTSSleepTimerPopup`; Mục lục ⇒ `TTSQuickChapterListSheet` (thay tên cũ `TTSQuickTimerSheet`); "(sheet Hẹn giờ, hub…)" ⇒ "(sheet Mục lục TTS, hub…)".
+  - `tts.md` › "Widget TTS chỉ một kiểu": `modelContainer` lấy từ `MediaDiscWindowManager` giờ chỉ còn cho màn Cài đặt TTS toàn màn.
+- CHANGELOG 33 entry ⇒ đẩy 1.3.1196–1.3.1198 sang `CHANGELOG.archive.md`.
+- Không đổi code. Các thay đổi chưa commit khác đang có trong `.claude/rules/` và `AGENTS.md` không thuộc commit này.
+
 ## [1.3.1227] - 2026-12-05
 
 ### fix: "Giọng đọc" của sheet nghe TTS mở Cài đặt TTS toàn màn như màn Trợ lý AI — sheet nghe không còn bị thu nhỏ, giật khi đóng

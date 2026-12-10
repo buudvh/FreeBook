@@ -29,6 +29,8 @@ enum WebContentConfigurator {
             for list in AdBlockRuleListProvider.currentRuleLists() {
                 controller.add(list)
             }
+            // Bộ đang bật mà còn thiếu dữ liệu (không đóng gói từ 1.3.1256, lượt tải lúc mở app có thể hỏng) ⇒ tự tải lại.
+            MainActor.assumeIsolated { AdBlockRuleListProvider.shared.downloadMissingIfNeeded() }
         }
         if webView.customUserAgent != applied.userAgent {
             webView.customUserAgent = applied.userAgent
