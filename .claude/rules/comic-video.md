@@ -10,6 +10,8 @@ paths:
   - "Sources/Views/Discovery/**"
   - "Sources/Services/Import/**"
   - "Sources/Services/Extensions/**/*Media*.swift"
+  - "Sources/Views/ForumNewsReader/**"
+  - "Sources/Services/Extensions/ForumNews/**"
 ---
 
 # Comic & Video (1.3.531)
@@ -37,3 +39,5 @@ Hợp đồng chuẩn: `extension-api.md` của Darkrai9x (repo Darkrai9x).
 - **Tải video offline** (1.3.592): tác vụ `.download` của sách video đi `DownloadManager+Video` → `VideoEpisodeDownloadPipeline` (server đã nhớ trước, lỗi thì thử server khác; `isInteractive: false`; bỏ `.embed`/DRM/live). HLS tự tải **tuần tự** từng đoạn (`VideoHLSDownloader`), phát lại qua server nội bộ **chỉ 127.0.0.1** + token (`VideoOfflineHTTPServer` — AVPlayer không chính thức phát m3u8 `file://`); mp4 phát `file://`. `runEpisodeLoad` thử bản tải **trước** khi tra tiện ích (`VideoPlaybackSession+Offline`). Mỗi phim chỉ một tác vụ video chạy một lúc. UI đọc trạng thái tải qua `VideoOfflineLibrary`, không tự đọc đĩa trong `body`.
 - **Nhập từ file ở Kệ sách** (1.3.731): chọn nhiều MP4/MOV/M4V ⇒ một phim; một ZIP/CBZ giải nén một lần ở `LocalMediaArchiveImporter` — có video ⇒ **một phim**, mỗi video một tập (xếp theo đường dẫn tên tự nhiên, MKV/AVI… bị bỏ qua và báo số), không có video ⇒ truyện tranh. ZIPFoundation chỉ gọi trong `BackupZipArchive.extract`.
 - **Khám phá giữ cả `explore` lẫn `home` — cố ý khác hợp đồng** (1.3.554): hợp đồng nói khai cả hai thì `explore` thắng, nhưng `DiscoveryView.fetchCatalog` vẫn gọi `home`; tab "Trang chủ" dạng section (`ExploreSectionsView`) đứng đầu, tab `home` và `genre` theo sau. Đừng sửa về lại cho khớp hợp đồng. Trang `explore` chờ script trả về toàn bộ mới hiện (hợp đồng không có tải lười từng section, `fetch` đồng bộ).
+
+**Diễn đàn & tin tức** (1.3.1269, plan `Docs/Plans/2026-12-10-plan-forum-news-extension.md`): `ExtensionContentKind.forum` / `.news` (`opensDirectly` = phim / âm thanh / forum / news). Item `type: forum|news` ở tiện ích **bất kỳ** (LOFTER là `novel` có `posts.js`) cũng mở thẳng màn đọc: `ContentDetailRouter.openIfVideo` ⇒ `ForumNewsReaderPresenter` (UIKit toàn màn); mở từ Kệ / Lịch sử qua `BookContentDestination` ⇒ `ForumNewsReaderScreen`. Loại theo từng sách (tiện ích khác loại) lưu ở `ForumNewsBookKindStore`, `BookContentKindResolver.kind` tra sau `LegadoBookTypeOverride` — khai cả `copy/removeBookScopedSettings` + `deleteBookSideData` (cùng `ForumThreadPageStore` = chuỗi token trang + tổng trang theo `bookId`). **Nghĩa thứ tư của tiến độ**: `currentChapterIndex` = trang (0-based, bài báo luôn 0), `currentChapterPage` = chỉ số bài trong trang (bài báo: chỉ số khối), `currentChapterTitle` = "Trang i/N" / "Trang i" / "Bài báo" (nhãn Kệ đọc thẳng). Ghi Lịch sử / tiến độ qua `ForumNewsLibraryRecorder` (cùng đường `VideoPlaybackSession.ensureHistoryBook`). Sheet nhấn giữ ẩn Đổi nguồn / Tải / Xuất / Dịch lại tên chương; kiểm chương mới bỏ qua (`BookActionRunner.newChapterTarget`).

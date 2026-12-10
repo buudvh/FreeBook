@@ -5,6 +5,8 @@ paths:
   - "Sources/Models/Extensions/**"
   - "Sources/Resources/ExtensionLibraries/**"
   - "Sources/Services/LegadoSource/Diagnostics/**"
+  - "Sources/Services/RichContent/**"
+  - "Sources/Views/Common/RichContent/**"
 ---
 
 # Extension JavaScript
@@ -30,3 +32,5 @@ Mỗi tác vụ bóc tách tạo `JSExecutor` mới rồi giải phóng — **kh
 Có skill riêng cho việc này: `.agents/skills/extension_helper/SKILL.md` (mẫu `plugin.json` + mẫu từng script).
 
 **Tiện ích loại `name`** (1.3.1268, riêng của Tàng Công Các — vbook không có): `plugin.json` `"type": "name"`, script `search` (tuỳ chọn, như search thường) + `name` — `execute(url)` ⇒ `Response.success({ title, packs: [{ title, source, content, error?, link? }] })` hoặc mảng pack trần; `content` = chữ `Trung=Nghĩa` (xuống dòng hoặc `$`), pack có `error` = nguồn lỗi (`link` cho "Mở link lỗi"). Chạy ở `ExtensionManager+NameSource`. Nhóm `ExtensionFilterGroups.nameGroup` ⇒ `ExtensionContentKind.unsupported`; `ExtensionUrlMatcher.candidates` bỏ tiện ích name (regexp của nó khớp link truyện nhưng không nhập được). Mẫu: `stv.name`, `wikidich.name` ở repo ext `leech_story_ext`. Luồng dùng ở `name-filter.md` › "Name từ tiện ích".
+
+**Tiện ích `forum` / `news`** (1.3.1269, hợp đồng vbook "News & Forum Extensions"): `posts.js` `execute(url, page)` ⇒ `{ posts, page, total_pages, headers }` hoặc mảng bài trần, `data2` = token trang kế (chuỗi mờ được — Weibo); có `total_pages` ⇒ nhảy trang bằng số `"n"`. `article.js` `execute(url)` ⇒ `{ name, author, cover, time, edited_time, source_name, tags, content, content_format, headers, comments }`. Chạy ở `ExtensionManager+ForumNews`; nội dung HTML / Markdown tách khối bằng `RichContentParser` / `RichMarkdownParser` (+ `RichEmbedDetector`: iframe site quen, s9e, blockquote X / Instagram / TikTok / Reddit / Threads, `div.fb-*`; iframe lạ bỏ; `blockquote[data-fold]`, `img[data-inline]`) rồi vẽ bằng `RichContentView` (`Views/Common/RichContent/`). Item danh sách đọc thêm `time` (chữ hoặc epoch giây / ms — `ForumNewsTimeFormatter`), `replies`, `views`, `board`, `last_post`, `pinned`, `locked`, `hot`, `threads`, `posts`, `avatar` (`ForumListInfo`); tên chủ đề có `<tag bg color>` (`ThreadTitleTagParser`). Khám phá thêm section `news_hero` / `news_list` / `board_list` / `thread_list`, section tự nạp `script` + `input` (`execute(input, page)`, section dọc cuối cuộn tiếp bằng `data2` — `ExploreLazySectionView`), action `explore` và tab home / genre `type: "explore"` (`CategoryResult.type`, `ExplorePageView`). Tìm kiếm chung bỏ hai loại (`SearchExtensionScopePolicy.searchKinds`), Tìm một nguồn vẫn chạy. Mẫu: `vnexpress` ở repo ext `leech_story_ext`.
