@@ -7,8 +7,9 @@ import Foundation
 /// (`ExtensionTransactionCoordinator.saveRegistry`) và danh mục chưa cài được dựng từ cache đó
 /// (`ExtensionLibraryRepository.catalog`), nên chỉ còn lại luật đặt tên này.
 ///
-/// Ba đường cài (kho, import zip, Debug server) phải cho **cùng** `packageId` với cùng một tiện ích
-/// (`rules.md:439`) — các bản mirror: `ExtensionDraftMetadata`, `ExtensionDebugCommandRouter`.
+/// Hai đường cài (kho, import zip) phải cho **cùng** `packageId` với cùng một tiện ích (`rules.md`, mục "Danh tính
+/// `packageId` của đường cài tiện ích") — bản mirror: `ExtensionManager.installFromLocalZip`. (Đường thứ ba, Debug
+/// Server, đã gỡ ở 1.3.1263.)
 public struct ExtensionSyncCommandBuilder: Sendable {
     public static func packageId(forName name: String) -> String {
         name.lowercased()

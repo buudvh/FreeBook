@@ -226,7 +226,8 @@ enum ExtensionPackageLayoutMigrator {
     }
 
     /// Bỏ qua: hai gốc mới, mục còn bản ghi trỏ tới, mục ẩn, và thư mục tạm đang thay của bản nháp debug
-    /// (`<tên>.incoming-<uuid>` / `<tên>.rollback-<uuid>`, `ExtensionDraftInstaller`).
+    /// (`<tên>.incoming-<uuid>` / `<tên>.rollback-<uuid>` của `ExtensionDraftInstaller` — đã gỡ cùng Debug Server ở
+    /// 1.3.1263, luật bỏ qua giữ cho thư mục còn sót trên máy cũ).
     private static func shouldRemove(_ name: String, referenced: Set<String>) -> Bool {
         guard !newRootNames.contains(name), !referenced.contains(name), !name.hasPrefix(".") else { return false }
         return !name.contains(".incoming-") && !name.contains(".rollback-")

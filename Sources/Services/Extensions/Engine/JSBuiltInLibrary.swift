@@ -2,8 +2,8 @@ import Foundation
 
 /// Thư viện JS đóng gói kèm app cho `load('<tên>')` khi tiện ích **không** mang file cùng tên (file của tiện ích ở gốc
 /// hay `src/` luôn thắng — chủ ý khác hợp đồng chuẩn, nơi bản dựng sẵn thắng, để tiện ích đang tự mang thư viện chạy y
-/// như cũ). Dùng chung cho `JSExecutor+Load` và hai bộ kiểm tra tĩnh (`ExtensionScriptStaticCheck`,
-/// `ExtensionDraftValidator`) để `load('crypto.js')` không bị báo "file không có".
+/// như cũ). Dùng chung cho `JSExecutor+Load` và bộ kiểm tra tĩnh `ExtensionScriptStaticCheck` (bộ thứ hai
+/// `ExtensionDraftValidator` gỡ cùng Debug Server ở 1.3.1263) để `load('crypto.js')` không bị báo "file không có".
 enum JSBuiltInLibrary: String, CaseIterable {
     /// CryptoJS 4.2.0 (MIT, `Docs/ThirdParty/CryptoJS-LICENSE.txt`): `crypto-js.min.js` của cdnjs, giữ nguyên byte.
     case cryptoJS = "crypto.js"

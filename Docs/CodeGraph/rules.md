@@ -414,9 +414,9 @@ Profile Gemini Web (`apiFormat == "geminiWeb"`) chạy được khi **chưa đă
 
 ## Extension origin and editor-run invariants (1.3.351)
 
-* **`Extension.installOrigin` is the durable source of install provenance.** Views may display it but must not assign it directly; writes go through `UpsertExtensionCommand.installOrigin` or `ExtensionTransactionCoordinator.setInstallOrigin`. Repository installs must set `repository`, import zip must set `importZip`, and debug server installs/overwrites must set `debugServer`.
+* **`Extension.installOrigin` is the durable source of install provenance.** Views may display it but must not assign it directly; writes go through `UpsertExtensionCommand.installOrigin` or `ExtensionTransactionCoordinator.setInstallOrigin`. Repository installs must set `repository` and import zip must set `importZip`. `debugServer` only survives on rows installed before the LAN debug server was removed (1.3.1263); nothing writes it anymore.
 * **The debug badge is presentation-only.** It is derived from `Extension.showsDebugBadge`; do not add a second persisted badge flag or a separate cache. The fallback heuristic exists only for rows created before `installOrigin` shipped.
-* **Script Editor Run must reuse the debug pipeline.** Detect executable scripts with `ExtensionDebugScriptScanner.containsExecute(in:)`, save dirty files before running, seed `ExtensionDebugConsoleView`, and let `ExtensionDebugRunner` own `JSExecutor`, trace, redaction, run IDs, and cancellation. Do not add a second editor-only JS execution path.
+* **~~Script Editor Run must reuse the debug pipeline~~ — no longer applies.** The editor's Run and `ExtensionDebugConsoleView` were removed in 1.3.443; `ExtensionDebugScriptScanner` and `ExtensionDebugRunner` went with the LAN debug server in 1.3.1263. The editor has no JS execution path; adding one is a new decision, not a restore.
 * **A widget jump to the current TTS highlight is an explicit re-enable signal for Reader auto-scroll.** `ReaderView` may set `isAutoScrollDisabled = false` when handling `navigateReaderToPlayingChapter`; TTS widget and Shelf must not learn about that state.
 
 ## Extension store invariants (1.3.529)
@@ -549,37 +549,22 @@ These are **binding** for any change touching `BookCollection`, `Book.isPinned`,
 * **The rest of the 1.3.290/1.3.291 transliteration invariants stand unchanged** (never return empty, never delete sounds to satisfy phonotactics, restore the espeak voice to `vi`, all espeak access through `EspeakPhonemizer`, don't grow a word blacklist, group regex alternations, collapse long vowels before segmentation, `/j/` splits onset/coda). Where those bullets cite the golden set as the record of a listening decision, treat the bullet itself as the record.
 * **Japanese `u` renders as `u`, not `ư` (1.3.328).** `ku su tsu tu nu hu fu mu ru gu zu du bu pu` and bare `u` all use Vietnamese `u`. `ư` is /ɨ/ — unrounded — and espeak-vi speaks it as a different vowel ("Naruto" → *na-rư-tô*). Value collisions this creates (`tsu`/`tu` → `chu`, `zu` → `du`) are harmless: only dictionary **keys** must be unique.
 
-## Quy chuẩn cho đường cài mới của debug server (1.3.325)
+## Danh tính `packageId` của đường cài tiện ích (1.3.325, rút gọn 1.3.1264)
 
-Bốn luật này bắt buộc với mọi thay đổi chạm nhánh `draft.install`:
+Debug Server (LAN) cùng đường cài nháp `draft.install` / `draft.rollback`, kho nháp `extension-drafts/`, `ExtensionDraftInstaller`, `ExtensionDebugInstallGate` và mục "Quy chuẩn cho debug server (1.3.303)" đã **gỡ ở 1.3.1263** (anh Bửu: "dọn luôn debug server LAN đi") — các luật riêng của chúng hết hiệu lực. Luật còn lại áp cho hai đường cài:
 
-* **File trước, bản ghi sau — không đảo.** Copy vào `extensions/<packageId>/` xong mới ghi bản ghi `Extension` vào index (`extension_store/installed.json`). Bản ghi trỏ vào thư mục không tồn tại là lỗi im lặng ở mọi màn đang đọc `ExtensionLibraryRepository`; thư mục mồ côi thì lần cài sau tự sao lưu rồi thay, còn bản ghi mất `plugin.json` thì `ExtensionInstallAudit` gỡ khỏi index.
-* **`packageId` là danh tính do *app* suy từ `plugin.json`, không phải giá trị client gửi.** Client gửi id chỉ để làm khoá vùng staging. Ba đường cài (repo sync, import zip, cài từ debug) phải cho **cùng một** id với cùng một cái tên — sửa luật ở một chỗ thì phải sửa cả `ExtensionSyncCommandBuilder.packageId(forName:)`, `ExtensionManager.installFromLocalZip` và `ExtensionDraftMetadata.slug(forName:)`, nếu không thư viện sẽ có hai hàng cho một extension. **Ngoại lệ có chủ ý (1.3.753):** danh mục kho coi **tên + tác giả** là danh tính — mục cùng tên khác tác giả với một tiện ích đã giữ mã (bản đã cài, hoặc mục của kho đứng trước) là tiện ích khác, nhận mã `<mã>__<tác giả>` (`ExtensionCatalogIdentity`) và cài song song được. Tiện ích đã cài không bao giờ đổi mã. Import zip / Debug vẫn chỉ theo tên ⇒ import zip một tiện ích trùng tên với bản đã cài vẫn đè bản cùng mã như trước.
-* **Ghi index tiện ích chỉ ở router, chỉ qua `ExtensionTransactionCoordinator` (`@MainActor`).** `ExtensionDraftInstaller` phải giữ nguyên vai "chỉ đụng file" — nó là actor nền, không gọi coordinator và không ghi `extension_store/`.
-* **Mọi nhánh ghi vào dữ liệu người dùng đều phải qua `ExtensionDebugInstallGate`, và `Kind` phải nói đúng việc sắp làm.** Thêm một nhánh ghi mới mà tái dùng `Kind` cũ là làm người bấm hiểu sai thứ họ đồng ý; đường cài mới bắt buộc kèm tên đọc từ `plugin.json` vì `packageId` một mình không đủ để quyết định.
-
-## Quy chuan cho debug server (1.3.303)
-
-Nam luat nay bat buoc voi moi thay doi cham `Debug/Server/` hoac `Debug/Staging/`:
-
-1. **Khong bao gio bo qua cua xac nhan tren thiet bi.** Token dung chi cho phep *xin* pair; `isPaired` chi `true` sau `approvePending()`. `draft.install`/`draft.rollback` phai di qua `ExtensionDebugInstallGate`. Them mot lenh nao ghi de du lieu nguoi dung thi lenh do cung phai di qua cong nay.
-2. **Khong nhan path tu client.** Lenh chi duoc mang `packageId`, `entrypoint`, input va `relativePath` **da khai trong manifest**. Cam them field nao nhan `URL`, path tuyet doi, hay source JavaScript raw vao `run.start`.
-3. **Moi duong tat may phai `InstallGate.cancelPending()`.** Do la cho duy nhat trong app co continuation treo vo han; thieu mot duong la `Task` cua router treo ca phien.
-4. **`ExtensionDraftStagingStore` la cho duy nhat tao/xoa file trong `extension-drafts/`.** Khong ai khac duoc ghi vao do, va no khong duoc ghi ra ngoai do.
-5. **`src/protocol.ts` la mirror cua `ExtensionDebugProtocol.swift` + `ExtensionDebugEvent.swift`.** Sua mot ben phai sua ben kia cung luot. App la tham quyen cuoi cung ve manifest, entrypoint va contract; client chi validate hinh dang de bao loi som.
-
-Doi `Envelope`, them `CommandType` hay `ErrorCode` la doi contract v1 => nang `ExtensionDebugProtocol.version` va `ExtensionDebugEvent.contractVersion`, khong them im lang.
+* **`packageId` là danh tính do *app* suy từ `plugin.json`.** Hai đường cài (repo sync, import zip) phải cho **cùng một** id với cùng một cái tên — sửa luật ở một chỗ thì phải sửa cả `ExtensionSyncCommandBuilder.packageId(forName:)` và `ExtensionManager.installFromLocalZip`, nếu không thư viện sẽ có hai hàng cho một extension. **Ngoại lệ có chủ ý (1.3.753):** danh mục kho coi **tên + tác giả** là danh tính — mục cùng tên khác tác giả với một tiện ích đã giữ mã (bản đã cài, hoặc mục của kho đứng trước) là tiện ích khác, nhận mã `<mã>__<tác giả>` (`ExtensionCatalogIdentity`) và cài song song được. Tiện ích đã cài không bao giờ đổi mã. Import zip vẫn chỉ theo tên ⇒ import zip một tiện ích trùng tên với bản đã cài vẫn đè bản cùng mã như trước.
+* **Ghi index tiện ích chỉ qua `ExtensionTransactionCoordinator` (`@MainActor`)**, file trước, bản ghi sau — bản ghi trỏ vào thư mục không tồn tại là lỗi im lặng ở mọi màn đang đọc `ExtensionLibraryRepository`.
 
 ## Quy chuẩn cho trace debug extension (1.3.302)
 
-Bốn luật này là **bắt buộc** với mọi thay đổi chạm phân hệ debug extension:
+Ba luật này là **bắt buộc** với mọi thay đổi chạm lớp phát trace của `JSExecutor` (`ExtensionDebugEventSink` / `Event` / `EventHub` / `Session` / `SourceLocation` / `Redactor`). Từ 1.3.1263 không còn ai tạo sink (bộ chạy `ExtensionDebugRunner` gỡ cùng Debug Server) ⇒ `debugSink` luôn `nil` ở production; lớp này giữ vì gỡ phải sửa lõi chạy JS. Luật 4 cũ (`ExtensionDebugEntrypoint.jsArguments`) hết hiệu lực cùng file đó.
 
 1. **`ExtensionDebugEventSink.emit` không được blocking.** Nó bị gọi từ thread đang chạy JavaScript (trong `@convention(block)` của JavaScriptCore) và từ callback `URLSession`. Cấm `await`, cấm I/O, cấm giữ khoá qua một lời gọi khác. Đó là lý do sink là `final class` + `NSLock` chứ không phải `actor` — mọi việc nặng thuộc `ExtensionDebugEventHub`.
 2. **Redact ở phía tạo event, không ở phía gửi.** `ExtensionDebugEvent` được coi là đã sạch từ lúc khởi tạo. Không thêm hàm nào vào `ExtensionDebugRedactor` để nhận header, cookie, request/response body, nội dung chương, `configJson` hay localStorage — việc **không có hàm** là chốt an toàn, không phải thiếu sót.
 3. **Trace không được phụ thuộc `AppLogger`.** Không đọc `isLoggingEnabled`, không tail `app_logs.txt`. `AppLogger.init` tự tắt log mỗi lần khởi chạy nên log file không dùng được làm giao thức debug; đó là lý do phân hệ này tồn tại.
-4. **`ExtensionDebugEntrypoint.jsArguments` là bản sao của contract `execute(...)` ở `ExtensionManager`.** Sửa một bên phải sửa bên kia cùng lượt. Hai chỗ dễ sai đã có sẵn: `search` truyền `page` dưới dạng `String`, và `toc` chỉ resolve URL khi extension **không** khai script `page`.
 
-Thêm `case` vào `ExtensionDebugEvent.Category` là đổi contract v1 ⇒ nâng `ExtensionDebugEvent.contractVersion`, không thêm im lặng.
+Thêm `case` vào `ExtensionDebugEvent.Category` là đổi contract ⇒ nâng `ExtensionDebugEvent.contractVersion`, không thêm im lặng.
 
 ## TTS transliteration: no-drop invariants (1.3.291)
 
