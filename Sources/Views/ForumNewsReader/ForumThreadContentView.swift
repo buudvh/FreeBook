@@ -148,9 +148,11 @@ struct ForumThreadContentView: View {
 
     @ViewBuilder
     private var footer: some View {
-        if session.canLoadNext {
+        if session.canLoadNext && nextFailed {
+            failedNextRow
+        } else if session.canLoadNext {
             LoadMoreFooter(
-                phase: footerPhase,
+                phase: .loading,
                 token: session.items.count,
                 onAppear: { session.loadNext() },
                 onRetry: { session.retryNext() }
@@ -165,8 +167,29 @@ struct ForumThreadContentView: View {
         }
     }
 
-    private var footerPhase: LoadMoreFooter.Phase {
-        if case .failed(let message) = session.nextState { return .failed(message) }
-        return .loading
+    private var nextFailed: Bool {
+        if case .failed = session.nextState { return true }
+        return false
+    }
+
+    /// Nối trang kế lỗi: bài đã tải giữ nguyên; "Thử lại" + "Mở link lỗi" (trang chặn Cloudflare / captcha — đóng trình
+    /// duyệt ⇒ màn gọi `session.retry()` ⇒ nối lại).
+    private var failedNextRow: some View {
+        VStack(spacing: 8) {
+            Text("Không tải được trang \(session.lastLoadedPage + 2)")
+                .font(.footnote)
+                .foregroundStyle(.red)
+            HStack(spacing: 10) {
+                Button { session.retryNext() } label: {
+                    Label("Thử lại", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.bordered)
+                ErrorLinkButton(link: session.edgeErrorLink, presenting: $presentingErrorLink, style: .bordered)
+            }
+            .font(.footnote.weight(.semibold))
+            .controlSize(.small)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
     }
 }

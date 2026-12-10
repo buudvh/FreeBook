@@ -56,6 +56,9 @@ final class ForumThreadSession {
     private(set) var lastLoadedPage = 0
     private(set) var nextState: EdgeState = .idle
     private(set) var previousState: EdgeState = .idle
+    /// Link "Mở link lỗi" của lần nối trang lỗi gần nhất (dựng ngay trong `catch`, khuôn `extensions-js.md`); đóng trình
+    /// duyệt ⇒ màn gọi `retry()` ⇒ nối lại.
+    private(set) var edgeErrorLink: SourceErrorLink?
     /// Bài cần cuộn tới (mở lại từ Kệ, nhảy tới trang đã tải, giữ chỗ sau khi chèn trang trước); màn cuộn xong thì
     /// `consumeScrollTarget()`.
     private(set) var scrollTarget: String?
@@ -124,6 +127,7 @@ final class ForumThreadSession {
         stalled = false
         nextState = .idle
         previousState = .idle
+        edgeErrorLink = nil
         currentItemIndex = restoringItem ?? 0
         pageGeneration += 1
         let generation = pageGeneration
@@ -218,6 +222,7 @@ final class ForumThreadSession {
     private func loadEdge(append: Bool) {
         let index = append ? lastLoadedPage + 1 : firstLoadedPage - 1
         guard phase == .loaded, append ? canLoadNext : canLoadPrevious, let token = token(for: index) else { return }
+        edgeErrorLink = nil
         setEdge(.loading, append: append)
         let generation = pageGeneration
         edgeTasks[append] = Task { [weak self] in
@@ -240,6 +245,8 @@ final class ForumThreadSession {
             } catch {
                 guard !Task.isCancelled, generation == self.pageGeneration else { return }
                 AppLogger.shared.log("❌ [ForumThread] Không tải được trang \(index + 1): \(error.localizedDescription)")
+                self.edgeErrorLink = SourceErrorLink.resolve(from: error, fallback: self.request.detailUrl,
+                                                             host: self.request.host)
                 self.setEdge(.failed(error.localizedDescription), append: append)
             }
             self.edgeTasks[append] = nil

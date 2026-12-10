@@ -132,11 +132,14 @@ final class PaginatedNovelLoader: ObservableObject {
 
             nextPageUrl = nextPage
             currentPage = page
-            if scriptFileName == SourceRuntime.legadoExploreScriptName || pagesByTokenOnly {
-                // Mục khám phá Legado / danh sách diễn đàn – tin tức: chỉ tin token trang kế (`nextPage`, Legado đã xét chỗ
-                // cắm trang), và dừng khi trang không thêm mục mới — trang web bỏ qua số trang sẽ trả lại đúng trang cũ,
-                // không được tải mãi (chân danh sách cũng không xoay mãi vì số mục đứng yên).
+            if scriptFileName == SourceRuntime.legadoExploreScriptName {
+                // Mục khám phá Legado: chỉ tin `nextPage` của runtime (đã xét chỗ cắm trang), và dừng khi trang không thêm
+                // mục mới — trang web bỏ qua số trang sẽ trả lại đúng trang cũ, không được tải mãi.
                 canLoadMore = nextPage != nil && addedCount > 0
+            } else if pagesByTokenOnly {
+                // Danh sách diễn đàn / tin tức: không đòi ≥ 10 mục / trang, dừng khi trang không thêm mục mới (chân danh sách
+                // cũng không xoay mãi vì số mục đứng yên).
+                canLoadMore = addedCount > 0 && (nextPage != nil || Self.hasPagePlaceholder(input))
             } else {
                 canLoadMore = results.count >= 10 && (nextPage != nil || Self.hasPagePlaceholder(input))
             }

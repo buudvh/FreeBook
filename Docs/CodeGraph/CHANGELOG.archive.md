@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1244] - 2026-12-05
+
+### chore: ghi chú rules theo hàng nghĩa viết liền và cụm nút dịch QT · Nhật · Anh · tiện ích (1.3.1242–1243)
+
+- Áp ghi chú bàn giao của session panel Dịch (session con không sửa được `.claude/`): `ui-conventions.md` thêm mục "Hàng nghĩa viết liền + cụm nút dịch" (`TranslatedTokenLine`, dải tô liền vùng rule, `MeaningTranslateButtonRow`), sửa câu thẻ Rule (dòng nghĩa trên, nút ⊕) và câu nút Nhật / Anh (cụm riêng icon 名, có ở mọi màn Sửa từ kể cả chế độ danh sách).
+- `translation.md` đoạn bộ dịch tiện ích: nút EN / VI ở ô nghĩa (dịch đúng phần chọn, mã ngôn ngữ ở `MeaningTranslateEngineSupport`) và nút QT (`translateTerm` theo truyện / `scopeBookId`).
+- `name-filter.md`: hai nút Nhật / Anh của màn Sửa từ nay là cụm trong cụm nút dịch, hành vi giữ.
+- Chỉ tài liệu, không đổi code.
+
 ## [1.3.1243] - 2026-12-05
 
 ### feat: nút đoán Nhật · Anh thành cụm riêng icon 名 sau QT, có ở panel Dịch và mọi màn Sửa từ

@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1274] - 2026-12-10
+
+### fix: tải vô hạn diễn đàn & tin tức — giữ chỗ cắm trang {0}, nối trang lỗi có "Mở link lỗi"
+
+- Rà lại 1.3.1273 (review của Javis).
+- `PaginatedNovelLoader`: nhánh diễn đàn / tin tức của 1.3.1273 bỏ mất điều kiện chỗ cắm trang `{0}` ⇒ danh sách có `input` kiểu `.../trang-{0}` mà script không trả `data2` lại dừng ở trang 1. Tách khỏi nhánh Legado (giữ nguyên): tải tiếp khi trang vừa rồi thêm mục mới **và** (còn token trang kế **hoặc** `input` có chỗ cắm trang).
+- Màn đọc chủ đề: nối trang kế lỗi ⇒ hàng "Không tải được trang N" + "Thử lại" + "Mở link lỗi" (`ErrorLinkButton`, link dựng trong `catch` — `ForumThreadSession.edgeErrorLink`); đóng trình duyệt ⇒ `retry()` nối lại. Trước chỉ có "Thử lại" của `LoadMoreFooter` — diễn đàn chặn Cloudflare / captcha không có lối ra (bản từng trang 1.3.1269 có nút này ở mọi trang).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1273] - 2026-12-10
 
 ### fix: tin tức & diễn đàn tải vô hạn — danh sách qua trang 2, chủ đề cuộn nối trang
@@ -360,12 +369,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Phạm vi giữ như Nhật / Anh: chỉ màn Sửa từ mở từ màn duyệt Lọc name local, chỉ khi name bật công tắc Tiền tố / Hậu tố, chỉ mục cùng nhóm; không bóc được mục nào hoặc nơi khác (panel Dịch, Sửa từ VP / Name, danh sách Hậu tố, Họ…) ⇒ dịch cả phần chọn như cũ. Lõi dịch ra rỗng ⇒ toast không dịch được, ô nghĩa giữ nguyên.
 - Log `🌐 [MeaningTranslate] … (lõi X) ⇒ …` cho tiện ích; QT chỉ ghi khi có bóc. Doc comment `DictEntryEditPhoneticButtons.AffixSource`, `LocalNameFilterPhonetic`, `ReaderAINameReviewSheet+Edit` và rules `name-filter.md` / `ui-conventions.md` cập nhật theo.
 - Chưa build được (Windows), chưa thử trên máy.
-
-## [1.3.1244] - 2026-12-05
-
-### chore: ghi chú rules theo hàng nghĩa viết liền và cụm nút dịch QT · Nhật · Anh · tiện ích (1.3.1242–1243)
-
-- Áp ghi chú bàn giao của session panel Dịch (session con không sửa được `.claude/`): `ui-conventions.md` thêm mục "Hàng nghĩa viết liền + cụm nút dịch" (`TranslatedTokenLine`, dải tô liền vùng rule, `MeaningTranslateButtonRow`), sửa câu thẻ Rule (dòng nghĩa trên, nút ⊕) và câu nút Nhật / Anh (cụm riêng icon 名, có ở mọi màn Sửa từ kể cả chế độ danh sách).
-- `translation.md` đoạn bộ dịch tiện ích: nút EN / VI ở ô nghĩa (dịch đúng phần chọn, mã ngôn ngữ ở `MeaningTranslateEngineSupport`) và nút QT (`translateTerm` theo truyện / `scopeBookId`).
-- `name-filter.md`: hai nút Nhật / Anh của màn Sửa từ nay là cụm trong cụm nút dịch, hành vi giữ.
-- Chỉ tài liệu, không đổi code.
