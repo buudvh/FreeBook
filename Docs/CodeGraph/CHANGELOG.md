@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1279] - 2026-12-10
+
+### fix: diễn đàn & tin tức — ảnh khối không phóng to quá cỡ thật, icon đứng riêng vẽ cỡ thật
+
+- Anh Bửu: "Có vẻ app chưa phân biệt được giữa hình ảnh và icon ảnh nhỉ". 1.3.1275 chỉ thu nhỏ icon **nằm giữa dòng chữ** của `p` / `li` hoặc có dấu (lớp smilie / emoji, khai cỡ ≤ 40, `alt="[…]"`); icon **đứng riêng một khối** (một mình trong `<p>` / `<div>`, cạnh chữ trong `div`, không khai cỡ) vẫn thành ảnh khối và bị `RichRemoteImage` kéo to cả bề ngang như ảnh thật.
+- Ảnh khối của bài (`RichBlockView.imageBlock`) phân biệt theo **cỡ thật của ảnh tải về**, không đoán theo HTML: `RichRemoteImage(limitsToNaturalSize: true)` không phóng to quá cỡ thật (1 px của trang = 1 pt, như trình duyệt); cạnh dài ≤ 120 px (`iconMaxSide`, cùng ngưỡng cỡ khai của ảnh cỡ chữ) ⇒ icon: cỡ thật, đứng đầu dòng, không bo góc; ảnh nhỏ hơn khung canh giữa; ảnh to vẫn đủ bề ngang như cũ.
+- Không đổi: ảnh cỡ chữ trong dòng (`RichInlineParagraphView`), lưới ảnh, bìa bài, thẻ nhúng, trình xem ảnh (vẫn kéo đủ khung). Ô chờ tải vẫn cao 180 rồi co về cỡ icon khi ảnh về.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — bài nào icon vẫn to thì anh gửi ảnh chụp + tên tiện ích.
+
 ## [1.3.1278] - 2026-12-10
 
 ### fix: Khám phá — bỏ tab "Trang chủ" cũ khi nguồn không còn script explore
@@ -348,18 +357,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Còn lỗi cũ, chưa sửa: "ngày 5-13-2020" ⇒ đọc "ngày năm tháng một" rồi "3-2020" (luật ngày / tháng cắt "5-1"), "ngày20/11/2026" (dính chữ) ⇒ "ngàyngày …", "tháng 13-15/2020", "1990-12-2020".
 - Rules: `tts.md` (gạch "Profile").
 - Kiểm bằng mô phỏng Python cùng chuỗi regex và thứ tự luật (`\p{L}` thay bằng `[^\W\d_]`). Chưa build được (Windows), chưa nghe thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1249] - 2026-12-07
-
-### feat: số của token `<n>` từ 5 chữ số hiển thị có dấu cách hẹp ngăn hàng nghìn, giọng đọc vẫn nhận số liền
-
-- Anh Bửu: "Số dịch bằng luật rule dịch nếu là số lớn khá khó nhìn do không có sự phân tách cụm số. Nhưng nếu làm phân tách thì sợ tts đọc không đúng. Tìm giải pháp", rồi gạt dấu ".": "Không được có rule . Mà, hiển thị vậy sao phân được. Hơn nữa tôi nghiên về hiển thị khác nghe" (rule của anh in "." làm dấu thập phân). Duyệt mặc định: không công tắc, ngưỡng 5 chữ số, NghiTTS / VieNeu đọc được từ 1.000 tỷ.
-- `QuickTranslationNumberGrouping` (mới): chèn U+202F (dấu cách hẹp không ngắt dòng) mỗi 3 chữ số cho số từ 5 chữ số — 一亿两千万 ⇒ "120 000 000", 两万四千年 ⇒ "24 000 năm"; số đến 4 chữ số giữ liền (两千零二十年 ⇒ "2020 năm"). `QuickTranslationNumberFormatter.renderNumeral` gọi cho số `<n>` đổi từ chữ Hán có bậc, kể cả từng số của dạng liệt kê ("10 000, 20 000"); chữ số Ả Rập có sẵn trong chữ gốc và số đọc từng chữ số (二〇二〇) giữ nguyên văn.
-- Giọng đọc nhận số liền: `TTSReplacementManager.applyReplacements` (mọi giọng nhận chữ chunk qua đây) bỏ dấu ngăn nằm **giữa hai chữ số** ngay đầu hàm — trước luật thay thế và trước `TTSNumberSeparatorMode` (nó coi khoảng trắng giữa hai số là chỗ ngắt cụm ⇒ sẽ đọc "120, 000, 000"). Highlight tính trên chữ hiển thị nên không lệch.
-- `TTSParagraphBuilder`: đường lùi cắt chunk ở khoảng trắng bỏ qua U+202F ⇒ không cắt đôi một số.
-- `VietPhraseTokenizer`: số có dấu ngăn là **một** token (như số thập phân `14.8`, `groupedNumberEnd`) — chữ do rule viết lại được tách từ lại rồi nối bằng dấu cách, tách ở dấu ngăn là ra "120 ‹dấu› 000" (hiển thị vỡ, giọng đọc không bỏ được dấu).
-- `VietnameseNumberSpeller` (NghiTTS, VieNeu): từ 1.000 tỷ trở lên đọc tiếp phần trước "tỷ" — 10¹² ⇒ "một nghìn tỷ", 10¹⁶ ⇒ "mười triệu tỷ", 10¹⁸ ⇒ "một tỷ tỷ" — thay vì từng chữ số (万亿 = 10¹² của `<n>`). vtts tự đọc tới 15 chữ số, không đổi.
-- Hệ quả: Tìm trong chương gõ "120000000" không khớp "120 000 000"; tên chương do rule dịch in số ≥ 10 000 cũng có dấu ngăn; chỗ hiện chữ của giọng đọc (câu đang đọc ở sheet nghe) thấy số liền.
-- Không đổi: `<y> <h> <d> <m>`, số do VietPhrase dịch, bản Android (repo riêng).
-- Rules: `translation.md` (đoạn Token số lớn `<n>`), `tts.md` (đoạn thay thế từ theo token).
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

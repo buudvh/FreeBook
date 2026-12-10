@@ -2,6 +2,21 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1249] - 2026-12-07
+
+### feat: số của token `<n>` từ 5 chữ số hiển thị có dấu cách hẹp ngăn hàng nghìn, giọng đọc vẫn nhận số liền
+
+- Anh Bửu: "Số dịch bằng luật rule dịch nếu là số lớn khá khó nhìn do không có sự phân tách cụm số. Nhưng nếu làm phân tách thì sợ tts đọc không đúng. Tìm giải pháp", rồi gạt dấu ".": "Không được có rule . Mà, hiển thị vậy sao phân được. Hơn nữa tôi nghiên về hiển thị khác nghe" (rule của anh in "." làm dấu thập phân). Duyệt mặc định: không công tắc, ngưỡng 5 chữ số, NghiTTS / VieNeu đọc được từ 1.000 tỷ.
+- `QuickTranslationNumberGrouping` (mới): chèn U+202F (dấu cách hẹp không ngắt dòng) mỗi 3 chữ số cho số từ 5 chữ số — 一亿两千万 ⇒ "120 000 000", 两万四千年 ⇒ "24 000 năm"; số đến 4 chữ số giữ liền (两千零二十年 ⇒ "2020 năm"). `QuickTranslationNumberFormatter.renderNumeral` gọi cho số `<n>` đổi từ chữ Hán có bậc, kể cả từng số của dạng liệt kê ("10 000, 20 000"); chữ số Ả Rập có sẵn trong chữ gốc và số đọc từng chữ số (二〇二〇) giữ nguyên văn.
+- Giọng đọc nhận số liền: `TTSReplacementManager.applyReplacements` (mọi giọng nhận chữ chunk qua đây) bỏ dấu ngăn nằm **giữa hai chữ số** ngay đầu hàm — trước luật thay thế và trước `TTSNumberSeparatorMode` (nó coi khoảng trắng giữa hai số là chỗ ngắt cụm ⇒ sẽ đọc "120, 000, 000"). Highlight tính trên chữ hiển thị nên không lệch.
+- `TTSParagraphBuilder`: đường lùi cắt chunk ở khoảng trắng bỏ qua U+202F ⇒ không cắt đôi một số.
+- `VietPhraseTokenizer`: số có dấu ngăn là **một** token (như số thập phân `14.8`, `groupedNumberEnd`) — chữ do rule viết lại được tách từ lại rồi nối bằng dấu cách, tách ở dấu ngăn là ra "120 ‹dấu› 000" (hiển thị vỡ, giọng đọc không bỏ được dấu).
+- `VietnameseNumberSpeller` (NghiTTS, VieNeu): từ 1.000 tỷ trở lên đọc tiếp phần trước "tỷ" — 10¹² ⇒ "một nghìn tỷ", 10¹⁶ ⇒ "mười triệu tỷ", 10¹⁸ ⇒ "một tỷ tỷ" — thay vì từng chữ số (万亿 = 10¹² của `<n>`). vtts tự đọc tới 15 chữ số, không đổi.
+- Hệ quả: Tìm trong chương gõ "120000000" không khớp "120 000 000"; tên chương do rule dịch in số ≥ 10 000 cũng có dấu ngăn; chỗ hiện chữ của giọng đọc (câu đang đọc ở sheet nghe) thấy số liền.
+- Không đổi: `<y> <h> <d> <m>`, số do VietPhrase dịch, bản Android (repo riêng).
+- Rules: `translation.md` (đoạn Token số lớn `<n>`), `tts.md` (đoạn thay thế từ theo token).
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1248] - 2026-12-07
 
 ### feat: hàng Tiền / Hậu ở màn Sửa từ của Lọc name local chỉ hiện tiền tố / hậu tố thuộc Phân loại đang chọn

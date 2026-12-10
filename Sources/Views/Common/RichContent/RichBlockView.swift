@@ -101,7 +101,7 @@ struct RichBlockView: View {
     private func imageBlock(url: String, caption: String) -> some View {
         VStack(spacing: 4) {
             Button { onOpenImage(url) } label: {
-                RichRemoteImage(url: url, headers: headers)
+                RichRemoteImage(url: url, headers: headers, limitsToNaturalSize: true)
             }
             .buttonStyle(.plain)
             if !caption.isEmpty {
