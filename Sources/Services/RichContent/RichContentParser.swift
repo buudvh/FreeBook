@@ -8,7 +8,8 @@ import SwiftSoup
 ///   `video` / `audio`, `iframe`) cắt đoạn; thẻ chữ (`b` / `strong`, `i` / `em`, `code`, `s` / `del`, `a`, `span`…) gom vào
 ///   đoạn đang dựng, `br` = xuống dòng.
 /// - Ảnh: `data-src` / `data-original` / `src` (bỏ `data:`), URL tương đối ghép `baseURL`; `img[data-inline]`, `.smilie`,
-///   `.emoji` hay ảnh khai cỡ ≤ 40 ⇒ ảnh cỡ chữ trong đoạn (HardForum).
+///   `.emoji` hay ảnh khai cỡ ≤ 40 ⇒ ảnh cỡ chữ trong đoạn (HardForum); ảnh nằm giữa dòng chữ của `p` / `li` và biểu cảm
+///   `alt="[…]"` cũng vậy (icon 📹 / biểu cảm Weibo, 1.3.1275). Bảng có ảnh ⇒ lưới ảnh / ảnh có chú thích (`tableBlocks`).
 /// - Trích dẫn: `data-fold` (HardForum) hoặc chữ > `foldLength` ⇒ thu gọn mặc định. Blockquote của X / Instagram / TikTok /
 ///   Reddit / Threads và `div.fb-*` ⇒ thẻ embed; iframe của site quen ⇒ embed, iframe khác bỏ (`RichEmbedDetector`).
 /// - Bỏ `script`, `style`, `noscript`, `form`, `button`, `input`, `svg`, `canvas`.
@@ -93,8 +94,7 @@ enum RichContentParser {
                     .filter { !$0.isEmpty }
                 if !items.isEmpty { append(.list(ordered: tag == "ol", items: items)) }
             case "table":
-                let rows = RichContentParser.tableRows(element)
-                if !rows.isEmpty { append(.table(rows)) }
+                for block in RichContentParser.tableBlocks(element, baseURL: baseURL) { append(block) }
             case "pre":
                 let code = RichContentParser.preformattedText(element)
                 if !code.isEmpty { append(.code(code)) }

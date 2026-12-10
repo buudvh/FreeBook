@@ -28,15 +28,13 @@ struct RichContentView: View {
                     onOpenImage: onOpenImage,
                     onPlayMedia: onPlayMedia
                 )
-                .contentShape(Rectangle())
-                .onLongPressGesture(minimumDuration: 0.45) {
-                    guard Self.isTextBlock(block) else { return }
+                .modifier(OriginalToggle(isEnabled: Self.isTextBlock(block)) {
                     if originalBlocks.contains(index) {
                         originalBlocks.remove(index)
                     } else {
                         originalBlocks.insert(index)
                     }
-                }
+                })
             }
         }
         .environment(\.openURL, OpenURLAction { url in
@@ -49,7 +47,25 @@ struct RichContentView: View {
     private static func isTextBlock(_ block: RichBlock) -> Bool {
         switch block {
         case .paragraph, .heading, .quote, .list, .table, .linkCard: return true
-        case .image, .code, .rule, .media, .embed: return false
+        case .image, .code, .rule, .media, .embed, .gallery: return false
+        }
+    }
+
+    /// Nhấn giữ đổi gốc / bản dịch — **chỉ** gắn cho khối chữ (1.3.1275): cử chỉ nằm trên khối video phát tại chỗ sẽ đè lên
+    /// nút của trình phát. Dùng chung với màn bài báo (`NewsArticleContentView`).
+    struct OriginalToggle: ViewModifier {
+        let isEnabled: Bool
+        let action: () -> Void
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if isEnabled {
+                content
+                    .contentShape(Rectangle())
+                    .onLongPressGesture(minimumDuration: 0.45, perform: action)
+            } else {
+                content
+            }
         }
     }
 }

@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1275] - 2026-12-10
+
+### fix: diễn đàn & tin tức — icon trong dòng chữ vẽ cỡ chữ, video phát tại chỗ, lưới ảnh Weibo
+
+- Anh Bửu (ảnh chụp bài Weibo): "hình camera đó chỉ là biểu tượng đính kèm video thôi mà hiển thị to như vậy", "Sửa video trong diễn đàn cho phép xem tại chỗ luôn, người dùng cần full màn hình thì bấm vào xem", "Phân trang lỗi với ext baikebaidu thôi".
+- **baikebaidu** (tiện ích tin tức v5 của Đường đen, giải mã để đọc): `browse.js` trả **8 mục / trang** + `data2` = số trang kế ⇒ luật cũ "≥ 10 mục / trang" dừng ở trang 1. Luật diễn đàn / tin tức của 1.3.1273 (`PaginatedNovelLoader.pagesByTokenOnly`, loại đọc từ `plugin.json` của gói đã cài) đã bắt đúng trường hợp này — không sửa thêm. Ghi chú User-Agent của `vnexpress` ở 1.3.1273 không phải nguyên nhân (anh: chỉ baikebaidu lỗi).
+- **Icon 📹 vẽ to cả bề ngang**: Weibo chèn icon trước tên video `<p><img src="…video_default.png">Tên video</p>` (tiện ích bỏ hết lớp / cỡ của ảnh) ⇒ ảnh không khai cỡ nào cũng thành ảnh khối. `RichContentParser.isInlineImage`: thêm ảnh nằm **giữa dòng chữ** của `p` / `li` (`isInTextLine`: cùng dòng — tới `<br>` / thẻ khối, bỏ qua ảnh khác — có chữ; khai cỡ > 120 thì không) và `alt` ngắn dạng `[…]` (biểu cảm Weibo — `isMarkedInline`). Chỉ xét trong `p` / `li`: XenForo đặt ảnh thật cạnh chữ ngay trong `div`, ảnh đó giữ ảnh khối.
+- Ảnh cỡ chữ vẽ thật (`RichInlineParagraphView`; trước chỉ ký hiệu "☺︎"): tải kèm header của bài, vẽ lại cao ~1,1 cỡ chữ, ghép vào `Text` (`renderingMode(.original)`); đang tải ⇒ ký hiệu ảnh mờ. Bản dịch: ảnh đứng trước chữ đầu tiên giữ đầu dòng, ảnh khác dồn cuối. Ảnh tải về mà to (≥ 240 × 160 px — ảnh thật lỡ nằm cạnh chữ) ⇒ vẽ đủ khung dưới đoạn. Đoạn không có ảnh giữ nguyên `Text(AttributedString)` (cách bấm link không đổi).
+- **Video phát tại chỗ** (`RichInlineVideoView`): chạm ▶ ⇒ `AVPlayerViewController` nhúng ngay trong bài với nút điều khiển của hệ thống — nút phóng to của nó mở toàn màn. Player chỉ tạo khi bấm; mỗi lúc một video (`RichInlinePlaybackCenter` — bấm video khác thì video cũ dừng, về poster); hàng bị `LazyVStack` gỡ ⇒ dừng, nhả player. Không PiP (đã bỏ từ 1.3.751), không giành màn khoá (`updatesNowPlayingInfoCenter = false`); khung theo tỉ lệ poster (kẹp 4:5 … 2:1) để bấm ▶ không đổi chiều cao. Áp cả màn bài báo (dùng chung `RichBlockView`); `<audio>` vẫn mở trình phát toàn màn (`RichMediaPlayerView`). Nhấn giữ đổi gốc / bản dịch chỉ gắn cho khối có chữ (`RichContentView.OriginalToggle`) — không đè nút trình phát.
+- **Ảnh của bài Weibo nhiều ảnh bị mất**: tiện ích xếp ảnh vào `<table>` mà bảng chỉ lấy chữ. `RichContentParser.tableBlocks`: một ảnh ⇒ ảnh + chú thích (chữ của bảng); nhiều ảnh ⇒ khối mới `RichBlock.gallery` (`RichImageGridView`: ô vuông 2 cột với 2 / 4 ảnh, còn lại 3 cột; chạm mở trình xem) rồi bảng chữ nếu có.
+- CI của 1.3.1273 (run 48532337002) xanh, log không còn cảnh báo "backward matching". Bản này chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — chưa kiểm chạm vào trình phát có làm ẩn / hiện thanh đầu màn đọc (cử chỉ chạm của cả danh sách) hay không.
+
 ## [1.3.1274] - 2026-12-10
 
 ### fix: tải vô hạn diễn đàn & tin tức — giữ chỗ cắm trang {0}, nối trang lỗi có "Mở link lỗi"
@@ -358,14 +370,4 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - `ReaderChapterListView+Refresh`: dựng link trong `catch` bằng `SourceErrorLink.resolve(from:fallback:host:)` (URL fetch lỗi ⇒ fetch cuối ⇒ URL chi tiết truyện, như "Tải lại lỗi" của Chi tiết). `.errorLinkBrowser` gắn ở sheet mục lục: đóng trình duyệt ⇒ chép cookie, toast "Đang thử lại…", cập nhật lại mục lục.
 - Trình duyệt mở từ sheet vẫn làm `ReaderView` nằm dưới sheet chạy `onDisappear` (cùng kiểu `LocalNameFilterSheet` từng gặp) ⇒ sheet báo `onErrorLinkBrowserChange(true)` trước khi mở, `false` khi đóng (qua `ReaderChapterListHost`, closure không vào `==`); `ReaderView` giữ `tocErrorBrowserCoversReader` và bỏ `shutdown` + bootstrap lần hiện lại như với link lỗi tải chương.
 - Rules: `extensions-js.md` (đoạn "Mở link lỗi"), `ui-conventions.md` (Mục lục & thẻ Chi tiết).
-- Chưa build được (Windows), chưa thử trên máy.
-
-## [1.3.1245] - 2026-12-06
-
-### feat: nút QT và EN / VI tiện ích ở màn Sửa từ của Lọc name local chỉ dịch phần lõi rồi ghép lại tiền tố / hậu tố
-
-- Anh Bửu: "Nút dịch của phần lọc name hãy chỉ dịch lõi rồi ghép lại". Trước đây chỉ hai nút Nhật / Anh bóc tiền tố / hậu tố (1.3.1187); QT và cặp EN / VI của tiện ích dịch cả phần đang chọn.
-- `MeaningTranslateButtonRow.run` hỏi nguồn `dictEntryPhoneticAffixes` cho **mọi** nút (lúc bấm), tách bằng `LocalNameFilterPhonetic.split` (hậu tố dài nhất ở cuối, rồi tiền tố dài nhất ở đầu, lõi ≥ 1 chữ); QT dịch `core` bằng `translateTerm`, tiện ích dịch `core` bằng `TranslationExtensionRunner.translateText`, rồi `Split.assemble` gắn nghĩa mục theo vị trí trước / sau — 班森长老 ⇒ QT "Ban Sâm trưởng lão", EN "Benson trưởng lão" (nghĩa mục là nghĩa tiếng Việt của danh sách, kể cả nút EN).
-- Phạm vi giữ như Nhật / Anh: chỉ màn Sửa từ mở từ màn duyệt Lọc name local, chỉ khi name bật công tắc Tiền tố / Hậu tố, chỉ mục cùng nhóm; không bóc được mục nào hoặc nơi khác (panel Dịch, Sửa từ VP / Name, danh sách Hậu tố, Họ…) ⇒ dịch cả phần chọn như cũ. Lõi dịch ra rỗng ⇒ toast không dịch được, ô nghĩa giữ nguyên.
-- Log `🌐 [MeaningTranslate] … (lõi X) ⇒ …` cho tiện ích; QT chỉ ghi khi có bóc. Doc comment `DictEntryEditPhoneticButtons.AffixSource`, `LocalNameFilterPhonetic`, `ReaderAINameReviewSheet+Edit` và rules `name-filter.md` / `ui-conventions.md` cập nhật theo.
 - Chưa build được (Windows), chưa thử trên máy.

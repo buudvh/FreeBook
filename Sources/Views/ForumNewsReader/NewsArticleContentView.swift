@@ -50,8 +50,9 @@ struct NewsArticleContentView: View {
                             onOpenImage: { onOpenImage($0, article.headers) },
                             onPlayMedia: { onPlayMedia($0, article.headers) }
                         )
-                        .contentShape(Rectangle())
-                        .onLongPressGesture(minimumDuration: 0.45) { toggleOriginal(index, block: block) }
+                        .modifier(RichContentView.OriginalToggle(isEnabled: !block.plainText.isEmpty) {
+                            toggleOriginal(index, block: block)
+                        })
                         .id(index)
                     }
                     footer(article)

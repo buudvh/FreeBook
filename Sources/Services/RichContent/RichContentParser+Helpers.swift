@@ -94,14 +94,82 @@ extension RichContentParser {
         return nil
     }
 
-    /// Ảnh cỡ chữ: `data-inline`, lớp `smilie` / `emoji` / `emoticon`, hoặc khai cỡ ≤ 40.
+    /// Ảnh cỡ chữ: có dấu (`isMarkedInline`), hoặc nằm giữa dòng chữ (`isInTextLine`) mà không khai cỡ > 120.
     static func isInlineImage(_ element: Element) -> Bool {
+        if isMarkedInline(element) { return true }
+        let declared = ["width", "height"].compactMap { attribute(element, $0).flatMap { Int($0) } }
+        return (declared.max() ?? 0) <= 120 && isInTextLine(element)
+    }
+
+    /// Dấu ảnh cỡ chữ: `data-inline`, lớp `smilie` / `emoji` / `emoticon`, khai cỡ ≤ 40, hoặc `alt` ngắn dạng `[…]` (biểu cảm
+    /// Weibo `[笑cry]` — tiện ích bỏ hết lớp / cỡ, chỉ giữ `src` + `alt`).
+    static func isMarkedInline(_ element: Element) -> Bool {
         if element.hasAttr("data-inline") { return true }
         let classes = ((try? element.className()) ?? "").lowercased()
         if ["smilie", "emoji", "emoticon"].contains(where: { classes.contains($0) }) { return true }
         let width = attribute(element, "width").flatMap { Int($0) } ?? Int.max
         let height = attribute(element, "height").flatMap { Int($0) } ?? Int.max
-        return width <= 40 || height <= 40
+        if width <= 40 || height <= 40 { return true }
+        guard let alt = attribute(element, "alt") else { return false }
+        return alt.count <= 12 && alt.hasPrefix("[") && alt.hasSuffix("]")
+    }
+
+    /// Ảnh nằm **giữa dòng chữ** của một đoạn `p` / `li` (1.3.1275, ảnh chụp của anh Bửu: Weibo chèn icon 📹 trước tên video
+    /// `<p><img src="…video_default.png">Tên video</p>` ⇒ trước vẽ thành ảnh to cả bề ngang): cùng dòng — tới `<br>` / thẻ khối
+    /// gần nhất, bỏ qua ảnh khác — có chữ; ảnh bọc trong `a` / `span`… thì xét tiếp anh em của thẻ bọc. Chỉ xét trong `p` /
+    /// `li`: XenForo đặt ảnh thật cạnh chữ ngay trong `div` không `<br>` — ảnh đó không được thu nhỏ.
+    static func isInTextLine(_ element: Element) -> Bool {
+        var paragraph = element.parent()
+        while let current = paragraph, inlineWrapperTags.contains(current.tagName().lowercased()) {
+            paragraph = current.parent()
+        }
+        guard let tag = paragraph?.tagName().lowercased(), tag == "p" || tag == "li" else { return false }
+        var node: Node = element
+        for _ in 0..<4 {
+            if lineHasText(beside: node) { return true }
+            guard let parent = node.parent() as? Element, inlineWrapperTags.contains(parent.tagName().lowercased()) else {
+                return false
+            }
+            node = parent
+        }
+        return false
+    }
+
+    /// Thẻ chữ có thể bọc ngoài ảnh.
+    private static let inlineWrapperTags: Set<String> = ["a", "span", "b", "strong", "i", "em", "u", "s", "del", "font",
+                                                         "small", "big", "sup", "sub", "label", "mark", "abbr", "cite"]
+    /// Thẻ kết thúc một dòng khi dò chữ cạnh ảnh.
+    private static let lineBreakingTags: Set<String> = [
+        "br", "p", "li", "div", "section", "article", "header", "footer", "main", "aside", "center", "details", "summary",
+        "nav", "dl", "dd", "dt", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "ul", "ol", "table", "tr", "td", "th",
+        "pre", "hr", "figure", "video", "audio", "iframe",
+    ]
+
+    /// Anh em trước hoặc sau của `node` trên cùng dòng có chữ.
+    private static func lineHasText(beside node: Node) -> Bool {
+        for forward in [false, true] {
+            var cursor = forward ? node.nextSibling() : node.previousSibling()
+            while let current = cursor {
+                if let hasText = lineVerdict(current) {
+                    if hasText { return true }
+                    break
+                }
+                cursor = forward ? current.nextSibling() : current.previousSibling()
+            }
+        }
+        return false
+    }
+
+    /// `true` = chữ, `false` = hết dòng (`<br>` / thẻ khối), `nil` = bỏ qua (khoảng trắng, ảnh, thẻ không chữ).
+    private static func lineVerdict(_ node: Node) -> Bool? {
+        if let text = node as? TextNode {
+            return text.getWholeText().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : true
+        }
+        guard let element = node as? Element else { return nil }
+        let tag = element.tagName().lowercased()
+        if lineBreakingTags.contains(tag) { return false }
+        if tag == "img" { return nil }
+        return ((try? element.text()) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : true
     }
 
     // MARK: - Khối đặc biệt
@@ -128,6 +196,22 @@ extension RichContentParser {
             return nil
         }
         return RichEmbedDetector.page(url: href)
+    }
+
+    /// Bảng ⇒ khối (1.3.1275): trước chỉ lấy chữ nên **mọi ảnh trong bảng mất** (Weibo xếp ảnh của bài nhiều ảnh vào
+    /// `<table>`; báo hay để ảnh + chú thích trong bảng). Một ảnh ⇒ ảnh có chú thích = chữ của bảng (chữ dài ⇒ ảnh rồi bảng);
+    /// nhiều ảnh ⇒ lưới ảnh rồi bảng chữ nếu có. Ảnh cỡ chữ có dấu (`isMarkedInline`) không tính. Bảng không ảnh ⇒ như cũ.
+    static func tableBlocks(_ table: Element, baseURL: String?) -> [RichBlock] {
+        var urls: [String] = []
+        for image in (try? table.select("img").array()) ?? [] where !isMarkedInline(image) {
+            if let url = imageURL(image, baseURL: baseURL), !urls.contains(url) { urls.append(url) }
+        }
+        let rows = tableRows(table)
+        let textBlocks: [RichBlock] = rows.isEmpty ? [] : [.table(rows)]
+        guard let first = urls.first else { return textBlocks }
+        guard urls.count == 1 else { return [.gallery(urls)] + textBlocks }
+        let caption = rows.map { $0.filter { !$0.isEmpty }.joined(separator: " ") }.joined(separator: "\n")
+        return caption.count <= 200 ? [.image(url: first, caption: caption)] : [.image(url: first, caption: "")] + textBlocks
     }
 
     /// Hàng của bảng (ô `th` / `td`, chữ đã gộp khoảng trắng); hàng rỗng bỏ.

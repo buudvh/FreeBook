@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1245] - 2026-12-06
+
+### feat: nút QT và EN / VI tiện ích ở màn Sửa từ của Lọc name local chỉ dịch phần lõi rồi ghép lại tiền tố / hậu tố
+
+- Anh Bửu: "Nút dịch của phần lọc name hãy chỉ dịch lõi rồi ghép lại". Trước đây chỉ hai nút Nhật / Anh bóc tiền tố / hậu tố (1.3.1187); QT và cặp EN / VI của tiện ích dịch cả phần đang chọn.
+- `MeaningTranslateButtonRow.run` hỏi nguồn `dictEntryPhoneticAffixes` cho **mọi** nút (lúc bấm), tách bằng `LocalNameFilterPhonetic.split` (hậu tố dài nhất ở cuối, rồi tiền tố dài nhất ở đầu, lõi ≥ 1 chữ); QT dịch `core` bằng `translateTerm`, tiện ích dịch `core` bằng `TranslationExtensionRunner.translateText`, rồi `Split.assemble` gắn nghĩa mục theo vị trí trước / sau — 班森长老 ⇒ QT "Ban Sâm trưởng lão", EN "Benson trưởng lão" (nghĩa mục là nghĩa tiếng Việt của danh sách, kể cả nút EN).
+- Phạm vi giữ như Nhật / Anh: chỉ màn Sửa từ mở từ màn duyệt Lọc name local, chỉ khi name bật công tắc Tiền tố / Hậu tố, chỉ mục cùng nhóm; không bóc được mục nào hoặc nơi khác (panel Dịch, Sửa từ VP / Name, danh sách Hậu tố, Họ…) ⇒ dịch cả phần chọn như cũ. Lõi dịch ra rỗng ⇒ toast không dịch được, ô nghĩa giữ nguyên.
+- Log `🌐 [MeaningTranslate] … (lõi X) ⇒ …` cho tiện ích; QT chỉ ghi khi có bóc. Doc comment `DictEntryEditPhoneticButtons.AffixSource`, `LocalNameFilterPhonetic`, `ReaderAINameReviewSheet+Edit` và rules `name-filter.md` / `ui-conventions.md` cập nhật theo.
+- Chưa build được (Windows), chưa thử trên máy.
+
 ## [1.3.1244] - 2026-12-05
 
 ### chore: ghi chú rules theo hàng nghĩa viết liền và cụm nút dịch QT · Nhật · Anh · tiện ích (1.3.1242–1243)

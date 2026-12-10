@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Vẽ một `RichBlock` (đợt C plan 2026-12-10): đoạn / tiêu đề (dịch cả khối một lượt — chữ không đổi thì giữ đậm / nghiêng /
-/// link), ảnh (chạm mở trình xem), trích dẫn (dài thì thu gọn "Xem thêm ⌄"), danh sách, bảng (cuộn ngang), mã, kẻ ngang,
-/// video / âm thanh (ô poster + ▶), embed, thẻ link. Khối lồng (trích dẫn, danh sách) dựng lại chính view này qua `AnyView`
+/// link; đoạn có ảnh cỡ chữ ⇒ `RichInlineParagraphView`), ảnh (chạm mở trình xem), lưới ảnh, trích dẫn (dài thì thu gọn
+/// "Xem thêm ⌄"), danh sách, bảng (cuộn ngang), mã, kẻ ngang, video (phát tại chỗ — `RichInlineVideoView`) / âm thanh (mở
+/// trình phát toàn màn), embed, thẻ link. Khối lồng (trích dẫn, danh sách) dựng lại chính view này qua `AnyView`
 /// (kiểu `some View` không tự tham chiếu được).
 struct RichBlockView: View {
     let block: RichBlock
@@ -26,6 +27,8 @@ struct RichBlockView: View {
             textBlock(inlines, scale: [1.5, 1.35, 1.2, 1.1, 1.05, 1.0][min(max(level, 1), 6) - 1], weight: .bold)
         case .image(let url, let caption):
             imageBlock(url: url, caption: caption)
+        case .gallery(let urls):
+            RichImageGridView(urls: urls, headers: headers, onOpenImage: onOpenImage)
         case .quote(let blocks, let foldable):
             quoteBlock(blocks, foldable: foldable)
         case .list(let ordered, let items):
@@ -69,19 +72,28 @@ struct RichBlockView: View {
 
     @ViewBuilder
     private func textBlock(_ inlines: [RichBlock.Inline], scale: CGFloat, weight: Font.Weight) -> some View {
-        let original = RichBlock.plainText(inlines)
-        let shown = showsOriginal ? original : translate(original)
-        Group {
-            if shown == original {
-                Text(RichInlineText.attributed(inlines, style: style, scale: scale, weight: weight))
-            } else {
-                Text(shown).font(style.font(scale: scale, weight: weight))
+        if Self.hasInlineImage(inlines) {
+            RichInlineParagraphView(inlines: inlines, style: style, scale: scale, weight: weight, headers: headers,
+                                    translate: translate, showsOriginal: showsOriginal, onOpenImage: onOpenImage)
+        } else {
+            let original = RichBlock.plainText(inlines)
+            let shown = showsOriginal ? original : translate(original)
+            Group {
+                if shown == original {
+                    Text(RichInlineText.attributed(inlines, style: style, scale: scale, weight: weight))
+                } else {
+                    Text(shown).font(style.font(scale: scale, weight: weight))
+                }
             }
+            .foregroundColor(style.textColor)
+            .lineSpacing(style.lineSpacing)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundColor(style.textColor)
-        .lineSpacing(style.lineSpacing)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private static func hasInlineImage(_ inlines: [RichBlock.Inline]) -> Bool {
+        inlines.contains { if case .image = $0 { return true } else { return false } }
     }
 
     // MARK: - Ảnh / media
@@ -101,10 +113,13 @@ struct RichBlockView: View {
         }
     }
 
+    /// Video phát tại chỗ (`RichInlineVideoView`, 1.3.1275); âm thanh vẫn mở trình phát toàn màn qua `onPlayMedia`.
     @ViewBuilder
     private func mediaBlock(kind: RichBlock.MediaKind, src: String, poster: String) -> some View {
-        Button { onPlayMedia(src) } label: {
-            if kind == .audio {
+        if kind == .video {
+            RichInlineVideoView(src: src, poster: poster, headers: headers)
+        } else {
+            Button { onPlayMedia(src) } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "play.circle.fill")
                         .font(.system(size: 28))
@@ -115,22 +130,10 @@ struct RichBlockView: View {
                 .foregroundColor(style.linkColor)
                 .padding(10)
                 .background(style.cardColor, in: RoundedRectangle(cornerRadius: 8))
-            } else {
-                ZStack {
-                    if poster.isEmpty {
-                        Color.black.aspectRatio(16.0 / 9.0, contentMode: .fit)
-                    } else {
-                        RichRemoteImage(url: poster, headers: headers)
-                    }
-                    Image(systemName: "play.circle.fill")
-                        .font(.system(size: 48))
-                        .foregroundColor(.white.opacity(0.9))
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 8))
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Phát âm thanh")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(kind == .audio ? "Phát âm thanh" : "Phát video")
     }
 
     // MARK: - Khối lồng

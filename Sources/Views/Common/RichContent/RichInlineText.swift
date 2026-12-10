@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Đoạn chữ có định dạng (`RichBlock.Inline`) ⇒ `AttributedString` cho `Text`: đậm / nghiêng / mã / gạch, link màu nhấn
 /// (chạm ⇒ `openURL` của môi trường — `RichContentView` chuyển sang trình duyệt trong app), xuống dòng. Ảnh cỡ chữ (smilie)
-/// không ghép được ảnh mạng vào `Text` ⇒ thay bằng ký hiệu mặt cười.
+/// ⇒ ký hiệu mặt cười — chỉ còn là đường lùi: đoạn có ảnh vẽ bằng `RichInlineParagraphView` (ảnh thật, 1.3.1275).
 enum RichInlineText {
     static func attributed(_ inlines: [RichBlock.Inline], style: RichContentStyle, scale: CGFloat = 1,
                            weight: Font.Weight = .regular) -> AttributedString {

@@ -8,7 +8,7 @@ indirect enum RichBlock: Hashable, Sendable {
     enum Inline: Hashable, Sendable {
         case text(String, Style)
         case link(String, url: String)
-        /// Ảnh cỡ chữ (smilie, `img[data-inline]`).
+        /// Ảnh cỡ chữ (smilie, `img[data-inline]`, icon / biểu cảm giữa dòng chữ — `RichContentParser.isInlineImage`).
         case image(url: String)
         case lineBreak
     }
@@ -39,6 +39,8 @@ indirect enum RichBlock: Hashable, Sendable {
     case paragraph([Inline])
     case heading(level: Int, [Inline])
     case image(url: String, caption: String)
+    /// Lưới ảnh vuông (bảng chỉ chứa ảnh — Weibo xếp ảnh của bài nhiều ảnh vào `<table>`); chạm một ô mở trình xem ảnh.
+    case gallery([String])
     /// Trích dẫn (lồng nhau được); `foldable` ⇒ dài, thu gọn mặc định (`data-fold` hoặc > `RichContentParser.foldLength`).
     case quote([RichBlock], foldable: Bool)
     case list(ordered: Bool, items: [[RichBlock]])
@@ -67,7 +69,7 @@ indirect enum RichBlock: Hashable, Sendable {
             return text
         case .linkCard(_, let title):
             return title
-        case .rule, .media, .embed:
+        case .rule, .media, .embed, .gallery:
             return ""
         }
     }
