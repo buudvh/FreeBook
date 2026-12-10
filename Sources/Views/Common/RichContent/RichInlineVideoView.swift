@@ -105,14 +105,8 @@ struct RichInlineVideoView: View {
         .onChange(of: playback.isPlaying) { _, playing in
             if playing { chrome.scheduleAutoHide(playback) } else { chrome.showControls(playback) }
         }
-        // Điều khiển ẩn hoặc bài đang cuộn ⇒ đóng băng số thời gian (`RichVideoPlayback.inlineTimeFrozen`).
-        .onChange(of: chrome.controlsVisible, initial: true) { _, _ in syncTimeFreeze(playback) }
-        .onChange(of: RichInlinePlaybackCenter.shared.isHostScrolling) { _, _ in syncTimeFreeze(playback) }
-    }
-
-    @MainActor
-    private func syncTimeFreeze(_ playback: RichVideoPlayback) {
-        playback.setInlineTimeFrozen(!chrome.controlsVisible || RichInlinePlaybackCenter.shared.isHostScrolling)
+        // Điều khiển ẩn (hoặc bài đang cuộn — center đẩy thẳng) ⇒ đóng băng số thời gian (`RichVideoPlayback.inlineTimeFrozen`).
+        .onChange(of: chrome.controlsVisible, initial: true) { _, visible in playback.setInlineControlsVisible(visible) }
     }
 
     @MainActor

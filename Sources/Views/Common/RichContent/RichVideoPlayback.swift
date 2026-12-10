@@ -29,8 +29,12 @@ final class RichVideoPlayback {
     var isFullscreen = false
     /// Khung tại chỗ đang ẩn điều khiển hoặc bài đang cuộn (1.3.1282, anh Bửu: "phát video tại chỗ trong diễn đàn thì bị
     /// giật scroll loạn") ⇒ nhịp 0,5 giây chỉ ghi số vào trong, không đổi `currentSeconds` / `bufferedSeconds`: mỗi lần đổi
-    /// là `LazyVStack` của bài dựng lại bố cục giữa lúc cuộn. Toàn màn luôn chạy số. Đổi qua `setInlineTimeFrozen(_:)`.
+    /// là `LazyVStack` của bài dựng lại bố cục giữa lúc cuộn. Toàn màn luôn chạy số. Hai đầu vào đẩy thẳng vào đây (không qua
+    /// trạng thái quan sát — đổi chúng không làm hàng của bài vẽ lại): `setInlineControlsVisible` (khung tại chỗ),
+    /// `setHostScrolling` (`RichInlinePlaybackCenter`).
     @ObservationIgnored private(set) var inlineTimeFrozen = false
+    @ObservationIgnored private var inlineControlsVisible = true
+    @ObservationIgnored private var hostScrolling = false
     @ObservationIgnored private var liveSeconds: Double = 0
     @ObservationIgnored private var liveBufferedSeconds: Double = 0
 
@@ -89,8 +93,19 @@ final class RichVideoPlayback {
         player.isMuted = muted
     }
 
-    /// Khung tại chỗ đóng / mở băng số thời gian; mở lại ⇒ đẩy số mới ngay (điều khiển vừa hiện không đứng số cũ).
-    func setInlineTimeFrozen(_ frozen: Bool) {
+    func setInlineControlsVisible(_ visible: Bool) {
+        inlineControlsVisible = visible
+        updateInlineTimeFreeze()
+    }
+
+    func setHostScrolling(_ scrolling: Bool) {
+        hostScrolling = scrolling
+        updateInlineTimeFreeze()
+    }
+
+    /// Mở băng ⇒ đẩy số mới ngay (điều khiển vừa hiện không đứng số cũ).
+    private func updateInlineTimeFreeze() {
+        let frozen = !inlineControlsVisible || hostScrolling
         guard frozen != inlineTimeFrozen else { return }
         inlineTimeFrozen = frozen
         if !frozen { publishTime() }

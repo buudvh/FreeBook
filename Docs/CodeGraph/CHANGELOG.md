@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1283] - 2026-12-10
+
+### fix: video tại chỗ — cờ đang cuộn không làm khung video vẽ lại, log khi bài tự nhảy cỡ / vị trí
+
+- Tiếp 1.3.1282 (giật cuộn khi phát video tại chỗ trong diễn đàn). `RichInlinePlaybackCenter.isHostScrolling` thôi là trạng thái quan sát: center đẩy thẳng vào bản phát (`RichVideoPlayback.setHostScrolling`), khung tại chỗ đẩy trạng thái hiện / ẩn điều khiển (`setInlineControlsVisible`), bản phát tự tính có đóng băng số thời gian không ⇒ bắt đầu / thôi cuộn không còn làm hàng video (và lớp điều khiển) vẽ lại.
+- Chẩn đoán thêm (iOS 18+, theo công tắc log, gộp tối đa một dòng / giây): chiều cao nội dung bài đổi > 2 pt, hoặc vị trí cuộn nhảy > 20 pt lúc không ai cuộn, trong khi video tại chỗ đang phát ⇒ `🎞️ [RichVideo] Video tại chỗ đang phát: cao nội dung đổi N lần (… pt), vị trí nhảy lúc không cuộn M lần (… pt)`. Bắt được cả kiểu giật trong cùng một bài dài (dòng "đầu màn hình nhảy ngược" của 1.3.1282 chỉ bắt khi bài đầu màn hình đổi).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1282] - 2026-12-10
 
 ### fix: diễn đàn & tin tức — phát video tại chỗ không làm giật cuộn bài
@@ -307,14 +315,4 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Code: `ManageDefinitionsDraft` (+ `ManageDefinitionsDraft+HanViet`: `hanVietSources`, `hanVietReading`, `hanVietChanges`), `ManageDefinitionGroupView.labelIsCharacter`, `ManageDefinitionsView` (bản nháp lúc mở giữ làm `initialDraft`, thay `initialMeanings` và bản dựng lại lúc lưu). Hằng mới `ManageDefinitionsDraft.phienAmSource` thay chuỗi trần `"Phiên âm"` ở `ReaderView+Selection` / `+Suggestions`.
 - Sheet: khoá nhớ chiều cao `Quản lý nghĩa từ|HV<n>` (n = số nhóm HV, tối đa 6), lần đầu 480 + 60 × n.
 - Rules: `translation.md` (đoạn "Nhóm HV của Quản lý nghĩa từ" + đoạn Hán Việt của một từ), `ui-conventions.md` (chiều cao lần đầu).
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1253] - 2026-12-07
-
-### fix: sheet Mục lục của màn đọc truyện tranh bỏ nấc toàn màn, chỉ còn nấc 0,88
-
-- Anh Bửu: "Reader truyện tranh cũng bỏ nấc full nhé" (tiếp 1.3.1252 của Reader truyện chữ).
-- `ComicReaderView`: sheet `ComicChapterListHost` dùng `.presentationDetents([.fraction(0.88)])` (bỏ `.large`) — kéo lên không còn phủ kín màn, kéo xuống là đóng như cũ.
-- Không đổi: tab Mục lục của Chi tiết.
-- Rules: `ui-conventions.md` (đoạn "Sheet cao vừa nội dung").
 - Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

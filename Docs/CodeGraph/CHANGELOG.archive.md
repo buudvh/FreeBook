@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1253] - 2026-12-07
+
+### fix: sheet Mục lục của màn đọc truyện tranh bỏ nấc toàn màn, chỉ còn nấc 0,88
+
+- Anh Bửu: "Reader truyện tranh cũng bỏ nấc full nhé" (tiếp 1.3.1252 của Reader truyện chữ).
+- `ComicReaderView`: sheet `ComicChapterListHost` dùng `.presentationDetents([.fraction(0.88)])` (bỏ `.large`) — kéo lên không còn phủ kín màn, kéo xuống là đóng như cũ.
+- Không đổi: tab Mục lục của Chi tiết.
+- Rules: `ui-conventions.md` (đoạn "Sheet cao vừa nội dung").
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1252] - 2026-12-07
 
 ### fix: sheet Mục lục của Reader bỏ nấc toàn màn, chỉ còn nấc 0,88
