@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1281] - 2026-12-10
+
+### fix: nhãn góc icon tiện ích NSFW ghi "18+", cỡ co theo icon, icon nhỏ chỉ chấm đỏ
+
+- Anh Bửu: "Sửa chữ nfsw ở góc mỗi cover của ext nfsw thành 18+" + "nhiều cover nhỏ tí nhưng nfsw lại y 1 size dẫn đến chữ to quá khổ" (duyệt qua /restate, chọn chấm đỏ cho icon nhỏ). `ExtensionNsfwBadge` có sàn chữ 7pt ⇒ trên icon nguồn 12pt của thẻ bìa Kệ, 14pt của hàng danh sách / mục lục, nhãn "NSFW" to hơn cả icon.
+- Nhãn ghi "18+"; chữ = 0,3 × cỡ icon, trần 13pt (icon 24pt ⇒ 7pt, 36pt ⇒ 11pt, 44 / 84pt ⇒ 13pt), đệm và độ lệch ra ngoài góc tính theo cỡ chữ (trước tính theo cỡ icon ⇒ icon 84pt nhãn lệch xa).
+- Icon dưới 20pt (thẻ bìa Kệ 12pt, hàng danh sách / mục lục Reader, truyện tranh, sheet nghe 14pt, Chi tiết 16pt, Tìm name 18pt) ⇒ chỉ một chấm đỏ viền trắng đường kính 0,4 × cỡ icon.
+- `AGENTS.md`: thêm nhãn này vào ngoại lệ của luật "chỉ ghi NSFW" (1.3.1019) — mọi chữ khác (viên NSFW ở Khám phá, nhóm lọc ở Kệ, Cài đặt) vẫn ghi NSFW.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1280] - 2026-12-10
 
 ### fix: diễn đàn — tên chủ đề ở Kệ / Lịch sử bỏ nhãn <tag>
@@ -305,50 +315,4 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - `ReaderView.readerChapterListSheet`: `.presentationDetents([.fraction(0.88)])` (bỏ `.large`) — kéo lên không còn phủ kín màn, kéo xuống là đóng như cũ. Cùng nấc với sheet Mục lục của sheet nghe (`TTSQuickChapterListSheet`).
 - Không đổi: mục lục màn đọc truyện tranh (`ComicReaderView`, vẫn 0,88 + `.large`), tab Mục lục của Chi tiết.
 - Rules: `ui-conventions.md` (đoạn "Sheet cao vừa nội dung").
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1251] - 2026-12-07
-
-### feat: tiền tố / hậu tố Lọc name local tách danh sách riêng theo Phân loại, lưu chữ đã có là cập nhật nghĩa + vị trí, chọn được cả name
-
-- Lời anh Bửu:
-  - "Ví dụ tôi muốn lưu vào nhân danh nhưng nó có trong địa điểm thì cũng bị chặn"
-  - "nếu lưu lại từ đã có trong danh sách thì sửa nghĩa thành nghĩa mới và vị trí trước sau mới thôi chứ không được chặn"
-  - "bỏ chặn nếu người dùng muốn lưu tiền tố hậu tố hết nguyên từ"
-  - "Mỗi phân loại thì có danh sách tiền tố hậu tố riêng, lưu file riêng đi"
-- Lựa chọn đã duyệt:
-  - Cùng chữ có thể nằm ở nhiều loại.
-  - Ghép nghĩa "Chỉ đúng loại".
-  - Mỗi danh sách lưu bằng khoá cài đặt riêng.
-- **Lưu trữ theo loại**:
-  - Chung: `localNameFilterSuffixOverrides` / `localNameFilterPrefixOverrides` + `Place` / `Sect` / `Term` / `Person`.
-  - Riêng truyện: `localNameFilterBookSuffixes` / `localNameFilterBookPrefixes` + tên loại.
-  - Khoá viết thường chữ đầu nên Backup tự gói.
-  - File gốc vẫn một file, lúc đọc mới tách theo loại.
-- **Dữ liệu cũ** (khoá chung mọi loại, kể cả khôi phục Backup cũ) tự tách lúc đọc lần đầu (`migrateLegacyIfNeeded`, log `🗂️`):
-  - mục gốc bị đổi loại thành bản ẩn ở loại cũ + mục thêm ở loại mới;
-  - JSON hỏng thì ghi `❌` và bỏ khoá cũ.
-- **Một mục = chữ + loại** (`LocalNameFilterSuffixEntry.ItemKey`). Bộ đọc file bỏ trùng theo chữ + loại; Riêng chỉ thắng Chung khi cùng chữ cùng loại.
-- **Không chặn trùng nữa**:
-  - `keyError` chỉ còn luật chữ (1–6 chữ Hán).
-  - Lưu chữ đã có trong danh sách của loại đó là cập nhật nghĩa + vị trí. Màn Sửa từ báo cam "Đã có X ở <loại> — lưu sẽ cập nhật nghĩa, vị trí" (`DictEntryEditListMode.existingNotice`, `LocalNameFilterSuffixEditorSheet+Existing`).
-  - Hộp chọn nơi lưu không còn hàng mờ; hàng ghi "Đã có: … · sẽ cập nhật nghĩa, vị trí".
-  - Sửa mục mà đổi chữ / loại trùng một mục khác cùng phạm vi thì cập nhật mục đó, bỏ mục đang sửa.
-  - Đổi Loại khi sửa là chuyển mục sang danh sách của loại mới.
-  - R → C vẫn hỏi "Ghi đè …?" khi Chung đã có chữ đó cùng loại.
-- **Chọn cả name** làm tiền tố / hậu tố: bỏ chặn ở `LocalNameFilterAffixListFlavor.sourceKeyError`. Mục đó không đổi nghĩa chính name ấy, vì ghép nghĩa cần còn ≥ 1 chữ.
-- **Ghép nghĩa chỉ đúng loại**:
-  - Name chỉ dùng danh sách của loại nó (`LocalNameFilter.Kind.affixKind`; họ tộc không có), nên 青云宗 xếp Địa danh không còn ăn 宗 = tông của Tổ chức.
-  - Bảng ghép theo loại ở `LocalNameFilterSetup`, `LocalNameFilterProperNames`, `+Latin`, `LocalNameFilterMeaningBuilder`.
-  - `rulesVersion` = 6, nên mọi gói tạm ghép lại một lần.
-- **Màn duyệt theo loại đang chọn**:
-  - Hàng Tiền / Hậu: chip ✓, dấu ●, chip "+". Chữ đã có ở loại khác vẫn được gợi ý.
-  - Gạch chân `LocalNameFilterAffixHighlight` nhận loại của name.
-- **Màn danh sách / màn Quản lý**:
-  - Xoá, "Về bản gốc" và "bị che" tính theo chữ + loại.
-  - Chip "Tất cả" gộp mọi loại.
-  - Nhập file giữ định dạng `chữ=nghĩa|loại|vị trí`, mỗi dòng vào đúng danh sách của loại nó.
-  - "Khôi phục mặc định" áp cả bốn loại.
-- File gốc không có chữ nào trùng giữa hai loại (đếm bằng Python), nên bộ dò name không đổi.
-- Rules: `name-filter.md` (đoạn "Mỗi Phân loại một danh sách tiền tố / hậu tố"), `name-filter-engine.md` (tên Latin).
 - Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
