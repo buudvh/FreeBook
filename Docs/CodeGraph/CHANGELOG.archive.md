@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1231] - 2026-12-05
+
+### fix: về chương đang đọc từ sheet nghe khi đang ở Từ điển truyện / danh sách con — đóng màn che rồi Reader mới nhảy
+
+- Anh Bửu 2026-12-05: "bấm vào nhảy tới chương đang đọc không hoạt động khi ở từ điển và các danh sách khác thuộc từ điển".
+- Nguyên nhân: Từ điển truyện mở từ Reader là `fullScreenCover` (1.3.1188), danh sách VP / Name / rule… đẩy tiếp bên trong. Chạm bìa / câu đang đọc ở sheet nghe gửi `navigateReaderToPlayingChapter` ⇒ Reader nhảy ở **bên dưới**, màn Từ điển vẫn che nên trông như không có gì xảy ra. Chỉ màn AI toàn màn tự đóng theo lệnh này.
+- `ReaderView.handlePlayingChapterJumpRequest` (`ReaderView+Controls`): Reader đang bị che bởi Từ điển truyện, Tìm trong chương (toàn màn, 1.3.1192) hoặc Chi tiết đẩy vào từ bìa mục lục (Từ điển mở từ Chi tiết đẩy tiếp trên đó) ⇒ gỡ màn đó, giữ cú nhảy trong `pendingPlayingChapterJump` và chạy khi Reader hiện lại (`onDismiss` của cover / `onAppear`) — nhảy lúc đang bị che thì cuộn tới đoạn có thể bị bỏ lượt. Không bị che ⇒ nhảy ngay như cũ. Lọc name local **không** gỡ (có thể đang duyệt dở).
+- `DictionaryHubView` (trình bày riêng: Reader, truyện tranh, phim) tự đóng theo `openCurrentlyPlayingReader` / `navigateReaderToPlayingChapter` như `ReaderAIFullScreenView` — phủ cả đường Reader bị coi là đã đóng (lệnh đi qua Kệ mở lại Reader). Đóng hai lần vô hại.
+- Log `📖 [Reader] Về chương đang đọc (N) ⇒ đóng … trước, nhảy khi Reader hiện lại`, `📖 [Dictionary] Về chương đang đọc ⇒ đóng màn Từ điển` (cần bật log).
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1201 sang `CHANGELOG.archive.md`.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1230] - 2026-12-05
 
 ### feat: icon Thêm vào kệ thành sách + / sách ✓ (Lucide) ở mọi chỗ — thay dấu ⊕, bookmark và ♡

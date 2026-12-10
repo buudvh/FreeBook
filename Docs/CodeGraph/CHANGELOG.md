@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1261] - 2026-12-10
+
+### chore: bỏ màn thử "Thử nhịp dọc header" ở Cài đặt › Ghi log
+
+- Anh Bửu tick "Bỏ \"Thử nhịp dọc header\"" khi em rà màn thử / chẩn đoán trong Cài đặt (phần giảm IPA anh chọn bỏ qua: "không có chỗ nào gọn hơn nữa thì thôi").
+- Xoá thư mục `Sources/Views/Settings/Logs/HeaderSpacingLab/` (5 file — màn đo nhịp dọc header tạm từ 1.3.1026, chú thích ghi "gỡ khi đã áp xong") và hàng mở nó ở mục Chẩn đoán của `LogSettingsView`. `PageHeaderLayoutProbe` giữ (đầu dò chung của `PageTitleModifier`).
+- Chưa build được (Windows). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1260] - 2026-12-10
 
 ### feat: trình đọc mặc định đổi từ Siri sang vtts
@@ -369,16 +377,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **vtts tự đọc nhanh** (`TTSManager+LiveSpeed.liveSpeedChangeDidFinish(from:)`, gọi một lần khi popup đóng): trình đọc là vtts và tốc độ tự đọc đổi (chỉ khi "vtts tự đọc nhanh tối đa" > 1,0) ⇒ bỏ tiếng đã đệm sau đoạn đang phát qua `discardVieNeuAudioAfterCurrent` (nay `internal`, cùng đường bỏ đệm khi đổi tốc độ tổng hợp VieNeu). Giới hạn: lúc popup còn mở, vài đoạn vtts đã đệm vẫn mang tốc độ tự đọc cũ. Log `[TTSRoute] popup toc do: …` (cần bật log).
 - Ghi chú `.claude/rules/tts.md` (đoạn vtts "Tốc độ chỉ đổi ở sheet Cài đặt TTS…") và `floating-pills.md` (hàng nút sheet nghe) **chưa** cập nhật: hook không cho session con sửa `.claude/` — nội dung cần thêm đã chuyển cho session chính.
 - CHANGELOG 31 entry ⇒ đẩy 1.3.1202 sang `CHANGELOG.archive.md`.
-- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
-
-## [1.3.1231] - 2026-12-05
-
-### fix: về chương đang đọc từ sheet nghe khi đang ở Từ điển truyện / danh sách con — đóng màn che rồi Reader mới nhảy
-
-- Anh Bửu 2026-12-05: "bấm vào nhảy tới chương đang đọc không hoạt động khi ở từ điển và các danh sách khác thuộc từ điển".
-- Nguyên nhân: Từ điển truyện mở từ Reader là `fullScreenCover` (1.3.1188), danh sách VP / Name / rule… đẩy tiếp bên trong. Chạm bìa / câu đang đọc ở sheet nghe gửi `navigateReaderToPlayingChapter` ⇒ Reader nhảy ở **bên dưới**, màn Từ điển vẫn che nên trông như không có gì xảy ra. Chỉ màn AI toàn màn tự đóng theo lệnh này.
-- `ReaderView.handlePlayingChapterJumpRequest` (`ReaderView+Controls`): Reader đang bị che bởi Từ điển truyện, Tìm trong chương (toàn màn, 1.3.1192) hoặc Chi tiết đẩy vào từ bìa mục lục (Từ điển mở từ Chi tiết đẩy tiếp trên đó) ⇒ gỡ màn đó, giữ cú nhảy trong `pendingPlayingChapterJump` và chạy khi Reader hiện lại (`onDismiss` của cover / `onAppear`) — nhảy lúc đang bị che thì cuộn tới đoạn có thể bị bỏ lượt. Không bị che ⇒ nhảy ngay như cũ. Lọc name local **không** gỡ (có thể đang duyệt dở).
-- `DictionaryHubView` (trình bày riêng: Reader, truyện tranh, phim) tự đóng theo `openCurrentlyPlayingReader` / `navigateReaderToPlayingChapter` như `ReaderAIFullScreenView` — phủ cả đường Reader bị coi là đã đóng (lệnh đi qua Kệ mở lại Reader). Đóng hai lần vô hại.
-- Log `📖 [Reader] Về chương đang đọc (N) ⇒ đóng … trước, nhảy khi Reader hiện lại`, `📖 [Dictionary] Về chương đang đọc ⇒ đóng màn Từ điển` (cần bật log).
-- CHANGELOG 31 entry ⇒ đẩy 1.3.1201 sang `CHANGELOG.archive.md`.
 - `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
