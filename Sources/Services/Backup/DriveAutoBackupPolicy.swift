@@ -6,8 +6,9 @@ import Foundation
 /// `.cooldown` / `.daily`, mốc lần chạy cuối nằm trong UserDefaults, và mọi hằng chặn tải khai ở đây
 /// chứ không nhân bản sang coordinator hay view.
 ///
-/// Cờ Drive mặc định bật, nhưng lượt chỉ gửi tới đích đã sẵn sàng; Telegram mặc định tắt và cần
-/// cấu hình Bot trước khi bật.
+/// Cờ Drive mặc định **tắt** (1.3.1259, anh Bửu: "Google Drive mặc định tắt nhé" — chọn áp cả máy chưa từng gạt công tắc;
+/// trước đó mặc định bật nên máy chưa đăng nhập Drive bị nhắc mỗi 24 giờ). Lượt chỉ gửi tới đích đã sẵn sàng; Telegram mặc
+/// định tắt và cần cấu hình Bot trước khi bật.
 enum DriveAutoBackupPolicy {
     enum Mode: String, CaseIterable, Sendable {
         case cooldown
@@ -48,7 +49,7 @@ enum DriveAutoBackupPolicy {
     static let defaultScopes: Set<BackupScope> = [.books, .extensions, .dictBooks, .dictCustom]
 
     static var isEnabled: Bool {
-        get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+        get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? false }
         set { UserDefaults.standard.set(newValue, forKey: enabledKey) }
     }
 

@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1229] - 2026-12-05
+
+### chore: rút gọn ghi chú .claude/rules và AGENTS.md — bỏ chi tiết chép lại từ code, trỏ sang doc comment / grep
+
+- Anh Bửu 2026-12-05: "commit luôn mấy file rules đang sửa dở đi" — commit nguyên phần sửa sẵn có trong cây làm việc (sửa lúc 17:30–17:34, không qua session này).
+- Danh sách thuộc tính, khoá `UserDefaults`, danh sách chỗ dùng chép lại từ code thay bằng chỗ trỏ: doc comment `OfflineTTSTextPipeline`, `PremeasuredSheetController`, `FittedSheetModifier`, `DictEntryEditScopeToggle`, `LocalNameFilterPhonetic`, `LocalNameFilterMeaningComposer`, `AppReleaseNotesLoader`, đầu `Scripts/ci/vtts_bridge_smoke.c`; grep `.premeasuredSheet(` / `.glassPremeasuredSheet(` / `fallbackHeight:`; `MainTabView.announceExtensionUpdatesOnLaunch`.
+- `tts.md` bỏ bảng 3 đường tổng hợp + câu cache `ChapterContentRepository` (còn ở `reader-text-pipeline.md`); "Mờ bìa NSFW" dời từ `AGENTS.md` sang `ui-conventions.md`; mục log và codegraph của `AGENTS.md` gọn lại.
+- 13 file: `AGENTS.md` + `.claude/rules/` audio-playlist, ci-release, comic-video, extensions-js, floating-pills, name-filter, network-dns, storage, translation, tts-vieneu, tts, ui-conventions. Đã kiểm các chỗ trỏ tới có thật trong `Sources/` / `Scripts/ci/`. Không đổi code.
+
 ## [1.3.1228] - 2026-12-05
 
 ### chore: ghi chú rules theo sheet nghe TTS mới (popup Hẹn giờ, Mục lục 0,88, Cài đặt TTS toàn màn); đẩy CHANGELOG cũ sang archive

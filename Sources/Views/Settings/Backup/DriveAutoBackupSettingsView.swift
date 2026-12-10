@@ -10,7 +10,7 @@ struct DriveAutoBackupSettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @ObservedObject private var coordinator = BackupCoordinator.shared
 
-    @AppStorage(DriveAutoBackupPolicy.enabledKey) private var isEnabled = true
+    @AppStorage(DriveAutoBackupPolicy.enabledKey) private var isEnabled = false
     @AppStorage(DriveAutoBackupPolicy.telegramEnabledKey) private var isTelegramEnabled = false
     @AppStorage(DriveAutoBackupPolicy.modeKey) private var modeRaw = DriveAutoBackupPolicy.Mode.cooldown.rawValue
     @AppStorage(DriveAutoBackupPolicy.cooldownHoursKey) private var cooldownHours = 24
