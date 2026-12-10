@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1272] - 2026-12-10
+
+### fix: lỗi biên dịch DiscoveryCategoryTabView (packageId tuỳ chọn)
+
+- CI 48520345344 (lần biên dịch đầu của 1.3.1268–1.3.1271) báo `DiscoveryCategoryTabView.swift:129/130`: `packageId` của view là `String?` nhưng `ExtensionContentKind.resolve(packageId:)` và tham số `packageId` mới của `DiscoveryNovelsLayoutView` cần `String` ⇒ `packageId.map { … }` / `packageId ?? ""`.
+
 ## [1.3.1271] - 2026-12-10
 
 ### fix: dấu "đã đọc" ở danh sách diễn đàn / tin tức tự cập nhật khi quay về từ màn đọc
@@ -360,15 +366,4 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - [Nhật][Anh] thôi dính vào QT (kiểu A dùng chung icon app): thành **cụm riêng** ngay sau [QT], cách 2 pt, icon ô 名 nền xám đậm viền vàng (`MeaningTranslateButton.Icon.phonetic`, chữ hạ sát đáy để badge góc không đè), badge vàng "Nhật" / "Anh" như cũ.
 - Cụm có ở **mọi** chỗ dùng `MeaningTranslateButtonRow` (bỏ tham số `showsPhonetic`): panel Dịch (Reader + truyện tranh) và mọi màn Sửa từ có ô nghĩa, kể cả chế độ danh sách (Hậu tố, Tiền tố, Họ, token tùy chọn) — trước chỉ màn Sửa từ chế độ từ điển.
 - Bóc tiền tố / hậu tố chỉ khi màn duyệt Lọc name local đặt `dictEntryPhoneticAffixes` (như 1.3.1187); nơi khác phiên **cả phần đang chọn**. Phần chọn không có chữ Hán ⇒ hai nút mờ. Kết quả điền ô nghĩa, lỗi mô hình phiên âm Anh ⇒ toast như cũ.
-- `check_architecture.py`: vẫn chỉ violation cũ `JSDom.swift`. Chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1242] - 2026-12-05
-
-### feat: hàng nghĩa viết liền một câu, dải tô liền cho phần chọn và vùng rule, cụm nút dịch QT · Nhật · Anh · tiện ích ở ô nghĩa panel Dịch và màn Sửa từ
-
-- Anh Bửu: "hàng nghĩa của phần dịch, đừng tách riêng các token rời ra như vậy, hãy hiển thị như câu bình thường, 2 trở lên được chọn thì phần chọn liền các token luôn chứ đừng rời ra", rồi thêm nút dịch tiện ích ("mỗi hàng ext có 2 nút convert sang tiếng anh và tiếng việt. Phân biệt bằng badge ở góc nút", "Nhấn vào nút sẽ dịch và hiển thị ngay trên ô nhập nghĩa"), nút QT đầu cụm ở mọi màn, Nhật / Anh "sau QT"; duyệt mockup https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX.
-- **Hàng nghĩa viết liền** (`TranslatedTokenLine` + bộ dựng thuần `TranslatedTokenLineFormatter`, `Views/Common/DefinitionPanel/`): token nối bằng một dấu cách, dấu câu Trung đổi như bản dịch (`，` → `,`) và dính chữ trước, dấu mở dính chữ sau; phần chọn là **một dải** màu nhấn 25 % góc vuông phủ cả dấu cách giữa các token, không in đậm; token nghĩa rỗng không chiếm chỗ, chọn mỗi nó ⇒ vạch dọc 4 pt. Vẫn một dòng cao 24, cuộn ngang, tự cuộn tới phần chọn; chạm chữ = chọn trọn token. Dùng chung panel Dịch (Reader + truyện tranh), panel Xoá từ rác (`SelectionSentenceCard`), mọi màn Sửa từ (`DictEntryEditSheet+Rows`, giữ gạch chân tiền tố / hậu tố của Lọc name).
-- **Panel Dịch — thẻ câu gốc + thẻ Rule**: cụm của rule đang chọn tô một dải liền màu nhấn 25 % (trước: từng chữ ô xanh lá bo 3), sát mép chữ đầu / cuối, phủ khe 2 pt giữa các chữ trong cụm; thẻ Rule đổi chỗ hai hàng (dòng nghĩa rule trên, "Rule" + chip dưới); nút "+ Rule" thành icon ⊕ (vòng 26, vùng chạm 32 × 30).
-- **Cụm nút dịch** (`MeaningTranslateButtonRow`, `MeaningTranslateButton`, `MeaningTranslateEngineSupport`) ở hàng aa…AA, trước ⚙, cuộn ngang: [QT] icon app (`translateTerm` của phần chọn, như nghĩa gợi ý — panel theo truyện, màn Sửa từ theo `scopeBookId`) · [Nhật][Anh] dính sau QT ở 4 màn Sửa từ chế độ từ điển (VP / Name / Pronouns, duyệt AI, Lọc name — kiểu A) · mỗi tiện ích loại `translate` đã cài một cặp [EN][VI] (icon tiện ích, badge xám / trắng). Có ở panel Dịch và mọi màn Sửa từ có ô nghĩa, kể cả chế độ danh sách (Hậu tố, Tiền tố, Họ, token tùy chọn — không có Nhật / Anh). Tiện ích dịch từ tiếng Trung theo mã nó khai (`zh*`, không có thì Tự nhận), không khai đích EN / VI ⇒ nút mờ; đọc danh sách lỗi hoặc không khai ⇒ đoán zh → en / vi; model / kiểu dịch theo cấu hình tiện ích; mỗi lần bấm gọi script (`bypassCache`). Đang chạy: viền màu nhấn ở nút, nút khác chờ, vòng xoay thay nút xoá, chữ cũ mờ 0,45; lỗi ⇒ toast + log `❌ [MeaningTranslate]`, ô nghĩa giữ; đổi phần chọn / rời màn ⇒ bỏ kết quả.
-- `DictEntryEditPhoneticButtons` thôi là view: còn `AffixSource` + khoá môi trường `dictEntryPhoneticAffixes` (giữ nguyên tên để duyệt name AI / Lọc name không phải sửa) và hàm `transliterate`; log `🔤 [DictEdit]`, toast lỗi mô hình phiên âm Anh như cũ.
 - `check_architecture.py`: vẫn chỉ violation cũ `JSDom.swift`. Chưa build (máy Windows), chưa thử trên máy.
