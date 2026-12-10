@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1233] - 2026-12-05
+
+### fix: về chương đang đọc từ sheet nghe cũng đóng màn Lọc name local
+
+- Anh Bửu 2026-12-05: "Đóng luôn Lọc name local đi" (1.3.1231 cố ý để màn này đứng yên vì có thể đang duyệt dở).
+- `ReaderView.handlePlayingChapterJumpRequest`: Lọc name local đang che Reader ⇒ gỡ như Từ điển truyện / Tìm trong chương, cú nhảy chạy ở `onDismiss` của cover (`ReaderView+LocalNameFilter`).
+- `LocalNameFilterSheet` tự đóng theo `openCurrentlyPlayingReader` / `navigateReaderToPlayingChapter` như ⌄: đang duyệt chưa Lưu ⇒ giữ gói tạm + toast "Đã giữ gói tạm (N name)", lượt lọc đang chạy bị huỷ (ghi Lịch sử lọc "Đã huỷ"). Log `🧩 [LọcName] Về chương đang đọc ⇒ đóng màn Lọc name local`.
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1203 sang `CHANGELOG.archive.md`.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1232] - 2026-12-05
 
 ### feat: sheet nghe TTS thêm nút Tốc độ mở popup chỉnh tốc độ phát; hàng nút đổi kiểu icon tròn trên, chữ nhỏ dưới

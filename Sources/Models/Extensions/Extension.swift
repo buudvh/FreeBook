@@ -64,6 +64,7 @@ public struct Extension: Codable, Identifiable, Hashable, Sendable {
 
     public static let installOriginRepository = "repository"
     public static let installOriginImportZip = "importZip"
+    /// Bản ghi cũ từng cài qua Debug Server (LAN) — máy chủ đã gỡ ở 1.3.1263, giữ hằng để chúng vẫn có huy hiệu debug.
     public static let installOriginDebugServer = "debugServer"
 
     public var id: String { packageId }

@@ -121,10 +121,8 @@ struct MainTabView: View {
                 await NotificationInboxManager.shared.loadIfNeeded()
             }
             Self.cleanupLegacyChapterSearchIndex()
-            // Bản nháp debug là dữ liệu tạm: không được sống qua một lần chạy app.
-            Task { await ExtensionDraftStagingStore.shared.discardAll() }
-            // Công tắc debug server sống lâu hơn màn hình: mở lại app thì theo lựa chọn cũ.
-            ExtensionDebugServerLauncher.restoreIfEnabled(container: modelContext.container)
+            // Debug Server (LAN) đã gỡ (1.3.1263): dọn khoá cài đặt + thư mục nháp còn sót, trên nền.
+            Task.detached(priority: .utility) { ExtensionDebugServerRetirement.removeLeftovers() }
             // Danh sách nguồn Legado (đọc source.json + dịch tên) — chạy trên nền, sau cổng từ điển.
             LegadoSourceRepository.shared.loadIfNeeded()
         }

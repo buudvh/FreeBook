@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1263] - 2026-12-10
+
+### chore: gỡ Debug Server (LAN) và extension VS Code đi kèm
+
+- Anh Bửu: "dọn luôn debug server LAN đi" (lúc duyệt mockup làm gọn Cài đặt).
+- Xoá máy chủ WebSocket cho VS Code và mọi thứ chỉ nó dùng (22 file): `Services/Extensions/Debug/Server/*` (server, launcher, kết nối, router + lệnh nháp / Legado, cổng duyệt cài, giao thức, địa chỉ mạng, trạng thái), `Debug/Staging/*` (kho nháp `extension-drafts/`, kiểm tra, cài nháp, manifest / metadata nháp), `ExtensionDebugRunner`, `ExtensionDebugScriptScanner`, `ExtensionDebugEntrypoint`, màn `Views/Settings/Debug/*`; hàng "Debug Server (LAN)" ở Cài đặt › Nhà phát triển; lời gọi xoá nháp + bật lại server lúc mở app (`MainTabView`). Xoá cả `Tools/VSCode/FreeBookExtDebug` (client VS Code của server) và dòng giới thiệu ở `README.md`.
+- **Giữ**: lớp phát trace của `JSExecutor` (`ExtensionDebugEventSink` + `Event` / `EventHub` / `Session` / `SourceLocation` — sink luôn `nil` ở production, gỡ cần sửa lõi chạy JS), `ExtensionDebugRedactor` (Legado chẩn đoán dùng), `LegadoCorpusRunner` (màn Kiểm tra nguồn Legado dùng), hằng `Extension.installOriginDebugServer` (bản ghi cũ từng cài qua server vẫn có huy hiệu debug).
+- **Dọn đồ còn sót**: `ExtensionDebugServerRetirement.removeLeftovers()` chạy nền mỗi lần mở app (chỗ gọi cũ ở `MainTabView`) — xoá khoá `extDebugServerEnabled` / `extDebugServerPort` / `extDebugAutoApproveInstall` và thư mục `extension-drafts/` nếu còn; `JunkPaths.protectedComponents` bỏ "extension-drafts".
+- `NSLocalNetworkUsageDescription` (project.yml) đổi lời — không còn nhắc server debug; giữ khoá vì trang web / nguồn trên mạng nội bộ vẫn cần quyền này.
+- `Docs/CodeGraph/rules.md` vẫn còn mô tả debug server (chưa sửa — tài liệu quy phạm, chờ anh quyết). Ghi chú `extensions-js.md` cập nhật. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1262] - 2026-12-10
 
 ### feat: làm gọn Cài đặt — Quản lý rule dịch, Trợ lý AI, Video & âm thanh, Dung lượng
@@ -370,14 +381,4 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - **Lệch mockup**: TTS tiện ích vẫn có hàng "Từ điển phiên âm" (mockup Online không vẽ, nhưng code có từ điển riêng); "Nâng cao" có ↺ khi bộ đệm nằm thẳng trong mục (giữ "Đặt lại"); mục Phát âm của TTS tiện ích có nút "?"; chữ giải thích lấy từ code; nhãn "Đọc chậm đoạn có tên" bỏ "(Nano)" như mockup (giải thích vẫn ghi); chữ cảnh báo Turbo rút còn một dòng; "Chuẩn hóa" giữ chính tả của code.
 - Ghi chú `.claude/rules` (`tts.md`, `tts-vieneu.md`, `ui-conventions.md`) **chưa** cập nhật: hook không cho session con sửa `.claude/` — nội dung cần sửa đã chuyển cho session chính.
 - CHANGELOG 31 entry ⇒ đẩy 1.3.1204 sang `CHANGELOG.archive.md`.
-- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
-
-## [1.3.1233] - 2026-12-05
-
-### fix: về chương đang đọc từ sheet nghe cũng đóng màn Lọc name local
-
-- Anh Bửu 2026-12-05: "Đóng luôn Lọc name local đi" (1.3.1231 cố ý để màn này đứng yên vì có thể đang duyệt dở).
-- `ReaderView.handlePlayingChapterJumpRequest`: Lọc name local đang che Reader ⇒ gỡ như Từ điển truyện / Tìm trong chương, cú nhảy chạy ở `onDismiss` của cover (`ReaderView+LocalNameFilter`).
-- `LocalNameFilterSheet` tự đóng theo `openCurrentlyPlayingReader` / `navigateReaderToPlayingChapter` như ⌄: đang duyệt chưa Lưu ⇒ giữ gói tạm + toast "Đã giữ gói tạm (N name)", lượt lọc đang chạy bị huỷ (ghi Lịch sử lọc "Đã huỷ"). Log `🧩 [LọcName] Về chương đang đọc ⇒ đóng màn Lọc name local`.
-- CHANGELOG 31 entry ⇒ đẩy 1.3.1203 sang `CHANGELOG.archive.md`.
 - `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.

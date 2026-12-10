@@ -80,10 +80,11 @@ enum JunkPaths {
     // MARK: - Không bao giờ đụng
 
     /// Thành phần đường dẫn không bao giờ xoá dù luật nào nói là rác: giọng nhân bản, dữ liệu AI, đăng nhập, sao lưu,
-    /// file xuất, dữ liệu web, nháp tiện ích.
+    /// file xuất, dữ liệu web. (Nháp tiện ích `extension-drafts` của Debug Server bỏ khỏi đây ở 1.3.1263 — server đã gỡ,
+    /// `ExtensionDebugServerRetirement` xoá thư mục còn sót.)
     static let protectedComponents: Set<String> = [
         "CustomVoices", "ai_memory", "ai_chats", "backups", "Exports", "WebKit", "Cookies",
-        ".legado_login", ".telegram_backup_token", ".google_drive_token", "extension-drafts"
+        ".legado_login", ".telegram_backup_token", ".google_drive_token"
     ]
     /// Bản cứu tay (`*.corrupt-*`, `*.broken-*`, `*.bak-*`).
     static let protectedNameMarkers = [".corrupt-", ".broken-", ".bak-"]

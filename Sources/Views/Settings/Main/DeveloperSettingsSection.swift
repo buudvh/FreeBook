@@ -1,8 +1,8 @@
 import SwiftUI
 import Combine
 
-/// Mục "Nhà Phát Triển" của `SettingsView`: các công cụ chẩn đoán — Debug Server, "Ghi log hệ thống" và
-/// "Theo dõi nhiệt" (1.3.520). Mức nhiệt đọc thẳng `ProcessInfo` và cập nhật khi iOS báo đổi mức — không
+/// Mục "Nhà Phát Triển" của `SettingsView`: các công cụ chẩn đoán — "Ghi log hệ thống" và "Theo dõi nhiệt" (1.3.520;
+/// hàng "Debug Server (LAN)" gỡ cùng máy chủ ở 1.3.1263). Mức nhiệt đọc thẳng `ProcessInfo` và cập nhật khi iOS báo đổi mức — không
 /// observe `TTSManager`.
 struct DeveloperSettingsSection: View {
     @AppStorage("isLoggingEnabled") private var isLoggingEnabled = false
@@ -10,9 +10,6 @@ struct DeveloperSettingsSection: View {
 
     var body: some View {
         Section {
-            NavigationLink(destination: ExtensionDebugServerView()) {
-                Label("Debug Server (LAN)", systemImage: "antenna.radiowaves.left.and.right")
-            }
             NavigationLink(destination: LogSettingsView()) {
                 LabeledContent {
                     Text(isLoggingEnabled ? "Đang bật" : "Tắt")
@@ -28,7 +25,7 @@ struct DeveloperSettingsSection: View {
                 }
             }
         } header: {
-            SectionHelpHeader("Nhà Phát Triển", paragraphs: ["Debug Server mở kênh cho VS Code trên cùng mạng LAN; Ghi log hệ thống: bật/tắt log, xem và xuất các file log; Theo dõi nhiệt: mức nhiệt, CPU và pin theo thời gian."])
+            SectionHelpHeader("Nhà Phát Triển", paragraphs: ["Ghi log hệ thống: bật/tắt log, xem và xuất các file log; Theo dõi nhiệt: mức nhiệt, CPU và pin theo thời gian."])
         }
         .onAppear {
             thermalLevel = ProcessInfo.processInfo.thermalState.rawValue

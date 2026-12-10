@@ -133,7 +133,6 @@ Thông tin dự án:
 - **Hub nổi** gom các tiến trình đang chạy: TTS, tải, AI, video, kiểm tra nguồn.
 
 ### Dành cho người viết tiện ích
-- **Debug server** trong app + extension VS Code ở [`Tools/VSCode/FreeBookExtDebug`](Tools/VSCode/FreeBookExtDebug): chạy và gỡ lỗi script tiện ích trên máy thật.
 - Mẫu `plugin.json` và từng script: [`.agents/skills/extension_helper/SKILL.md`](.agents/skills/extension_helper/SKILL.md).
 - **API JS có sẵn:**
   - `Html`, `Engine`, `fetch` (lỗi thì tự thử lại qua browser ẩn), `Crypto`;
@@ -190,7 +189,7 @@ Sources/
 │   ├── Comic/ Video/    tải ảnh / phim offline, phiên phát video, PiP, màn xem
 │   ├── Download/        DownloadManager, BookDownloadWorker, BookStorageManager, đổi nguồn
 │   ├── Export/ Import/  các định dạng xuất / nhập
-│   ├── Extensions/      JSExecutor + bootstrap API JS, kho tiện ích, debug server
+│   ├── Extensions/      JSExecutor + bootstrap API JS, kho tiện ích
 │   ├── LegadoSource/    engine nguồn Legado
 │   ├── Storage/         màn Dung lượng
 │   ├── TTS/             TTSManager + NghiTTS, VieNeu, vtts, Siri, Ext, Preprocessing
