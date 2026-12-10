@@ -593,7 +593,9 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     private override init() {
         // Nạp cấu hình từ UserDefaults — Google TTS đã gỡ: dọn khoá sót, máy đang chọn Google ⇒ Siri (`GoogleTTSRetirement`).
         GoogleTTSRetirement.removeLeftovers()
-        let toolVal = UserDefaults.standard.string(forKey: "ttsTool") ?? "system"
+        // Chưa chọn trình đọc ⇒ vtts (1.3.1260, anh Bửu: "nếu là siri thì sửa thành vtts"; trước là Siri `system`). Giọng
+        // đóng sẵn trong app (`VttsVoice.defaultVoice`) ⇒ đọc được ngay, không tải. Chưa ghi khoá: `tool.didSet` ghi khi đổi.
+        let toolVal = UserDefaults.standard.string(forKey: "ttsTool") ?? VttsSettings.tool
         self.tool = toolVal
 
         let defaultRate = UserDefaults.standard.object(forKey: "ttsRate") != nil ? UserDefaults.standard.double(forKey: "ttsRate") : 1.0

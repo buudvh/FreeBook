@@ -2,6 +2,23 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1230] - 2026-12-05
+
+### feat: icon Thêm vào kệ thành sách + / sách ✓ (Lucide) ở mọi chỗ — thay dấu ⊕, bookmark và ♡
+
+- Anh Bửu 2026-12-05: "đổi icon thêm vào kệ khác đi", xem trang icon thật (SF Symbols vẽ trên máy macOS của CI + Lucide / Material / Tabler) rồi chọn "Dùng Sách + / sách ✓".
+- Asset mới `LucideBookPlus` / `LucideBookCheck` (lucide-static v0.400.0, stroke `#000000`, template như `LucideCopy`), case `AppGlyph.bookPlus` / `.bookCheck` (nhãn VoiceOver "Thêm vào kệ" / "Đã ở kệ"); `Docs/ThirdParty/Lucide-LICENSE.txt` ghi thêm hai file.
+- Sáu chỗ đổi icon (sách + khi chưa ở kệ, sách ✓ khi đã ở kệ):
+  - Viên nút "Thêm vào kệ / Trên kệ" màn xem phim (`VideoWatchActionRow`, `pill` nhận thêm `glyph:`), giữ màu nhấn khi đang ở kệ.
+  - Menu ⋮ "Thêm vào kệ" của item âm thanh / phim (`PlaylistListItemMenu`) và của phim đề xuất (`VideoWatchSuggestCard`): `Label(_:image:)`.
+  - Sheet "+" của Chi tiết (`BookDetailFloatingActions`): `HubStyleActionSheetContent.Item` có thêm `glyph:` (khi có thì thay `systemImage`), giữ xanh lá cho "Đã ở kệ".
+  - Nút góc sheet tuỳ chọn truyện (`BookActionSheet`) và nút kệ ở header mục lục Reader / truyện tranh (`ShelfToggleFlowModifier.glyph(isOnShelf:)`, thay `iconName`). Trước là `bookmark.fill` / `bookmark.slash.fill` **đỏ** — icon giờ chỉ trạng thái nên đang ở kệ tô **xanh lá** như Chi tiết (sách ✓ đỏ trông như báo lỗi). Mục lục Reader hết cảnh nút kệ trùng icon `bookmark.fill` với dấu trang.
+  - Trang đĩa của màn nghe (`AudioDiscPage`): ♡ / ♥ ⇒ sách + / sách ✓, giữ màu nhấn khi đang ở kệ.
+- Cỡ: icon Lucide vẽ ≈ 1,18 × cỡ SF cũ như `HeaderMetrics.assetIconSize` (17 → 20, 15 → 18, 14 → 16, 22 → 26), khung chạm giữ nguyên.
+- Tài liệu: doc `AppGlyph`, `ShelfToggleFlowModifier`, `BookActionSheet`, `AudioDiscPage`, `AudioShelfToggle`; `.claude/rules/ui-conventions.md` thêm luật icon kệ, sửa "? · ✎ · 🔖".
+- CHANGELOG 31 entry ⇒ đẩy 1.3.1200 sang `CHANGELOG.archive.md`.
+- `check_architecture.py`: chỉ còn violation cũ của `JSDom.swift`. Chưa build trên macOS (máy Windows), chưa thử trên máy.
+
 ## [1.3.1229] - 2026-12-05
 
 ### chore: rút gọn ghi chú .claude/rules và AGENTS.md — bỏ chi tiết chép lại từ code, trỏ sang doc comment / grep

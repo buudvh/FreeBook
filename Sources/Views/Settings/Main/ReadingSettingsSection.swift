@@ -8,8 +8,8 @@ import SwiftUI
 /// đọc gần nhất" (1.3.716, `ReaderSessionRestoreStore`) nằm ngay trong section, giải thích ở nút "?" của tiêu đề.
 struct ReadingSettingsSection: View {
     @AppStorage("isTranslationEnabled") private var isTranslationEnabled = false
-    /// `TTSManager` ghi khoá này mỗi khi đổi engine; mặc định `"system"` giống `TTSManager.init`.
-    @AppStorage("ttsTool") private var ttsTool = "system"
+    /// `TTSManager` ghi khoá này mỗi khi đổi engine; mặc định vtts giống `TTSManager.init` (1.3.1260, trước là Siri).
+    @AppStorage("ttsTool") private var ttsTool = TTSManager.VttsSettings.tool
     /// Mặc định `true` khớp `WebContentSettings.registerDefaults()`.
     @AppStorage(WebContentSettings.adBlockEnabledKey) private var adBlockEnabled = true
     /// Mặc định bật — khớp `ReaderSessionRestoreStore.isEnabled` (khoá chưa ghi = bật).
