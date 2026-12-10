@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1280] - 2026-12-10
+
+### fix: diễn đàn — tên chủ đề ở Kệ / Lịch sử bỏ nhãn <tag>
+
+- Session làm tiện ích XamVN (`leech_story_ext` `504105a`) báo: tên chủ đề có nhãn (hợp đồng `<tag bg=… color=…>Thảo luận</tag> Tên`) được `ForumNewsLibraryRecorder.ensureBook` lưu thẳng làm tên sách ⇒ Kệ / Lịch sử hiện nguyên chuỗi thẻ.
+- `ForumNewsLibraryRecorder.bookTitle` = `ThreadTitleTagParser.plainTitle` (bỏ nhãn, giải `&amp;` `&lt;` `&gt;`); tên chỉ có nhãn ⇒ ghép chữ các nhãn. Danh sách chủ đề vẫn vẽ nhãn thành chip như cũ.
+- Sách đã tạo trước bản này giữ tên cũ (không sửa dữ liệu đã lưu).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1279] - 2026-12-10
 
 ### fix: diễn đàn & tin tức — ảnh khối không phóng to quá cỡ thật, icon đứng riêng vẽ cỡ thật
@@ -343,17 +352,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - File gốc không có chữ nào trùng giữa hai loại (đếm bằng Python), nên bộ dò name không đổi.
 - Rules: `name-filter.md` (đoạn "Mỗi Phân loại một danh sách tiền tố / hậu tố"), `name-filter-engine.md` (tên Latin).
 - Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1250] - 2026-12-07
-
-### fix: TTS offline đọc ngày gạch nối "Ngày 5-8-2020" thành ngày đủ thay vì khoảng tháng
-
-- Anh Bửu chọn "Sửa cả hai bên" cho lỗi còn sót của 1.3.1247, rồi duyệt plan chung iOS / Android: "Ngày 5-8-2020" (gạch nối, ngày ≤ 12) bị luật khoảng tháng đọc "Ngày tháng năm đến tháng tám năm …" — luật khoảng (`dateRanges`) chạy trước ngày đủ (`fullDates`).
-- `VietnameseReadingRegex.monthRangeYear`: nhóm 1 bắt thêm "ngày" — `(?:(?<!\p{L})(tháng|Tháng|THÁNG|ngày|Ngày|NGÀY)\s+)?(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[/-]\s*(\d{4})`, số nhóm giữ nguyên.
-- `VietnameseTextNormalizer+Dates` (`monthRangeIsDashedFullDate`): nhóm 1 là "ngày" (ba kiểu viết) **hoặc** không có nhóm 1 mà chuỗi khớp có đúng hai gạch ASCII `-` ⇒ đọc ngày đủ "<chữ đã bắt, không có thì "ngày"> … tháng … năm …"; ngày sai ⇒ giữ nguyên (không rơi xuống khoảng tháng). Còn lại ("tháng 5-8-2020", "3-5/2020") ⇒ khoảng tháng như cũ. Đọc thẳng ở luật khoảng thay cho để `fullDate` lo vì vtts để runtime đọc ngày đủ mà runtime chỉ hiểu dấu `/`.
-- Đổi theo: "5-8-2020", "Hôm 5-8-2020", "từ 1-8-2020 đến 5-8-2020", "5 - 8 - 2020" ⇒ ngày đủ; "ngày 3-5/2020", "ngày 5-8/2020" (trước đọc "ngày tháng ba đến tháng …") ⇒ ngày đủ. vtts: "20-11-2026", "Ngày 20-11-2026" trước đọc "20-tháng mười một năm …" (runtime không đọc ngày gạch nối, luật tháng / năm cắt đuôi) ⇒ nay đọc đúng.
-- Gạch dài: "5–8-2020" chỉ còn là khoảng tháng với vtts; NghiTTS / VieNeu đổi gạch dài thành `-` ở `quotesAndDashes` trước luật ngày ⇒ thành ngày đủ.
-- Không đổi: "tháng 3-5/2020", "Tháng 3-5/2020", "3-5/2020", "ngày 5-7/8/2020", "Sinh ngày 1/2/2000", "ngày 20/11/2026", các ca của 1.3.1247.
-- Còn lỗi cũ, chưa sửa: "ngày 5-13-2020" ⇒ đọc "ngày năm tháng một" rồi "3-2020" (luật ngày / tháng cắt "5-1"), "ngày20/11/2026" (dính chữ) ⇒ "ngàyngày …", "tháng 13-15/2020", "1990-12-2020".
-- Rules: `tts.md` (gạch "Profile").
-- Kiểm bằng mô phỏng Python cùng chuỗi regex và thứ tự luật (`\p{L}` thay bằng `[^\W\d_]`). Chưa build được (Windows), chưa nghe thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

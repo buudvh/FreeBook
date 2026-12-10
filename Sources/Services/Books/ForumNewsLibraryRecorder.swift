@@ -28,14 +28,15 @@ enum ForumNewsLibraryRecorder {
     static func ensureBook(_ item: Item, bookExists: Bool, pageTitle: String) async -> Bool {
         ForumNewsBookKindStore.shared.record(item.kind, bookId: item.bookId, packageId: item.packageId)
         guard !bookExists else { return true }
-        guard !item.title.isEmpty else {
+        let title = bookTitle(item.title)
+        guard !title.isEmpty else {
             AppLogger.shared.log("⚠️ [ForumNews] Thiếu tên chủ đề / bài báo ⇒ không vào Lịch sử")
             return false
         }
         let recordsHistory = ExtensionHistoryPolicy.recordsHistory(packageId: item.packageId)
         let snapshot = TOCBookCreateSnapshot(
             bookId: item.bookId,
-            title: item.title,
+            title: title,
             author: item.author,
             coverUrl: item.coverUrl,
             desc: "",
@@ -77,6 +78,16 @@ enum ForumNewsLibraryRecorder {
         } catch {
             AppLogger.shared.log("❌ [ForumNews] Lỗi lưu tiến độ: \(error.localizedDescription)")
         }
+    }
+
+    /// Tên sách = tên chủ đề **bỏ nhãn** `<tag …>` (1.3.1280 — session làm tiện ích XamVN: Kệ / Lịch sử hiện nguyên chuỗi
+    /// `<tag bg=…>Thảo luận</tag> Tên`; tên chủ đề của danh sách giữ nhãn để `ThreadTitleTagParser` vẽ chip). Tên chỉ có nhãn
+    /// ⇒ ghép chữ các nhãn. Sách đã tạo trước bản này giữ tên cũ.
+    static func bookTitle(_ raw: String) -> String {
+        let plain = ThreadTitleTagParser.plainTitle(raw)
+        guard plain.isEmpty else { return plain }
+        return ThreadTitleTagParser.segments(raw).map(\.text).joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Nhãn trang: "Trang i/N" khi có tổng, không thì "Trang i" (i đếm từ 1).
