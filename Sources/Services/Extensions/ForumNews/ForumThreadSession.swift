@@ -2,12 +2,21 @@ import Foundation
 import Observation
 
 /// Trạng thái màn đọc **chủ đề diễn đàn** (plan `2026-12-10-plan-forum-news-extension.md` đợt D, mockup F3 / F4): tải
-/// từng trang qua `posts.js` (`ExtensionManager.forumPosts`), nhớ **chuỗi token** các trang đã biết + `total_pages`
+/// trang qua `posts.js` (`ExtensionManager.forumPosts`), nhớ **chuỗi token** các trang đã biết + `total_pages`
 /// (`ForumThreadPageStore`, mở lại đúng trang dù token là chuỗi mờ kiểu Weibo), tách nội dung từng bài thành khối ngoài
 /// main, ghi Lịch sử / tiến độ (`ForumNewsLibraryRecorder`).
 ///
+/// **Cuộn vô hạn** (1.3.1273, anh Bửu: "Sửa lại phân trang đọc tin tức và diễn đàn thành load vô hạn"): các trang đã tải
+/// luôn là một **dãy liền** `firstLoadedPage...lastLoadedPage`, bài của chúng nối thành một danh sách (`items`).
+/// - Mở chủ đề / nhảy trang ở sheet danh sách trang (trang chưa tải) ⇒ dãy = đúng trang đó (`open`).
+/// - Cuộn tới cuối ⇒ nối trang kế (`loadNext`); dừng khi hết token trang kế hoặc trang không thêm bài mới.
+/// - Dãy không bắt đầu từ trang 1 ⇒ hàng "Tải trang trước" ở đầu (`loadPrevious`), **bấm** mới tải (không tự tải khi cuộn
+///   lên: chèn bài lên trên làm nội dung nhảy), tải xong màn cuộn về bài đầu cũ (`scrollTarget`).
+/// - Trang đang đọc (`pageIndex`) = trang của bài đầu màn hình ⇒ nhãn "Trang i/N" ở header, tiến độ (`currentChapterIndex`
+///   = trang, `currentChapterPage` = chỉ số bài **trong trang** đó — nghĩa lưu không đổi so với bản từng trang).
+///
 /// Token trang i: đã biết ⇒ token đó; chưa biết mà có `total_pages` ⇒ `"<i+1>"` (hợp đồng: có tổng thì nhảy trang được bằng
-/// số trang); không ⇒ không nhảy được (chỉ ‹ › tuần tự).
+/// số trang); không ⇒ không nhảy được (chỉ nối tiếp khi cuộn).
 @MainActor
 @Observable
 final class ForumThreadSession {
@@ -17,27 +26,48 @@ final class ForumThreadSession {
         case failed(message: String, link: SourceErrorLink?)
     }
 
-    /// Một bài đã tách khối (nội dung + chữ ký).
+    /// Trạng thái nạp thêm ở một đầu của dãy trang.
+    enum EdgeState: Equatable {
+        case idle
+        case loading
+        case failed(String)
+    }
+
+    /// Một bài đã tách khối (nội dung + chữ ký), kèm trang và vị trí trong trang (tiến độ).
     struct PostItem: Identifiable, Equatable, Sendable {
         let post: ForumPost
         let blocks: [RichBlock]
         let signature: [RichBlock]
-        var id: String { post.id }
+        /// Duy nhất trong cả chủ đề: id của script / `floor:` giữ nguyên (bỏ trùng giữa các trang theo nó), id dự phòng
+        /// theo vị trí (`#<i>`, lặp lại ở mọi trang) thêm số trang phía trước.
+        let id: String
+        let pageIndex: Int
+        let indexInPage: Int
     }
 
     let request: ForumNewsReaderRequest
     let bookId: String
     private(set) var phase: Phase = .loading
+    /// Trang đang đọc — trang của bài đầu màn hình (trang mở khi chưa có bài nào).
     private(set) var pageIndex = 0
     private(set) var pages = ForumThreadPageStore.Pages.firstPage
     private(set) var items: [PostItem] = []
-    /// Bài cần cuộn tới sau khi trang tải xong (mở lại từ Kệ); màn đọc xong thì `consumeScrollTarget()`.
+    private(set) var firstLoadedPage = 0
+    private(set) var lastLoadedPage = 0
+    private(set) var nextState: EdgeState = .idle
+    private(set) var previousState: EdgeState = .idle
+    /// Bài cần cuộn tới (mở lại từ Kệ, nhảy tới trang đã tải, giữ chỗ sau khi chèn trang trước); màn cuộn xong thì
+    /// `consumeScrollTarget()`.
     private(set) var scrollTarget: String?
-    /// Tăng mỗi lần đổi trang ⇒ màn cuộn về đầu.
+    /// Tăng mỗi lần dựng lại dãy trang (mở / nhảy trang chưa tải) ⇒ màn cuộn về đầu.
     private(set) var pageGeneration = 0
 
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var edgeTasks: [Bool: Task<Void, Never>] = [:]
     @ObservationIgnored private var progressTask: Task<Void, Never>?
+    /// Trang nối thêm mà không có bài mới (trang web quay về trang cũ) ⇒ thôi nối, kẻo tải mãi.
+    @ObservationIgnored private var stalled = false
+    @ObservationIgnored private var loadedIds: Set<String> = []
     /// Đã có `Book` cho chủ đề / bài báo này — màn đọc theo dõi để bật nút kệ ngay khi sách vừa được tạo (sách tạo **sau** khi
     /// trang hiện, `recordOpen`); chưa có ⇒ không ghi tiến độ.
     private(set) var bookExists: Bool
@@ -56,12 +86,11 @@ final class ForumThreadSession {
 
     var pageTitle: String { ForumNewsLibraryRecorder.pageTitle(pageIndex: pageIndex, totalPages: pages.totalPages) }
 
-    var hasPrevious: Bool { pageIndex > 0 }
+    /// Còn trang sau dãy đã tải ⇒ cuộn tới cuối là nối tiếp.
+    var canLoadNext: Bool { phase == .loaded && !stalled && token(for: lastLoadedPage + 1) != nil }
 
-    var hasNext: Bool {
-        if let total = pages.totalPages { return pageIndex + 1 < total }
-        return pageIndex + 1 < pages.tokens.count || pages.nextToken != nil
-    }
+    /// Dãy không bắt đầu từ trang 1 ⇒ hàng "Tải trang trước" ở đầu.
+    var canLoadPrevious: Bool { phase == .loaded && firstLoadedPage > 0 }
 
     /// Số trang hiện được trong sheet danh sách trang: có tổng ⇒ tổng; không ⇒ các trang đã biết.
     var listedPageCount: Int { pages.totalPages ?? pages.tokens.count }
@@ -81,27 +110,48 @@ final class ForumThreadSession {
         }
     }
 
+    /// Dựng lại dãy trang từ trang `index` (bỏ mọi trang đã tải).
     func open(pageIndex index: Int, restoringItem: Int? = nil) {
         guard let token = token(for: index) else { return }
         flushProgress()
-        loadTask?.cancel()
+        cancelLoads()
         pageIndex = index
+        firstLoadedPage = index
+        lastLoadedPage = index
         phase = .loading
         items = []
+        loadedIds = []
+        stalled = false
+        nextState = .idle
+        previousState = .idle
         currentItemIndex = restoringItem ?? 0
         pageGeneration += 1
+        let generation = pageGeneration
         loadTask = Task { [weak self] in
-            await self?.load(index: index, token: token, restoringItem: restoringItem)
+            await self?.loadAnchor(index: index, token: token, restoringItem: restoringItem, generation: generation)
         }
     }
 
-    func retry() {
-        open(pageIndex: pageIndex)
+    /// Chạm một trang ở sheet danh sách trang: trang đã nằm trong dãy (có bài) ⇒ chỉ cuộn tới bài đầu của nó; không ⇒ dựng
+    /// lại dãy từ trang đó.
+    func jump(toPage index: Int) {
+        if phase == .loaded, let first = items.first(where: { $0.pageIndex == index }) {
+            scrollTarget = first.id
+        } else {
+            open(pageIndex: index)
+        }
     }
 
-    func next() { if hasNext { open(pageIndex: pageIndex + 1) } }
-
-    func previous() { if hasPrevious { open(pageIndex: pageIndex - 1) } }
+    /// "Thử lại" (màn lỗi, đóng trình duyệt "Mở link lỗi"): trang mở lỗi ⇒ mở lại; nối trang lỗi ⇒ nối lại.
+    func retry() {
+        if phase != .loaded {
+            open(pageIndex: firstLoadedPage)
+        } else if case .failed = nextState {
+            retryNext()
+        } else if case .failed = previousState {
+            loadPrevious()
+        }
+    }
 
     func consumeScrollTarget() { scrollTarget = nil }
 
@@ -113,33 +163,136 @@ final class ForumThreadSession {
         return nil
     }
 
-    private func load(index: Int, token: String, restoringItem: Int?) async {
-        guard let ext = ExtensionLibraryRepository.snapshot(packageId: request.packageId), !ext.localPath.isEmpty else {
-            phase = .failed(message: "Tiện ích nguồn chưa được cài hoặc đã bị gỡ.", link: nil)
-            return
-        }
+    private func cancelLoads() {
+        loadTask?.cancel()
+        loadTask = nil
+        edgeTasks.values.forEach { $0.cancel() }
+        edgeTasks.removeAll()
+    }
+
+    private func loadAnchor(index: Int, token: String, restoringItem: Int?, generation: Int) async {
         do {
-            let page = try await ExtensionManager.shared.forumPosts(
-                localPath: ext.localPath, downloadUrl: ext.downloadUrl, configJson: ext.configJson,
-                url: request.detailUrl, page: token
-            )
-            try Task.checkCancellation()
-            let parsed = await Task.detached(priority: .userInitiated) { Self.parse(page.posts) }.value
-            guard !Task.isCancelled, pageIndex == index else { return }
-            remember(page: page, index: index, token: token)
-            items = parsed
+            let parsed = try await fetch(index: index, token: token)
+            guard !Task.isCancelled, generation == pageGeneration else { return }
+            accept(parsed, at: .append)
             phase = .loaded
-            if let restoringItem, restoringItem > 0, restoringItem < parsed.count {
-                scrollTarget = parsed[restoringItem].id
+            if let restoringItem, restoringItem > 0, let target = items.first(where: { $0.indexInPage == restoringItem }) {
+                scrollTarget = target.id
             }
             await recordOpen()
         } catch is CancellationError {
             return
         } catch {
-            guard pageIndex == index else { return }
+            guard generation == pageGeneration else { return }
             let link = SourceErrorLink.resolve(from: error, fallback: request.detailUrl, host: request.host)
             phase = .failed(message: error.localizedDescription, link: link)
         }
+    }
+
+    // MARK: - Nối hai đầu
+
+    /// Bài `id` vừa hiện: là một trong vài bài cuối ⇒ nối trang kế trước khi người đọc chạm chân danh sách.
+    func itemAppeared(_ id: String) {
+        guard nextState == .idle, canLoadNext, items.suffix(3).contains(where: { $0.id == id }) else { return }
+        loadNext()
+    }
+
+    /// Nối trang sau trang cuối của dãy. Bỏ qua khi đang nối, nối lỗi (chờ "Thử lại") hoặc hết trang.
+    func loadNext() {
+        guard nextState == .idle else { return }
+        loadEdge(append: true)
+    }
+
+    func retryNext() {
+        guard case .failed = nextState else { return }
+        nextState = .idle
+        loadEdge(append: true)
+    }
+
+    /// Chèn trang trước trang đầu của dãy (hàng "Tải trang trước").
+    func loadPrevious() {
+        guard previousState != .loading else { return }
+        loadEdge(append: false)
+    }
+
+    private func loadEdge(append: Bool) {
+        let index = append ? lastLoadedPage + 1 : firstLoadedPage - 1
+        guard phase == .loaded, append ? canLoadNext : canLoadPrevious, let token = token(for: index) else { return }
+        setEdge(.loading, append: append)
+        let generation = pageGeneration
+        edgeTasks[append] = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let parsed = try await self.fetch(index: index, token: token)
+                guard !Task.isCancelled, generation == self.pageGeneration else { return }
+                let anchorId = self.items.first?.id
+                let added = self.accept(parsed, at: append ? .append : .prepend)
+                if append {
+                    if added == 0 { self.stalled = true }
+                } else if added > 0, let anchorId {
+                    // Giữ chỗ đang đọc: bài đầu cũ trở lại đầu màn sau khi trang trước chèn lên trên.
+                    self.scrollTarget = anchorId
+                }
+                self.setEdge(.idle, append: append)
+            } catch is CancellationError {
+                guard generation == self.pageGeneration else { return }
+                self.setEdge(.idle, append: append)
+            } catch {
+                guard !Task.isCancelled, generation == self.pageGeneration else { return }
+                AppLogger.shared.log("❌ [ForumThread] Không tải được trang \(index + 1): \(error.localizedDescription)")
+                self.setEdge(.failed(error.localizedDescription), append: append)
+            }
+            self.edgeTasks[append] = nil
+        }
+    }
+
+    private func setEdge(_ state: EdgeState, append: Bool) {
+        if append { nextState = state } else { previousState = state }
+    }
+
+    // MARK: - Tải + tách khối
+
+    private struct ParsedPage {
+        let page: ForumPostsPage
+        let index: Int
+        let token: String
+        let items: [PostItem]
+    }
+
+    private enum Placement {
+        case append
+        case prepend
+    }
+
+    private func fetch(index: Int, token: String) async throws -> ParsedPage {
+        guard let ext = ExtensionLibraryRepository.snapshot(packageId: request.packageId), !ext.localPath.isEmpty else {
+            throw NSError(domain: "ForumThreadSession", code: -1,
+                          userInfo: [NSLocalizedDescriptionKey: "Tiện ích nguồn chưa được cài hoặc đã bị gỡ."])
+        }
+        let page = try await ExtensionManager.shared.forumPosts(
+            localPath: ext.localPath, downloadUrl: ext.downloadUrl, configJson: ext.configJson,
+            url: request.detailUrl, page: token
+        )
+        try Task.checkCancellation()
+        let parsed = await Task.detached(priority: .userInitiated) { Self.parse(page.posts, pageIndex: index) }.value
+        return ParsedPage(page: page, index: index, token: token, items: parsed)
+    }
+
+    /// Ghi token + tổng trang, đưa bài mới (bỏ bài trùng id đã có) vào dãy. Trả số bài thêm được.
+    @discardableResult
+    private func accept(_ parsed: ParsedPage, at placement: Placement) -> Int {
+        remember(page: parsed.page, index: parsed.index, token: parsed.token)
+        let fresh = parsed.items.filter { !loadedIds.contains($0.id) }
+        loadedIds.formUnion(fresh.map(\.id))
+        switch placement {
+        case .append:
+            items += fresh
+            lastLoadedPage = max(lastLoadedPage, parsed.index)
+        case .prepend:
+            items = fresh + items
+            firstLoadedPage = min(firstLoadedPage, parsed.index)
+        }
+        return fresh.count
     }
 
     /// Cập nhật chuỗi token + tổng trang sau một trang tải xong, lưu lại.
@@ -164,10 +317,12 @@ final class ForumThreadSession {
         ForumThreadPageStore.shared.save(updated, bookId: bookId)
     }
 
-    nonisolated private static func parse(_ posts: [ForumPost]) -> [PostItem] {
-        posts.map { post in
+    nonisolated private static func parse(_ posts: [ForumPost], pageIndex: Int) -> [PostItem] {
+        posts.enumerated().map { offset, post in
             PostItem(post: post, blocks: blocks(post.content, markdown: post.contentIsMarkdown, base: post.url),
-                     signature: blocks(post.signature, markdown: post.signatureIsMarkdown, base: post.url))
+                     signature: blocks(post.signature, markdown: post.signatureIsMarkdown, base: post.url),
+                     id: post.id.hasPrefix("#") ? "p\(pageIndex)\(post.id)" : post.id,
+                     pageIndex: pageIndex, indexInPage: offset)
         }
     }
 
@@ -189,14 +344,16 @@ final class ForumThreadSession {
         scheduleProgressSave(immediately: true)
     }
 
-    /// Bài đầu màn hình đổi (cuộn) ⇒ ghi tiến độ sau 3 giây (như Reader).
+    /// Bài đầu màn hình đổi (cuộn) ⇒ trang đang đọc theo bài đó, ghi tiến độ sau 3 giây (như Reader).
     func noteVisibleItem(_ id: String?) {
-        guard let id, let index = items.firstIndex(where: { $0.id == id }), index != currentItemIndex else { return }
-        currentItemIndex = index
+        guard let id, let item = items.first(where: { $0.id == id }) else { return }
+        guard item.pageIndex != pageIndex || item.indexInPage != currentItemIndex else { return }
+        pageIndex = item.pageIndex
+        currentItemIndex = item.indexInPage
         scheduleProgressSave(immediately: false)
     }
 
-    /// Ghi ngay (vào nền, đóng màn, đổi trang).
+    /// Ghi ngay (vào nền, đóng màn, dựng lại dãy trang).
     func flushProgress() {
         guard phase == .loaded else { return }
         scheduleProgressSave(immediately: true)

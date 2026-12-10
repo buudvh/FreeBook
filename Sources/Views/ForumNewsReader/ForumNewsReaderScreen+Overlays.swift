@@ -1,13 +1,17 @@
 import SwiftUI
 
-/// Ngăn kéo ⋯, sheet và màn phủ của màn đọc diễn đàn / tin tức: Cài đặt trình đọc (`ReaderSettingsView`, ẩn hai công tắc
-/// tên chương), Từ điển truyện (toàn màn như Reader — chỉ khi đã có sách), danh sách trang (nấc 0,88), trình xem ảnh,
+/// Ngăn kéo ⋯, sheet và màn phủ của màn đọc diễn đàn / tin tức: Danh sách trang (chủ đề — nấc 0,88; chạm trang đã tải ⇒
+/// cuộn tới, chưa tải ⇒ dựng lại dãy từ trang đó), Cài đặt trình đọc (`ReaderSettingsView`, ẩn hai công tắc
+/// tên chương), Từ điển truyện (toàn màn như Reader — chỉ khi đã có sách), trình xem ảnh,
 /// trình phát video / âm thanh, Tất cả bình luận (bài báo), trình duyệt (link trong bài, "Mở bằng trình duyệt", "Mở link
 /// lỗi").
 extension ForumNewsReaderScreen {
     func withOverlays<Content: View>(_ content: Content) -> some View {
         content
             .sideDrawerMenu(isPresented: $showingMenu, title: request.kind == .news ? "Bài báo" : "Chủ đề") {
+                if thread != nil {
+                    SideDrawerActionRow("Danh sách trang", systemImage: "list.bullet") { showingPageList = true }
+                }
                 SideDrawerActionRow("Cài đặt trình đọc", systemImage: "textformat.size") { showingSettings = true }
                 if bookExists {
                     SideDrawerActionRow("Từ điển truyện", systemImage: "book.closed") { showingDictionary = true }
@@ -40,7 +44,7 @@ extension ForumNewsReaderScreen {
                 if let thread {
                     ForumPageListSheet(session: thread, theme: theme) { index in
                         showingPageList = false
-                        thread.open(pageIndex: index)
+                        thread.jump(toPage: index)
                     }
                     .presentationDetents([.fraction(0.88)])
                     .presentationDragIndicator(.visible)

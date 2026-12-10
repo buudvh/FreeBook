@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1243] - 2026-12-05
+
+### feat: nút đoán Nhật · Anh thành cụm riêng icon 名 sau QT, có ở panel Dịch và mọi màn Sửa từ
+
+- Anh Bửu (sau 1.3.1242): "Anh chọn kiểu Nhật · Anh nào: tôi chọn B", "Cho tất cả (kể cả màn dịch) đều có đoán nhật anh luôn. Mấy màn khác không có tiền tố hậu tố thì đoán cả cụm được chọn" — kiểu B ở mockup https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX.
+- [Nhật][Anh] thôi dính vào QT (kiểu A dùng chung icon app): thành **cụm riêng** ngay sau [QT], cách 2 pt, icon ô 名 nền xám đậm viền vàng (`MeaningTranslateButton.Icon.phonetic`, chữ hạ sát đáy để badge góc không đè), badge vàng "Nhật" / "Anh" như cũ.
+- Cụm có ở **mọi** chỗ dùng `MeaningTranslateButtonRow` (bỏ tham số `showsPhonetic`): panel Dịch (Reader + truyện tranh) và mọi màn Sửa từ có ô nghĩa, kể cả chế độ danh sách (Hậu tố, Tiền tố, Họ, token tùy chọn) — trước chỉ màn Sửa từ chế độ từ điển.
+- Bóc tiền tố / hậu tố chỉ khi màn duyệt Lọc name local đặt `dictEntryPhoneticAffixes` (như 1.3.1187); nơi khác phiên **cả phần đang chọn**. Phần chọn không có chữ Hán ⇒ hai nút mờ. Kết quả điền ô nghĩa, lỗi mô hình phiên âm Anh ⇒ toast như cũ.
+- `check_architecture.py`: vẫn chỉ violation cũ `JSDom.swift`. Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1242] - 2026-12-05
 
 ### feat: hàng nghĩa viết liền một câu, dải tô liền cho phần chọn và vùng rule, cụm nút dịch QT · Nhật · Anh · tiện ích ở ô nghĩa panel Dịch và màn Sửa từ

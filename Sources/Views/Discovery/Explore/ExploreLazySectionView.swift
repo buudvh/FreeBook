@@ -48,9 +48,11 @@ struct ExploreLazySectionView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         ExploreSectionView(section: filledSection, context: context, onSelectMore: onSelectMore)
                         if canScrollOn {
-                            LoadMoreFooter(phase: .loading, token: items.count) {
+                            // Nhãn `onAppear:` bắt buộc: closure đuôi không nhãn bị Swift 5 khớp ngược vào `onRetry`
+                            // (cảnh báo "backward matching…") ⇒ cuộn tới cuối không bao giờ nạp trang 2.
+                            LoadMoreFooter(phase: .loading, token: items.count, onAppear: {
                                 Task { await load(reset: false) }
-                            }
+                            })
                         }
                     }
                 }

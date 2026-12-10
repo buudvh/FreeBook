@@ -228,9 +228,10 @@ struct NameSourceSearchView: View {
                     resultRow(item)
                 }
                 if session.searchNextPage != nil {
-                    LoadMoreFooter(phase: .loading, token: session.searchResults.count) {
+                    // Nhãn `onAppear:` bắt buộc: closure đuôi không nhãn bị Swift 5 khớp ngược vào `onRetry` ⇒ không tải tiếp.
+                    LoadMoreFooter(phase: .loading, token: session.searchResults.count, onAppear: {
                         session.loadMoreSearch()
-                    }
+                    })
                 }
             }
         }

@@ -29,6 +29,9 @@ final class PaginatedNovelLoader: ObservableObject {
     private var retryCount = 0
     /// Tăng mỗi lần `reset(configJson:)`: lượt tải của danh sách cũ về muộn thì bỏ, không chèn vào danh sách mới.
     private var generation = 0
+    /// Tiện ích diễn đàn / tin tức (đọc `plugin.json` một lần, lúc trang đầu về): trang ít hơn 10 mục vẫn tải tiếp, dừng
+    /// khi hết token trang kế **hoặc** trang không thêm mục mới (trang web chuyển về trang 1 ⇒ không quay vòng mãi).
+    private lazy var pagesByTokenOnly: Bool = ExtensionContentKind.resolve(localPath: localPath).isForumNews
 
     init(
         localPath: String,
@@ -129,9 +132,10 @@ final class PaginatedNovelLoader: ObservableObject {
 
             nextPageUrl = nextPage
             currentPage = page
-            if scriptFileName == SourceRuntime.legadoExploreScriptName {
-                // Mục khám phá Legado: chỉ tin `nextPage` của runtime (đã xét chỗ cắm trang), và dừng khi trang không thêm
-                // mục mới — trang web bỏ qua số trang sẽ trả lại đúng trang cũ, không được tải mãi.
+            if scriptFileName == SourceRuntime.legadoExploreScriptName || pagesByTokenOnly {
+                // Mục khám phá Legado / danh sách diễn đàn – tin tức: chỉ tin token trang kế (`nextPage`, Legado đã xét chỗ
+                // cắm trang), và dừng khi trang không thêm mục mới — trang web bỏ qua số trang sẽ trả lại đúng trang cũ,
+                // không được tải mãi (chân danh sách cũng không xoay mãi vì số mục đứng yên).
                 canLoadMore = nextPage != nil && addedCount > 0
             } else {
                 canLoadMore = results.count >= 10 && (nextPage != nil || Self.hasPagePlaceholder(input))

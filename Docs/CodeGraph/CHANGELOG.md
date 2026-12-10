@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1273] - 2026-12-10
+
+### fix: tin tức & diễn đàn tải vô hạn — danh sách qua trang 2, chủ đề cuộn nối trang
+
+- Anh Bửu: "Tin tức phần phân trang của tin tức ko hoạt động, chỉ xem được trang 1", "Sửa lại phân trang đọc tin tức và diễn đàn thành load vô hạn".
+- **Section Khám phá tự nạp không bao giờ nạp trang 2**: `ExploreLazySectionView` gọi `LoadMoreFooter(phase:token:) { … }` — closure đuôi không nhãn bị Swift 5 khớp **ngược** vào `onRetry` (log CI 48521238524: "backward matching of the unlabeled trailing closure is deprecated; label the argument with 'onRetry'") ⇒ `onAppear` rỗng, cuộn tới cuối chỉ thấy vòng xoay. Gắn nhãn `onAppear:`. Cùng lỗi ở `NameSourceSearchView` (Tìm trong tiện ích name, 1.3.1268) — sửa luôn.
+- **Danh sách tiện ích diễn đàn / tin tức** (`PaginatedNovelLoader`, Khám phá / Thể loại / Xem thêm): đi luật của mục khám phá Legado — tải tiếp khi còn token trang kế **và** trang vừa rồi thêm mục mới (bỏ điều kiện ≥ 10 mục / trang; trang web chuyển về trang 1 ⇒ dừng, chân không xoay mãi). Loại đọc từ `plugin.json` một lần (`ExtensionContentKind.resolve(localPath:)`); truyện / phim / âm thanh giữ luật cũ.
+- **Màn đọc chủ đề cuộn vô hạn** (`ForumThreadSession`, `ForumThreadContentView`): các trang đã tải là một dãy liền, bài nối thành một danh sách, giữa hai trang có vạch "Trang N"; gần cuối (3 bài cuối hoặc chân) ⇒ nối trang kế, lỗi ⇒ "Thử lại" ở chân (bài đã tải giữ nguyên), hết token / trang không thêm bài ⇒ "Hết chủ đề". Mở giữa chừng (Kệ, nhảy trang) ⇒ hàng "Tải trang trước" ở đầu, bấm mới tải (không tự tải khi cuộn lên — chèn bài lên trên làm nội dung nhảy), tải xong cuộn về bài đầu cũ. Id dự phòng theo vị trí (`#i`, lặp ở mọi trang) thêm số trang; id của script / `floor:` bỏ trùng giữa các trang.
+- Trang đang đọc = trang của bài đầu màn hình ⇒ nhãn "Trang i/N" ở header và tiến độ (`currentChapterIndex` = trang, `currentChapterPage` = bài trong trang — nghĩa lưu không đổi). Bỏ thanh dưới ‹ Trang trước · ☰ · Trang sau › (`ForumThreadBottomBar`); "Danh sách trang" chuyển vào ngăn kéo ⋯, chạm trang đã tải ⇒ cuộn tới, chưa tải ⇒ dựng lại dãy từ trang đó.
+- Màn đọc bài báo không có phân trang (một bài) — không đổi. Tiện ích mẫu `vnexpress` v1 (repo `leech_story_ext`) gửi UA mặc định iPhone của app ⇒ VnExpress trả trang di động (`article.art_item`, không có `article.item-news` / `a.next-page`) — thử curl 2026-12-10; chưa sửa (ngoài repo này).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1272] - 2026-12-10
 
 ### fix: lỗi biên dịch DiscoveryCategoryTabView (packageId tuỳ chọn)
@@ -357,13 +369,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - `translation.md` đoạn bộ dịch tiện ích: nút EN / VI ở ô nghĩa (dịch đúng phần chọn, mã ngôn ngữ ở `MeaningTranslateEngineSupport`) và nút QT (`translateTerm` theo truyện / `scopeBookId`).
 - `name-filter.md`: hai nút Nhật / Anh của màn Sửa từ nay là cụm trong cụm nút dịch, hành vi giữ.
 - Chỉ tài liệu, không đổi code.
-
-## [1.3.1243] - 2026-12-05
-
-### feat: nút đoán Nhật · Anh thành cụm riêng icon 名 sau QT, có ở panel Dịch và mọi màn Sửa từ
-
-- Anh Bửu (sau 1.3.1242): "Anh chọn kiểu Nhật · Anh nào: tôi chọn B", "Cho tất cả (kể cả màn dịch) đều có đoán nhật anh luôn. Mấy màn khác không có tiền tố hậu tố thì đoán cả cụm được chọn" — kiểu B ở mockup https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX.
-- [Nhật][Anh] thôi dính vào QT (kiểu A dùng chung icon app): thành **cụm riêng** ngay sau [QT], cách 2 pt, icon ô 名 nền xám đậm viền vàng (`MeaningTranslateButton.Icon.phonetic`, chữ hạ sát đáy để badge góc không đè), badge vàng "Nhật" / "Anh" như cũ.
-- Cụm có ở **mọi** chỗ dùng `MeaningTranslateButtonRow` (bỏ tham số `showsPhonetic`): panel Dịch (Reader + truyện tranh) và mọi màn Sửa từ có ô nghĩa, kể cả chế độ danh sách (Hậu tố, Tiền tố, Họ, token tùy chọn) — trước chỉ màn Sửa từ chế độ từ điển.
-- Bóc tiền tố / hậu tố chỉ khi màn duyệt Lọc name local đặt `dictEntryPhoneticAffixes` (như 1.3.1187); nơi khác phiên **cả phần đang chọn**. Phần chọn không có chữ Hán ⇒ hai nút mờ. Kết quả điền ô nghĩa, lỗi mô hình phiên âm Anh ⇒ toast như cũ.
-- `check_architecture.py`: vẫn chỉ violation cũ `JSDom.swift`. Chưa build (máy Windows), chưa thử trên máy.

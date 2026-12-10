@@ -6,8 +6,9 @@ import SwiftUI
 /// sử (`BookContentDestination`).
 ///
 /// - Nền, phông, cỡ chữ, giãn dòng = cài đặt chữ của Reader (`@AppStorage` chung khoá với `ReaderView`).
-/// - Header tự dựng (`ForumNewsReaderHeader`); chủ đề có thêm thanh dưới cố định ‹ Trang trước · ☰ · Trang sau ›. Chạm
-///   vùng chữ ⇒ ẩn / hiện các thanh (nội dung không đổi chỗ — lề trên / dưới giữ cố định).
+/// - Header tự dựng (`ForumNewsReaderHeader`). Chủ đề **cuộn vô hạn** qua các trang (1.3.1273 — thanh dưới ‹ Trang trước
+///   · ☰ · Trang sau › đã bỏ); danh sách trang (nhảy trang) ở ngăn kéo ⋯. Chạm vùng chữ ⇒ ẩn / hiện header (nội dung
+///   không đổi chỗ — lề trên giữ cố định).
 /// - Dịch: `ForumNewsTextTranslator` (ba cấp, bộ dịch tiện ích); nhấn giữ một khối ⇒ chữ gốc.
 /// - Lịch sử / tiến độ: phiên (`ForumThreadSession` / `NewsArticleSession`); vào nền ⇒ ghi ngay.
 struct ForumNewsReaderScreen: View {
@@ -66,13 +67,6 @@ struct ForumNewsReaderScreen: View {
             if showsChrome {
                 header.transition(.move(edge: .top).combined(with: .opacity))
             }
-            if showsChrome, let thread {
-                VStack {
-                    Spacer()
-                    ForumThreadBottomBar(session: thread, theme: theme, onOpenPageList: { showingPageList = true })
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
         }
         .animation(.easeInOut(duration: 0.2), value: showsChrome)
         .preferredColorScheme(theme == .dark ? .dark : .light)
@@ -95,7 +89,7 @@ struct ForumNewsReaderScreen: View {
         if let translator, let thread {
             ForumThreadContentView(
                 session: thread, style: style, translator: translator,
-                topInset: ForumNewsReaderHeader.height + 4, bottomInset: ForumThreadBottomBar.height + 8,
+                topInset: ForumNewsReaderHeader.height + 4, bottomInset: 24,
                 presentingErrorLink: $errorLink,
                 onToggleChrome: toggleChrome, onOpenURL: openURL,
                 onOpenImage: { imageTarget = ForumNewsMediaTarget(url: $0, headers: $1) },

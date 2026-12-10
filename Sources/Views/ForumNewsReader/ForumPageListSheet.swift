@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Sheet danh sách trang của chủ đề (mockup F4, nút ☰; nấc 0,88 như mục lục Reader, khuôn `ChapterTOCPanel`): có
-/// `total_pages` ⇒ Trang 1…N, chạm nhảy trang (trang cuối ghi "cuối"); không có ⇒ chỉ các trang đã biết + dòng mờ
-/// "Còn trang sau" khi còn token. Trang đang đọc tô màu nhấn; viên "về trang đang đọc" (`ChapterTOCCurrentChapterPill`)
+/// Sheet danh sách trang của chủ đề (mockup F4, hàng "Danh sách trang" ở ngăn kéo ⋯ từ 1.3.1273; nấc 0,88 như mục lục
+/// Reader, khuôn `ChapterTOCPanel`): có `total_pages` ⇒ Trang 1…N, chạm nhảy trang (trang cuối ghi "cuối"); không có ⇒
+/// chỉ các trang đã biết + dòng mờ "Còn trang sau" khi còn token. Trang đang đọc tô màu nhấn; viên "về trang đang đọc" (`ChapterTOCCurrentChapterPill`)
 /// chỉ hiện khi hàng đó đã cuộn khuất (luật 1.3.1267).
 struct ForumPageListSheet: View {
     let session: ForumThreadSession
@@ -101,7 +101,7 @@ struct ForumPageListSheet: View {
     }
 
     private var moreRow: some View {
-        Text("Còn trang sau — đọc tới trang cuối đã biết rồi bấm Trang sau")
+        Text("Còn trang sau — cuộn tới cuối chủ đề để tải tiếp")
             .font(.footnote)
             .foregroundColor(palette.secondaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
