@@ -12,15 +12,27 @@ import UIKit
 struct RichRemoteImage: View {
     let url: String
     let headers: [String: String]
-    var placeholderHeight: CGFloat = 180
-    var cornerRadius: CGFloat = 8
-    var limitsToNaturalSize = false
+    let placeholderHeight: CGFloat
+    let cornerRadius: CGFloat
+    let limitsToNaturalSize: Bool
 
     /// Cạnh dài tối đa (px) của icon — cùng ngưỡng cỡ khai của ảnh cỡ chữ (`RichContentParser.isInlineImage`).
     static let iconMaxSide: CGFloat = 120
 
     @State private var image: UIImage?
     @State private var failed = false
+
+    /// Ảnh đã có trong bộ nhớ đệm ⇒ dựng ngay đúng cỡ (1.3.1282): `LazyVStack` của bài gỡ rồi dựng lại hàng khi cuộn, trước
+    /// đây hàng mở bằng ô chờ 180pt rồi mới co / giãn theo ảnh ⇒ bài giật lúc cuộn lên.
+    init(url: String, headers: [String: String], placeholderHeight: CGFloat = 180, cornerRadius: CGFloat = 8,
+         limitsToNaturalSize: Bool = false) {
+        self.url = url
+        self.headers = headers
+        self.placeholderHeight = placeholderHeight
+        self.cornerRadius = cornerRadius
+        self.limitsToNaturalSize = limitsToNaturalSize
+        _image = State(initialValue: RichImageCache.shared.image(for: url))
+    }
 
     var body: some View {
         Group {
@@ -68,7 +80,7 @@ struct RichRemoteImage: View {
     @MainActor
     private func load() async {
         if let cached = RichImageCache.shared.image(for: url) {
-            image = cached
+            if image !== cached { image = cached }
             return
         }
         guard let loaded = await RichImageCache.shared.load(url: url, headers: headers) else {

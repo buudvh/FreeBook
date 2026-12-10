@@ -15,6 +15,9 @@ final class RichVideoPlayback {
     let player: AVPlayer
     private(set) var isPlaying = false
     private(set) var isBuffering = false
+    /// Giây đang xem / đã đệm **hiển thị** trên thanh thời gian. Khung tại chỗ đóng băng hai số này khi điều khiển ẩn hoặc
+    /// bài đang cuộn (`inlineTimeFrozen`, 1.3.1282) ⇒ hàng của bài không vẽ lại theo nhịp 0,5 giây; vị trí thật để tua là
+    /// `playheadSeconds`.
     private(set) var currentSeconds: Double = 0
     private(set) var durationSeconds: Double = 0
     private(set) var bufferedSeconds: Double = 0
@@ -24,6 +27,12 @@ final class RichVideoPlayback {
     private(set) var isStopped = false
     /// Đang ở màn toàn màn — khung tại chỗ chỉ hiện chỗ giữ, không vẽ hình, không tự dừng khi cuộn khuất.
     var isFullscreen = false
+    /// Khung tại chỗ đang ẩn điều khiển hoặc bài đang cuộn (1.3.1282, anh Bửu: "phát video tại chỗ trong diễn đàn thì bị
+    /// giật scroll loạn") ⇒ nhịp 0,5 giây chỉ ghi số vào trong, không đổi `currentSeconds` / `bufferedSeconds`: mỗi lần đổi
+    /// là `LazyVStack` của bài dựng lại bố cục giữa lúc cuộn. Toàn màn luôn chạy số. Đổi qua `setInlineTimeFrozen(_:)`.
+    @ObservationIgnored private(set) var inlineTimeFrozen = false
+    @ObservationIgnored private var liveSeconds: Double = 0
+    @ObservationIgnored private var liveBufferedSeconds: Double = 0
 
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
@@ -39,6 +48,9 @@ final class RichVideoPlayback {
     }
 
     var hasDuration: Bool { durationSeconds > 0 }
+
+    /// Vị trí phát thật (kể cả khi số hiển thị đang đóng băng) — dùng cho tua / kéo, đọc trong thao tác, không trong `body`.
+    var playheadSeconds: Double { liveSeconds }
 
     // MARK: - Điều khiển
 
@@ -60,13 +72,14 @@ final class RichVideoPlayback {
     }
 
     func seek(by delta: Double) {
-        seek(to: currentSeconds + delta)
+        seek(to: liveSeconds + delta)
     }
 
     func seek(to seconds: Double) {
         let upper = hasDuration ? durationSeconds : max(seconds, 0)
         let target = min(max(0, seconds), upper)
         if target < upper { reachedEnd = false }
+        liveSeconds = target
         currentSeconds = target
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
@@ -74,6 +87,13 @@ final class RichVideoPlayback {
     func setMuted(_ muted: Bool) {
         isMuted = muted
         player.isMuted = muted
+    }
+
+    /// Khung tại chỗ đóng / mở băng số thời gian; mở lại ⇒ đẩy số mới ngay (điều khiển vừa hiện không đứng số cũ).
+    func setInlineTimeFrozen(_ frozen: Bool) {
+        guard frozen != inlineTimeFrozen else { return }
+        inlineTimeFrozen = frozen
+        if !frozen { publishTime() }
     }
 
     /// Nhấn giữ khung toàn màn: tạm phát 2× (như trình phát phim).
@@ -100,8 +120,8 @@ final class RichVideoPlayback {
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
         player.replaceCurrentItem(with: nil)
-        isPlaying = false
-        isBuffering = false
+        if isPlaying { isPlaying = false }
+        if isBuffering { isBuffering = false }
     }
 
     // MARK: - Quan sát
@@ -135,22 +155,32 @@ final class RichVideoPlayback {
 
     private func handleTick(seconds: Double) {
         guard !isStopped else { return }
-        if seconds.isFinite { currentSeconds = max(0, seconds) }
-        guard let item = player.currentItem else { return }
-        let duration = item.duration.seconds
-        if duration.isFinite, duration > 0, duration != durationSeconds { durationSeconds = duration }
-        if let range = item.loadedTimeRanges.last?.timeRangeValue {
-            let end = range.end.seconds
-            if end.isFinite { bufferedSeconds = end }
+        if seconds.isFinite { liveSeconds = max(0, seconds) }
+        if let item = player.currentItem {
+            let duration = item.duration.seconds
+            if duration.isFinite, duration > 0, duration != durationSeconds { durationSeconds = duration }
+            if let range = item.loadedTimeRanges.last?.timeRangeValue {
+                let end = range.end.seconds
+                if end.isFinite { liveBufferedSeconds = end }
+            }
+            let size = item.presentationSize
+            if size != videoSize, size.width > 0, size.height > 0 { videoSize = size }
         }
-        let size = item.presentationSize
-        if size != videoSize, size.width > 0, size.height > 0 { videoSize = size }
+        if isFullscreen || !inlineTimeFrozen { publishTime() }
+    }
+
+    /// Đẩy số trong ra số hiển thị — chỉ gán khi khác (`@Observable` báo đổi cả khi gán cùng giá trị).
+    private func publishTime() {
+        if currentSeconds != liveSeconds { currentSeconds = liveSeconds }
+        if bufferedSeconds != liveBufferedSeconds { bufferedSeconds = liveBufferedSeconds }
     }
 
     private func handleStatusChange() {
         guard !isStopped else { return }
         let status = player.timeControlStatus
-        isPlaying = status != .paused
-        isBuffering = status == .waitingToPlayAtSpecifiedRate
+        let playing = status != .paused
+        let buffering = status == .waitingToPlayAtSpecifiedRate
+        if isPlaying != playing { isPlaying = playing }
+        if isBuffering != buffering { isBuffering = buffering }
     }
 }

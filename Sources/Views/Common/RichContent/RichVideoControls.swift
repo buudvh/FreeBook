@@ -5,7 +5,7 @@ import SwiftUI
 /// nút (tắt / bật tiếng … Xoay · Toàn màn / Thoát toàn màn). Toàn màn thêm thanh trên với ⌄ thoát toàn màn.
 ///
 /// Tự ẩn chỉ làm trong suốt + tắt nhận chạm (giữ cây view), vùng trống rơi xuống lớp chạm bên dưới. Hàng thời gian tách
-/// struct riêng để chỉ nó vẽ lại theo nhịp 0,5 giây.
+/// struct riêng để chỉ nó vẽ lại theo nhịp 0,5 giây; khung tại chỗ đóng băng số khi ẩn / đang cuộn (`RichVideoPlayback`).
 struct RichVideoControls: View {
     let playback: RichVideoPlayback
     let chrome: RichVideoChromeState
@@ -54,7 +54,7 @@ struct RichVideoControls: View {
 
     private var bottomBar: some View {
         VStack(spacing: 2) {
-            Timeline(playback: playback, chrome: chrome)
+            Timeline(playback: playback, chrome: chrome, isInline: !isFullscreen)
             HStack(spacing: 6) {
                 VideoPlayerIconButton(
                     systemName: playback.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill",
@@ -132,6 +132,8 @@ struct RichVideoControls: View {
     private struct Timeline: View {
         let playback: RichVideoPlayback
         let chrome: RichVideoChromeState
+        /// Khung tại chỗ trong bài cuộn ⇒ thanh tua nhường kéo dọc cho cuộn bài (`VideoSeekBar.yieldsVerticalDrag`).
+        let isInline: Bool
 
         var body: some View {
             let duration = playback.durationSeconds
@@ -145,7 +147,8 @@ struct RichVideoControls: View {
                     isEnabled: duration > 0,
                     onScrubBegan: { chrome.beginScrub(playback) },
                     onScrubChanged: { chrome.updateScrub(fraction: $0, playback) },
-                    onScrubEnded: { chrome.endScrub(playback) }
+                    onScrubEnded: { chrome.endScrub(playback) },
+                    yieldsVerticalDrag: isInline
                 )
                 Text(duration > 0 ? "-" + VideoTimelineRow.format(max(0, duration - shown)) : "--:--")
                     .frame(minWidth: 44, alignment: .trailing)

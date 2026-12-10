@@ -63,7 +63,11 @@ struct NewsArticleContentView: View {
                 .onTapGesture(perform: onToggleChrome)
             }
             .scrollPosition(id: $visibleId, anchor: .top)
-            .onChange(of: visibleId) { _, id in session.noteVisibleBlock(id.map { max($0, 0) }) }
+            .trackingRichInlineVideoScroll()
+            .onChange(of: visibleId) { old, id in
+                session.noteVisibleBlock(id.map { max($0, 0) })
+                RichInlinePlaybackCenter.shared.noteHostTopItemChanged(from: old.map(String.init), to: id.map(String.init))
+            }
             .task(id: session.scrollTarget) {
                 guard let target = session.scrollTarget else { return }
                 try? await Task.sleep(nanoseconds: 150_000_000)

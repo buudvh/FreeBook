@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 
 /// Video đang phát của bài diễn đàn / bài báo — mỗi lúc **một** video (1.3.1275; giữ cả bản phát từ 1.3.1276).
 ///
@@ -14,9 +15,27 @@ final class RichInlinePlaybackCenter {
     static let shared = RichInlinePlaybackCenter()
 
     private(set) var active: RichVideoPlayback?
+    /// Bài đang cuộn (`trackingRichInlineVideoScroll()`, iOS 18+; 1.3.1282) ⇒ khung đang phát đóng băng số thời gian.
+    private(set) var isHostScrolling = false
     @ObservationIgnored private var visibleInlineCounts: [String: Int] = [:]
+    @ObservationIgnored private var lastTopItemChange: (from: String?, at: TimeInterval)?
 
     private init() {}
+
+    func setHostScrolling(_ scrolling: Bool) {
+        if isHostScrolling != scrolling { isHostScrolling = scrolling }
+    }
+
+    /// Chẩn đoán giật cuộn (1.3.1282): bài / khối đầu màn hình đổi rồi quay về đúng cái cũ trong 1 giây lúc video tại chỗ
+    /// đang phát ⇒ một dòng log (theo công tắc log, không ❌).
+    func noteHostTopItemChanged(from old: String?, to new: String?) {
+        let now = ProcessInfo.processInfo.systemUptime
+        defer { lastTopItemChange = (old, now) }
+        guard let active, !active.isStopped, !active.isFullscreen,
+              let last = lastTopItemChange, last.from == new, now - last.at < 1 else { return }
+        let ms = Int((now - last.at) * 1000)
+        AppLogger.shared.log("🎞️ [RichVideo] Đầu màn hình nhảy ngược \(old ?? "-") → \(new ?? "-") sau \(ms) ms khi video tại chỗ đang phát (cuộn: \(isHostScrolling))")
+    }
 
     /// Bản phát đang chạy của `src`; `nil` khi video khác đang phát hoặc chưa phát.
     func playback(for src: String) -> RichVideoPlayback? {
@@ -50,5 +69,23 @@ final class RichInlinePlaybackCenter {
     private func release(_ playback: RichVideoPlayback) {
         playback.stop()
         if active === playback { active = nil }
+    }
+}
+
+extension View {
+    /// Gắn lên `ScrollView` của bài có video phát tại chỗ: báo `RichInlinePlaybackCenter` lúc bắt đầu / thôi cuộn
+    /// (`onScrollPhaseChange`, iOS 18+; iOS 17 không báo — số thời gian chỉ đóng băng khi điều khiển ẩn). Rời màn ⇒ coi như
+    /// thôi cuộn, kẻo cờ kẹt bật.
+    @MainActor
+    @ViewBuilder
+    func trackingRichInlineVideoScroll() -> some View {
+        if #available(iOS 18.0, *) {
+            onScrollPhaseChange { _, phase in
+                RichInlinePlaybackCenter.shared.setHostScrolling(phase.isScrolling)
+            }
+            .onDisappear { RichInlinePlaybackCenter.shared.setHostScrolling(false) }
+        } else {
+            self
+        }
     }
 }

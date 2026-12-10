@@ -55,7 +55,7 @@ final class RichVideoChromeState {
     func beginScrub(_ playback: RichVideoPlayback) {
         guard playback.hasDuration else { return }
         autoHideTask?.cancel()
-        scrubSeconds = playback.currentSeconds
+        scrubSeconds = playback.playheadSeconds
     }
 
     func updateScrub(fraction: Double, _ playback: RichVideoPlayback) {
@@ -97,7 +97,7 @@ final class RichVideoChromeState {
             playback.setMuted(false)
         }
         guard kind == .seek, playback.hasDuration else { return }
-        scrubOrigin = playback.currentSeconds
+        scrubOrigin = playback.playheadSeconds
         scrubSeconds = scrubOrigin
     }
 

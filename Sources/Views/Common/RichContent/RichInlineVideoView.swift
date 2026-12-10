@@ -20,6 +20,15 @@ struct RichInlineVideoView: View {
     @State private var posterImage: UIImage?
     @State private var chrome = RichVideoChromeState()
 
+    /// Poster đã có trong bộ nhớ đệm ⇒ dựng ngay với đúng tỉ lệ (1.3.1282): `LazyVStack` gỡ rồi dựng lại hàng khi cuộn,
+    /// trước đây hàng mở ở 16:9 rồi mới nhảy sang tỉ lệ poster ⇒ bài giật giữa lúc cuộn.
+    init(src: String, poster: String, headers: [String: String]) {
+        self.src = src
+        self.poster = poster
+        self.headers = headers
+        _posterImage = State(initialValue: poster.isEmpty ? nil : RichImageCache.shared.image(for: poster))
+    }
+
     @MainActor
     private var playback: RichVideoPlayback? {
         RichInlinePlaybackCenter.shared.playback(for: src)
@@ -96,6 +105,14 @@ struct RichInlineVideoView: View {
         .onChange(of: playback.isPlaying) { _, playing in
             if playing { chrome.scheduleAutoHide(playback) } else { chrome.showControls(playback) }
         }
+        // Điều khiển ẩn hoặc bài đang cuộn ⇒ đóng băng số thời gian (`RichVideoPlayback.inlineTimeFrozen`).
+        .onChange(of: chrome.controlsVisible, initial: true) { _, _ in syncTimeFreeze(playback) }
+        .onChange(of: RichInlinePlaybackCenter.shared.isHostScrolling) { _, _ in syncTimeFreeze(playback) }
+    }
+
+    @MainActor
+    private func syncTimeFreeze(_ playback: RichVideoPlayback) {
+        playback.setInlineTimeFrozen(!chrome.controlsVisible || RichInlinePlaybackCenter.shared.isHostScrolling)
     }
 
     @MainActor
@@ -110,7 +127,7 @@ struct RichInlineVideoView: View {
     private func loadPoster() async {
         guard !poster.isEmpty else { return }
         if let cached = RichImageCache.shared.image(for: poster) {
-            posterImage = cached
+            if posterImage !== cached { posterImage = cached }
             return
         }
         posterImage = await RichImageCache.shared.load(url: poster, headers: headers)

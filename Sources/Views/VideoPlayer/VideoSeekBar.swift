@@ -9,8 +9,14 @@ struct VideoSeekBar: View {
     let onScrubBegan: () -> Void
     let onScrubChanged: (Double) -> Void
     let onScrubEnded: () -> Void
+    /// Thanh nằm trong bài đang cuộn (video phát tại chỗ của diễn đàn / bài báo, 1.3.1282): kéo chạy **song song** với cuộn,
+    /// chỉ tua khi kéo ngang (dọc là cuộn bài, không tua); chạm vẫn nhảy tới chỗ chạm. Mặc định giữ kiểu trình phát phim.
+    var yieldsVerticalDrag = false
 
     @State private var isDragging = false
+    /// Điểm bắt đầu của lượt kéo đã bỏ vì đi dọc (chỉ khi `yieldsVerticalDrag`) — so theo điểm bắt đầu nên lượt bị huỷ giữa
+    /// chừng (không có `onEnded`) không làm kẹt lượt sau.
+    @State private var ignoredDragStart: CGPoint?
 
     var body: some View {
         GeometryReader { geometry in
@@ -37,27 +43,57 @@ struct VideoSeekBar: View {
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        guard isEnabled else { return }
-                        if !isDragging {
-                            isDragging = true
-                            onScrubBegan()
-                        }
-                        onScrubChanged(clamp(value.location.x / width))
-                    }
-                    .onEnded { _ in
-                        guard isDragging else { return }
-                        isDragging = false
-                        onScrubEnded()
-                    }
-            )
+            .modifier(SeekGestures(yieldsVerticalDrag: yieldsVerticalDrag, drag: drag(width: width)) { location in
+                guard isEnabled else { return }
+                onScrubBegan()
+                onScrubChanged(clamp(location.x / width))
+                onScrubEnded()
+            })
         }
         .frame(height: 28)
         .accessibilityElement()
         .accessibilityLabel("Thanh tua")
         .accessibilityValue("\(Int(clamp(progress) * 100)) phần trăm")
+    }
+
+    private func drag(width: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: yieldsVerticalDrag ? 6 : 0)
+            .onChanged { value in
+                guard isEnabled, value.startLocation != ignoredDragStart else { return }
+                if !isDragging {
+                    if yieldsVerticalDrag, abs(value.translation.height) > abs(value.translation.width) {
+                        ignoredDragStart = value.startLocation
+                        return
+                    }
+                    isDragging = true
+                    onScrubBegan()
+                }
+                onScrubChanged(clamp(value.location.x / width))
+            }
+            .onEnded { _ in
+                ignoredDragStart = nil
+                guard isDragging else { return }
+                isDragging = false
+                onScrubEnded()
+            }
+    }
+
+    /// Trình phát phim: kéo giành chạm (`gesture`, khoảng 0 — chạm là tua). Trong bài cuộn: kéo song song với cuộn + chạm tua.
+    private struct SeekGestures<Drag: Gesture>: ViewModifier {
+        let yieldsVerticalDrag: Bool
+        let drag: Drag
+        let onTap: (CGPoint) -> Void
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if yieldsVerticalDrag {
+                content
+                    .onTapGesture(coordinateSpace: .local, perform: onTap)
+                    .simultaneousGesture(drag)
+            } else {
+                content.gesture(drag)
+            }
+        }
     }
 
     private func clamp(_ value: Double) -> Double {

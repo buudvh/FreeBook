@@ -80,7 +80,11 @@ struct ForumThreadContentView: View {
                 .onTapGesture(perform: onToggleChrome)
             }
             .scrollPosition(id: $visibleId, anchor: .top)
-            .onChange(of: visibleId) { _, id in session.noteVisibleItem(id) }
+            .trackingRichInlineVideoScroll()
+            .onChange(of: visibleId) { old, id in
+                session.noteVisibleItem(id)
+                RichInlinePlaybackCenter.shared.noteHostTopItemChanged(from: old, to: id)
+            }
             .onChange(of: session.pageGeneration) { _, _ in proxy.scrollTo(Self.topAnchor, anchor: .top) }
             .task(id: session.scrollTarget) {
                 guard let target = session.scrollTarget else { return }
