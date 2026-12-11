@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1284] - 2026-12-11
+
+### fix: Name từ tiện ích — lưu gói name không còn làm app văng
+
+- Anh Bửu: "lỗi crash app khi nhấn lưu vào vp riêng ở gói name của name tiện ích" (duyệt qua /restate), kèm file crash LiveContainer 2026-12-11 09:27: `EXC_CRASH SIGABRT`, luồng chính, `swift_beginAccess` → `swift::fatalError` ngay khi một tác vụ `async` chạy xong — Swift chặn đọc / ghi chồng một biến.
+- Nguyên nhân: `NameSourceSession.markSaved` viết `run?.reviews[packId]?.savedCount = (run?.reviews[packId]?.savedCount ?? 0) + saved`. Gán qua chuỗi `?.` mở quyền **ghi** `run` trước khi tính vế phải, vế phải lại **đọc** `run` ⇒ đọc trong lúc đang ghi một thuộc tính của class (`@Observable`) ⇒ `fatalError`. Mọi lần lưu thành công (VP riêng lẫn Name riêng) đều tới dòng này trong `await MainActor.run` của `NameSourceScreen.save` ⇒ văng sau khi đã ghi file (dữ liệu lưu được, chỉ dấu "✓ Đã lưu N" của bộ chưa kịp nhớ).
+- Sửa: chép `PackReview` ra biến riêng, cộng `savedCount`, gán lại. Quét toàn `Sources/`: không còn chỗ nào gán qua `?.` mà vế phải đọc cùng biến gốc.
+- Log app không có dòng nào vì công tắc log tắt và crash không qua `AppLogger`. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1283] - 2026-12-10
 
 ### fix: video tại chỗ — cờ đang cuộn không làm khung video vẽ lại, log khi bài tự nhảy cỡ / vị trí
@@ -303,16 +312,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Không đổi giao diện hàng chip.
 - Rules: `translation.md` (đoạn "Gợi ý chữ Hán ở ô Tìm đoán qua nghĩa VP / Name").
 - Chưa build được (Windows), chưa thử trên máy — cần xem log lần dựng bảng nghĩa đầu (thời gian, KB) với VietPhrase thật. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1254] - 2026-12-10
-
-### feat: màn Quản lý nghĩa từ thêm nhóm HV theo từng chữ để sửa cách đọc Phiên âm
-
-- Anh Bửu: "thêm quản lý hán việt vào cả quản lý nghĩa từ", "cho tôi mockup" ⇒ chọn **phương án B** (mockup https://claude.ai/artifact/AcJyeGSG7nTYPXqZgnQWtA, khung "B · Gộp chung một thẻ").
-- Sau nhóm Pronoun, cùng thẻ, vạch ngăn đậm hơn: mỗi chữ Hán **khác nhau** của từ một nhóm, nhãn "HV" + chữ. Chip = cách đọc trong `ChinesePhienAmWords.txt` (tách `/` `|` `;` `¦`, bỏ phần rỗng); chip đầu (màu nhấn) = cách đọc dùng khi ghép (`PhienAmReading`) ⇒ ← → để đổi cách đọc chính. Thêm / sửa / xoá / hoàn tác như nhóm nghĩa; chữ chưa có phiên âm chỉ có "+". Ô sửa vẫn chèn dưới nhóm như cũ.
-- Dòng Hán Việt cạnh chữ đọc bản nháp ⇒ đổi ngay khi sửa.
-- Lưu khi đóng màn: mọi chữ đã đổi ghi **một lượt** vào file Phiên âm gốc qua hàng đợi `GlobalDictionaryEditor.applyBaseChanges` (mới; hết cách đọc ⇒ xoá mục), nạp lại riêng Phiên âm, xoá cache dịch, báo đổi từ điển. Lưu được ⇒ chip Hán Việt của màn gọi đổi theo.
-- Code: `ManageDefinitionsDraft` (+ `ManageDefinitionsDraft+HanViet`: `hanVietSources`, `hanVietReading`, `hanVietChanges`), `ManageDefinitionGroupView.labelIsCharacter`, `ManageDefinitionsView` (bản nháp lúc mở giữ làm `initialDraft`, thay `initialMeanings` và bản dựng lại lúc lưu). Hằng mới `ManageDefinitionsDraft.phienAmSource` thay chuỗi trần `"Phiên âm"` ở `ReaderView+Selection` / `+Suggestions`.
-- Sheet: khoá nhớ chiều cao `Quản lý nghĩa từ|HV<n>` (n = số nhóm HV, tối đa 6), lần đầu 480 + 60 × n.
-- Rules: `translation.md` (đoạn "Nhóm HV của Quản lý nghĩa từ" + đoạn Hán Việt của một từ), `ui-conventions.md` (chiều cao lần đầu).
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
