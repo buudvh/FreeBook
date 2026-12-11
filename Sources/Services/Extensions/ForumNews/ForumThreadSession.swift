@@ -10,8 +10,9 @@ import Observation
 /// luôn là một **dãy liền** `firstLoadedPage...lastLoadedPage`, bài của chúng nối thành một danh sách (`items`).
 /// - Mở chủ đề / nhảy trang ở sheet danh sách trang (trang chưa tải) ⇒ dãy = đúng trang đó (`open`).
 /// - Cuộn tới cuối ⇒ nối trang kế (`loadNext`); dừng khi hết token trang kế hoặc trang không thêm bài mới.
-/// - Dãy không bắt đầu từ trang 1 ⇒ hàng "Tải trang trước" ở đầu (`loadPrevious`), **bấm** mới tải (không tự tải khi cuộn
-///   lên: chèn bài lên trên làm nội dung nhảy), tải xong màn cuộn về bài đầu cũ (`scrollTarget`).
+/// - Dãy không bắt đầu từ trang 1 ⇒ **tự tải** trang trước khi một trong 2 bài đầu dãy hiện (`preloadPrevious`, 1.3.1288 —
+///   trước phải bấm hàng "Tải trang trước"), chèn lên trên **không cuộn bù**: `scrollPosition` của màn giữ bài đầu màn hình
+///   đứng yên ⇒ không giật. Hàng đầu dãy chỉ còn vòng xoay / nút "Thử lại" khi lỗi (không tự thử lại).
 /// - Trang đang đọc (`pageIndex`) = trang của bài đầu màn hình ⇒ nhãn "Trang i/N" ở header, tiến độ (`currentChapterIndex`
 ///   = trang, `currentChapterPage` = chỉ số bài **trong trang** đó — nghĩa lưu không đổi so với bản từng trang).
 ///
@@ -59,10 +60,11 @@ final class ForumThreadSession {
     /// Link "Mở link lỗi" của lần nối trang lỗi gần nhất (dựng ngay trong `catch`, khuôn `extensions-js.md`); đóng trình
     /// duyệt ⇒ màn gọi `retry()` ⇒ nối lại.
     private(set) var edgeErrorLink: SourceErrorLink?
-    /// Bài cần cuộn tới (mở lại từ Kệ, nhảy tới trang đã tải, giữ chỗ sau khi chèn trang trước); màn cuộn xong thì
+    /// Bài cần cuộn tới (mở lại từ Kệ, nhảy tới trang đã tải — chèn trang trước thì **không**, 1.3.1288); màn cuộn xong thì
     /// `consumeScrollTarget()`.
     private(set) var scrollTarget: String?
-    /// Tăng mỗi lần dựng lại dãy trang (mở / nhảy trang chưa tải) ⇒ màn cuộn về đầu.
+    /// Tăng mỗi lần dựng lại dãy trang (mở / nhảy trang chưa tải) — loại kết quả tải của dãy cũ (màn hiện lại từ đầu vì
+    /// `phase` về `.loading`).
     private(set) var pageGeneration = 0
 
     @ObservationIgnored private var loadTask: Task<Void, Never>?
@@ -195,8 +197,10 @@ final class ForumThreadSession {
 
     // MARK: - Nối hai đầu
 
-    /// Bài `id` vừa hiện: là một trong vài bài cuối ⇒ nối trang kế trước khi người đọc chạm chân danh sách.
+    /// Bài `id` vừa hiện: một trong 2 bài đầu ⇒ tải trước trang trước; một trong vài bài cuối ⇒ nối trang kế trước khi người
+    /// đọc chạm chân danh sách.
     func itemAppeared(_ id: String) {
+        if items.prefix(2).contains(where: { $0.id == id }) { preloadPrevious() }
         guard nextState == .idle, canLoadNext, items.suffix(3).contains(where: { $0.id == id }) else { return }
         loadNext()
     }
@@ -213,7 +217,13 @@ final class ForumThreadSession {
         loadEdge(append: true)
     }
 
-    /// Chèn trang trước trang đầu của dãy (hàng "Tải trang trước").
+    /// Tự chèn trang trước; bỏ qua khi đang tải / lỗi (chờ "Thử lại") / màn còn cuộn tới bài cũ (`scrollTarget`, mở lại từ Kệ).
+    func preloadPrevious() {
+        guard previousState == .idle, scrollTarget == nil, canLoadPrevious else { return }
+        loadEdge(append: false)
+    }
+
+    /// Chèn trang trước trang đầu của dãy (nút "Thử lại" / "Tải trang trước" của hàng đầu dãy).
     func loadPrevious() {
         guard previousState != .loading else { return }
         loadEdge(append: false)
@@ -230,14 +240,10 @@ final class ForumThreadSession {
             do {
                 let parsed = try await self.fetch(index: index, token: token)
                 guard !Task.isCancelled, generation == self.pageGeneration else { return }
-                let anchorId = self.items.first?.id
+                // Chèn trang trước: không đặt `scrollTarget` — cuộn bù sau khi chèn là nội dung nhảy rồi giật lại; `scrollPosition`
+                // của màn tự giữ bài đầu màn hình đứng yên khi bài chèn lên trên.
                 let added = self.accept(parsed, at: append ? .append : .prepend)
-                if append {
-                    if added == 0 { self.stalled = true }
-                } else if added > 0, let anchorId {
-                    // Giữ chỗ đang đọc: bài đầu cũ trở lại đầu màn sau khi trang trước chèn lên trên.
-                    self.scrollTarget = anchorId
-                }
+                if append, added == 0 { self.stalled = true }
                 self.setEdge(.idle, append: append)
             } catch is CancellationError {
                 guard generation == self.pageGeneration else { return }

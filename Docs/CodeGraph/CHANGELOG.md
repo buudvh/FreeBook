@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1288] - 2026-12-11
+
+### fix: diễn đàn — cuộn lên tới đầu dãy là tự tải trang trước, không phải bấm nút
+
+- Anh Bửu: "tải trang trước của tin tức và diễn đàn phải bấm nút rất bất tiện". 1.3.1273–1287 hàng "Tải trang trước" ở đầu chủ đề chỉ tải khi bấm (cố ý, sợ chèn bài lên trên làm nội dung nhảy).
+- Anh dặn thêm "tránh giật nhảy nhé". Trang trước **tải sớm**: một trong 2 bài đầu dãy hiện (`ForumThreadSession.itemAppeared` ⇒ `preloadPrevious`; hàng đầu dãy hiện ra cũng gọi) ⇒ thường đã có sẵn trước khi cuộn tới đầu. Bỏ qua khi đang tải, lần trước lỗi (hàng thành nút "Thử lại", không tự thử lại) hoặc màn còn cuộn dở tới một bài (`scrollTarget` — mở lại từ Kệ đúng bài cũ).
+- Chèn lên trên **không cuộn bù** nữa (trước: đặt `scrollTarget` = bài đầu cũ, 0,15 s sau mới cuộn ⇒ nội dung nhảy rồi giật lại): `scrollPosition(id:)` của `ForumThreadContentView` giữ bài đầu màn hình đứng yên. Để nó luôn bám bài thật: hàng "Tải trang trước" đưa ra **ngoài** `scrollTargetLayout` (VStack bọc LazyVStack), lề dưới header thành `contentMargins` thay view đệm (view đệm là đích cuộn — ở sát đầu nó thành "bài đầu màn hình", chèn là bài thật bị đẩy xuống); bỏ cuộn về đầu theo `pageGeneration` (dựng lại dãy đã đưa màn về `.loading`, khung cuộn dựng mới).
+- Bài báo (`article.js`) chỉ một trang, không có hàng này.
+- Chưa build được (Windows), chưa thử trên máy (độ nhảy lúc chèn); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1287] - 2026-12-11
 
 ### fix: diễn đàn & tin tức — bôi đen lại đúng chỗ cũ vẫn hiện bong bóng, link trong bài mở chắc chắn
@@ -293,15 +303,5 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - **Drive**: `DriveAutoBackupPolicy.isEnabled` thiếu khoá ⇒ `false` (trước `true`), công tắc `DriveAutoBackupSettingsView` cùng mặc định. Máy chưa từng gạt công tắc — kể cả máy đang sao lưu lên Drive — thành tắt, phải vào Cài đặt bật lại; máy chưa đăng nhập Drive hết bị nhắc "chưa đăng nhập Google Drive" mỗi 24 giờ. Telegram vẫn mặc định tắt.
 - **VPN 1.1.1.1**: bỏ mục "VPN 1.1.1.1" ở Cài đặt › Mạng & DNS (hai nút, hai ô tên phím tắt, "Cách tạo phím tắt", "App chạy phím tắt lần cuối"), dòng "VPN 1.1.1.1" trong sheet hub (`FloatingHubVPNRow`, `runVPNShortcut`, `onRunVPNShortcut`), xoá `VPNShortcutLauncher`, `VPNShortcutRunner`, `VPNShortcutGuideView`. Giữ DNS mã hoá và trang hướng dẫn đổi DNS / IP cả máy (`SystemDNSGuideView`). Khoá `vpnShortcut*` cũ để nguyên trong `UserDefaults`.
 - Rules: `network-dns.md`, `floating-pills.md`.
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1258] - 2026-12-10
-
-### feat: bộ lọc AdBlock tự tải lại khi còn thiếu dữ liệu, không chờ lần mở app sau
-
-- Anh Bửu: "để adblock tự tải dữ liệu khi thiếu đi" (từ 1.3.1256 app không đóng gói bộ lọc nào).
-- Trước: bộ chưa có chỉ được tải lúc mở app (`warmUp`) hoặc khi bật bộ đó; lượt đó hỏng (máy offline, AdGuard lỗi) ⇒ trình duyệt chạy không luật tới lần mở app sau / bấm "Cập nhật ngay".
-- `AdBlockRuleListProvider.downloadMissingIfNeeded()`: bộ đang bật chưa có file tải về ⇒ xếp một lượt nạp + tải bộ thiếu; giãn ≥ 60 s giữa hai lượt, chỉ sau `warmUp`, bỏ qua khi đang cập nhật. Gọi ở mỗi lần webview áp luật chặn (`WebContentConfigurator.apply`) và mỗi lần app quay lại (`MainTabView`, `scenePhase == .active`). Log `🛡️ [AdBlock] Còn bộ lọc đang bật chưa có dữ liệu ⇒ tự tải`.
-- Rules: `browser.md`.
 - Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
 

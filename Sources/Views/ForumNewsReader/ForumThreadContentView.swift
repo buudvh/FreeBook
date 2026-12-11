@@ -2,10 +2,12 @@ import SwiftUI
 
 /// Nội dung chủ đề (mockup F3), **cuộn vô hạn** (1.3.1273): bài của mọi trang đã tải xếp dọc liền nhau, vạch ngăn mảnh giữa
 /// hai bài, sang trang mới thì một vạch có nhãn "Trang N". Gần cuối ⇒ `session.itemAppeared` nối trang kế trước; chân danh
-/// sách là `LoadMoreFooter` (vòng xoay / "Thử lại") hoặc "Hết chủ đề". Dãy không bắt đầu từ trang 1 ⇒ hàng "Tải trang trước"
-/// ở đầu (bấm mới tải). Bài đầu màn hình (`scrollPosition`) ⇒ `session.noteVisibleItem` (trang đang đọc + tiến độ); dựng lại
-/// dãy (`pageGeneration`) ⇒ cuộn về đầu; `session.scrollTarget` (mở lại từ Kệ, nhảy tới trang đã tải, giữ chỗ sau khi chèn
-/// trang trước) ⇒ cuộn tới bài đó. Chạm vùng chữ ⇒ `onToggleChrome` (ẩn / hiện header).
+/// sách là `LoadMoreFooter` (vòng xoay / "Thử lại") hoặc "Hết chủ đề". Dãy không bắt đầu từ trang 1 ⇒ trang trước tự tải khi
+/// 2 bài đầu dãy hiện (1.3.1288, `session.itemAppeared`), hàng đầu dãy chỉ là vòng xoay / nút (lỗi ⇒ "Thử lại"). Bài đầu màn
+/// hình (`scrollPosition`) ⇒ `session.noteVisibleItem` (trang đang đọc + tiến độ) — `scrollPosition` cũng là thứ giữ bài đó
+/// đứng yên khi trang trước chèn lên trên (anh Bửu: "tránh giật nhảy"), nên lề dưới header là `contentMargins`, không phải
+/// một view đệm (view đệm là đích cuộn ⇒ ở đầu danh sách nó thành "bài đầu màn hình", bài thật bị đẩy xuống khi chèn).
+/// `session.scrollTarget` (mở lại từ Kệ, nhảy tới trang đã tải) ⇒ cuộn tới bài đó. Chạm vùng chữ ⇒ `onToggleChrome`.
 struct ForumThreadContentView: View {
     let session: ForumThreadSession
     let style: RichContentStyle
@@ -19,8 +21,6 @@ struct ForumThreadContentView: View {
     let onPlayMedia: (String, [String: String]) -> Void
 
     @State private var visibleId: String?
-
-    private static let topAnchor = "forum-page-top"
 
     var body: some View {
         switch session.phase {
@@ -39,53 +39,56 @@ struct ForumThreadContentView: View {
     private var posts: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    Color.clear.frame(height: topInset).id(Self.topAnchor)
+                // Hàng đầu dãy nằm **ngoài** `scrollTargetLayout`: chỉ bài là đích cuộn ⇒ ở sát đầu, "bài đầu màn hình" vẫn là bài
+                // thật, chèn trang trước thì bài đó đứng yên, hàng trôi lên khỏi màn.
+                VStack(alignment: .leading, spacing: 0) {
                     if session.canLoadPrevious {
                         previousRow
                     }
-                    let items = session.items
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        if index > 0 {
-                            if items[index - 1].pageIndex != item.pageIndex {
-                                pageDivider(item.pageIndex)
-                            } else {
-                                Divider().overlay(style.secondaryColor.opacity(0.25))
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        let items = session.items
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            if index > 0 {
+                                if items[index - 1].pageIndex != item.pageIndex {
+                                    pageDivider(item.pageIndex)
+                                } else {
+                                    Divider().overlay(style.secondaryColor.opacity(0.25))
+                                }
                             }
+                            ForumPostCard(
+                                item: item,
+                                style: style,
+                                translator: translator,
+                                onOpenURL: onOpenURL,
+                                onOpenImage: onOpenImage,
+                                onPlayMedia: onPlayMedia
+                            )
+                            .id(item.id)
+                            .onAppear { session.itemAppeared(item.id) }
                         }
-                        ForumPostCard(
-                            item: item,
-                            style: style,
-                            translator: translator,
-                            onOpenURL: onOpenURL,
-                            onOpenImage: onOpenImage,
-                            onPlayMedia: onPlayMedia
-                        )
-                        .id(item.id)
-                        .onAppear { session.itemAppeared(item.id) }
+                        if items.isEmpty && !session.canLoadNext {
+                            Text("Chủ đề này không có bài nào.")
+                                .font(.subheadline)
+                                .foregroundColor(style.secondaryColor)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 40)
+                        }
+                        footer
+                        Color.clear.frame(height: bottomInset)
                     }
-                    if items.isEmpty && !session.canLoadNext {
-                        Text("Chủ đề này không có bài nào.")
-                            .font(.subheadline)
-                            .foregroundColor(style.secondaryColor)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 40)
-                    }
-                    footer
-                    Color.clear.frame(height: bottomInset)
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
                 .padding(.horizontal, HeaderMetrics.horizontalMargin)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onToggleChrome)
             }
+            .contentMargins(.top, topInset, for: .scrollContent)
             .scrollPosition(id: $visibleId, anchor: .top)
             .trackingRichInlineVideoScroll()
             .onChange(of: visibleId) { old, id in
                 session.noteVisibleItem(id)
                 RichInlinePlaybackCenter.shared.noteHostTopItemChanged(from: old, to: id)
             }
-            .onChange(of: session.pageGeneration) { _, _ in proxy.scrollTo(Self.topAnchor, anchor: .top) }
             .task(id: session.scrollTarget) {
                 guard let target = session.scrollTarget else { return }
                 try? await Task.sleep(nanoseconds: 150_000_000)
@@ -119,7 +122,8 @@ struct ForumThreadContentView: View {
         return "Trang \(pageIndex + 1)"
     }
 
-    /// Hàng đầu khi dãy không bắt đầu từ trang 1: bấm ⇒ chèn trang trước lên trên (giữ chỗ đang đọc).
+    /// Hàng đầu khi dãy không bắt đầu từ trang 1: trang trước thường đã tự tải (2 bài đầu hiện ⇒ `itemAppeared`); hiện ra mà
+    /// chưa tải thì cũng tự tải. Nút còn cho lần tự tải bị bỏ qua (màn đang cuộn tới bài cũ) và "Thử lại" khi lỗi.
     @ViewBuilder
     private var previousRow: some View {
         let previous = session.firstLoadedPage - 1
@@ -143,6 +147,7 @@ struct ForumThreadContentView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, 4)
+        .onAppear { session.preloadPrevious() }
     }
 
     private func previousTitle(_ previous: Int) -> String {
