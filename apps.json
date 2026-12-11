@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1288",
+          "buildVersion": "1462",
+          "date": "2026-12-11T08:49:38Z",
+          "localizedDescription": "- fix: diễn đàn — cuộn lên tới đầu dãy là tự tải trang trước, không phải bấm nút",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1462/TangCongCac-1.3.1288-1462.ipa",
+          "size": 33356658,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1287",
           "buildVersion": "1461",
           "date": "2026-12-11T08:23:24Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1458/TangCongCac-1.3.1281-1458.ipa",
           "size": 33273809,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1280",
-          "buildVersion": "1457",
-          "date": "2026-12-10T12:22:22Z",
-          "localizedDescription": "- fix: diễn đàn & tin tức — ảnh khối không phóng to quá cỡ thật, icon đứng riêng vẽ cỡ thật\n- fix: diễn đàn — tên chủ đề ở Kệ / Lịch sử bỏ nhãn <tag>",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1457/TangCongCac-1.3.1280-1457.ipa",
-          "size": 33275943,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1287",
-      "versionDate": "2026-12-11T08:23:24Z",
-      "versionDescription": "- fix: mục lục — viên \"về chương đang đọc\" hiện / ẩn tức thì, không làm giật danh sách\n- feat: diễn đàn & tin tức — bôi đen chữ trong bài, bong bóng một hàng Copy · Dịch · Tìm\n- fix: diễn đàn & tin tức — bôi đen lại đúng chỗ cũ vẫn hiện bong bóng, link trong bài mở chắc chắn",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1461/TangCongCac-1.3.1287-1461.ipa",
-      "size": 33356590,
+      "version": "1.3.1288",
+      "versionDate": "2026-12-11T08:49:38Z",
+      "versionDescription": "- fix: diễn đàn — cuộn lên tới đầu dãy là tự tải trang trước, không phải bấm nút",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1462/TangCongCac-1.3.1288-1462.ipa",
+      "size": 33356658,
       "appPermissions": {}
     }
   ],
