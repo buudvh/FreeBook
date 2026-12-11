@@ -9,7 +9,9 @@ import SwiftUI
 /// - Header tự dựng (`ForumNewsReaderHeader`). Chủ đề **cuộn vô hạn** qua các trang (1.3.1273 — thanh dưới ‹ Trang trước
 ///   · ☰ · Trang sau › đã bỏ); danh sách trang (nhảy trang) ở ngăn kéo ⋯. Chạm vùng chữ ⇒ ẩn / hiện header (nội dung
 ///   không đổi chỗ — lề trên giữ cố định).
-/// - Dịch: `ForumNewsTextTranslator` (ba cấp, bộ dịch tiện ích); nhấn giữ một khối ⇒ chữ gốc.
+/// - Dịch: `ForumNewsTextTranslator` (ba cấp, bộ dịch tiện ích); chạm đúp một khối ⇒ chữ gốc.
+/// - Bôi đen (1.3.1286): nhấn giữ chữ ⇒ bong bóng một hàng Copy · Dịch · Tìm (`+Selection`, `ForumNewsSelectionMenu`);
+///   khối chữ đọc `textSelection` từ môi trường.
 /// - Lịch sử / tiến độ: phiên (`ForumThreadSession` / `NewsArticleSession`); vào nền ⇒ ghi ngay.
 struct ForumNewsReaderScreen: View {
     let request: ForumNewsReaderRequest
@@ -41,6 +43,10 @@ struct ForumNewsReaderScreen: View {
     @State var imageTarget: ForumNewsMediaTarget?
     @State var mediaTarget: ForumNewsMediaTarget?
     @State var commentsTarget: ForumNewsCommentsTarget?
+    /// Vùng bôi đen trong bài (`RichSelectableText` báo lên, bong bóng đọc).
+    @State var textSelection = RichTextSelectionController()
+    /// Panel Dịch của vùng bôi đen (`+Selection`).
+    @State var definitionRequest: ComicDefinitionSheet.Request?
 
     var style: RichContentStyle {
         RichContentStyle(
@@ -64,9 +70,11 @@ struct ForumNewsReaderScreen: View {
         ZStack(alignment: .top) {
             theme.backgroundColor.ignoresSafeArea()
             content
+                .environment(textSelection)
             if showsChrome {
                 header.transition(.move(edge: .top).combined(with: .opacity))
             }
+            selectionMenu
         }
         .animation(.easeInOut(duration: 0.2), value: showsChrome)
         .preferredColorScheme(theme == .dark ? .dark : .light)

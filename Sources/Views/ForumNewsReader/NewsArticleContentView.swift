@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Nội dung màn bài báo (mockup F5): tên bài, "tác giả · thời gian · sửa …", chip tags, ảnh bìa, các khối nội dung, cuối
 /// "💬 Bình luận" (khi `article.js` trả `comments`) · "Hết bài". Khối xếp thẳng trong `LazyVStack` (không qua
-/// `RichContentView`) để `scrollPosition` biết khối đầu màn hình ⇒ tiến độ; nhấn giữ khối chữ ⇒ đổi gốc / bản dịch như
-/// `RichContentView`. Chạm vùng chữ ⇒ ẩn / hiện thanh trên.
+/// `RichContentView`) để `scrollPosition` biết khối đầu màn hình ⇒ tiến độ; chạm đúp khối chữ ⇒ đổi gốc / bản dịch như
+/// `RichContentView` (nhấn giữ = bôi đen, 1.3.1286). Chạm vùng chữ ⇒ ẩn / hiện thanh trên.
 struct NewsArticleContentView: View {
     let session: NewsArticleSession
     let style: RichContentStyle

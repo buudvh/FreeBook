@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Vẽ một `RichBlock` (đợt C plan 2026-12-10): đoạn / tiêu đề (dịch cả khối một lượt — chữ không đổi thì giữ đậm / nghiêng /
-/// link; đoạn có ảnh cỡ chữ ⇒ `RichInlineParagraphView`), ảnh (chạm mở trình xem), lưới ảnh, trích dẫn (dài thì thu gọn
+/// link; đoạn có ảnh cỡ chữ ⇒ `RichInlineParagraphView`; môi trường có `RichTextSelectionController` ⇒ bôi đen được qua
+/// `RichSelectableText`, 1.3.1286 — kể cả đoạn trong trích dẫn / danh sách), ảnh (chạm mở trình xem), lưới ảnh, trích dẫn (dài thì thu gọn
 /// "Xem thêm ⌄"), danh sách, bảng (cuộn ngang), mã, kẻ ngang, video (phát tại chỗ — `RichInlineVideoView`) / âm thanh (mở
 /// trình phát toàn màn), embed, thẻ link. Khối lồng (trích dẫn, danh sách) dựng lại chính view này qua `AnyView`
 /// (kiểu `some View` không tự tham chiếu được).
@@ -11,13 +12,15 @@ struct RichBlockView: View {
     let headers: [String: String]
     /// Chữ hiển thị của một khối chữ theo cấu hình dịch (không dịch ⇒ trả nguyên văn).
     let translate: (String) -> String
-    /// Nhấn giữ khối ⇒ hiện chữ gốc (`RichContentView` giữ trạng thái).
+    /// Chạm đúp khối ⇒ hiện chữ gốc (`RichContentView` giữ trạng thái).
     var showsOriginal = false
     let onOpenURL: (String) -> Void
     let onOpenImage: (String) -> Void
     let onPlayMedia: (String) -> Void
 
     @State private var isExpanded = false
+    /// Màn đọc diễn đàn / tin tức gắn ⇒ đoạn / tiêu đề bôi đen được (`RichSelectableText`, 1.3.1286); không có ⇒ `Text`.
+    @Environment(RichTextSelectionController.self) private var textSelection: RichTextSelectionController?
 
     var body: some View {
         switch block {
@@ -75,6 +78,19 @@ struct RichBlockView: View {
         if Self.hasInlineImage(inlines) {
             RichInlineParagraphView(inlines: inlines, style: style, scale: scale, weight: weight, headers: headers,
                                     translate: translate, showsOriginal: showsOriginal, onOpenImage: onOpenImage)
+        } else if let textSelection {
+            let original = RichBlock.plainText(inlines)
+            let shown = showsOriginal ? original : translate(original)
+            let isBold = weight == .bold
+            let text = shown == original
+                ? RichInlineText.uiAttributed(inlines, style: style, scale: scale, isBold: isBold)
+                : RichInlineText.uiPlain(shown, style: style, scale: scale, isBold: isBold)
+            RichSelectableText(text: text, original: original, shown: text.string, controller: textSelection,
+                               onOpenURL: onOpenURL)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                // Hàng danh sách canh dấu đầu dòng theo đường chân chữ dòng đầu: text view không tự báo đường này.
+                .alignmentGuide(.firstTextBaseline) { _ in style.uiFont(scale: scale).ascender }
         } else {
             let original = RichBlock.plainText(inlines)
             let shown = showsOriginal ? original : translate(original)
