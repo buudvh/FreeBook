@@ -46,6 +46,7 @@ struct NewsArticleContentView: View {
                             headers: article.headers,
                             translate: translator.contentText,
                             showsOriginal: originalBlocks.contains(index),
+                            blockKey: "\(ForumNewsTTSScript.newsKeyPrefix)#\(index)",
                             onOpenURL: onOpenURL,
                             onOpenImage: { onOpenImage($0, article.headers) },
                             onPlayMedia: { onPlayMedia($0, article.headers) }

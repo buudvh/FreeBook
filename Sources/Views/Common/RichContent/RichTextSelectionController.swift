@@ -17,6 +17,8 @@ final class RichTextSelectionController {
         let original: String
         /// Chữ đang hiện trong khối (bản dịch, chữ đã chuyển hoặc chữ gốc khi đang xem gốc).
         let shown: String
+        /// Khoá khối (`ForumNewsTTSScript`) — ô Nghe tìm dòng TTS theo nó.
+        let blockKey: String?
         /// Vùng chọn UTF-16 trên `shown`.
         let range: NSRange
         let minY: CGFloat

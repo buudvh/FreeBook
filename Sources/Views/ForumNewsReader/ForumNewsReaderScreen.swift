@@ -47,6 +47,12 @@ struct ForumNewsReaderScreen: View {
     @State var textSelection = RichTextSelectionController()
     /// Panel Dịch của vùng bôi đen (`+Selection`).
     @State var definitionRequest: ComicDefinitionSheet.Request?
+    /// Sheet Thêm từ phiên âm / Thêm thay thế TTS của vùng bôi đen (`+Selection`, 1.3.1291) — chữ đang bôi đen lúc bấm.
+    /// Tô câu + cuộn theo TTS đang đọc chủ đề / bài này (`+Listen`, 1.3.1291).
+    @State var ttsFollower = ForumNewsTTSFollower()
+    @State var showingPhonemeSheet = false
+    @State var showingReplacementSheet = false
+    @State var selectionSheetText = ""
 
     var style: RichContentStyle {
         RichContentStyle(
@@ -63,7 +69,7 @@ struct ForumNewsReaderScreen: View {
     var isChineseSourceHint: Bool? { ComicTranslationStatus.chineseSourceHint(packageId: request.packageId) }
 
     var body: some View {
-        withOverlays(mainStack)
+        withOverlays(withSelectionSheets(mainStack))
     }
 
     private var mainStack: some View {
@@ -71,9 +77,13 @@ struct ForumNewsReaderScreen: View {
             theme.backgroundColor.ignoresSafeArea()
             content
                 .environment(textSelection)
+                // Người đọc tự kéo ⇒ thôi cuộn theo câu TTS (vẫn tô) — như Reader.
+                .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in ttsFollower.isFollowing = false })
             if showsChrome {
                 header.transition(.move(edge: .top).combined(with: .opacity))
             }
+            listenButton
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             selectionMenu
         }
         .animation(.easeInOut(duration: 0.2), value: showsChrome)
@@ -89,7 +99,13 @@ struct ForumNewsReaderScreen: View {
         // Sách được tạo **sau** khi trang hiện (`recordOpen`) ⇒ tra lại để bật nút kệ ngay lần mở đầu.
         .onChange(of: thread?.bookExists) { _, _ in refreshBook() }
         .onChange(of: news?.bookExists) { _, _ in refreshBook() }
-        .onDisappear { flushProgress() }
+        .onDisappear {
+            flushProgress()
+            ttsFollower.stop()
+        }
+        .onAppear { startFollowingTTS() }
+        .onChange(of: bookId) { _, _ in startFollowingTTS() }
+        .onChange(of: theme) { _, _ in applyTTSHighlightStyle() }
     }
 
     @ViewBuilder

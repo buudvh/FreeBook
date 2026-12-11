@@ -73,7 +73,7 @@ final class ForumThreadSession {
     /// Đã có `Book` cho chủ đề / bài báo này — màn đọc theo dõi để bật nút kệ ngay khi sách vừa được tạo (sách tạo **sau** khi
     /// trang hiện, `recordOpen`); chưa có ⇒ không ghi tiến độ.
     private(set) var bookExists: Bool
-    @ObservationIgnored private var currentItemIndex = 0
+    @ObservationIgnored private(set) var currentItemIndex = 0
     private(set) var prependToken = 0 // tăng mỗi lần chèn trang trước (cùng lượt với `items`) ⇒ màn bù offset
     @ObservationIgnored private var previousArmed = true // được tự tải trang trước — chặn tải dây chuyền
     private static let previousLead = 3
@@ -162,13 +162,10 @@ final class ForumThreadSession {
 
     func consumeScrollTarget() { scrollTarget = nil }
 
-    private func token(for index: Int) -> String? {
-        guard index >= 0 else { return nil }
-        if index < pages.tokens.count { return pages.tokens[index] }
-        if index == pages.tokens.count, let next = pages.nextToken { return next }
-        if let total = pages.totalPages, index < total { return String(index + 1) }
-        return nil
-    }
+    /// Cuộn theo bài TTS đang đọc (`ForumNewsTTSFollower`).
+    func follow(itemId: String) { scrollTarget = itemId }
+
+    private func token(for index: Int) -> String? { pages.token(for: index) }
 
     private func cancelLoads() {
         loadTask?.cancel()
@@ -311,27 +308,12 @@ final class ForumThreadSession {
 
     /// Cập nhật chuỗi token + tổng trang sau một trang tải xong, lưu lại.
     private func remember(page: ForumPostsPage, index: Int, token: String) {
-        var updated = pages
-        if index < updated.tokens.count {
-            updated.tokens[index] = token
-        } else {
-            // Nhảy bằng số trang (có tổng) có thể bỏ cách trang ⇒ lấp chỗ trống bằng số trang.
-            while updated.tokens.count < index { updated.tokens.append(String(updated.tokens.count + 1)) }
-            updated.tokens.append(token)
-        }
-        if let total = page.totalPages { updated.totalPages = total }
-        if index == updated.tokens.count - 1 {
-            updated.nextToken = page.next
-        } else if let next = page.next, index + 1 < updated.tokens.count, updated.tokens[index + 1] != next {
-            // Token trang sau đổi (con trỏ mới) ⇒ các trang biết sau đó không còn tin được.
-            updated.tokens = Array(updated.tokens.prefix(index + 1))
-            updated.nextToken = next
-        }
-        pages = updated
-        ForumThreadPageStore.shared.save(updated, bookId: bookId)
+        pages = pages.remembering(page: page, index: index, token: token)
+        ForumThreadPageStore.shared.save(pages, bookId: bookId)
     }
 
-    nonisolated private static func parse(_ posts: [ForumPost], pageIndex: Int) -> [PostItem] {
+    /// Tách khối các bài của một trang (cũng dùng ở nguồn TTS `ForumNewsTTSProvider` — id bài phải trùng màn).
+    nonisolated static func parse(_ posts: [ForumPost], pageIndex: Int) -> [PostItem] {
         posts.enumerated().map { offset, post in
             PostItem(post: post, blocks: blocks(post.content, markdown: post.contentIsMarkdown, base: post.url),
                      signature: blocks(post.signature, markdown: post.signatureIsMarkdown, base: post.url),

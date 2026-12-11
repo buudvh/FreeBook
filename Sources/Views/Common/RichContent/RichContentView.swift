@@ -9,6 +9,8 @@ struct RichContentView: View {
     let style: RichContentStyle
     var headers: [String: String] = [:]
     var translate: (String) -> String = { $0 }
+    /// Tiền tố khoá khối (id bài) — `"<tiền tố>#<i>"` cho khối thứ i (`ForumNewsTTSScript`, tô câu TTS); `nil` = không khoá.
+    var blockKeyPrefix: String? = nil
     let onOpenURL: (String) -> Void
     let onOpenImage: (String) -> Void
     let onPlayMedia: (String) -> Void
@@ -24,6 +26,7 @@ struct RichContentView: View {
                     headers: headers,
                     translate: translate,
                     showsOriginal: originalBlocks.contains(index),
+                    blockKey: blockKeyPrefix.map { "\($0)#\(index)" },
                     onOpenURL: onOpenURL,
                     onOpenImage: onOpenImage,
                     onPlayMedia: onPlayMedia

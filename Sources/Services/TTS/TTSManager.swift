@@ -549,10 +549,14 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
 
     private func progressSnapshot() -> ReadingProgressSnapshot? {
         guard !playingBookId.isEmpty, playingChapterIndex >= 0 else { return nil }
+        // Diễn đàn / tin tức (1.3.1291): sách lưu chỉ số bài / khối, không phải ID dòng — `TTSExternalChapterSource`.
+        let position = TTSExternalChapterSource.progressIndex(
+            bookId: playingBookId, chapterIndex: playingChapterIndex, lineId: currentParentParagraphIndex
+        ) ?? currentParentParagraphIndex
         return ReadingProgressSnapshot(
             bookId: playingBookId,
             chapterIndex: playingChapterIndex,
-            paragraphIndex: currentParentParagraphIndex,
+            paragraphIndex: position,
             chapterTitle: chaptersQueue.first(where: { $0.index == playingChapterIndex })?.title,
             owner: .tts,
             recordedAt: Date()
@@ -1785,13 +1789,13 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         _ request: ChapterContentRequest
     ) async throws -> ChapterContentResult {
         do {
-            return try await ChapterContentRepository.shared.load(request)
+            return try await TTSExternalChapterSource.load(request)
         } catch is CancellationError {
             // A force-refresh consumer may supersede the shared repository load
             // without canceling this playback task. Reattach once to that fresh
             // load; a real stop/session cancellation still exits immediately.
             try Task.checkCancellation()
-            return try await ChapterContentRepository.shared.load(request)
+            return try await TTSExternalChapterSource.load(request)
         }
     }
 

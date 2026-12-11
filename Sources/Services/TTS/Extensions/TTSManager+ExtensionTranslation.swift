@@ -62,7 +62,7 @@ extension TTSManager {
         Task { @MainActor [weak self] in
             guard let self else { return }
             do {
-                let result = try await ChapterContentRepository.shared.load(request)
+                let result = try await TTSExternalChapterSource.load(request)
                 guard self.playingBookId == bookId,
                       self.playingChapterIndex == chapter.index,
                       self.preparationGeneration == generation,

@@ -174,7 +174,7 @@ extension TTSManager {
                 forceRefresh: false
             )
             do {
-                let result = try await ChapterContentRepository.shared.load(request)
+                let result = try await TTSExternalChapterSource.load(request)
                 guard self.playingBookId == currentBookId else { return }
                 self.startSpeaking(
                     bookId: currentBookId,

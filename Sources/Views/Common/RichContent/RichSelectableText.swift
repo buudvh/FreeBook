@@ -12,12 +12,16 @@ import UIKit
 ///   — không trông vào tương tác link của UIKit, vì lớp cha `ReaderUITextView` chặn `UITextInteraction` chỉ đọc (Reader không
 ///   có link nên chưa ai thử đường đó); nhấn giữ link không mở menu xem trước.
 /// - Chữ đổi (dịch xong, đổi gốc / dịch, đổi cỡ chữ) ⇒ bỏ vùng chọn đang có.
+/// - Vệt câu TTS (1.3.1291): khối có `blockKey` đăng ký với `RichTTSHighlightCenter`, vệt tô thẳng trên `textStorage`
+///   (`applyTTSHighlight`) — không qua SwiftUI.
 struct RichSelectableText: UIViewRepresentable {
     let text: NSAttributedString
     /// Chữ thô của khối (chưa phồn → giản, chưa dịch) — panel Dịch dựng câu gốc từ đây.
     let original: String
     /// Chữ đang hiện (`text.string`).
     let shown: String
+    /// Khoá khối (`ForumNewsTTSScript`) — Nghe từ chỗ bôi đen, tô câu TTS; `nil` = khối không đọc / không khoá.
+    let blockKey: String?
     let controller: RichTextSelectionController
     let onOpenURL: (String) -> Void
 
@@ -61,21 +65,33 @@ struct RichSelectableText: UIViewRepresentable {
     func updateUIView(_ uiView: UITextView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
-        guard coordinator.lastText.map({ !$0.isEqual(to: text) }) ?? true else { return }
-        let hadSelection = uiView.selectedRange.length > 0
-        coordinator.lastText = text
-        coordinator.cachedWidth = nil
-        coordinator.cachedHeight = nil
-        uiView.attributedText = text
-        uiView.selectedRange = NSRange(location: 0, length: 0)
-        uiView.invalidateIntrinsicContentSize()
-        if hadSelection { coordinator.publishDeselect() }
+        let textChanged = coordinator.lastText.map { !$0.isEqual(to: text) } ?? true
+        if textChanged {
+            let hadSelection = uiView.selectedRange.length > 0
+            coordinator.lastText = text
+            coordinator.cachedWidth = nil
+            coordinator.cachedHeight = nil
+            coordinator.forgetTTSHighlight()
+            uiView.attributedText = text
+            uiView.selectedRange = NSRange(location: 0, length: 0)
+            uiView.invalidateIntrinsicContentSize()
+            if hadSelection { coordinator.publishDeselect() }
+        }
+        // Đăng ký vệt TTS khi chữ / khoá đổi (chữ mới mất vệt cũ ⇒ tô lại nếu là khối đang đọc).
+        if textChanged || coordinator.registeredKey != blockKey {
+            if let old = coordinator.registeredKey, old != blockKey {
+                RichTTSHighlightCenter.shared.unregister(coordinator, key: old)
+            }
+            coordinator.registeredKey = blockKey
+            if let blockKey { RichTTSHighlightCenter.shared.register(coordinator, key: blockKey) }
+        }
     }
 
     static func dismantleUIView(_ uiView: UITextView, coordinator: Coordinator) {
         uiView.delegate = nil
         coordinator.stopTracking()
         coordinator.parent.controller.update(nil, from: uiView)
+        if let key = coordinator.registeredKey { RichTTSHighlightCenter.shared.unregister(coordinator, key: key) }
     }
 
     func makeCoordinator() -> Coordinator {
@@ -91,6 +107,10 @@ struct RichSelectableText: UIViewRepresentable {
         var cachedHeight: CGFloat?
         private var debounce: DispatchWorkItem?
         private var offsetObservation: NSKeyValueObservation?
+        /// Khoá đã đăng ký với `RichTTSHighlightCenter`.
+        var registeredKey: String?
+        /// Vùng đang tô vệt TTS (để gỡ đúng chỗ, trả lại nền / màu gốc — chữ mã có nền riêng).
+        private var highlightedRange: NSRange?
 
         init(_ parent: RichSelectableText) {
             self.parent = parent
@@ -164,6 +184,64 @@ struct RichSelectableText: UIViewRepresentable {
             nil
         }
 
+        // MARK: - Vệt câu TTS
+
+        /// Tô vệt câu TTS (`nil` = gỡ). Vùng: dòng con `target.segment` của chữ đang hiện; chữ TTS của dòng khớp chữ dòng con
+        /// ⇒ đúng vùng câu, không khớp (dịch khác, chưa có vùng) ⇒ cả dòng con, vệt nhạt.
+        func applyTTSHighlight(_ target: RichTTSHighlightCenter.Target?, style: RichTTSHighlightCenter.Style) {
+            guard let storage = textView?.textStorage else { return }
+            let placement = target.flatMap { Self.highlightPlacement(for: $0, in: storage.string) }
+            guard highlightedRange != nil || placement != nil else { return }
+            storage.beginEditing()
+            if let old = highlightedRange, NSMaxRange(old) <= storage.length { restoreAttributes(in: old, of: storage) }
+            highlightedRange = nil
+            if let placement, NSMaxRange(placement.range) <= storage.length {
+                storage.addAttribute(.backgroundColor, value: placement.exact ? style.color : style.faintColor,
+                                     range: placement.range)
+                if let textColor = style.textColor {
+                    storage.addAttribute(.foregroundColor, value: textColor, range: placement.range)
+                }
+                highlightedRange = placement.range
+            }
+            storage.endEditing()
+        }
+
+        /// Chữ vừa thay (vệt cũ mất theo) — quên vùng cũ, đừng "trả lại" thuộc tính lên chữ mới.
+        func forgetTTSHighlight() {
+            highlightedRange = nil
+        }
+
+        private func restoreAttributes(in range: NSRange, of storage: NSTextStorage) {
+            storage.removeAttribute(.backgroundColor, range: range)
+            guard let original = lastText, NSMaxRange(range) <= original.length else { return }
+            original.enumerateAttributes(in: range) { attributes, subrange, _ in
+                if let background = attributes[.backgroundColor] {
+                    storage.addAttribute(.backgroundColor, value: background, range: subrange)
+                }
+                if let foreground = attributes[.foregroundColor] {
+                    storage.addAttribute(.foregroundColor, value: foreground, range: subrange)
+                }
+            }
+        }
+
+        private static func highlightPlacement(for target: RichTTSHighlightCenter.Target,
+                                               in text: String) -> (range: NSRange, exact: Bool)? {
+            let segments = text.components(separatedBy: "\n")
+            guard segments.indices.contains(target.segment) else { return nil }
+            var start = 0
+            for index in 0..<target.segment { start += (segments[index] as NSString).length + 1 }
+            let raw = segments[target.segment] as NSString
+            let trimmed = (raw as String).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return nil }
+            let lineStart = start + raw.range(of: trimmed).location
+            let lineLength = (trimmed as NSString).length
+            if let range = target.range, range.location != NSNotFound, NSMaxRange(range) <= lineLength,
+               target.spokenText?.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed {
+                return (NSRange(location: lineStart + range.location, length: range.length), true)
+            }
+            return (NSRange(location: lineStart, length: lineLength), false)
+        }
+
         func publishDeselect() {
             debounce?.cancel()
             debounce = nil
@@ -204,6 +282,7 @@ struct RichSelectableText: UIViewRepresentable {
                 RichTextSelectionController.Selection(
                     original: parent.original,
                     shown: parent.shown,
+                    blockKey: parent.blockKey,
                     range: range,
                     minY: min(first.minY, last.minY),
                     maxY: max(first.maxY, last.maxY)

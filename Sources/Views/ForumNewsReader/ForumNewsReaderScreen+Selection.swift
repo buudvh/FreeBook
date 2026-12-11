@@ -1,16 +1,72 @@
 import SwiftUI
 
-/// Bôi đen trong bài diễn đàn / bài báo (1.3.1286): bong bóng một hàng Copy · Dịch · Tìm (`ForumNewsSelectionMenu`). Khối
-/// chữ báo vùng chọn lên `textSelection` (gắn vào môi trường của nội dung ở `ForumNewsReaderScreen`).
+/// Bôi đen trong bài diễn đàn / bài báo (1.3.1286): bong bóng một hàng Nghe | Phiên âm · Copy · Dịch · Thay thế · Tìm
+/// (`ForumNewsSelectionMenu`, 1.3.1291). Khối chữ báo vùng chọn lên `textSelection` (gắn vào môi trường của nội dung ở
+/// `ForumNewsReaderScreen`).
 extension ForumNewsReaderScreen {
     typealias TextSelection = RichTextSelectionController.Selection
 
     var selectionMenu: some View {
         ForumNewsSelectionMenu(
             controller: textSelection,
+            onSpeak: listenFromSelection,
+            onPhoneme: { selection in
+                selectionSheetText = selection.selectedText
+                showingPhonemeSheet = true
+            },
             onCopy: copySelection,
             onTranslate: openDefinitionPanel,
+            onReplace: { selection in
+                selectionSheetText = selection.selectedText
+                showingReplacementSheet = true
+            },
             onSearch: searchSelection
+        )
+    }
+
+    /// Thêm từ phiên âm (mọi từ điển phiên âm, chọn nhiều lúc Lưu) / Thêm thay thế TTS (Riêng truyện này / Chung) — đúng
+    /// hai sheet của Reader (`ReaderView.readerPresentationNavigationLayer`), chữ ban đầu = chữ đang bôi đen.
+    func withSelectionSheets<Content: View>(_ content: Content) -> some View {
+        content
+            .glassPremeasuredSheet(isPresented: $showingPhonemeSheet, key: "Thêm từ TTS") {
+                AddWordSheet(initialKey: selectionSheetText, showSuggestions: true, target: .chooseAtSave) { key, val, targets in
+                    Task {
+                        let result = await PhoneticDictionaryWriter.write(key: key, value: val, targets: targets)
+                        if result.wroteNghiTTS { await TextPreprocessor.shared.loadResources() }
+                        ToastManager.shared.show(message: result.message(for: key), type: result.isSuccess ? .success : .error)
+                    }
+                }
+            }
+            .glassPremeasuredSheet(isPresented: $showingReplacementSheet, key: "Thêm thay thế TTS") {
+                AddTTSReplacementSheet(
+                    initialPattern: selectionSheetText,
+                    existingRules: TTSReplacementManager.shared.rules,
+                    bookRules: TTSReplacementManager.shared.rules(bookId: bookId),
+                    bookId: bookId,
+                    onSave: addTTSReplacement
+                )
+            }
+    }
+
+    /// Như `ReaderView.handleAddTTSReplacement`.
+    private func addTTSReplacement(pattern: String, replacement: String, isEnabled: Bool, scope: TTSReplacementScope) {
+        let rule = TTSReplacementRule(pattern: pattern, replacement: replacement, isEnabled: isEnabled)
+        let target: String?
+        let layerName: String
+        switch scope {
+        case .book(let id):
+            target = id
+            layerName = "riêng của truyện"
+        case .global:
+            target = nil
+            layerName = "chung"
+        }
+        let result = TTSReplacementManager.shared.addRule(rule, bookId: target)
+        let action = result == .replaced ? "Đã cập nhật" : "Đã thêm"
+        let statusSuffix = isEnabled ? "" : " (Đã tắt)"
+        ToastManager.shared.show(
+            message: "\(action) thay thế TTS (\(layerName)): '\(pattern)' → '\(replacement)'\(statusSuffix)",
+            type: .success
         )
     }
 

@@ -169,7 +169,7 @@ extension TTSManager {
         let processed: ProcessedChapterDTO
         do {
             // Cùng nguồn chữ thô với `rereadCurrentChapter` / chuyển chương (Reader cũng đưa `document.text.content`).
-            let result = try await ChapterContentRepository.shared.load(request)
+            let result = try await TTSExternalChapterSource.load(request)
             try Task.checkCancellation()
             processed = try await TTSBackgroundProcessor().processChapterWithEngine(
                 bookId: bookId, packageId: inputs.packageId,

@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1261] - 2026-12-10
+
+### chore: bỏ màn thử "Thử nhịp dọc header" ở Cài đặt › Ghi log
+
+- Anh Bửu tick "Bỏ \"Thử nhịp dọc header\"" khi em rà màn thử / chẩn đoán trong Cài đặt (phần giảm IPA anh chọn bỏ qua: "không có chỗ nào gọn hơn nữa thì thôi").
+- Xoá thư mục `Sources/Views/Settings/Logs/HeaderSpacingLab/` (5 file — màn đo nhịp dọc header tạm từ 1.3.1026, chú thích ghi "gỡ khi đã áp xong") và hàng mở nó ở mục Chẩn đoán của `LogSettingsView`. `PageHeaderLayoutProbe` giữ (đầu dò chung của `PageTitleModifier`).
+- Chưa build được (Windows). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1260] - 2026-12-10
 
 ### feat: trình đọc mặc định đổi từ Siri sang vtts
