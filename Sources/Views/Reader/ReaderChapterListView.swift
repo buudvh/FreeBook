@@ -99,9 +99,8 @@ public struct ReaderChapterListView: View {
     @State internal var openingErrorLink: SourceErrorLink?
     @State internal var isPositioningInitialChapter = true
     /// Hàng đang hiện của danh sách + hàng chương đang đọc có đang hiện không — viên "về chương đang đọc" chỉ hiện khi hàng
-    /// đó đã khuất (`+List`, 1.3.1267). Mở sheet là danh sách tự cuộn tới chương đó ⇒ mặc định coi như đang hiện.
+    /// đó đã khuất (`+List`, 1.3.1267); cờ chỉ chỗ đặt viên đọc ⇒ viên hiện / ẩn không dựng lại danh sách (1.3.1285).
     @State internal var visibleRows = ChapterTOCVisibleRows()
-    @State internal var isCurrentChapterRowVisible = true
     @State internal var deferredVisiblePageTask: Task<Void, Never>? = nil
     /// Index **logic** của các chương đang tải lẻ — xem `ReaderChapterListView+Download.swift`.
     @State internal var downloadingChapterIndices: Set<Int> = []

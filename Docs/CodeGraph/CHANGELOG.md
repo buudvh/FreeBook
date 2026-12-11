@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1285] - 2026-12-11
+
+### fix: mục lục — viên "về chương đang đọc" hiện / ẩn tức thì, không làm giật danh sách
+
+- Anh Bửu (duyệt qua /restate): hiện / ẩn nút về chương đang đọc khi hàng chương đó khuất / hiện "đang làm giật UI do hiệu ứng xuất hiện của nút", "bỏ hiệu ứng đi, để ẩn hiện đơn giản thôi".
+- Nguyên nhân (đọc code, chưa đo trên máy): cờ hiện / ẩn viên là `@State` của chính view chứa `List` (mục lục Reader, mục lục sheet nghe) ⇒ mỗi lần đổi, cả thân danh sách dựng lại trên main giữa lúc cuộn (sheet nghe còn dựng lại mảng mọi chương và so khoá từng chương); lần đổi nằm trong `withAnimation(.spring)` ⇒ `List` cập nhật kiểu có hiệu ứng; phóng / thu `.scale(0.01)` vẽ lại lớp kính nhoè (`FloatingGlassBackground`) mỗi khung hình.
+- Sửa: `ChapterTOCVisibleRows` thành `@Observable` (bộ đếm hàng `@ObservationIgnored`), kết quả kiểm ghi vào `isTargetRowVisible` (chỉ gán khi khác); view mới `ChapterTOCCurrentChapterPillSlot` là chỗ duy nhất đọc cờ ⇒ viên hiện / ẩn chỉ vẽ lại chỗ đặt viên. Bỏ `transition` / `animation` của `ChapterTOCCurrentChapterPill` và `withAnimation`; `.transition(.identity)` giữ hiện / ẩn tức thì. Áp cho mục lục Reader, mục lục sheet nghe, danh sách trang diễn đàn.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1284] - 2026-12-11
 
 ### fix: Name từ tiện ích — lưu gói name không còn làm app văng
@@ -301,14 +310,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Luật: `AGENTS.md` (mục "Dữ liệu tải về của app = một kho Hugging Face"), `ci-release.md`, `browser.md`, `name-filter-engine.md`; memory `app-data-hf-repo`.
 - Chưa build được (Windows), chưa thử trên máy: tải giọng NghiTTS / VieNeu / Core ML / LAC / tên Nhật / AdBlock từ đường mới. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
 
-## [1.3.1255] - 2026-12-10
-
-### feat: gợi ý chữ Hán ở ô Tìm đoán được qua nghĩa đầu của VietPhrase / Name
-
-- Anh Bửu: "tôi muốn sửa lại phần gợi ý tiếng trung khi nhập tiếng việt — hiện tại chỉ đoán được qua hán việt, tôi cần đoán được qua vp nữa". Duyệt qua /restate, chọn: **chỉ nghĩa đầu**; dấu **như âm Hán Việt** (âm có dấu khớp đúng dấu, không ứng viên ⇒ lùi bỏ dấu); bảng tra **dựng lần gõ đầu**, giữ RAM.
-- Hàng chip "Chữ Hán:" ở ô Tìm ghép thêm **đoạn nghĩa**: cụm 1–8 âm tiết liền nhau khớp đúng nghĩa đầu của một từ Name / VietPhrase (chung + tuỳ chỉnh; không dùng từ điển riêng truyện) ⇒ chữ Hán của từ đó; trộn được với đoạn Hán Việt trong một gợi ý ("đấu phá trời xanh" = 斗破 + từ có nghĩa đầu "trời xanh"). Âm tiết không ra chữ Hán nào không còn chặn cả gợi ý.
-- `VietPhraseMeaningIndex` (mới, `Services/Translation/Reverse/`): băm FNV-1a 64 các âm bỏ dấu của nghĩa đầu + vị trí khoá trong pool UTF-16 + nguồn (16 byte / mục), sắp theo băm, tìm nhị phân; ứng viên kiểm lại bằng nghĩa đọc từ từ điển nguồn. Tuỳ chỉnh thắng chung cùng khoá, khoá đã xoá bỏ. Nhớ theo revision từ điển như `HanVietReverseIndex`.
-- `ChineseQuerySuggester`: đoạn nghĩa (≤ 16 từ mỗi cụm, trùng đoạn HV thì bỏ) thêm sau bộ lọc chữ đơn; xếp hạng thêm "ít đoạn nghĩa" sau "ít đoạn một âm tiết" ⇒ cùng số đoạn thì thuần Hán Việt đứng trước. `separators` thành internal (bảng nghĩa tách nghĩa bằng cùng bộ). Log `🔎 [HanSuggest]` thêm `meaning=` và dòng dựng bảng nghĩa (số mục, KB, ms).
-- Không đổi giao diện hàng chip.
-- Rules: `translation.md` (đoạn "Gợi ý chữ Hán ở ô Tìm đoán qua nghĩa VP / Name").
-- Chưa build được (Windows), chưa thử trên máy — cần xem log lần dựng bảng nghĩa đầu (thời gian, KB) với VietPhrase thật. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
