@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1260] - 2026-12-10
+
+### feat: trình đọc mặc định đổi từ Siri sang vtts
+
+- Anh Bửu: "điều tra xem trình đọc mặc định hiện tại là gì, nếu là siri thì sửa thành vtts" (duyệt qua /restate, chọn "Chuyển hết sang vtts").
+- Điều tra: chưa có khoá `ttsTool` thì app lấy **Siri** (`"system"`) ở `TTSManager.init` và `@AppStorage` của `ReadingSettingsSection`; đường lùi Google TTS đã gỡ (`GoogleTTSRetirement.fallbackTool`) cũng là Siri.
+- Đổi cả ba sang vtts: `TTSManager.init` + `ReadingSettingsSection` ⇒ `TTSManager.VttsSettings.tool`; `GoogleTTSRetirement.fallbackTool` ⇒ `VttsTTSService.tool` (enum không thuộc MainActor, không dùng `VttsSettings`), log + doc đổi Siri → vtts. Giọng mặc định giữ `VttsVoice.defaultVoice` (nu-10, đóng sẵn — đọc được ngay, không tải, không cần mạng).
+- Máy chưa từng đổi trình đọc ⇒ sang vtts; máy đã chọn trình đọc khác (NghiTTS, VieNeu, vtts, tiện ích) giữ nguyên. Khoá chỉ ghi khi `tool` đổi ⇒ máy từng chọn Siri lúc mặc định đã là Siri không có khoá nên cũng sang vtts — chọn lại Siri một lần là giữ.
+- Rules: `tts.md` (đoạn "Trình đọc mặc định = vtts" + đoạn Google TTS đã gỡ), `AGENTS.md`.
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1259] - 2026-12-10
 
 ### feat: tự động sao lưu Google Drive mặc định tắt, gỡ nút bật / tắt VPN 1.1.1.1

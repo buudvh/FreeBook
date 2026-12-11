@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1290] - 2026-12-11
+
+### feat: diễn đàn — tên chủ đề đầy đủ ở đầu nội dung
+
+- Anh Bửu (bản 1.3.1289): "hết giật rồi, nhưng title của topic bạn để trên header không thấy được", "mockup lại đi". Tên chủ đề ở dòng 1 header chỉ một dòng, bị nút dịch / kệ / ⋯ chiếm chỗ ⇒ cắt còn vài chữ. Mockup 4 khung (hiện tại, A khối tên đầu nội dung, B tên 2 dòng trên header, C chạm tên xem đủ) — anh chọn **A**.
+- `ForumThreadContentView.titleBlock`: trên cùng phần đã tải, tên chủ đề đầy đủ nhiều dòng (bỏ thẻ `<tag>`, dịch như header — `translator.metaText`), cỡ / đậm như tên bài báo, dòng phụ "tên nguồn · N trang" (bỏ phần không có), vạch mảnh dưới. Nằm ngoài `scrollTargetLayout` (không làm lệch "bài đầu màn hình" / bù offset khi chèn trang trước); chèn trang trước thì khối vẫn ở trên cùng. Header giữ một dòng như cũ.
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1289] - 2026-12-11
 
 ### fix: diễn đàn — tự tải trang trước mỗi lần một trang, bù offset để không giật khi chèn
@@ -293,15 +301,4 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Anh Bửu tick "Bỏ \"Thử nhịp dọc header\"" khi em rà màn thử / chẩn đoán trong Cài đặt (phần giảm IPA anh chọn bỏ qua: "không có chỗ nào gọn hơn nữa thì thôi").
 - Xoá thư mục `Sources/Views/Settings/Logs/HeaderSpacingLab/` (5 file — màn đo nhịp dọc header tạm từ 1.3.1026, chú thích ghi "gỡ khi đã áp xong") và hàng mở nó ở mục Chẩn đoán của `LogSettingsView`. `PageHeaderLayoutProbe` giữ (đầu dò chung của `PageTitleModifier`).
 - Chưa build được (Windows). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1260] - 2026-12-10
-
-### feat: trình đọc mặc định đổi từ Siri sang vtts
-
-- Anh Bửu: "điều tra xem trình đọc mặc định hiện tại là gì, nếu là siri thì sửa thành vtts" (duyệt qua /restate, chọn "Chuyển hết sang vtts").
-- Điều tra: chưa có khoá `ttsTool` thì app lấy **Siri** (`"system"`) ở `TTSManager.init` và `@AppStorage` của `ReadingSettingsSection`; đường lùi Google TTS đã gỡ (`GoogleTTSRetirement.fallbackTool`) cũng là Siri.
-- Đổi cả ba sang vtts: `TTSManager.init` + `ReadingSettingsSection` ⇒ `TTSManager.VttsSettings.tool`; `GoogleTTSRetirement.fallbackTool` ⇒ `VttsTTSService.tool` (enum không thuộc MainActor, không dùng `VttsSettings`), log + doc đổi Siri → vtts. Giọng mặc định giữ `VttsVoice.defaultVoice` (nu-10, đóng sẵn — đọc được ngay, không tải, không cần mạng).
-- Máy chưa từng đổi trình đọc ⇒ sang vtts; máy đã chọn trình đọc khác (NghiTTS, VieNeu, vtts, tiện ích) giữ nguyên. Khoá chỉ ghi khi `tool` đổi ⇒ máy từng chọn Siri lúc mặc định đã là Siri không có khoá nên cũng sang vtts — chọn lại Siri một lần là giữ.
-- Rules: `tts.md` (đoạn "Trình đọc mặc định = vtts" + đoạn Google TTS đã gỡ), `AGENTS.md`.
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
 

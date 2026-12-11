@@ -7,7 +7,8 @@ import SwiftUI
 /// Chèn trang trước ⇒ `ForumPrependScrollKeeper` bù offset theo `session.prependToken` (1.3.1289, anh Bửu: "vẫn còn giật khi
 /// cuộn lên đầu" — `scrollPosition` một mình không giữ được chỗ, nhất là khi vừa lướt mạnh chạm đầu). Bài đầu màn hình
 /// (`scrollPosition`, chỉ bài là đích cuộn: lề dưới header là `contentMargins`, hàng đầu dãy nằm ngoài `scrollTargetLayout`) ⇒
-/// `session.noteVisibleItem` (trang đang đọc + tiến độ).
+/// `session.noteVisibleItem` (trang đang đọc + tiến độ). Trên cùng phần đã tải là khối **tên chủ đề đầy đủ** (`titleBlock`,
+/// 1.3.1290 — anh Bửu: tên trên header "không thấy được", chọn phương án A ở mockup; header vẫn một dòng, cắt đuôi).
 /// `session.scrollTarget` (mở lại từ Kệ, nhảy tới trang đã tải) ⇒ cuộn tới bài đó. Chạm vùng chữ ⇒ `onToggleChrome`.
 struct ForumThreadContentView: View {
     let session: ForumThreadSession
@@ -43,6 +44,7 @@ struct ForumThreadContentView: View {
                 // Hàng đầu dãy nằm **ngoài** `scrollTargetLayout`: chỉ bài là đích cuộn ⇒ ở sát đầu, "bài đầu màn hình" vẫn là bài
                 // thật, chèn trang trước thì bài đó đứng yên, hàng trôi lên khỏi màn.
                 VStack(alignment: .leading, spacing: 0) {
+                    titleBlock
                     if session.canLoadPrevious {
                         previousRow
                     }
@@ -98,6 +100,39 @@ struct ForumThreadContentView: View {
                 session.consumeScrollTarget()
             }
         }
+    }
+
+    /// Tên chủ đề đầy đủ (nhiều dòng, bỏ thẻ `<tag>`, dịch như tên trên header) + "nguồn · N trang" — như đầu bài báo
+    /// (`NewsArticleContentView.heading`). Nằm ngoài `scrollTargetLayout` như hàng đầu dãy; chèn trang trước thì nó vẫn ở
+    /// trên cùng phần đã tải (bù offset giữ chỗ đọc).
+    @ViewBuilder
+    private var titleBlock: some View {
+        let title = translator.metaText(ThreadTitleTagParser.plainTitle(session.request.title ?? ""))
+        if !title.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title)
+                    .font(style.font(scale: 1.3, weight: .bold))
+                    .foregroundColor(style.textColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !titleCaption.isEmpty {
+                    Text(titleCaption)
+                        .font(.footnote)
+                        .foregroundColor(style.secondaryColor)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
+            .overlay(alignment: .bottom) { Divider().overlay(style.secondaryColor.opacity(0.25)) }
+        }
+    }
+
+    /// "tên nguồn · 12 trang" — bỏ phần nào không có.
+    private var titleCaption: String {
+        var parts: [String] = []
+        let source = session.request.sourceName
+        if !source.isEmpty { parts.append(translator.metaText(source)) }
+        if let total = session.totalPages, total > 0 { parts.append("\(total) trang") }
+        return parts.joined(separator: " · ")
     }
 
     /// Vạch ngăn đầu một trang mới: "──── Trang N ────".
