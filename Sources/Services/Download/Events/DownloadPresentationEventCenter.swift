@@ -1,22 +1,20 @@
 import Foundation
 
+/// Kênh sự kiện từ phần tải / xuất lên UI (toast, mở share sheet). `AppLaunchRootView` nghe qua `events()`; kênh chịu được
+/// màn gốc bị dựng lại (1.3.1284 — xem `PresentationEventChannel`).
 public final class DownloadPresentationEventCenter: Sendable {
     public static let shared = DownloadPresentationEventCenter()
 
-    private let lock = NSLock()
-    private nonisolated(unsafe) var continuation: AsyncStream<DownloadPresentationEvent>.Continuation?
-    public let stream: AsyncStream<DownloadPresentationEvent>
+    private let channel = PresentationEventChannel<DownloadPresentationEvent>(name: "Download")
 
-    private init() {
-        let (stream, continuation) = AsyncStream<DownloadPresentationEvent>.makeStream()
-        self.stream = stream
-        self.continuation = continuation
+    private init() {}
+
+    /// Stream riêng cho một vòng nghe — vòng nghe kết thúc là tự gỡ đăng ký.
+    public func events() -> AsyncStream<DownloadPresentationEvent> {
+        channel.events()
     }
 
     public func send(_ event: DownloadPresentationEvent) {
-        lock.lock()
-        let cont = continuation
-        lock.unlock()
-        cont?.yield(event)
+        channel.send(event)
     }
 }

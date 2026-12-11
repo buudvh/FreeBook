@@ -2,6 +2,19 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1254] - 2026-12-10
+
+### feat: màn Quản lý nghĩa từ thêm nhóm HV theo từng chữ để sửa cách đọc Phiên âm
+
+- Anh Bửu: "thêm quản lý hán việt vào cả quản lý nghĩa từ", "cho tôi mockup" ⇒ chọn **phương án B** (mockup https://claude.ai/artifact/AcJyeGSG7nTYPXqZgnQWtA, khung "B · Gộp chung một thẻ").
+- Sau nhóm Pronoun, cùng thẻ, vạch ngăn đậm hơn: mỗi chữ Hán **khác nhau** của từ một nhóm, nhãn "HV" + chữ. Chip = cách đọc trong `ChinesePhienAmWords.txt` (tách `/` `|` `;` `¦`, bỏ phần rỗng); chip đầu (màu nhấn) = cách đọc dùng khi ghép (`PhienAmReading`) ⇒ ← → để đổi cách đọc chính. Thêm / sửa / xoá / hoàn tác như nhóm nghĩa; chữ chưa có phiên âm chỉ có "+". Ô sửa vẫn chèn dưới nhóm như cũ.
+- Dòng Hán Việt cạnh chữ đọc bản nháp ⇒ đổi ngay khi sửa.
+- Lưu khi đóng màn: mọi chữ đã đổi ghi **một lượt** vào file Phiên âm gốc qua hàng đợi `GlobalDictionaryEditor.applyBaseChanges` (mới; hết cách đọc ⇒ xoá mục), nạp lại riêng Phiên âm, xoá cache dịch, báo đổi từ điển. Lưu được ⇒ chip Hán Việt của màn gọi đổi theo.
+- Code: `ManageDefinitionsDraft` (+ `ManageDefinitionsDraft+HanViet`: `hanVietSources`, `hanVietReading`, `hanVietChanges`), `ManageDefinitionGroupView.labelIsCharacter`, `ManageDefinitionsView` (bản nháp lúc mở giữ làm `initialDraft`, thay `initialMeanings` và bản dựng lại lúc lưu). Hằng mới `ManageDefinitionsDraft.phienAmSource` thay chuỗi trần `"Phiên âm"` ở `ReaderView+Selection` / `+Suggestions`.
+- Sheet: khoá nhớ chiều cao `Quản lý nghĩa từ|HV<n>` (n = số nhóm HV, tối đa 6), lần đầu 480 + 60 × n.
+- Rules: `translation.md` (đoạn "Nhóm HV của Quản lý nghĩa từ" + đoạn Hán Việt của một từ), `ui-conventions.md` (chiều cao lần đầu).
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1253] - 2026-12-07
 
 ### fix: sheet Mục lục của màn đọc truyện tranh bỏ nấc toàn màn, chỉ còn nấc 0,88

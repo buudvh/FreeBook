@@ -123,7 +123,7 @@ struct AppLaunchRootView: View {
             await BookTitleTranslationMigrator.runIfNeeded(container: modelContext.container)
         }
         .task {
-            for await event in TTSPresentationEventCenter.shared.stream {
+            for await event in TTSPresentationEventCenter.shared.events() {
                 switch event {
                 case .showToast(let msg, let type):
                     ToastManager.shared.show(message: msg, type: type)
@@ -131,7 +131,7 @@ struct AppLaunchRootView: View {
             }
         }
         .task {
-            for await event in DownloadPresentationEventCenter.shared.stream {
+            for await event in DownloadPresentationEventCenter.shared.events() {
                 switch event {
                 case .showToast(let msg, let type):
                     ToastManager.shared.show(message: msg, type: type)
@@ -142,7 +142,7 @@ struct AppLaunchRootView: View {
         }
         // Lời báo của trình phát phim / nhạc (hẹn giờ tắt) — không chạm phiên phát (chạm là dựng `AVPlayer`).
         .task {
-            for await event in MediaPresentationEventCenter.shared.stream {
+            for await event in MediaPresentationEventCenter.shared.events() {
                 switch event {
                 case .showToast(let msg, let type):
                     ToastManager.shared.show(message: msg, type: type)

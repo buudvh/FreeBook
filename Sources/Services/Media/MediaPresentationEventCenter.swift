@@ -2,24 +2,21 @@ import Foundation
 
 /// Kênh sự kiện từ tầng phát media (phim, nhạc) lên UI — cùng khuôn `TTSPresentationEventCenter` /
 /// `DownloadPresentationEventCenter`: Services không gọi `ToastManager`, `AppLaunchRootView` (`FreeBookApp.swift`) là
-/// subscriber duy nhất. Không chạm `VideoPlaybackSession` / `AudioPlaybackSession` (chạm là dựng `AVPlayer`).
+/// subscriber UI duy nhất, nghe qua `events()` (chịu được màn gốc bị dựng lại — 1.3.1284, `PresentationEventChannel`).
+/// Không chạm `VideoPlaybackSession` / `AudioPlaybackSession` (chạm là dựng `AVPlayer`).
 public final class MediaPresentationEventCenter: Sendable {
     public static let shared = MediaPresentationEventCenter()
 
-    private let lock = NSLock()
-    private nonisolated(unsafe) var continuation: AsyncStream<MediaPresentationEvent>.Continuation?
-    public let stream: AsyncStream<MediaPresentationEvent>
+    private let channel = PresentationEventChannel<MediaPresentationEvent>(name: "Media")
 
-    private init() {
-        let (stream, continuation) = AsyncStream<MediaPresentationEvent>.makeStream()
-        self.stream = stream
-        self.continuation = continuation
+    private init() {}
+
+    /// Stream riêng cho một vòng nghe — vòng nghe kết thúc là tự gỡ đăng ký.
+    public func events() -> AsyncStream<MediaPresentationEvent> {
+        channel.events()
     }
 
     public func send(_ event: MediaPresentationEvent) {
-        lock.lock()
-        let cont = continuation
-        lock.unlock()
-        cont?.yield(event)
+        channel.send(event)
     }
 }
