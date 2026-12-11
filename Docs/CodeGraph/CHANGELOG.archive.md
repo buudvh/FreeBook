@@ -2,6 +2,21 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1256] - 2026-12-10
+
+### feat: dữ liệu tải về chuyển sang kho HF TangCongCacData, bảng tên Nhật và bộ lọc AdBlock tải khi cần, IPA bỏ mã nguồn espeak
+
+- Anh Bửu: "config repo raikiri1498/TangCongCacData huggingface và clone về máy này (ở D:\Study)", "chuyển tất cả dữ liệu của app và repo mới này", "thay đổi đường dẫn tải về repo này", "sau này lưu dữ liệu mới vào repo này"; hỏi thêm "còn dữ liệu gì bị tích hợp vào app có thể tách ra để giảm bớt dung lượng ipa không?" ⇒ chọn bỏ mã nguồn espeak + chuyển AdBlock + tên Nhật. Lựa chọn: bố cục **theo chức năng**, **giữ nguyên** ba kho cũ, cấu hình Trusted Publisher + README.
+- **Kho mới** `raikiri1498/TangCongCacData` @ `25cd290e` (clone ở `D:\Study\TangCongCacData`): `tts/nghitts/` ← `raikiri1498/nghitts` @ `7dee7c20`, `tts/vieneu/` ← `raikiri1498/VieNeu-TTS` @ `0d5d13ce`, `translate/` + `name-filter/lac/` ← `datasets/raikiri1498/vietpharse` @ `0df8c84a`, `name-filter/NameFilterJapaneseNames.json` ← bản đóng trong app. 157 file so sha256 với kho cũ: khớp hết; các commit app đang ghim (VieNeu `3486d7da`, LAC `73bb76d4`) chỉ khác ở README ⇒ máy đã tải không phải tải lại. Trusted Publisher (GitHub `buudvh/FreeBook`, `main`, `vieneu-nano-static.yml`) thêm trên Settings của kho qua Chrome; README gốc ghi nguồn, giấy phép, bố cục.
+- **App**: hằng mới `AppDataRepository` (`Services/AppData/`). Đổi: `NghiTTSClient` + từ điển tiếng Nhật VieNeu ⇒ `tts/nghitts/` (`main`); `VieNeuModelMirror` (thêm `directory`) + `VieNeuCoreMLPackage` ⇒ `tts/vieneu/` ghim commit mới; `QuickTranslationRuleStore` + `TranslationManager.downloadDefaultDictionaries` ⇒ `translate/` (`main`); `LACModelMirror` + mô hình đoán tên Latin ⇒ `name-filter/lac/` ghim commit mới (sha manifest / file giữ nguyên). CI `vieneu-nano-static.yml` ⇒ `tts/vieneu/nano-static/` của kho mới.
+- **Bảng tên Nhật tải khi cần** (port nhánh nháp `claude/jp-names-hf-later` anh hoãn ngày 2026-12-01): bỏ `Sources/Resources/Translation/NameFilterJapaneseNames.json` (~1 MB); `LocalNameFilterJapaneseNamesStore` (ghim commit + sha256 + kích thước qua `LACPinnedFile` — tách từ `LocalNameFilterLatinModelStore`, thêm `directory`) + `LocalNameFilterJapaneseNamesGate` (async, nạp một lần mỗi phiên app); lượt lọc / gói tạm / màn duyệt nạp rồi truyền bảng vào `LocalNameFilterEngine` / `LocalNameFilterMeaningComposer(japaneseNames:)`; nút Nhật tự tải, lỗi ⇒ toast "Không tải được bảng tên Nhật". `LocalNameFilterJapaneseNames.shared` bỏ.
+- **AdBlock không đóng gói** (bỏ `Sources/Resources/AdBlock/` ~4,4 MB, `adblock_bundled_meta.json`, `Scripts/update_adblock_snapshot.py`, dòng `.gitattributes`): bộ chưa tải luôn tới hạn tải từ `filters.adtidy.org`; lần đầu trình duyệt chạy không luật tới khi tải xong. Không đặt bản sao lên kho mới (AdGuard là nguồn mới nhất — lệch nhỏ so với bản diễn đạt anh duyệt).
+- **IPA bỏ `dictsource/` + `phsource/` của espeak** (bước 5 của `build-ipa.yml`, ~15 MB nén): app chỉ đọc `espeak-ng-data/`. Ước IPA 49 MB ⇒ ~32 MB nén (chưa đo trên bản build này).
+- Dấu "đã qua tự kiểm" Core ML nhận cả commit cũ `0d5d13ce` (`VieNeuCoreMLPackage.verifiedRevisions`, vẫn kiểm sha256 manifest) ⇒ máy đã tự kiểm không phải biên dịch + kiểm lại chỉ vì đổi kho.
+- `PrefetchResult` tách khỏi `NghiTTSClient.swift` (luật một kiểu chính mỗi file — script soát lại vì file bị sửa).
+- Luật: `AGENTS.md` (mục "Dữ liệu tải về của app = một kho Hugging Face"), `ci-release.md`, `browser.md`, `name-filter-engine.md`; memory `app-data-hf-repo`.
+- Chưa build được (Windows), chưa thử trên máy: tải giọng NghiTTS / VieNeu / Core ML / LAC / tên Nhật / AdBlock từ đường mới. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1255] - 2026-12-10
 
 ### feat: gợi ý chữ Hán ở ô Tìm đoán được qua nghĩa đầu của VietPhrase / Name

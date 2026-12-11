@@ -2616,7 +2616,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         }
     }
 
-    private func prepareNextNghiAudioIfPossible() {
+    func prepareNextNghiAudioIfPossible() {
         guard TTSManager.isLocalEngine(tool),
               isPlaying,
               nghiAudioPlayerQueue.isPlaying else { return }

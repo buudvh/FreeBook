@@ -13,7 +13,7 @@ struct TTSOfflineVolumeSection: View {
     static let helpParagraphs: [LocalizedStringKey] = [
         "Mức to nhỏ riêng của từng trình đọc offline: vtts, NghiTTS, VieNeu mỗi trình đọc nhớ một mức (VieNeu Nano, Turbo và đọc lai chung một mức). **100%** là như trước khi có thẻ này.",
         "App nhân thẳng từng mẫu tiếng: dưới 100% nhỏ đi, trên 100% to lên và tự ghìm đỉnh để khỏi vỡ tiếng — kéo quá to vẫn có thể rè. Cài đặt TTS và màn Giọng dự phòng dùng chung mức này, nên kéo được cho ngang tai với giọng online.",
-        "Đổi mức không phải tạo lại tiếng: áp từ đoạn đưa vào trình phát sau đó (đoạn kế đã nạp sẵn giữ mức cũ). Nút ▶ thử giọng cũng theo mức này."
+        "Đổi mức không phải tạo lại tiếng: đóng Cài đặt là nghe mức mới từ đoạn kế (đoạn đang đọc dở giữ mức cũ tới hết đoạn). Nút ▶ thử giọng cũng theo mức này."
     ]
 
     init(engine: TTSOfflineVolumeSettings.Engine) {

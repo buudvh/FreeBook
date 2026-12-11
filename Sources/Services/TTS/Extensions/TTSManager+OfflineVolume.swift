@@ -3,8 +3,9 @@ import Foundation
 /// Âm lượng phát của trình đọc offline (1.3.1285) — nối `TTSPlaybackVolumeStage` vào hai trình phát của `TTSManager`. Ở file
 /// riêng để `TTSManager.swift` (sát baseline dòng) chỉ đổi biểu thức tại chỗ đưa tiếng vào trình phát.
 ///
-/// Mức đọc lại **mỗi lần** đưa một đoạn vào trình phát ⇒ kéo thanh lúc đang nghe thì áp từ đoạn được nạp vào trình phát sau
-/// đó (đoạn kế đã nạp sẵn trong hàng đợi offline giữ mức cũ). Tiếng trong bộ đệm không bị nhân sẵn nên không phải tổng hợp lại.
+/// Mức đọc lại **mỗi lần** đưa một đoạn vào trình phát; đóng Cài đặt TTS mà mức đã đổi thì đoạn kế đã nạp sẵn trong hàng đợi
+/// được nạp lại (`reloadPreparedNextAfterVolumeChange`) ⇒ mức mới nghe từ đoạn kế. Tiếng trong bộ đệm không bị nhân sẵn nên
+/// không phải tổng hợp lại.
 extension TTSManager {
     /// Hàng đợi offline (`NghiAudioPlayerQueue`): tiếng của trình đọc chính `tool` (vtts / NghiTTS / VieNeu).
     func offlineVolumeApplied(_ data: Data, chunk index: Int) -> Data {
@@ -16,6 +17,18 @@ extension TTSManager {
     func onlineFallbackVolumeApplied(_ data: Data, chunk index: Int) -> Data {
         guard let engine = onlineFallbackEngine(forChunk: index) else { return data }
         return volumeApplied(data, tool: engine.rawValue, chunk: index, role: "dự phòng")
+    }
+
+    /// Cài đặt TTS đóng mà mức Âm lượng của trình đọc chính đã đổi (`TTSSettingsPauseSession.finish`, sau
+    /// `resumeAfterSettings`): đoạn kế đã nạp sẵn trong hàng đợi (nhân theo mức cũ) được nạp lại từ tiếng gốc còn trong
+    /// `preloadedData` (bàn giao mới xoá) ⇒ mức mới nghe từ đoạn kế; đoạn đang đọc dở giữ mức cũ tới hết đoạn. Chỉ khi hàng đợi
+    /// đang phát: lúc tạm dừng, bỏ đoạn kế (`discardNext`) làm hàng đợi quên trạng thái tạm dừng.
+    func reloadPreparedNextAfterVolumeChange() {
+        guard TTSManager.isLocalEngine(tool), isPlaying, nghiAudioPlayerQueue.isPlaying,
+              let next = nghiAudioPlayerQueue.nextItem, preloadedData[next.paragraphIndex] != nil else { return }
+        AppLogger.shared.log("🔊 [TTSVolume] Mức \(tool) đổi ⇒ nạp lại đoạn kế \(next.paragraphIndex) theo mức mới")
+        nghiAudioPlayerQueue.clearPreparedNext()
+        prepareNextNghiAudioIfPossible()
     }
 
     private func volumeApplied(_ data: Data, tool: String, chunk index: Int, role: String) -> Data {

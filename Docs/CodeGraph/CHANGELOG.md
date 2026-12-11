@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1286] - 2026-12-12
+
+### fix: thẻ Âm lượng — đóng Cài đặt TTS là đoạn kế đã nạp sẵn nạp lại theo mức mới
+
+- Tiếp 1.3.1285: Cài đặt TTS tạm dừng đọc, đổi Âm lượng không đổi khoá tổng hợp nên đóng màn chỉ phát tiếp ⇒ đoạn đang dở **và** đoạn kế đã nạp sẵn trong hàng đợi offline (nhân theo mức cũ) đều còn mức cũ, phải sang đoạn thứ hai mới nghe khác — lúc kéo cho ngang tai với giọng online dễ tưởng "không ăn".
+- `TTSSettingsPauseSession` ghi mức Âm lượng của trình đọc chính lúc mở; đóng mà khác ⇒ `TTSManager.reloadPreparedNextAfterVolumeChange()` (`+OfflineVolume`): bỏ đoạn kế đã nạp sẵn rồi nạp lại từ tiếng gốc còn trong `preloadedData` (bàn giao mới xoá) qua `prepareNextNghiAudioIfPossible` (bỏ `private`, số dòng `TTSManager.swift` không đổi). Chỉ khi hàng đợi đang phát — lúc tạm dừng, bỏ đoạn kế làm hàng đợi quên trạng thái tạm dừng. Đoạn đang đọc dở vẫn giữ mức cũ tới hết đoạn.
+- Đoạn giọng dự phòng không cần: trình phát online tạo player mới cho mỗi đoạn (đoạn dự phòng chèn giữa lúc online chậm cũng được đánh dấu theo từng đoạn ⇒ vẫn nhân). Giải thích sau "?" của thẻ sửa theo.
+- Log `🔊 [TTSVolume] Mức <tool> đổi ⇒ nạp lại đoạn kế N theo mức mới`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa nghe thử trên máy.
+
 ## [1.3.1285] - 2026-12-12
 
 ### feat: TTS — thẻ Âm lượng cho vtts, NghiTTS, VieNeu: nhân mẫu tiếng lúc phát, áp cả giọng dự phòng và nút thử giọng
@@ -300,18 +310,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
   - **AdBlock**: máy lên từ bản có bộ lọc đóng gói mà chưa từng tải ⇒ rule list biên dịch từ bản đóng gói còn trong WebKit được dùng tạm (`AdBlockRuleListProvider.loadFilter`, cùng `compilerKey`) tới khi tải xong — trước sửa thì trình duyệt chạy không luật lúc chưa tải được.
 - Rules: `translation.md` (đoạn gợi ý chữ Hán qua nghĩa).
 - Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1256] - 2026-12-10
-
-### feat: dữ liệu tải về chuyển sang kho HF TangCongCacData, bảng tên Nhật và bộ lọc AdBlock tải khi cần, IPA bỏ mã nguồn espeak
-
-- Anh Bửu: "config repo raikiri1498/TangCongCacData huggingface và clone về máy này (ở D:\Study)", "chuyển tất cả dữ liệu của app và repo mới này", "thay đổi đường dẫn tải về repo này", "sau này lưu dữ liệu mới vào repo này"; hỏi thêm "còn dữ liệu gì bị tích hợp vào app có thể tách ra để giảm bớt dung lượng ipa không?" ⇒ chọn bỏ mã nguồn espeak + chuyển AdBlock + tên Nhật. Lựa chọn: bố cục **theo chức năng**, **giữ nguyên** ba kho cũ, cấu hình Trusted Publisher + README.
-- **Kho mới** `raikiri1498/TangCongCacData` @ `25cd290e` (clone ở `D:\Study\TangCongCacData`): `tts/nghitts/` ← `raikiri1498/nghitts` @ `7dee7c20`, `tts/vieneu/` ← `raikiri1498/VieNeu-TTS` @ `0d5d13ce`, `translate/` + `name-filter/lac/` ← `datasets/raikiri1498/vietpharse` @ `0df8c84a`, `name-filter/NameFilterJapaneseNames.json` ← bản đóng trong app. 157 file so sha256 với kho cũ: khớp hết; các commit app đang ghim (VieNeu `3486d7da`, LAC `73bb76d4`) chỉ khác ở README ⇒ máy đã tải không phải tải lại. Trusted Publisher (GitHub `buudvh/FreeBook`, `main`, `vieneu-nano-static.yml`) thêm trên Settings của kho qua Chrome; README gốc ghi nguồn, giấy phép, bố cục.
-- **App**: hằng mới `AppDataRepository` (`Services/AppData/`). Đổi: `NghiTTSClient` + từ điển tiếng Nhật VieNeu ⇒ `tts/nghitts/` (`main`); `VieNeuModelMirror` (thêm `directory`) + `VieNeuCoreMLPackage` ⇒ `tts/vieneu/` ghim commit mới; `QuickTranslationRuleStore` + `TranslationManager.downloadDefaultDictionaries` ⇒ `translate/` (`main`); `LACModelMirror` + mô hình đoán tên Latin ⇒ `name-filter/lac/` ghim commit mới (sha manifest / file giữ nguyên). CI `vieneu-nano-static.yml` ⇒ `tts/vieneu/nano-static/` của kho mới.
-- **Bảng tên Nhật tải khi cần** (port nhánh nháp `claude/jp-names-hf-later` anh hoãn ngày 2026-12-01): bỏ `Sources/Resources/Translation/NameFilterJapaneseNames.json` (~1 MB); `LocalNameFilterJapaneseNamesStore` (ghim commit + sha256 + kích thước qua `LACPinnedFile` — tách từ `LocalNameFilterLatinModelStore`, thêm `directory`) + `LocalNameFilterJapaneseNamesGate` (async, nạp một lần mỗi phiên app); lượt lọc / gói tạm / màn duyệt nạp rồi truyền bảng vào `LocalNameFilterEngine` / `LocalNameFilterMeaningComposer(japaneseNames:)`; nút Nhật tự tải, lỗi ⇒ toast "Không tải được bảng tên Nhật". `LocalNameFilterJapaneseNames.shared` bỏ.
-- **AdBlock không đóng gói** (bỏ `Sources/Resources/AdBlock/` ~4,4 MB, `adblock_bundled_meta.json`, `Scripts/update_adblock_snapshot.py`, dòng `.gitattributes`): bộ chưa tải luôn tới hạn tải từ `filters.adtidy.org`; lần đầu trình duyệt chạy không luật tới khi tải xong. Không đặt bản sao lên kho mới (AdGuard là nguồn mới nhất — lệch nhỏ so với bản diễn đạt anh duyệt).
-- **IPA bỏ `dictsource/` + `phsource/` của espeak** (bước 5 của `build-ipa.yml`, ~15 MB nén): app chỉ đọc `espeak-ng-data/`. Ước IPA 49 MB ⇒ ~32 MB nén (chưa đo trên bản build này).
-- Dấu "đã qua tự kiểm" Core ML nhận cả commit cũ `0d5d13ce` (`VieNeuCoreMLPackage.verifiedRevisions`, vẫn kiểm sha256 manifest) ⇒ máy đã tự kiểm không phải biên dịch + kiểm lại chỉ vì đổi kho.
-- `PrefetchResult` tách khỏi `NghiTTSClient.swift` (luật một kiểu chính mỗi file — script soát lại vì file bị sửa).
-- Luật: `AGENTS.md` (mục "Dữ liệu tải về của app = một kho Hugging Face"), `ci-release.md`, `browser.md`, `name-filter-engine.md`; memory `app-data-hf-repo`.
-- Chưa build được (Windows), chưa thử trên máy: tải giọng NghiTTS / VieNeu / Core ML / LAC / tên Nhật / AdBlock từ đường mới. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

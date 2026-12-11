@@ -25,6 +25,8 @@ enum TTSSettingsPauseSession {
     private static var isPending = false
     private static var pendingBookId = ""
     private static var pendingChapterIndex = -1
+    /// Mức Âm lượng của trình đọc chính lúc mở (1.3.1285) — đóng mà khác ⇒ nạp lại đoạn kế đã nạp sẵn theo mức mới.
+    private static var pendingVolumeFactor: Float = 1
 
     static func begin(caller: String = "TTSSettingsView") {
         let manager = TTSManager.shared
@@ -38,6 +40,7 @@ enum TTSSettingsPauseSession {
         isPending = true
         pendingBookId = manager.playingBookId
         pendingChapterIndex = manager.playingChapterIndex
+        pendingVolumeFactor = TTSOfflineVolumeSettings.factor(forTool: manager.tool)
         AppLogger.shared.log("[TTSSettings] Mở cài đặt (\(caller)): tạm dừng, đang đọc=\(manager.isPlaying)")
         manager.prepareForSettings()
     }
@@ -58,5 +61,8 @@ enum TTSSettingsPauseSession {
         }
         AppLogger.shared.log("[TTSSettings] Đóng cài đặt (\(caller)): đọc tiếp với cấu hình mới")
         manager.resumeAfterSettings()
+        if TTSOfflineVolumeSettings.factor(forTool: manager.tool) != pendingVolumeFactor {
+            manager.reloadPreparedNextAfterVolumeChange()
+        }
     }
 }
