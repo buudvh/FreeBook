@@ -3,10 +3,11 @@ import SwiftUI
 /// Nội dung chủ đề (mockup F3), **cuộn vô hạn** (1.3.1273): bài của mọi trang đã tải xếp dọc liền nhau, vạch ngăn mảnh giữa
 /// hai bài, sang trang mới thì một vạch có nhãn "Trang N". Gần cuối ⇒ `session.itemAppeared` nối trang kế trước; chân danh
 /// sách là `LoadMoreFooter` (vòng xoay / "Thử lại") hoặc "Hết chủ đề". Dãy không bắt đầu từ trang 1 ⇒ trang trước tự tải khi
-/// 2 bài đầu dãy hiện (1.3.1288, `session.itemAppeared`), hàng đầu dãy chỉ là vòng xoay / nút (lỗi ⇒ "Thử lại"). Bài đầu màn
-/// hình (`scrollPosition`) ⇒ `session.noteVisibleItem` (trang đang đọc + tiến độ) — `scrollPosition` cũng là thứ giữ bài đó
-/// đứng yên khi trang trước chèn lên trên (anh Bửu: "tránh giật nhảy"), nên lề dưới header là `contentMargins`, không phải
-/// một view đệm (view đệm là đích cuộn ⇒ ở đầu danh sách nó thành "bài đầu màn hình", bài thật bị đẩy xuống khi chèn).
+/// vài bài đầu dãy hiện (`session.itemAppeared`, mỗi lần một trang), hàng đầu dãy chỉ là vòng xoay / nút (lỗi ⇒ "Thử lại").
+/// Chèn trang trước ⇒ `ForumPrependScrollKeeper` bù offset theo `session.prependToken` (1.3.1289, anh Bửu: "vẫn còn giật khi
+/// cuộn lên đầu" — `scrollPosition` một mình không giữ được chỗ, nhất là khi vừa lướt mạnh chạm đầu). Bài đầu màn hình
+/// (`scrollPosition`, chỉ bài là đích cuộn: lề dưới header là `contentMargins`, hàng đầu dãy nằm ngoài `scrollTargetLayout`) ⇒
+/// `session.noteVisibleItem` (trang đang đọc + tiến độ).
 /// `session.scrollTarget` (mở lại từ Kệ, nhảy tới trang đã tải) ⇒ cuộn tới bài đó. Chạm vùng chữ ⇒ `onToggleChrome`.
 struct ForumThreadContentView: View {
     let session: ForumThreadSession
@@ -79,6 +80,7 @@ struct ForumThreadContentView: View {
                     .scrollTargetLayout()
                 }
                 .padding(.horizontal, HeaderMetrics.horizontalMargin)
+                .background(ForumPrependScrollKeeper(token: session.prependToken))
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onToggleChrome)
             }
@@ -122,8 +124,9 @@ struct ForumThreadContentView: View {
         return "Trang \(pageIndex + 1)"
     }
 
-    /// Hàng đầu khi dãy không bắt đầu từ trang 1: trang trước thường đã tự tải (2 bài đầu hiện ⇒ `itemAppeared`); hiện ra mà
-    /// chưa tải thì cũng tự tải. Nút còn cho lần tự tải bị bỏ qua (màn đang cuộn tới bài cũ) và "Thử lại" khi lỗi.
+    /// Hàng đầu khi dãy không bắt đầu từ trang 1: trang trước tự tải theo bài đầu dãy (`itemAppeared`), hàng này **không** tự
+    /// tải — nó đổi qua lại vòng xoay / nút mỗi lần tải xong, `onAppear` bắn lại ⇒ tải dây chuyền (lỗi của 1.3.1288). Nút cho
+    /// lần tự tải bị bỏ qua và "Thử lại" khi lỗi.
     @ViewBuilder
     private var previousRow: some View {
         let previous = session.firstLoadedPage - 1
@@ -147,7 +150,6 @@ struct ForumThreadContentView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, 4)
-        .onAppear { session.preloadPrevious() }
     }
 
     private func previousTitle(_ previous: Int) -> String {

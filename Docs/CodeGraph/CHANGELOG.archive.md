@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1259] - 2026-12-10
+
+### feat: tự động sao lưu Google Drive mặc định tắt, gỡ nút bật / tắt VPN 1.1.1.1
+
+- Anh Bửu: "Google Drive mặc định tắt nhé", "bỏ phần bật tắt vpn 1.1.1.1 giúp tôi" (duyệt qua /restate; chọn "Tắt hết" cho máy chưa từng gạt công tắc).
+- **Drive**: `DriveAutoBackupPolicy.isEnabled` thiếu khoá ⇒ `false` (trước `true`), công tắc `DriveAutoBackupSettingsView` cùng mặc định. Máy chưa từng gạt công tắc — kể cả máy đang sao lưu lên Drive — thành tắt, phải vào Cài đặt bật lại; máy chưa đăng nhập Drive hết bị nhắc "chưa đăng nhập Google Drive" mỗi 24 giờ. Telegram vẫn mặc định tắt.
+- **VPN 1.1.1.1**: bỏ mục "VPN 1.1.1.1" ở Cài đặt › Mạng & DNS (hai nút, hai ô tên phím tắt, "Cách tạo phím tắt", "App chạy phím tắt lần cuối"), dòng "VPN 1.1.1.1" trong sheet hub (`FloatingHubVPNRow`, `runVPNShortcut`, `onRunVPNShortcut`), xoá `VPNShortcutLauncher`, `VPNShortcutRunner`, `VPNShortcutGuideView`. Giữ DNS mã hoá và trang hướng dẫn đổi DNS / IP cả máy (`SystemDNSGuideView`). Khoá `vpnShortcut*` cũ để nguyên trong `UserDefaults`.
+- Rules: `network-dns.md`, `floating-pills.md`.
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1258] - 2026-12-10
 
 ### feat: bộ lọc AdBlock tự tải lại khi còn thiếu dữ liệu, không chờ lần mở app sau

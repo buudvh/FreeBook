@@ -1,18 +1,17 @@
 import Foundation
 import Observation
 
-/// Trạng thái màn đọc **chủ đề diễn đàn** (plan `2026-12-10-plan-forum-news-extension.md` đợt D, mockup F3 / F4): tải
-/// trang qua `posts.js` (`ExtensionManager.forumPosts`), nhớ **chuỗi token** các trang đã biết + `total_pages`
-/// (`ForumThreadPageStore`, mở lại đúng trang dù token là chuỗi mờ kiểu Weibo), tách nội dung từng bài thành khối ngoài
-/// main, ghi Lịch sử / tiến độ (`ForumNewsLibraryRecorder`).
+/// Trạng thái màn đọc **chủ đề diễn đàn** (plan 2026-12-10 đợt D): tải trang qua `posts.js`, nhớ **chuỗi token** các trang +
+/// `total_pages` (`ForumThreadPageStore` — token mờ kiểu Weibo), tách khối ngoài main, ghi Lịch sử / tiến độ.
 ///
 /// **Cuộn vô hạn** (1.3.1273, anh Bửu: "Sửa lại phân trang đọc tin tức và diễn đàn thành load vô hạn"): các trang đã tải
 /// luôn là một **dãy liền** `firstLoadedPage...lastLoadedPage`, bài của chúng nối thành một danh sách (`items`).
 /// - Mở chủ đề / nhảy trang ở sheet danh sách trang (trang chưa tải) ⇒ dãy = đúng trang đó (`open`).
 /// - Cuộn tới cuối ⇒ nối trang kế (`loadNext`); dừng khi hết token trang kế hoặc trang không thêm bài mới.
-/// - Dãy không bắt đầu từ trang 1 ⇒ **tự tải** trang trước khi một trong 2 bài đầu dãy hiện (`preloadPrevious`, 1.3.1288 —
-///   trước phải bấm hàng "Tải trang trước"), chèn lên trên **không cuộn bù**: `scrollPosition` của màn giữ bài đầu màn hình
-///   đứng yên ⇒ không giật. Hàng đầu dãy chỉ còn vòng xoay / nút "Thử lại" khi lỗi (không tự thử lại).
+/// - Dãy không bắt đầu từ trang 1 ⇒ **tự tải** trang trước khi một trong `previousLead` bài đầu dãy hiện (1.3.1288), **mỗi
+///   lần một trang** (1.3.1289, anh Bửu: "lướt lên nhưng load tận 4 5 chương"): tải xong thì chờ bài đầu màn hình cách đầu
+///   dãy ≥ `previousLead` (người đọc cuộn qua trang vừa chèn) mới tự tải tiếp. Chèn lên trên ⇒ `prependToken` tăng, màn bù
+///   offset (`ForumPrependScrollKeeper`) ⇒ chỗ đọc đứng yên. Hàng đầu dãy: vòng xoay / nút (lỗi ⇒ "Thử lại", không tự thử).
 /// - Trang đang đọc (`pageIndex`) = trang của bài đầu màn hình ⇒ nhãn "Trang i/N" ở header, tiến độ (`currentChapterIndex`
 ///   = trang, `currentChapterPage` = chỉ số bài **trong trang** đó — nghĩa lưu không đổi so với bản từng trang).
 ///
@@ -60,11 +59,9 @@ final class ForumThreadSession {
     /// Link "Mở link lỗi" của lần nối trang lỗi gần nhất (dựng ngay trong `catch`, khuôn `extensions-js.md`); đóng trình
     /// duyệt ⇒ màn gọi `retry()` ⇒ nối lại.
     private(set) var edgeErrorLink: SourceErrorLink?
-    /// Bài cần cuộn tới (mở lại từ Kệ, nhảy tới trang đã tải — chèn trang trước thì **không**, 1.3.1288); màn cuộn xong thì
-    /// `consumeScrollTarget()`.
+    /// Bài cần cuộn tới (mở lại từ Kệ, nhảy tới trang đã tải — không dùng khi chèn trang trước); cuộn xong ⇒ `consume…`.
     private(set) var scrollTarget: String?
-    /// Tăng mỗi lần dựng lại dãy trang (mở / nhảy trang chưa tải) — loại kết quả tải của dãy cũ (màn hiện lại từ đầu vì
-    /// `phase` về `.loading`).
+    /// Tăng mỗi lần dựng lại dãy trang (mở / nhảy trang chưa tải) — loại kết quả tải của dãy cũ.
     private(set) var pageGeneration = 0
 
     @ObservationIgnored private var loadTask: Task<Void, Never>?
@@ -77,6 +74,9 @@ final class ForumThreadSession {
     /// trang hiện, `recordOpen`); chưa có ⇒ không ghi tiến độ.
     private(set) var bookExists: Bool
     @ObservationIgnored private var currentItemIndex = 0
+    private(set) var prependToken = 0 // tăng mỗi lần chèn trang trước (cùng lượt với `items`) ⇒ màn bù offset
+    @ObservationIgnored private var previousArmed = true // được tự tải trang trước — chặn tải dây chuyền
+    private static let previousLead = 3
 
     init(request: ForumNewsReaderRequest, bookId: String, bookExists: Bool) {
         self.request = request
@@ -131,6 +131,7 @@ final class ForumThreadSession {
         previousState = .idle
         edgeErrorLink = nil
         currentItemIndex = restoringItem ?? 0
+        previousArmed = true
         pageGeneration += 1
         let generation = pageGeneration
         loadTask = Task { [weak self] in
@@ -197,10 +198,9 @@ final class ForumThreadSession {
 
     // MARK: - Nối hai đầu
 
-    /// Bài `id` vừa hiện: một trong 2 bài đầu ⇒ tải trước trang trước; một trong vài bài cuối ⇒ nối trang kế trước khi người
-    /// đọc chạm chân danh sách.
+    /// Bài `id` vừa hiện: vài bài đầu ⇒ tải trước trang trước; vài bài cuối ⇒ nối trang kế trước khi chạm chân danh sách.
     func itemAppeared(_ id: String) {
-        if items.prefix(2).contains(where: { $0.id == id }) { preloadPrevious() }
+        if items.prefix(Self.previousLead).contains(where: { $0.id == id }) { preloadPrevious() }
         guard nextState == .idle, canLoadNext, items.suffix(3).contains(where: { $0.id == id }) else { return }
         loadNext()
     }
@@ -217,9 +217,10 @@ final class ForumThreadSession {
         loadEdge(append: true)
     }
 
-    /// Tự chèn trang trước; bỏ qua khi đang tải / lỗi (chờ "Thử lại") / màn còn cuộn tới bài cũ (`scrollTarget`, mở lại từ Kệ).
+    /// Tự chèn trang trước; bỏ qua khi chưa được lại (`previousArmed`), đang tải / lỗi, hoặc còn cuộn tới bài cũ (`scrollTarget`).
     func preloadPrevious() {
-        guard previousState == .idle, scrollTarget == nil, canLoadPrevious else { return }
+        guard previousArmed, previousState == .idle, scrollTarget == nil, canLoadPrevious else { return }
+        previousArmed = false
         loadEdge(append: false)
     }
 
@@ -240,10 +241,10 @@ final class ForumThreadSession {
             do {
                 let parsed = try await self.fetch(index: index, token: token)
                 guard !Task.isCancelled, generation == self.pageGeneration else { return }
-                // Chèn trang trước: không đặt `scrollTarget` — cuộn bù sau khi chèn là nội dung nhảy rồi giật lại; `scrollPosition`
-                // của màn tự giữ bài đầu màn hình đứng yên khi bài chèn lên trên.
+                // Chèn trang trước: không `scrollTarget` (cuộn bù trễ = giật) — màn bù offset theo `prependToken`.
                 let added = self.accept(parsed, at: append ? .append : .prepend)
                 if append, added == 0 { self.stalled = true }
+                if !append, added > 0 { self.prependToken += 1 }
                 self.setEdge(.idle, append: append)
             } catch is CancellationError {
                 guard generation == self.pageGeneration else { return }
@@ -357,9 +358,11 @@ final class ForumThreadSession {
         scheduleProgressSave(immediately: true)
     }
 
-    /// Bài đầu màn hình đổi (cuộn) ⇒ trang đang đọc theo bài đó, ghi tiến độ sau 3 giây (như Reader).
+    /// Bài đầu màn hình đổi ⇒ trang đang đọc + tiến độ sau 3 s; cách đầu dãy ≥ `previousLead` ⇒ lại được tự tải trang trước.
     func noteVisibleItem(_ id: String?) {
-        guard let id, let item = items.first(where: { $0.id == id }) else { return }
+        guard let id, let index = items.firstIndex(where: { $0.id == id }) else { return }
+        if index >= Self.previousLead { previousArmed = true }
+        let item = items[index]
         guard item.pageIndex != pageIndex || item.indexInPage != currentItemIndex else { return }
         pageIndex = item.pageIndex
         currentItemIndex = item.indexInPage

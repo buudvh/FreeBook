@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1289] - 2026-12-11
+
+### fix: diễn đàn — tự tải trang trước mỗi lần một trang, bù offset để không giật khi chèn
+
+- Anh Bửu (bản 1.3.1288): "vẫn còn giật khi cuộn lên đầu", "tôi lướt lên nhưng load tận 4 5 chương".
+- Tải dây chuyền: hàng "Tải trang trước" có `onAppear` tự tải, mà hàng đổi vòng xoay ↔ nút mỗi lần tải xong ⇒ `onAppear` bắn lại ⇒ tải tiếp khi người đọc còn ở đầu; cộng thêm màn nhảy về đầu sau khi chèn làm bài đầu trang mới hiện ⇒ lại tải. Sửa: bỏ tự tải ở hàng đó; tự tải chỉ theo `previousLead` (3) bài đầu dãy và **mỗi lần một trang** — `ForumThreadSession.previousArmed` tắt khi bắt đầu tải, chỉ bật lại khi bài đầu màn hình cách đầu dãy ≥ 3 bài (người đọc cuộn qua trang vừa chèn).
+- Giật: `scrollPosition(id:)` không giữ được chỗ khi chèn lên trên (nhất là lướt mạnh chạm đầu). Thêm `ForumPrependScrollKeeper` (view UIKit trong suốt làm nền nội dung, tìm `UIScrollView` cha): `prependToken` tăng cùng lượt với `items` ⇒ chụp chiều cao + offset trước khi dàn; trong 0,8 s, mỗi lần chiều cao nội dung tăng (chèn bài, LazyVStack đo lại bài vừa chèn) ⇒ cộng đúng phần tăng vào offset ngay trong lượt dàn (KVO `contentSize`). Lần đổi đầu cho thấy SwiftUI đã tự giữ chỗ ⇒ không cộng lần hai.
+- Log chẩn đoán (theo công tắc log): `📜 [ForumScroll] Chèn trang trước: cao +N pt, bù offset a → b` hoặc `… SwiftUI đã tự giữ chỗ` — còn giật thì anh bật log, gửi lại.
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1288] - 2026-12-11
 
 ### fix: diễn đàn — cuộn lên tới đầu dãy là tự tải trang trước, không phải bấm nút
@@ -293,15 +303,5 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Đổi cả ba sang vtts: `TTSManager.init` + `ReadingSettingsSection` ⇒ `TTSManager.VttsSettings.tool`; `GoogleTTSRetirement.fallbackTool` ⇒ `VttsTTSService.tool` (enum không thuộc MainActor, không dùng `VttsSettings`), log + doc đổi Siri → vtts. Giọng mặc định giữ `VttsVoice.defaultVoice` (nu-10, đóng sẵn — đọc được ngay, không tải, không cần mạng).
 - Máy chưa từng đổi trình đọc ⇒ sang vtts; máy đã chọn trình đọc khác (NghiTTS, VieNeu, vtts, tiện ích) giữ nguyên. Khoá chỉ ghi khi `tool` đổi ⇒ máy từng chọn Siri lúc mặc định đã là Siri không có khoá nên cũng sang vtts — chọn lại Siri một lần là giữ.
 - Rules: `tts.md` (đoạn "Trình đọc mặc định = vtts" + đoạn Google TTS đã gỡ), `AGENTS.md`.
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1259] - 2026-12-10
-
-### feat: tự động sao lưu Google Drive mặc định tắt, gỡ nút bật / tắt VPN 1.1.1.1
-
-- Anh Bửu: "Google Drive mặc định tắt nhé", "bỏ phần bật tắt vpn 1.1.1.1 giúp tôi" (duyệt qua /restate; chọn "Tắt hết" cho máy chưa từng gạt công tắc).
-- **Drive**: `DriveAutoBackupPolicy.isEnabled` thiếu khoá ⇒ `false` (trước `true`), công tắc `DriveAutoBackupSettingsView` cùng mặc định. Máy chưa từng gạt công tắc — kể cả máy đang sao lưu lên Drive — thành tắt, phải vào Cài đặt bật lại; máy chưa đăng nhập Drive hết bị nhắc "chưa đăng nhập Google Drive" mỗi 24 giờ. Telegram vẫn mặc định tắt.
-- **VPN 1.1.1.1**: bỏ mục "VPN 1.1.1.1" ở Cài đặt › Mạng & DNS (hai nút, hai ô tên phím tắt, "Cách tạo phím tắt", "App chạy phím tắt lần cuối"), dòng "VPN 1.1.1.1" trong sheet hub (`FloatingHubVPNRow`, `runVPNShortcut`, `onRunVPNShortcut`), xoá `VPNShortcutLauncher`, `VPNShortcutRunner`, `VPNShortcutGuideView`. Giữ DNS mã hoá và trang hướng dẫn đổi DNS / IP cả máy (`SystemDNSGuideView`). Khoá `vpnShortcut*` cũ để nguyên trong `UserDefaults`.
-- Rules: `network-dns.md`, `floating-pills.md`.
 - Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
 
