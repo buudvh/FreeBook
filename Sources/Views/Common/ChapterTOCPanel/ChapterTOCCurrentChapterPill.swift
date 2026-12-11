@@ -6,8 +6,9 @@ import SwiftUI
 /// đổi chương); bên gọi tự xoá chữ tìm trước khi cuộn.
 ///
 /// - Chỉ hiện khi hàng của chương đó đã cuộn khuất (1.3.1267, anh Bửu: "nút về chương ở hai mục lục phải ẩn nếu chương đó
-///   còn thấy được" — 1.3.1265 luôn có mặt); bên gọi đếm hàng bằng `ChapterTOCVisibleRows`, hiện / ẩn bằng `transition` +
-///   `animation` dưới đây: chỉ phóng / thu, **không** mờ dần (alpha < 1 trên lớp cha tắt nhoè của kính —
+///   còn thấy được" — 1.3.1265 luôn có mặt); bên gọi đếm hàng bằng `ChapterTOCVisibleRows` và đặt viên qua
+///   `ChapterTOCCurrentChapterPillSlot`. Hiện / ẩn **tức thì**, không hiệu ứng (1.3.1285, anh Bửu: mục lục giật mỗi lần viên
+///   hiện / ẩn — 1.3.1267–1284 phóng / thu bằng lò xo); đừng thêm mờ dần (alpha < 1 trên lớp cha tắt nhoè của kính —
 ///   `FloatingGlassBackground`).
 /// - Tên chương: bên gọi truyền tên **đã dịch** như chỗ hiện tên chương của màn; rỗng ⇒ "Chương N" (không "Ch. N" —
 ///   `ui-conventions.md`). Một dòng, viên rộng tối đa `maxWidthFraction` bề ngang vùng chứa, dài thì cắt đuôi "…", ngắn
@@ -25,9 +26,6 @@ struct ChapterTOCCurrentChapterPill: View {
     static let bottomContentInset: CGFloat = height + bottomInset + 8
     /// Viên rộng tối đa 60% bề ngang vùng chứa (mockup đã duyệt).
     static let maxWidthFraction: CGFloat = 0.6
-    /// Hiện / ẩn: phóng từ góc dưới phải, không mờ dần.
-    static var transition: AnyTransition { .scale(scale: 0.01, anchor: .bottomTrailing) }
-    static var animation: Animation { .spring(response: 0.3, dampingFraction: 0.8) }
 
     let title: String
     let chapterIndex: Int

@@ -17,6 +17,38 @@ final class ForumThreadPageStore: @unchecked Sendable {
         var nextToken: String?
 
         static let firstPage = Pages(tokens: [""], totalPages: nil, nextToken: nil)
+
+        /// Token mở trang `index`: đã biết ⇒ token đó; ngay sau trang cuối đã biết ⇒ `nextToken`; có `total_pages` ⇒
+        /// `"<index+1>"` (hợp đồng: có tổng thì nhảy trang được bằng số trang); không ⇒ `nil`. Dùng chung cho phiên đọc
+        /// (`ForumThreadSession`) và nguồn TTS (`ForumNewsTTSProvider`, 1.3.1291).
+        func token(for index: Int) -> String? {
+            guard index >= 0 else { return nil }
+            if index < tokens.count { return tokens[index] }
+            if index == tokens.count, let nextToken { return nextToken }
+            if let totalPages, index < totalPages { return String(index + 1) }
+            return nil
+        }
+
+        /// Bản sau khi trang `index` (mở bằng `token`) tải xong: ghi token + tổng trang + token trang sau.
+        func remembering(page: ForumPostsPage, index: Int, token: String) -> Pages {
+            var updated = self
+            if index < updated.tokens.count {
+                updated.tokens[index] = token
+            } else {
+                // Nhảy bằng số trang (có tổng) có thể bỏ cách trang ⇒ lấp chỗ trống bằng số trang.
+                while updated.tokens.count < index { updated.tokens.append(String(updated.tokens.count + 1)) }
+                updated.tokens.append(token)
+            }
+            if let total = page.totalPages { updated.totalPages = total }
+            if index == updated.tokens.count - 1 {
+                updated.nextToken = page.next
+            } else if let next = page.next, index + 1 < updated.tokens.count, updated.tokens[index + 1] != next {
+                // Token trang sau đổi (con trỏ mới) ⇒ các trang biết sau đó không còn tin được.
+                updated.tokens = Array(updated.tokens.prefix(index + 1))
+                updated.nextToken = next
+            }
+            return updated
+        }
     }
 
     static let shared = ForumThreadPageStore()

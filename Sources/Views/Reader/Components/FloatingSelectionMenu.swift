@@ -8,7 +8,8 @@ import SwiftUI
 /// bong bóng vừa là số dùng để kẹp toạ độ `x` trong `.position(...)`. Hai số lệch nhau là menu bị
 /// tràn khỏi mép màn hình (bug đã từng có khi lưới còn 3 cột mà hằng số ghi 223).
 ///
-/// Nhãn giới hạn ~4 ký tự vì font nhãn là 7pt trong ô rộng 52 — dài hơn là bị `lineLimit(1)` cắt.
+/// Ô (`SelectionMenuItemLabel`), nền bong bóng (`.selectionMenuBubble()`) và chỗ đặt (`SelectionMenuPlacement`) dùng chung
+/// với bong bóng một hàng của màn đọc diễn đàn / tin tức (`ForumNewsSelectionMenu`, 1.3.1286).
 public struct FloatingSelectionMenu: View {
     public let selectionMinY: CGFloat
     public let selectionMaxY: CGFloat
@@ -27,7 +28,6 @@ public struct FloatingSelectionMenu: View {
     /// Chương của vùng bôi đen đã có dấu trang ⇒ ô hiện "Bỏ dấu".
     public let isChapterBookmarked: Bool
 
-    private let gap: CGFloat = 24
     private let ngheWidth: CGFloat = 62
     private let buttonWidth: CGFloat = 52
     private let columnCount: CGFloat = 4
@@ -36,7 +36,6 @@ public struct FloatingSelectionMenu: View {
     private let row1Height: CGFloat = 46
     private let row2Height: CGFloat = 46
     private let menuHeight: CGFloat = 46 + 1 + 46
-    private let margin: CGFloat = 16
 
     private var menuWidth: CGFloat {
         ngheWidth + buttonWidth * columnCount + dividerWidth + horizontalPadding * 2
@@ -80,7 +79,7 @@ public struct FloatingSelectionMenu: View {
         HStack(spacing: 0) {
             // Cột 1: Nghe merge 2 hàng (chiều cao full menu)
             Button(action: onSpeak) {
-                menuItemContent(icon: "headphones", label: "Nghe")
+                SelectionMenuItemLabel(systemImage: "headphones", label: "Nghe")
             }
             .frame(width: ngheWidth, height: menuHeight)
 
@@ -91,23 +90,23 @@ public struct FloatingSelectionMenu: View {
                 // Hàng 1: Phiên âm, Copy, Ghi chú, Dấu trang
                 HStack(spacing: 0) {
                     Button(action: onPhoneme) {
-                        menuItemContent(icon: "music.note", label: "Phiên âm")
+                        SelectionMenuItemLabel(systemImage: "music.note", label: "Phiên âm")
                     }
                     .frame(width: buttonWidth, height: row1Height)
 
                     Button(action: onCopy) {
-                        menuItemContent(glyph: .copy, label: "Copy")
+                        SelectionMenuItemLabel(glyph: .copy, label: "Copy")
                     }
                     .frame(width: buttonWidth, height: row1Height)
 
                     Button(action: onAddNote) {
-                        menuItemContent(icon: "note.text", label: "Ghi chú")
+                        SelectionMenuItemLabel(systemImage: "note.text", label: "Ghi chú")
                     }
                     .frame(width: buttonWidth, height: row1Height)
 
                     Button(action: onToggleBookmark) {
-                        menuItemContent(
-                            icon: isChapterBookmarked ? "bookmark.slash" : "bookmark",
+                        SelectionMenuItemLabel(
+                            systemImage: isChapterBookmarked ? "bookmark.slash" : "bookmark",
                             label: isChapterBookmarked ? "Bỏ dấu" : "Dấu trang"
                         )
                     }
@@ -122,22 +121,22 @@ public struct FloatingSelectionMenu: View {
                 // Hàng 2: Dịch, Thay thế, Rule, Xoá
                 HStack(spacing: 0) {
                     Button(action: onTranslate) {
-                        menuItemContent(icon: "character.book.closed.fill", label: "Dịch")
+                        SelectionMenuItemLabel(systemImage: "character.book.closed.fill", label: "Dịch")
                     }
                     .frame(width: buttonWidth, height: row2Height)
 
                     Button(action: onAddToTTSReplacement) {
-                        menuItemContent(icon: "textformat.alt", label: "Thay thế")
+                        SelectionMenuItemLabel(systemImage: "textformat.alt", label: "Thay thế")
                     }
                     .frame(width: buttonWidth, height: row2Height)
 
                     Button(action: onSearchWeb) {
-                        menuItemContent(icon: "magnifyingglass", label: "Tìm")
+                        SelectionMenuItemLabel(systemImage: "magnifyingglass", label: "Tìm")
                     }
                     .frame(width: buttonWidth, height: row2Height)
 
                     Button(action: onDeleteJunk) {
-                        menuItemContent(icon: "trash.fill", label: "Xoá")
+                        SelectionMenuItemLabel(systemImage: "trash.fill", label: "Xoá")
                             .foregroundColor(.red)
                     }
                     .frame(width: buttonWidth, height: row2Height)
@@ -146,74 +145,25 @@ public struct FloatingSelectionMenu: View {
             }
         }
         .padding(.horizontal, horizontalPadding)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color(red: 0.1, green: 0.1, blue: 0.12).opacity(0.92))
-                .shadow(color: Color.black.opacity(0.24), radius: 6, x: 0, y: 3)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.white.opacity(0.12), lineWidth: 1)
-        )
+        .selectionMenuBubble()
         .fixedSize()
         .position(x: clampedCenterX, y: clampedCenterY)
     }
 
     // MARK: - Vị trí
 
-    /// Bong bóng rộng hơn cả màn hình (máy rất nhỏ) thì kẹp về giữa thay vì trả số âm.
     private var clampedCenterX: CGFloat {
-        let half = menuWidth / 2
-        let lower = half + margin
-        let upper = screenWidth - half - margin
-        guard upper > lower else { return screenWidth / 2 }
-        return min(max(screenWidth / 2, lower), upper)
+        SelectionMenuPlacement.centerX(menuWidth: menuWidth, screenWidth: screenWidth)
     }
 
     private var clampedCenterY: CGFloat {
-        let localMinY = selectionMinY - geometryOriginY
-        let localMaxY = selectionMaxY - geometryOriginY
-        let topLimit = margin + menuHeight / 2
-        let bottomLimit = screenHeight - margin - menuHeight / 2
-
-        let aboveY = localMinY - gap - menuHeight / 2
-        let belowY = localMaxY + gap + menuHeight / 2
-
-        if aboveY >= topLimit {
-            return aboveY
-        } else if belowY <= bottomLimit {
-            return belowY
-        } else {
-            return min(max(aboveY, topLimit), bottomLimit)
-        }
-    }
-
-    private func menuItemContent(icon: String, label: String) -> some View {
-        menuItemContent(label: label) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(height: 15)
-        }
-    }
-
-    /// Biến thể dùng icon Lucide (`AppGlyph`) — cùng khung 15pt với SF Symbol ở các ô còn lại.
-    private func menuItemContent(glyph: AppGlyph, label: String) -> some View {
-        menuItemContent(label: label) {
-            glyph.image(size: 15)
-        }
-    }
-
-    private func menuItemContent<Icon: View>(label: String, @ViewBuilder icon: () -> Icon) -> some View {
-        VStack(spacing: 4) {
-            icon()
-
-            Text(label)
-                .font(.system(size: 7, weight: .bold))
-                .lineLimit(1)
-                .frame(height: 15, alignment: .center)
-                .frame(maxWidth: .infinity)
-        }
-        .foregroundColor(.white)
+        SelectionMenuPlacement.centerY(
+            menuHeight: menuHeight,
+            selectionMinY: selectionMinY,
+            selectionMaxY: selectionMaxY,
+            geometryOriginY: geometryOriginY,
+            screenHeight: screenHeight
+        )
     }
 
     private func verticalDivider(height: CGFloat) -> some View {

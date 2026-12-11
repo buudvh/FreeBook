@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Vẽ một `RichBlock` (đợt C plan 2026-12-10): đoạn / tiêu đề (dịch cả khối một lượt — chữ không đổi thì giữ đậm / nghiêng /
-/// link; đoạn có ảnh cỡ chữ ⇒ `RichInlineParagraphView`), ảnh (chạm mở trình xem), lưới ảnh, trích dẫn (dài thì thu gọn
+/// link; đoạn có ảnh cỡ chữ ⇒ `RichInlineParagraphView`; môi trường có `RichTextSelectionController` ⇒ bôi đen được qua
+/// `RichSelectableText`, 1.3.1286 — kể cả đoạn trong trích dẫn / danh sách), ảnh (chạm mở trình xem), lưới ảnh, trích dẫn (dài thì thu gọn
 /// "Xem thêm ⌄"), danh sách, bảng (cuộn ngang), mã, kẻ ngang, video (phát tại chỗ — `RichInlineVideoView`) / âm thanh (mở
 /// trình phát toàn màn), embed, thẻ link. Khối lồng (trích dẫn, danh sách) dựng lại chính view này qua `AnyView`
 /// (kiểu `some View` không tự tham chiếu được).
@@ -11,13 +12,17 @@ struct RichBlockView: View {
     let headers: [String: String]
     /// Chữ hiển thị của một khối chữ theo cấu hình dịch (không dịch ⇒ trả nguyên văn).
     let translate: (String) -> String
-    /// Nhấn giữ khối ⇒ hiện chữ gốc (`RichContentView` giữ trạng thái).
+    /// Chạm đúp khối ⇒ hiện chữ gốc (`RichContentView` giữ trạng thái).
     var showsOriginal = false
+    /// Khoá khối cho bôi đen ⇒ Nghe và tô câu TTS (1.3.1291, cách đặt ở `ForumNewsTTSScript`); khối lồng thêm `.<j>`.
+    var blockKey: String? = nil
     let onOpenURL: (String) -> Void
     let onOpenImage: (String) -> Void
     let onPlayMedia: (String) -> Void
 
     @State private var isExpanded = false
+    /// Màn đọc diễn đàn / tin tức gắn ⇒ đoạn / tiêu đề bôi đen được (`RichSelectableText`, 1.3.1286); không có ⇒ `Text`.
+    @Environment(RichTextSelectionController.self) private var textSelection: RichTextSelectionController?
 
     var body: some View {
         switch block {
@@ -75,6 +80,19 @@ struct RichBlockView: View {
         if Self.hasInlineImage(inlines) {
             RichInlineParagraphView(inlines: inlines, style: style, scale: scale, weight: weight, headers: headers,
                                     translate: translate, showsOriginal: showsOriginal, onOpenImage: onOpenImage)
+        } else if let textSelection {
+            let original = RichBlock.plainText(inlines)
+            let shown = showsOriginal ? original : translate(original)
+            let isBold = weight == .bold
+            let text = shown == original
+                ? RichInlineText.uiAttributed(inlines, style: style, scale: scale, isBold: isBold)
+                : RichInlineText.uiPlain(shown, style: style, scale: scale, isBold: isBold)
+            RichSelectableText(text: text, original: original, shown: text.string, blockKey: blockKey,
+                               controller: textSelection, onOpenURL: onOpenURL)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                // Hàng danh sách canh dấu đầu dòng theo đường chân chữ dòng đầu: text view không tự báo đường này.
+                .alignmentGuide(.firstTextBaseline) { _ in style.uiFont(scale: scale).ascender }
         } else {
             let original = RichBlock.plainText(inlines)
             let shown = showsOriginal ? original : translate(original)
@@ -138,10 +156,10 @@ struct RichBlockView: View {
 
     // MARK: - Khối lồng
 
-    private func nested(_ block: RichBlock) -> AnyView {
+    private func nested(_ block: RichBlock, key suffix: String) -> AnyView {
         AnyView(RichBlockView(block: block, style: style, headers: headers, translate: translate,
-                              showsOriginal: showsOriginal, onOpenURL: onOpenURL, onOpenImage: onOpenImage,
-                              onPlayMedia: onPlayMedia))
+                              showsOriginal: showsOriginal, blockKey: blockKey.map { "\($0).\(suffix)" },
+                              onOpenURL: onOpenURL, onOpenImage: onOpenImage, onPlayMedia: onPlayMedia))
     }
 
     private func quoteBlock(_ blocks: [RichBlock], foldable: Bool) -> some View {
@@ -151,7 +169,7 @@ struct RichBlockView: View {
                 .fill(style.secondaryColor.opacity(0.5))
                 .frame(width: 3)
             VStack(alignment: .leading, spacing: style.fontSize * 0.5) {
-                ForEach(Array(blocks.enumerated()), id: \.offset) { _, inner in nested(inner) }
+                ForEach(Array(blocks.enumerated()), id: \.offset) { index, inner in nested(inner, key: "\(index)") }
             }
             .frame(maxHeight: folded ? style.fontSize * 6 : nil, alignment: .top)
             .clipped()
@@ -181,7 +199,9 @@ struct RichBlockView: View {
                         .font(style.font())
                         .foregroundColor(style.secondaryColor)
                     VStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(item.enumerated()), id: \.offset) { _, inner in nested(inner) }
+                        ForEach(Array(item.enumerated()), id: \.offset) { innerIndex, inner in
+                            nested(inner, key: "\(index).\(innerIndex)")
+                        }
                     }
                 }
             }

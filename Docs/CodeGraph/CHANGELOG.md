@@ -2,17 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
-## [1.3.1286] - 2026-12-12
+## [1.3.1295] - 2026-12-12
 
 ### fix: thẻ Âm lượng — đóng Cài đặt TTS là đoạn kế đã nạp sẵn nạp lại theo mức mới
 
-- Tiếp 1.3.1285: Cài đặt TTS tạm dừng đọc, đổi Âm lượng không đổi khoá tổng hợp nên đóng màn chỉ phát tiếp ⇒ đoạn đang dở **và** đoạn kế đã nạp sẵn trong hàng đợi offline (nhân theo mức cũ) đều còn mức cũ, phải sang đoạn thứ hai mới nghe khác — lúc kéo cho ngang tai với giọng online dễ tưởng "không ăn".
+- Tiếp 1.3.1294: Cài đặt TTS tạm dừng đọc, đổi Âm lượng không đổi khoá tổng hợp nên đóng màn chỉ phát tiếp ⇒ đoạn đang dở **và** đoạn kế đã nạp sẵn trong hàng đợi offline (nhân theo mức cũ) đều còn mức cũ, phải sang đoạn thứ hai mới nghe khác — lúc kéo cho ngang tai với giọng online dễ tưởng "không ăn".
 - `TTSSettingsPauseSession` ghi mức Âm lượng của trình đọc chính lúc mở; đóng mà khác ⇒ `TTSManager.reloadPreparedNextAfterVolumeChange()` (`+OfflineVolume`): bỏ đoạn kế đã nạp sẵn rồi nạp lại từ tiếng gốc còn trong `preloadedData` (bàn giao mới xoá) qua `prepareNextNghiAudioIfPossible` (bỏ `private`, số dòng `TTSManager.swift` không đổi). Chỉ khi hàng đợi đang phát — lúc tạm dừng, bỏ đoạn kế làm hàng đợi quên trạng thái tạm dừng. Đoạn đang đọc dở vẫn giữ mức cũ tới hết đoạn.
 - Đoạn giọng dự phòng không cần: trình phát online tạo player mới cho mỗi đoạn (đoạn dự phòng chèn giữa lúc online chậm cũng được đánh dấu theo từng đoạn ⇒ vẫn nhân). Giải thích sau "?" của thẻ sửa theo.
 - Log `🔊 [TTSVolume] Mức <tool> đổi ⇒ nạp lại đoạn kế N theo mức mới`.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa nghe thử trên máy.
 
-## [1.3.1285] - 2026-12-12
+## [1.3.1294] - 2026-12-12
 
 ### feat: TTS — thẻ Âm lượng cho vtts, NghiTTS, VieNeu: nhân mẫu tiếng lúc phát, áp cả giọng dự phòng và nút thử giọng
 
@@ -23,10 +23,10 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Chỗ nhân (`TTSManager+OfflineVolume`, `TTSManager.swift` chỉ đổi biểu thức tại chỗ — số dòng không đổi): hàng đợi offline (`start` / `prepareNext`), trình phát online **chỉ** cho đoạn do giọng dự phòng đọc (kể cả đoạn dự phòng chèn giữa khi online chậm — tiếng online không đụng), nút ▶ thử giọng NghiTTS / vtts / VieNeu.
 - Không vào khoá tổng hợp / `TTSSettingsSnapshot` ⇒ đổi mức không tổng hợp lại, tiếng đã có trong bộ đệm giữ nguyên; mức mới áp từ đoạn đưa vào trình phát sau đó (đoạn kế đã nạp sẵn trong hàng đợi giữ mức cũ).
 - Log `🔊 [TTSVolume] Đoạn N trình đọc|dự phòng <tool> ×hệ số ghìm=… mẫu=… ms` (theo công tắc log) — bước nhân chạy trên main lúc đưa đoạn vào trình phát, dòng này cho biết tốn bao nhiêu.
-- `TTSSettingsSliderRow` thêm tham số `valueText` (thẻ Âm lượng hiện "100%" thay kiểu "1,0×"). Ghi chú: `.claude/rules/tts.md` (đoạn Âm lượng mới), `AGENTS.md` (event center nghe qua `events()` — `PresentationEventChannel` của 1.3.1284).
+- `TTSSettingsSliderRow` thêm tham số `valueText` (thẻ Âm lượng hiện "100%" thay kiểu "1,0×"). Ghi chú: `.claude/rules/tts.md` (đoạn Âm lượng mới), `AGENTS.md` (event center nghe qua `events()` — `PresentationEventChannel` của 1.3.1293).
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa nghe thử trên máy.
 
-## [1.3.1284] - 2026-12-11
+## [1.3.1293] - 2026-12-12
 
 ### fix: toast tải xong không hiện — kênh báo của phần tải, TTS, phim / nhạc không còn chết khi màn gốc bị dựng lại
 
@@ -35,6 +35,97 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Sửa: `PresentationEventChannel` (mới, `Common/Utils/`) — `events()` cấp mỗi vòng nghe một stream riêng, vòng nghe kết thúc thì tự gỡ; mỗi event chỉ tới người đăng ký **sau cùng** còn sống (hai màn gốc không làm toast hiện hai lần); chưa ai nghe thì giữ tối đa 20 event cho người nghe kế. Ba event center dùng kênh này (`stream` ⇒ `events()`), `AppLaunchRootView` đổi ba chỗ `for await`.
 - Log `📣 [PresentationEvents] <kênh>: người nghe mới …` khi có người đăng ký lần thứ hai trở đi (theo công tắc log) — thấy dòng này là màn gốc đã bị dựng lại, đúng tình huống từng làm mất toast.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
+## [1.3.1292] - 2026-12-11
+
+### fix: Nghe diễn đàn / tin tức — chạm đĩa mở đúng màn, giữ token trang, cờ dịch khớp màn
+
+- Review mức cao (anh Bửu: "Review kỹ rồi push") commit 1.3.1291 trước khi push.
+- Chạm bìa / tên ở đĩa nghe (`openCurrentlyPlayingReader` ⇒ `ShelfView`): route dựng tiện ích từ `extensionInfo` — TTS diễn đàn / tin tức không có ⇒ mở màn với tiện ích rỗng (lỗi "chưa cài" hoặc thành Reader chữ), còn vị trí là ID dòng TTS. Nay truyện có nguồn chương ngoài lấy tiện ích của phiên (`sessionTranslationPackageId` — chỉ khi có nguồn ngoài, truyện TXT tự nhập giữ như cũ) và vị trí qua `TTSExternalChapterSource.progressIndex`.
+- `ForumThreadSession.remember` gộp với `ForumThreadPageStore` trước khi ghi — trước đó ghi đè bản trong RAM, làm mất token các trang phía sau mà nguồn TTS vừa biết (TTS đọc trước màn, màn nối trang theo ⇒ TTS không mở được trang sau).
+- `startSpeaking` nhận `translationEnabled` của màn (`translator.contentOptions.translates`, có gợi ý "nguồn tiếng Trung") — TTS tự tra thiếu gợi ý ⇒ màn hiện bản dịch mà TTS đọc chữ Trung.
+- `TTSExternalChapterSource.progressIndex`: truyện có nguồn mà dòng chưa rõ ⇒ 0 (không ghi -1 làm chỉ số bài).
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1291] - 2026-12-11
+
+### feat: diễn đàn & tin tức — Nghe (TTS tự sang trang, tô câu), Phiên âm và Thay thế ở bong bóng bôi đen
+
+- Anh Bửu: "thêm chức năng nghe cho tin tức và diễn đàn đi, thêm thay thế tts và phiên âm nữa"; chốt qua AskUserQuestion: hết trang **tự sang trang sau**, mỗi bài đọc **tên người viết rồi nội dung**, màn **tô câu như Reader**, **có** nút tai nghe nổi. Plan `Docs/Plans/2026-12-11-plan-forum-news-tts.md`.
+- Bong bóng bôi đen một hàng **Nghe | Phiên âm · Copy · Dịch · Thay thế · Tìm** (≈317pt). Phiên âm / Thay thế mở đúng `AddWordSheet` / `AddTTSReplacementSheet` của Reader (chữ đang bôi đen, thay thế riêng theo `bookId` của chủ đề / bài).
+- TTS — **nguồn chương ngoài** `TTSExternalChapterSource` (`TTSExternalChapterProvider`): 7 chỗ TTS tải chữ chương (nạp trước, chuyển chương, nhảy chương ở Mục lục, đọc lại khi dịch lại / đổi bộ dịch / phồn → giản) gọi `TTSExternalChapterSource.load` thay `ChapterContentRepository.shared.load`; truyện có nguồn ngoài lấy chữ từ nguồn. `progressSnapshot` quy ID dòng về chỉ số bài / khối (`progressIndex`) ⇒ tiến độ diễn đàn / tin tức vẫn đúng nghĩa cũ.
+- `ForumNewsTTSProvider`: chương = trang ("Trang i/N"), trang màn đã tải dựng chữ sẵn, trang chưa có tải bằng `posts.js` (token ở `ForumThreadPageStore`, ghi token trang sau, nối chương vào hàng đợi `updateChaptersQueue`); tin tức một chương. `ForumNewsTTSScript` dựng mỗi dòng một mục ("Tên:" + chữ khối đoạn / tiêu đề / trích dẫn / danh sách; bỏ ảnh, bảng, mã, media), kèm khoá khối + dòng con. Hai hàm token / ghi nhớ trang dời vào `ForumThreadPageStore.Pages` (`token(for:)`, `remembering`) cho phiên đọc và nguồn TTS dùng chung; `ForumThreadSession.parse` mở cho nguồn TTS.
+- Lối vào: ô Nghe (đọc từ dòng chứa chỗ bôi đen — khoá khối truyền `RichContentView.blockKeyPrefix` ⇒ `RichBlockView.blockKey` ⇒ `RichSelectableText`) + nút tai nghe nổi 52pt kính góc dưới phải (`.mediaDiscAnchor(.button)`; đang phát chủ đề / bài này ⇒ tạm dừng / phát tiếp; không ⇒ đọc từ bài / khối đầu màn hình). Không đọc tên chương: `showChapterTitle_<bookId>` = `false`.
+- Tô câu: `ForumNewsTTSFollower` nghe `TTSManager.playbackSnapshot` (chỉ khi màn mở) ⇒ dòng ⇒ khoá khối + dòng con ⇒ `RichTTSHighlightCenter` tô thẳng `textStorage` của khối (màu `ReaderTheme.highlightUIColor` như Reader; chữ TTS khác chữ hiện / chưa có vùng câu ⇒ tô nhạt cả dòng con; gỡ vệt trả lại nền gốc — chữ mã có nền riêng). Bài / khối đang đọc đổi ⇒ cuộn tới (`ForumThreadSession.follow(itemId:)`, `NewsArticleSession.follow(block:)`; TTS sang trang chưa tải ⇒ màn `loadNext`); người đọc tự kéo ⇒ thôi cuộn theo tới lần bấm Nghe / tai nghe sau.
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Giới hạn: đoạn có ảnh cỡ chữ đọc nhưng không tô; bản dịch tiện ích của màn khác bản TTS dịch ⇒ tô cả dòng.
+
+## [1.3.1290] - 2026-12-11
+
+### feat: diễn đàn — tên chủ đề đầy đủ ở đầu nội dung
+
+- Anh Bửu (bản 1.3.1289): "hết giật rồi, nhưng title của topic bạn để trên header không thấy được", "mockup lại đi". Tên chủ đề ở dòng 1 header chỉ một dòng, bị nút dịch / kệ / ⋯ chiếm chỗ ⇒ cắt còn vài chữ. Mockup 4 khung (hiện tại, A khối tên đầu nội dung, B tên 2 dòng trên header, C chạm tên xem đủ) — anh chọn **A**.
+- `ForumThreadContentView.titleBlock`: trên cùng phần đã tải, tên chủ đề đầy đủ nhiều dòng (bỏ thẻ `<tag>`, dịch như header — `translator.metaText`), cỡ / đậm như tên bài báo, dòng phụ "tên nguồn · N trang" (bỏ phần không có), vạch mảnh dưới. Nằm ngoài `scrollTargetLayout` (không làm lệch "bài đầu màn hình" / bù offset khi chèn trang trước); chèn trang trước thì khối vẫn ở trên cùng. Header giữ một dòng như cũ.
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1289] - 2026-12-11
+
+### fix: diễn đàn — tự tải trang trước mỗi lần một trang, bù offset để không giật khi chèn
+
+- Anh Bửu (bản 1.3.1288): "vẫn còn giật khi cuộn lên đầu", "tôi lướt lên nhưng load tận 4 5 chương".
+- Tải dây chuyền: hàng "Tải trang trước" có `onAppear` tự tải, mà hàng đổi vòng xoay ↔ nút mỗi lần tải xong ⇒ `onAppear` bắn lại ⇒ tải tiếp khi người đọc còn ở đầu; cộng thêm màn nhảy về đầu sau khi chèn làm bài đầu trang mới hiện ⇒ lại tải. Sửa: bỏ tự tải ở hàng đó; tự tải chỉ theo `previousLead` (3) bài đầu dãy và **mỗi lần một trang** — `ForumThreadSession.previousArmed` tắt khi bắt đầu tải, chỉ bật lại khi bài đầu màn hình cách đầu dãy ≥ 3 bài (người đọc cuộn qua trang vừa chèn).
+- Giật: `scrollPosition(id:)` không giữ được chỗ khi chèn lên trên (nhất là lướt mạnh chạm đầu). Thêm `ForumPrependScrollKeeper` (view UIKit trong suốt làm nền nội dung, tìm `UIScrollView` cha): `prependToken` tăng cùng lượt với `items` ⇒ chụp chiều cao + offset trước khi dàn; trong 0,8 s, mỗi lần chiều cao nội dung tăng (chèn bài, LazyVStack đo lại bài vừa chèn) ⇒ cộng đúng phần tăng vào offset ngay trong lượt dàn (KVO `contentSize`). Lần đổi đầu cho thấy SwiftUI đã tự giữ chỗ ⇒ không cộng lần hai.
+- Log chẩn đoán (theo công tắc log): `📜 [ForumScroll] Chèn trang trước: cao +N pt, bù offset a → b` hoặc `… SwiftUI đã tự giữ chỗ` — còn giật thì anh bật log, gửi lại.
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1288] - 2026-12-11
+
+### fix: diễn đàn — cuộn lên tới đầu dãy là tự tải trang trước, không phải bấm nút
+
+- Anh Bửu: "tải trang trước của tin tức và diễn đàn phải bấm nút rất bất tiện". 1.3.1273–1287 hàng "Tải trang trước" ở đầu chủ đề chỉ tải khi bấm (cố ý, sợ chèn bài lên trên làm nội dung nhảy).
+- Anh dặn thêm "tránh giật nhảy nhé". Trang trước **tải sớm**: một trong 2 bài đầu dãy hiện (`ForumThreadSession.itemAppeared` ⇒ `preloadPrevious`; hàng đầu dãy hiện ra cũng gọi) ⇒ thường đã có sẵn trước khi cuộn tới đầu. Bỏ qua khi đang tải, lần trước lỗi (hàng thành nút "Thử lại", không tự thử lại) hoặc màn còn cuộn dở tới một bài (`scrollTarget` — mở lại từ Kệ đúng bài cũ).
+- Chèn lên trên **không cuộn bù** nữa (trước: đặt `scrollTarget` = bài đầu cũ, 0,15 s sau mới cuộn ⇒ nội dung nhảy rồi giật lại): `scrollPosition(id:)` của `ForumThreadContentView` giữ bài đầu màn hình đứng yên. Để nó luôn bám bài thật: hàng "Tải trang trước" đưa ra **ngoài** `scrollTargetLayout` (VStack bọc LazyVStack), lề dưới header thành `contentMargins` thay view đệm (view đệm là đích cuộn — ở sát đầu nó thành "bài đầu màn hình", chèn là bài thật bị đẩy xuống); bỏ cuộn về đầu theo `pageGeneration` (dựng lại dãy đã đưa màn về `.loading`, khung cuộn dựng mới).
+- Bài báo (`article.js`) chỉ một trang, không có hàng này.
+- Chưa build được (Windows), chưa thử trên máy (độ nhảy lúc chèn); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1287] - 2026-12-11
+
+### fix: diễn đàn & tin tức — bôi đen lại đúng chỗ cũ vẫn hiện bong bóng, link trong bài mở chắc chắn
+
+- Review mức cao (anh Bửu: "Review kỹ hơn trước") trên hai commit 1.3.1285–1286 chưa push.
+- `RichSelectableText`: bỏ bộ lọc "vùng chọn y như lần trước" — bỏ chọn bằng code (bấm một ô của bong bóng, chạm ra ngoài) có thể không gọi delegate ⇒ chọn lại đúng chữ cũ không hiện bong bóng. Nhịp chờ 0,12 s đã gộp lần báo trùng.
+- Link trong chữ mở qua bộ nhận chạm riêng tra `.link` dưới ngón tay (TextKit 1, điểm phải nằm trong khung glyph); `primaryActionFor` trả `nil` cho link để không mở hai lần. Lý do: lớp cha `ReaderUITextView` chặn `UITextInteraction` chỉ đọc, chưa chắc tương tác link của UIKit còn chạy (Reader không có link nên chưa ai thử).
+- Danh sách trang diễn đàn: viên "về trang đang đọc" bỏ lề phải / dưới cộng thêm lần hai (viên đã tự đệm `trailingInset` / `bottomInset`) ⇒ cùng chỗ với mục lục Reader / sheet nghe.
+- Chưa sửa, cần thử trên máy: chạm đúp xem gốc có kèm bôi đen một từ không; chạm chữ có còn ẩn / hiện header không (và trễ ~0,3 s do chờ chạm đúp); lớp bắt chạm ra ngoài chặn kéo tay nắm vùng chọn (giống Reader).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1286] - 2026-12-11
+
+### feat: diễn đàn & tin tức — bôi đen chữ trong bài, bong bóng một hàng Copy · Dịch · Tìm
+
+- Anh Bửu (duyệt mockup qua /restate): "thêm các option bôi đen của reader cho tin tức/diễn đàn. Trừ ghi chú và dấu trang/phiên âm", "tái cấu trúc thành 1 hàng"; màn chưa có TTS và chữ bài chưa qua lọc rác nên anh chọn bỏ thêm Nghe, Thay thế, Xoá ⇒ còn **Copy · Dịch · Tìm**. Menu hai hàng của Reader giữ nguyên.
+- Đoạn / tiêu đề của bài (kể cả trong trích dẫn, danh sách) vẽ bằng `RichSelectableText` khi màn đọc gắn `RichTextSelectionController` vào môi trường: khuôn text view của Reader (`AutoSizingTextView` TextKit 1, chặn menu hệ thống, báo vùng chọn sau 0,12 s, bong bóng đi theo khi cuộn), link vẫn mở trình duyệt trong app. Chữ đổi (dịch xong, đổi gốc / dịch) ⇒ bỏ vùng chọn. Chưa bôi đen được: đoạn có ảnh cỡ chữ, ô bảng, chú thích ảnh, tên chủ đề / người, bình luận.
+- `ForumNewsSelectionMenu`: một hàng 3 ô, ô / nền / chỗ đặt tách ra dùng chung với Reader (`SelectionMenuItemLabel`, `.selectionMenuBubble()`, `SelectionMenuPlacement` — `FloatingSelectionMenu` gọi lại các mảnh này, hình không đổi). Copy chép chữ đang bôi đen; Tìm tra Google trong trình duyệt của màn; Dịch mở panel Dịch của truyện tranh (`ComicDefinitionSheet`, thêm `Request.initialSelection`): câu gốc = chữ khối sau phồn → giản, vùng chọn ánh xạ về câu gốc (`ForumNewsTextTranslator.definitionRequest` — bản QT dựng lại span bằng `contentWithMapping`, bản dịch tiện ích ⇒ chọn cả câu), khối không có chữ Hán ⇒ toast.
+- Xem chữ gốc của một khối đổi từ nhấn giữ sang **chạm đúp** (`RichContentView.OriginalToggle`) vì nhấn giữ nay để bôi đen.
+- Sửa kèm: `ForumNewsTextTranslator.sync` bỏ bản QT đã nhớ khi `TranslationDisplayRevision` đổi — trước đó sửa từ điển / rule (Từ điển truyện, nay cả panel Dịch) xong bài vẫn hiện bản dịch cũ.
+- Chưa build được (Windows), chưa thử trên máy: cử chỉ chạm đúp / chạm ẩn header trên text view UIKit, link, vị trí bong bóng. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1285] - 2026-12-11
+
+### fix: mục lục — viên "về chương đang đọc" hiện / ẩn tức thì, không làm giật danh sách
+
+- Anh Bửu (duyệt qua /restate): hiện / ẩn nút về chương đang đọc khi hàng chương đó khuất / hiện "đang làm giật UI do hiệu ứng xuất hiện của nút", "bỏ hiệu ứng đi, để ẩn hiện đơn giản thôi".
+- Nguyên nhân (đọc code, chưa đo trên máy): cờ hiện / ẩn viên là `@State` của chính view chứa `List` (mục lục Reader, mục lục sheet nghe) ⇒ mỗi lần đổi, cả thân danh sách dựng lại trên main giữa lúc cuộn (sheet nghe còn dựng lại mảng mọi chương và so khoá từng chương); lần đổi nằm trong `withAnimation(.spring)` ⇒ `List` cập nhật kiểu có hiệu ứng; phóng / thu `.scale(0.01)` vẽ lại lớp kính nhoè (`FloatingGlassBackground`) mỗi khung hình.
+- Sửa: `ChapterTOCVisibleRows` thành `@Observable` (bộ đếm hàng `@ObservationIgnored`), kết quả kiểm ghi vào `isTargetRowVisible` (chỉ gán khi khác); view mới `ChapterTOCCurrentChapterPillSlot` là chỗ duy nhất đọc cờ ⇒ viên hiện / ẩn chỉ vẽ lại chỗ đặt viên. Bỏ `transition` / `animation` của `ChapterTOCCurrentChapterPill` và `withAnimation`; `.transition(.identity)` giữ hiện / ẩn tức thì. Áp cho mục lục Reader, mục lục sheet nghe, danh sách trang diễn đàn.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
+## [1.3.1284] - 2026-12-11
+
+### fix: Name từ tiện ích — lưu gói name không còn làm app văng
+
+- Anh Bửu: "lỗi crash app khi nhấn lưu vào vp riêng ở gói name của name tiện ích" (duyệt qua /restate), kèm file crash LiveContainer 2026-12-11 09:27: `EXC_CRASH SIGABRT`, luồng chính, `swift_beginAccess` → `swift::fatalError` ngay khi một tác vụ `async` chạy xong — Swift chặn đọc / ghi chồng một biến.
+- Nguyên nhân: `NameSourceSession.markSaved` viết `run?.reviews[packId]?.savedCount = (run?.reviews[packId]?.savedCount ?? 0) + saved`. Gán qua chuỗi `?.` mở quyền **ghi** `run` trước khi tính vế phải, vế phải lại **đọc** `run` ⇒ đọc trong lúc đang ghi một thuộc tính của class (`@Observable`) ⇒ `fatalError`. Mọi lần lưu thành công (VP riêng lẫn Name riêng) đều tới dòng này trong `await MainActor.run` của `NameSourceScreen.save` ⇒ văng sau khi đã ghi file (dữ liệu lưu được, chỉ dấu "✓ Đã lưu N" của bộ chưa kịp nhớ).
+- Sửa: chép `PackReview` ra biến riêng, cộng `savedCount`, gán lại. Quét toàn `Sources/`: không còn chỗ nào gán qua `?.` mà vế phải đọc cùng biến gốc.
+- Log app không có dòng nào vì công tắc log tắt và crash không qua `AppLogger`. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
 
 ## [1.3.1283] - 2026-12-10
 
@@ -211,102 +302,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Bộ ghép lại nhận danh xưng 1 chữ đã dùng khi nghĩa trước **kết thúc hoặc mở đầu** bằng nó (`singleCharacterTitle`) — đổi "Nghĩa đứng" qua lại không mất danh xưng.
 - `rulesVersion` 6 → 7 ⇒ mọi gói name tạm ghép lại một lần (nghĩa đã sửa tay giữ).
 - Bản Python tham chiếu (`lacpipe.py` / `name_meaning.py`) không có trên máy này — chưa chép luật sang. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1265] - 2026-12-10
-
-### feat: viên về chương đang đọc ở mục lục Reader và mục lục sheet nghe
-
-- Anh Bửu: "thêm nút về chương đang đọc ở góc dưới của mục lục ở reader và mục lục của sheet nghe", rồi duyệt mockup sửa: "nút về chương đang đọc hãy hiển thị tên chương đang đọc, hạn chế 1 dòng và độ rộng, không cần icon".
-- `ChapterTOCCurrentChapterPill` (mới, `Views/Common/ChapterTOCPanel/`): viên kính `FloatingGlassBackground` dạng `Capsule` cao 36 góc dưới phải, chữ = tên chương (rỗng ⇒ "Chương N"), một dòng, rộng tối đa 60% bề ngang vùng chứa (`containerRelativeFrame`), dài thì cắt "…", ngắn thì co theo chữ; luôn có mặt; neo `.mediaDiscAnchor(.button)`. Danh sách chừa lề dưới `bottomContentInset` để hàng cuối cuộn lên khỏi viên.
-- **Mục lục Reader** (`ReaderChapterListView+List`): tên = tên chương ở đầu trang Reader (`getChapterTitle`, đã dịch) — `ReaderView` → `ReaderChapterListHost` (vào `==`) → `ReaderChapterListView.currentChapterTitle`. Chạm ⇒ `scrollToCurrentChapter` (hàm sẵn có lúc mở sheet); đang lọc theo ô tìm ⇒ xoá chữ tìm rồi cuộn sau 0,1 s.
-- **Mục lục sheet nghe** (`TTSQuickChapterList`): tên = `TTSManager.displayTitle(for:)` của chương đang phát, tính trong viên (đọc `TranslationDisplayRevision` như hàng). Chạm ⇒ xoá chữ tìm (`onClearSearch`, sheet giữ ô tìm) + `scrollToPlayingRequest` — chỉ cuộn, không đổi chương. Lề trên 4 giữ, lề dưới 4 cũ thay bằng chỗ chừa cho viên.
-- Log `📑 [ReaderTOC]` / `📑 [TTSTOC] Viên về chương …`. Mục lục truyện tranh, danh sách tập phim, tab Mục lục của Chi tiết không đổi (ngoài phạm vi).
-- Hai loại tiện ích mới anh nhắc cùng lượt (lấy name từ trang truyện; diễn đàn / tin tức của vbook) chuyển sang phiên `/grill-me` riêng, chưa code.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1264] - 2026-12-10
-
-### chore: dọn rules.md sau khi gỡ Debug Server, xoá hẳn thư mục Tools/VSCode
-
-- Anh Bửu: "dọn luôn rules.md và xoá thư mục VSCode đi".
-- `Docs/CodeGraph/rules.md`: bỏ mục "Quy chuẩn cho debug server (1.3.303)"; mục "Quy chuẩn cho đường cài mới của debug server (1.3.325)" rút thành "Danh tính `packageId` của đường cài tiện ích" (còn hai đường kho + import zip, bỏ luật riêng của cài nháp / cổng duyệt); mục trace (1.3.302) còn 3 luật cho lớp phát trace của `JSExecutor` (luật 4 về `ExtensionDebugEntrypoint` hết hiệu lực), ghi rõ sink luôn `nil` ở production; `installOrigin` ghi rõ `debugServer` chỉ còn trên bản ghi cũ; gạch luật "Script Editor Run must reuse the debug pipeline".
-- Chú thích còn nhắc type đã gỡ: `ExtensionSyncCommandBuilder`, `ExtensionMetadataEditor`, `JSBuiltInLibrary`, `ExtensionPackageLayoutMigrator`, `ExtensionDebugEvent` (chỉ chữ, không đổi code).
-- Xoá 288 file còn lại của `Tools/VSCode/FreeBookExtDebug` (`.vsix`, `node_modules`, `out`) — 1.3.1263 chỉ gỡ mã nguồn của extension, các file build này vẫn nằm trong git (lượt trước em báo nhầm là ngoài git).
-
-## [1.3.1263] - 2026-12-10
-
-### chore: gỡ Debug Server (LAN) và extension VS Code đi kèm
-
-- Anh Bửu: "dọn luôn debug server LAN đi" (lúc duyệt mockup làm gọn Cài đặt).
-- Xoá máy chủ WebSocket cho VS Code và mọi thứ chỉ nó dùng (22 file): `Services/Extensions/Debug/Server/*` (server, launcher, kết nối, router + lệnh nháp / Legado, cổng duyệt cài, giao thức, địa chỉ mạng, trạng thái), `Debug/Staging/*` (kho nháp `extension-drafts/`, kiểm tra, cài nháp, manifest / metadata nháp), `ExtensionDebugRunner`, `ExtensionDebugScriptScanner`, `ExtensionDebugEntrypoint`, màn `Views/Settings/Debug/*`; hàng "Debug Server (LAN)" ở Cài đặt › Nhà phát triển; lời gọi xoá nháp + bật lại server lúc mở app (`MainTabView`). Xoá cả `Tools/VSCode/FreeBookExtDebug` (client VS Code của server) và dòng giới thiệu ở `README.md`.
-- **Giữ**: lớp phát trace của `JSExecutor` (`ExtensionDebugEventSink` + `Event` / `EventHub` / `Session` / `SourceLocation` — sink luôn `nil` ở production, gỡ cần sửa lõi chạy JS), `ExtensionDebugRedactor` (Legado chẩn đoán dùng), `LegadoCorpusRunner` (màn Kiểm tra nguồn Legado dùng), hằng `Extension.installOriginDebugServer` (bản ghi cũ từng cài qua server vẫn có huy hiệu debug).
-- **Dọn đồ còn sót**: `ExtensionDebugServerRetirement.removeLeftovers()` chạy nền mỗi lần mở app (chỗ gọi cũ ở `MainTabView`) — xoá khoá `extDebugServerEnabled` / `extDebugServerPort` / `extDebugAutoApproveInstall` và thư mục `extension-drafts/` nếu còn; `JunkPaths.protectedComponents` bỏ "extension-drafts".
-- `NSLocalNetworkUsageDescription` (project.yml) đổi lời — không còn nhắc server debug; giữ khoá vì trang web / nguồn trên mạng nội bộ vẫn cần quyền này.
-- `Docs/CodeGraph/rules.md` vẫn còn mô tả debug server (chưa sửa — tài liệu quy phạm, chờ anh quyết). Ghi chú `extensions-js.md` cập nhật. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1262] - 2026-12-10
-
-### feat: làm gọn Cài đặt — Quản lý rule dịch, Trợ lý AI, Video & âm thanh, Dung lượng
-
-Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude.ai/artifact/XSnn6HKC2A2JaSqascuib6 ("duyệt").
-
-- **Quản lý rule dịch** (`QuickTranslationRulesView`): nhóm "Bộ rule" = "Bộ chung · N rule · M tắt ›" + "Tên chương · N rule ›" (chạm mở danh sách) thay 7 hàng số liệu (Đang dùng, Rule đã nạp, Đang tắt, Cảnh báo, Mã bộ rule, Nạp lúc, Rule quá phức tạp) + dòng chân + 2 lối vào danh sách; hàng cam "N lỗi / cảnh báo ›" chỉ khi có; nguồn / mã / giờ nạp / dòng quá phức tạp vào nút "?" của nhóm. Nhóm "Cấu hình" = token + thứ tự ưu tiên.
-- **"Hướng dẫn viết rule" thành dòng cuối bong bóng "?"**: `SectionHelpButton` / `SectionHelpHeader` có thêm `actionTitle:` + `action:` (tuỳ chọn) — bấm thì đóng bong bóng rồi mới chạy hành động (đẩy trang).
-- **Bỏ trang "Thử nhanh một câu"** (`QuickTranslationRuleTesterView` xoá) — trùng sheet "Thử rule" ở pill đầu danh sách rule; ô "Chế độ token" của trang dời vào sheet (luôn hiện, `showsTokenModePicker` bỏ), chiều cao lần đầu của sheet 290 → 370.
-- **Cài đặt dịch thuật**: bỏ nút "Làm mới dữ liệu dịch" — trùng mục "Làm mới dữ liệu" của menu mọi thẻ (cùng `refreshTranslationData`); đang làm mới thì mọi thẻ báo "Đang xử lý..." thay vòng xoay của nút cũ.
-- **Trợ lý AI**: màn chính còn danh sách profile + nhóm "Khác" (Tài khoản Google, Tùy chỉnh Prompt, Lịch sử chat — trước mỗi cái một nhóm). Chi tiết + tham số của profile dời nguyên sang trang "Sửa profile" (`AISettingsView+ProfileEditor`, đẩy bằng `navigationDestination`, dùng chung state / hàm của màn): Profile · API keys (giải thích vào "?") · Model · Tham số & kiểm tra · Xoá (xoá xong quay về). Hàng profile: vòng tròn = chọn profile đang dùng; khối chữ + "›" = chọn rồi mở "Sửa profile". Bỏ nút "Dọn dẹp tất cả phiên chat" (màn Lịch sử chat có sẵn).
-- **Video & âm thanh**: màn Âm thanh (`AudioSettingsView`, chỉ 1 công tắc) xoá, "Tự phát bài gợi ý" thành nhóm cuối "Âm thanh · khi hết bài" của `VideoSettingsView` (cùng khoá `AudioAutoNextPolicy`); hàng Cài đặt đổi thành "Video & âm thanh", mọi chú thích / chữ trợ giúp nhắc đường dẫn cũ đổi theo.
-- **Dung lượng**: hàng "Tự động xoá truyện lâu không đọc" (`StaleBookCleanupRow` mới, chữ phụ "Tắt" / "Quá N ngày") ngay dưới "Tự động dọn"; bỏ khỏi Cài đặt › Thư Viện.
-- Hai chỗ khác mockup: (1) chưa có rule thì "Tải bộ rule mặc định" hiện **thêm** dưới hàng "Bộ chung · Chưa có rule" (mockup ghi "thay") để vẫn vào được danh sách thêm rule tay; (2) mở "Sửa profile" của profile nào là chọn profile đó luôn — `AIConfiguration.updateActiveProfile` vốn đặt profile được sửa làm đang dùng, màn cũ cũng chỉ hiện chi tiết của profile đang chọn.
-- Ghi chú: `translation.md`, `ui-conventions.md`, `audio-playlist.md`, `storage.md`. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1261] - 2026-12-10
-
-### chore: bỏ màn thử "Thử nhịp dọc header" ở Cài đặt › Ghi log
-
-- Anh Bửu tick "Bỏ \"Thử nhịp dọc header\"" khi em rà màn thử / chẩn đoán trong Cài đặt (phần giảm IPA anh chọn bỏ qua: "không có chỗ nào gọn hơn nữa thì thôi").
-- Xoá thư mục `Sources/Views/Settings/Logs/HeaderSpacingLab/` (5 file — màn đo nhịp dọc header tạm từ 1.3.1026, chú thích ghi "gỡ khi đã áp xong") và hàng mở nó ở mục Chẩn đoán của `LogSettingsView`. `PageHeaderLayoutProbe` giữ (đầu dò chung của `PageTitleModifier`).
-- Chưa build được (Windows). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1260] - 2026-12-10
-
-### feat: trình đọc mặc định đổi từ Siri sang vtts
-
-- Anh Bửu: "điều tra xem trình đọc mặc định hiện tại là gì, nếu là siri thì sửa thành vtts" (duyệt qua /restate, chọn "Chuyển hết sang vtts").
-- Điều tra: chưa có khoá `ttsTool` thì app lấy **Siri** (`"system"`) ở `TTSManager.init` và `@AppStorage` của `ReadingSettingsSection`; đường lùi Google TTS đã gỡ (`GoogleTTSRetirement.fallbackTool`) cũng là Siri.
-- Đổi cả ba sang vtts: `TTSManager.init` + `ReadingSettingsSection` ⇒ `TTSManager.VttsSettings.tool`; `GoogleTTSRetirement.fallbackTool` ⇒ `VttsTTSService.tool` (enum không thuộc MainActor, không dùng `VttsSettings`), log + doc đổi Siri → vtts. Giọng mặc định giữ `VttsVoice.defaultVoice` (nu-10, đóng sẵn — đọc được ngay, không tải, không cần mạng).
-- Máy chưa từng đổi trình đọc ⇒ sang vtts; máy đã chọn trình đọc khác (NghiTTS, VieNeu, vtts, tiện ích) giữ nguyên. Khoá chỉ ghi khi `tool` đổi ⇒ máy từng chọn Siri lúc mặc định đã là Siri không có khoá nên cũng sang vtts — chọn lại Siri một lần là giữ.
-- Rules: `tts.md` (đoạn "Trình đọc mặc định = vtts" + đoạn Google TTS đã gỡ), `AGENTS.md`.
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1259] - 2026-12-10
-
-### feat: tự động sao lưu Google Drive mặc định tắt, gỡ nút bật / tắt VPN 1.1.1.1
-
-- Anh Bửu: "Google Drive mặc định tắt nhé", "bỏ phần bật tắt vpn 1.1.1.1 giúp tôi" (duyệt qua /restate; chọn "Tắt hết" cho máy chưa từng gạt công tắc).
-- **Drive**: `DriveAutoBackupPolicy.isEnabled` thiếu khoá ⇒ `false` (trước `true`), công tắc `DriveAutoBackupSettingsView` cùng mặc định. Máy chưa từng gạt công tắc — kể cả máy đang sao lưu lên Drive — thành tắt, phải vào Cài đặt bật lại; máy chưa đăng nhập Drive hết bị nhắc "chưa đăng nhập Google Drive" mỗi 24 giờ. Telegram vẫn mặc định tắt.
-- **VPN 1.1.1.1**: bỏ mục "VPN 1.1.1.1" ở Cài đặt › Mạng & DNS (hai nút, hai ô tên phím tắt, "Cách tạo phím tắt", "App chạy phím tắt lần cuối"), dòng "VPN 1.1.1.1" trong sheet hub (`FloatingHubVPNRow`, `runVPNShortcut`, `onRunVPNShortcut`), xoá `VPNShortcutLauncher`, `VPNShortcutRunner`, `VPNShortcutGuideView`. Giữ DNS mã hoá và trang hướng dẫn đổi DNS / IP cả máy (`SystemDNSGuideView`). Khoá `vpnShortcut*` cũ để nguyên trong `UserDefaults`.
-- Rules: `network-dns.md`, `floating-pills.md`.
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1258] - 2026-12-10
-
-### feat: bộ lọc AdBlock tự tải lại khi còn thiếu dữ liệu, không chờ lần mở app sau
-
-- Anh Bửu: "để adblock tự tải dữ liệu khi thiếu đi" (từ 1.3.1256 app không đóng gói bộ lọc nào).
-- Trước: bộ chưa có chỉ được tải lúc mở app (`warmUp`) hoặc khi bật bộ đó; lượt đó hỏng (máy offline, AdGuard lỗi) ⇒ trình duyệt chạy không luật tới lần mở app sau / bấm "Cập nhật ngay".
-- `AdBlockRuleListProvider.downloadMissingIfNeeded()`: bộ đang bật chưa có file tải về ⇒ xếp một lượt nạp + tải bộ thiếu; giãn ≥ 60 s giữa hai lượt, chỉ sau `warmUp`, bỏ qua khi đang cập nhật. Gọi ở mỗi lần webview áp luật chặn (`WebContentConfigurator.apply`) và mỗi lần app quay lại (`MainTabView`, `scenePhase == .active`). Log `🛡️ [AdBlock] Còn bộ lọc đang bật chưa có dữ liệu ⇒ tự tải`.
-- Rules: `browser.md`.
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1257] - 2026-12-10
-
-### fix: gợi ý chữ Hán hiện ngay chip Hán Việt, bảng nghĩa dựng nền không chặn luồng; AdBlock dùng tạm rule list cũ khi chưa tải
-
-- Review mức cao (anh Bửu: "review mức cao") trên 1.3.1255 + 1.3.1256 trước khi push, sửa 4 điểm:
-  - **Bảng nghĩa dựng trong `NSLock` trên task tách rời của mỗi lượt gõ** ⇒ nhiều luồng pool concurrency bị chặn vài giây (TTS, tải chương… đứng theo). Nay `VietPhraseMeaningIndex.prepare` dựng một lần trên task nền, mọi lượt chờ chung (`await`); đường tra đồng bộ chỉ đọc `readyIndex`.
-  - **Sửa từ điển riêng truyện làm dựng lại cả bảng** (khoá nhớ là `publicationRevision`, `invalidate(bookId:)` cũng tăng): thêm `TranslationDictionaryState.globalRevision` (chỉ `update` tăng) + `globalSnapshot()`; bảng nghĩa và bảng âm đảo nhớ theo số này.
-  - **Chip Hán Việt phải chờ dựng bảng nghĩa** (lần gõ đầu sau mở app chậm cỡ giây, trước 1.3.1255 vài ms): `ChineseQuerySuggester.suggestions` trả `Result` — bảng chưa sẵn ⇒ chỉ đoạn Hán Việt, trả ngay; `SearchChineseSuggestionBar` hiện ngay rồi `await prepareMeaningIndex()` và tra lại để thêm đoạn nghĩa.
-  - **AdBlock**: máy lên từ bản có bộ lọc đóng gói mà chưa từng tải ⇒ rule list biên dịch từ bản đóng gói còn trong WebKit được dùng tạm (`AdBlockRuleListProvider.loadFilter`, cùng `compilerKey`) tới khi tải xong — trước sửa thì trình duyệt chạy không luật lúc chưa tải được.
-- Rules: `translation.md` (đoạn gợi ý chữ Hán qua nghĩa).
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

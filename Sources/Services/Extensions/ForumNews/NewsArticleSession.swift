@@ -26,7 +26,7 @@ final class NewsArticleSession {
     /// Đã có `Book` cho chủ đề / bài báo này — màn đọc theo dõi để bật nút kệ ngay khi sách vừa được tạo (sách tạo **sau** khi
     /// trang hiện, `recordOpen`); chưa có ⇒ không ghi tiến độ.
     private(set) var bookExists: Bool
-    @ObservationIgnored private var currentBlockIndex = 0
+    @ObservationIgnored private(set) var currentBlockIndex = 0
 
     static let pageTitle = "Bài báo"
 
@@ -43,6 +43,9 @@ final class NewsArticleSession {
     }
 
     func consumeScrollTarget() { scrollTarget = nil }
+
+    /// Cuộn theo khối TTS đang đọc (`ForumNewsTTSFollower`).
+    func follow(block: Int) { scrollTarget = block }
 
     private func load() async {
         guard let ext = ExtensionLibraryRepository.snapshot(packageId: request.packageId), !ext.localPath.isEmpty else {

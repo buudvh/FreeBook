@@ -1,7 +1,7 @@
 import Accelerate
 import Foundation
 
-/// **Ghìm đỉnh mềm** cho bước nhân âm lượng lúc phát (`TTSPlaybackVolumeStage`, 1.3.1285): sau khi kéo to, mọi mẫu ≤ trần
+/// **Ghìm đỉnh mềm** cho bước nhân âm lượng lúc phát (`TTSPlaybackVolumeStage`, 1.3.1294): sau khi kéo to, mọi mẫu ≤ trần
 /// (−1 dBFS) mà không kẹp cứng (kẹp cứng ⇒ rè lẹt xẹt).
 ///
 /// Cùng phép tính với bước 3 của `VttsLoudness` (anh Bửu đã nghe ở vtts từ 1.3.1036): mức cần của từng mẫu vượt trần giữ cực

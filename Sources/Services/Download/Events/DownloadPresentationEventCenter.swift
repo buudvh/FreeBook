@@ -1,7 +1,7 @@
 import Foundation
 
 /// Kênh sự kiện từ phần tải / xuất lên UI (toast, mở share sheet). `AppLaunchRootView` nghe qua `events()`; kênh chịu được
-/// màn gốc bị dựng lại (1.3.1284 — xem `PresentationEventChannel`).
+/// màn gốc bị dựng lại (1.3.1293 — xem `PresentationEventChannel`).
 public final class DownloadPresentationEventCenter: Sendable {
     public static let shared = DownloadPresentationEventCenter()
 

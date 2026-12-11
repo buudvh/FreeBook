@@ -1,6 +1,6 @@
 import Foundation
 
-/// Âm lượng phát của trình đọc offline (1.3.1285) — nối `TTSPlaybackVolumeStage` vào hai trình phát của `TTSManager`. Ở file
+/// Âm lượng phát của trình đọc offline (1.3.1294) — nối `TTSPlaybackVolumeStage` vào hai trình phát của `TTSManager`. Ở file
 /// riêng để `TTSManager.swift` (sát baseline dòng) chỉ đổi biểu thức tại chỗ đưa tiếng vào trình phát.
 ///
 /// Mức đọc lại **mỗi lần** đưa một đoạn vào trình phát; đóng Cài đặt TTS mà mức đã đổi thì đoạn kế đã nạp sẵn trong hàng đợi

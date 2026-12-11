@@ -17,7 +17,7 @@ struct TTSSettingsSliderRow: View {
     let decimals: Int
     /// Dòng dưới thanh; `nil` ⇒ hàng không có dòng này.
     let footer: Text?
-    /// Chữ số ở cuối dòng trên; `nil` ⇒ kiểu hệ số "1,2×" (`multiplierText`). Thẻ Âm lượng truyền "100%" (1.3.1285).
+    /// Chữ số ở cuối dòng trên; `nil` ⇒ kiểu hệ số "1,2×" (`multiplierText`). Thẻ Âm lượng truyền "100%" (1.3.1294).
     let valueText: ((Double) -> String)?
 
     init(

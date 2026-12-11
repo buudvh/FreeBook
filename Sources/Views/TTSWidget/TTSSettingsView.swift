@@ -5,7 +5,7 @@ import SwiftData
 /// sau nút "?" (`TTSSettingsSectionHeader`), hàng cao cố định (không hàng nào xổ ra / chèn thêm khi thao tác).
 ///
 /// Thứ tự thẻ: (1) giọng đọc + "Trình đọc" (`+Reader`) · (2) "Tốc độ" (`+Speed`) · "Âm lượng" (vtts / NghiTTS / VieNeu,
-/// `TTSOfflineVolumeSection`, 1.3.1285) · "Đọc lai Nano · Turbo" (VieNeu) /
+/// `TTSOfflineVolumeSection`, 1.3.1294) · "Đọc lai Nano · Turbo" (VieNeu) /
 /// "Khi giọng online lỗi" (TTS tiện ích) · "Phát âm" (`+Pronunciation`) · "Nâng cao" (`+Advanced`, bộ đệm ở trang con
 /// `TTSBufferSettingsView` khi trình đọc có từ hai thiết lập). Mọi cài đặt cũ còn lối vào; khoá / logic không đổi.
 struct TTSSettingsView: View {
@@ -72,7 +72,7 @@ struct TTSSettingsView: View {
 
             speedSection
 
-            // Âm lượng phát của trình đọc offline (1.3.1285) — ngay dưới Tốc độ; Siri / TTS tiện ích không có.
+            // Âm lượng phát của trình đọc offline (1.3.1294) — ngay dưới Tốc độ; Siri / TTS tiện ích không có.
             if let volumeEngine = TTSOfflineVolumeSettings.Engine(rawValue: ttsManager.tool) {
                 TTSOfflineVolumeSection(engine: volumeEngine).id(volumeEngine)
             }

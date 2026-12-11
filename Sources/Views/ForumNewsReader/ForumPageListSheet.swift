@@ -10,7 +10,6 @@ struct ForumPageListSheet: View {
     let onSelect: (Int) -> Void
 
     @State private var isAscending = true
-    @State private var showsCurrentPill = false
     @State private var visibleRows = ChapterTOCVisibleRows()
 
     private var palette: ChapterTOCPalette { .reader(theme) }
@@ -47,7 +46,7 @@ struct ForumPageListSheet: View {
                         }
                         .padding(.bottom, ChapterTOCCurrentChapterPill.bottomContentInset)
                     }
-                    if showsCurrentPill {
+                    ChapterTOCCurrentChapterPillSlot(rows: visibleRows) {
                         ChapterTOCCurrentChapterPill(
                             title: session.pageTitle,
                             chapterIndex: session.pageIndex,
@@ -56,9 +55,6 @@ struct ForumPageListSheet: View {
                         ) {
                             withAnimation { proxy.scrollTo(session.pageIndex, anchor: .center) }
                         }
-                        .padding(.trailing, ChapterTOCCurrentChapterPill.trailingInset)
-                        .padding(.bottom, ChapterTOCCurrentChapterPill.bottomInset)
-                        .transition(ChapterTOCCurrentChapterPill.transition)
                     }
                 }
                 .onAppear { proxy.scrollTo(session.pageIndex, anchor: .center) }
@@ -112,8 +108,6 @@ struct ForumPageListSheet: View {
     private func rowVisibility(_ index: Int, visible: Bool) {
         if visible { visibleRows.appeared(index) } else { visibleRows.disappeared(index) }
         guard index == session.pageIndex || visible == false else { return }
-        visibleRows.scheduleCheck(index: session.pageIndex) { isVisible in
-            withAnimation(ChapterTOCCurrentChapterPill.animation) { showsCurrentPill = !isVisible }
-        }
+        visibleRows.scheduleCheck(index: session.pageIndex)
     }
 }

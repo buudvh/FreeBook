@@ -289,9 +289,14 @@ final class NameSourceSession {
     }
 
     /// Đã lưu xong `saved` name từ bộ đang duyệt ⇒ cộng dồn số đã lưu, ghi lại, về danh sách bộ.
+    ///
+    /// Chép `PackReview` ra biến riêng rồi gán lại — **đừng** viết `run?.reviews[id]?.savedCount = (run?.reviews[id]?…) + n`:
+    /// gán qua chuỗi `?.` mở quyền ghi `run` **trước** khi tính vế phải, vế phải lại đọc `run` ⇒ Swift chặn đọc / ghi chồng
+    /// (`swift_beginAccess` → `fatalError`) — app văng mỗi lần lưu gói name thành công (1.3.1284, file crash 2026-12-11).
     func markSaved(_ saved: Int, packId: String) {
-        guard run?.reviews[packId] != nil else { return }
-        run?.reviews[packId]?.savedCount = (run?.reviews[packId]?.savedCount ?? 0) + saved
+        guard var review = run?.reviews[packId] else { return }
+        review.savedCount = (review.savedCount ?? 0) + saved
+        run?.reviews[packId] = review
         if reviewingPackId == packId { reviewingPackId = nil }
         persist()
     }

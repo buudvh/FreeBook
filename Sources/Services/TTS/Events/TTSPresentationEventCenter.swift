@@ -1,7 +1,7 @@
 import Foundation
 
 /// Kênh sự kiện từ TTS lên UI (toast). `AppLaunchRootView` nghe qua `events()`; kênh chịu được màn gốc bị dựng lại
-/// (1.3.1284 — xem `PresentationEventChannel`).
+/// (1.3.1293 — xem `PresentationEventChannel`).
 public final class TTSPresentationEventCenter: Sendable {
     public static let shared = TTSPresentationEventCenter()
 

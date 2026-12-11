@@ -394,11 +394,18 @@ struct ShelfView: View {
                         ]
                     )
                 } else {
+                    // Diễn đàn / tin tức (1.3.1291) đọc qua nguồn chương ngoài: không có `extensionInfo` ⇒ lấy tiện ích của
+                    // phiên; vị trí là chỉ số bài / khối (`progressIndex`), không phải ID dòng TTS.
+                    let position = TTSExternalChapterSource.progressIndex(
+                        bookId: bookId, chapterIndex: chapterIndex, lineId: currentPIdx
+                    ) ?? currentPIdx
+                    let externalPackageId = TTSExternalChapterSource.provider(for: bookId) == nil
+                        ? nil : ttsManager.sessionTranslationPackageId
                     let route = ShelfReaderRoute(
                         bookId: bookId,
-                        extensionPackageId: ttsManager.extensionInfo?.packageId ?? "",
+                        extensionPackageId: ttsManager.extensionInfo?.packageId ?? externalPackageId ?? "",
                         chapterIndex: chapterIndex,
-                        paragraphIndex: currentPIdx >= 0 ? currentPIdx : nil,
+                        paragraphIndex: position >= 0 ? position : nil,
                         detailUrl: ttsManager.playingBookDetailUrl,
                         sourceName: ttsManager.playingBookSourceName
                     )

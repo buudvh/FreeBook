@@ -2,7 +2,7 @@ import Foundation
 
 /// Kênh sự kiện từ tầng phát media (phim, nhạc) lên UI — cùng khuôn `TTSPresentationEventCenter` /
 /// `DownloadPresentationEventCenter`: Services không gọi `ToastManager`, `AppLaunchRootView` (`FreeBookApp.swift`) là
-/// subscriber UI duy nhất, nghe qua `events()` (chịu được màn gốc bị dựng lại — 1.3.1284, `PresentationEventChannel`).
+/// subscriber UI duy nhất, nghe qua `events()` (chịu được màn gốc bị dựng lại — 1.3.1293, `PresentationEventChannel`).
 /// Không chạm `VideoPlaybackSession` / `AudioPlaybackSession` (chạm là dựng `AVPlayer`).
 public final class MediaPresentationEventCenter: Sendable {
     public static let shared = MediaPresentationEventCenter()

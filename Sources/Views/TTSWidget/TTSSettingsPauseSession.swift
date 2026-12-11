@@ -25,7 +25,7 @@ enum TTSSettingsPauseSession {
     private static var isPending = false
     private static var pendingBookId = ""
     private static var pendingChapterIndex = -1
-    /// Mức Âm lượng của trình đọc chính lúc mở (1.3.1285) — đóng mà khác ⇒ nạp lại đoạn kế đã nạp sẵn theo mức mới.
+    /// Mức Âm lượng của trình đọc chính lúc mở (1.3.1295) — đóng mà khác ⇒ nạp lại đoạn kế đã nạp sẵn theo mức mới.
     private static var pendingVolumeFactor: Float = 1
 
     static func begin(caller: String = "TTSSettingsView") {

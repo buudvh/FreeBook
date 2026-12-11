@@ -24,6 +24,7 @@ struct ForumPostCard: View {
                 style: style,
                 headers: post.headers,
                 translate: translator.contentText,
+                blockKeyPrefix: item.id,
                 onOpenURL: onOpenURL,
                 onOpenImage: { onOpenImage($0, post.headers) },
                 onPlayMedia: { onPlayMedia($0, post.headers) }

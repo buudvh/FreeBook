@@ -2,6 +2,105 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1265] - 2026-12-10
+
+### feat: viên về chương đang đọc ở mục lục Reader và mục lục sheet nghe
+
+- Anh Bửu: "thêm nút về chương đang đọc ở góc dưới của mục lục ở reader và mục lục của sheet nghe", rồi duyệt mockup sửa: "nút về chương đang đọc hãy hiển thị tên chương đang đọc, hạn chế 1 dòng và độ rộng, không cần icon".
+- `ChapterTOCCurrentChapterPill` (mới, `Views/Common/ChapterTOCPanel/`): viên kính `FloatingGlassBackground` dạng `Capsule` cao 36 góc dưới phải, chữ = tên chương (rỗng ⇒ "Chương N"), một dòng, rộng tối đa 60% bề ngang vùng chứa (`containerRelativeFrame`), dài thì cắt "…", ngắn thì co theo chữ; luôn có mặt; neo `.mediaDiscAnchor(.button)`. Danh sách chừa lề dưới `bottomContentInset` để hàng cuối cuộn lên khỏi viên.
+- **Mục lục Reader** (`ReaderChapterListView+List`): tên = tên chương ở đầu trang Reader (`getChapterTitle`, đã dịch) — `ReaderView` → `ReaderChapterListHost` (vào `==`) → `ReaderChapterListView.currentChapterTitle`. Chạm ⇒ `scrollToCurrentChapter` (hàm sẵn có lúc mở sheet); đang lọc theo ô tìm ⇒ xoá chữ tìm rồi cuộn sau 0,1 s.
+- **Mục lục sheet nghe** (`TTSQuickChapterList`): tên = `TTSManager.displayTitle(for:)` của chương đang phát, tính trong viên (đọc `TranslationDisplayRevision` như hàng). Chạm ⇒ xoá chữ tìm (`onClearSearch`, sheet giữ ô tìm) + `scrollToPlayingRequest` — chỉ cuộn, không đổi chương. Lề trên 4 giữ, lề dưới 4 cũ thay bằng chỗ chừa cho viên.
+- Log `📑 [ReaderTOC]` / `📑 [TTSTOC] Viên về chương …`. Mục lục truyện tranh, danh sách tập phim, tab Mục lục của Chi tiết không đổi (ngoài phạm vi).
+- Hai loại tiện ích mới anh nhắc cùng lượt (lấy name từ trang truyện; diễn đàn / tin tức của vbook) chuyển sang phiên `/grill-me` riêng, chưa code.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1264] - 2026-12-10
+
+### chore: dọn rules.md sau khi gỡ Debug Server, xoá hẳn thư mục Tools/VSCode
+
+- Anh Bửu: "dọn luôn rules.md và xoá thư mục VSCode đi".
+- `Docs/CodeGraph/rules.md`: bỏ mục "Quy chuẩn cho debug server (1.3.303)"; mục "Quy chuẩn cho đường cài mới của debug server (1.3.325)" rút thành "Danh tính `packageId` của đường cài tiện ích" (còn hai đường kho + import zip, bỏ luật riêng của cài nháp / cổng duyệt); mục trace (1.3.302) còn 3 luật cho lớp phát trace của `JSExecutor` (luật 4 về `ExtensionDebugEntrypoint` hết hiệu lực), ghi rõ sink luôn `nil` ở production; `installOrigin` ghi rõ `debugServer` chỉ còn trên bản ghi cũ; gạch luật "Script Editor Run must reuse the debug pipeline".
+- Chú thích còn nhắc type đã gỡ: `ExtensionSyncCommandBuilder`, `ExtensionMetadataEditor`, `JSBuiltInLibrary`, `ExtensionPackageLayoutMigrator`, `ExtensionDebugEvent` (chỉ chữ, không đổi code).
+- Xoá 288 file còn lại của `Tools/VSCode/FreeBookExtDebug` (`.vsix`, `node_modules`, `out`) — 1.3.1263 chỉ gỡ mã nguồn của extension, các file build này vẫn nằm trong git (lượt trước em báo nhầm là ngoài git).
+
+## [1.3.1263] - 2026-12-10
+
+### chore: gỡ Debug Server (LAN) và extension VS Code đi kèm
+
+- Anh Bửu: "dọn luôn debug server LAN đi" (lúc duyệt mockup làm gọn Cài đặt).
+- Xoá máy chủ WebSocket cho VS Code và mọi thứ chỉ nó dùng (22 file): `Services/Extensions/Debug/Server/*` (server, launcher, kết nối, router + lệnh nháp / Legado, cổng duyệt cài, giao thức, địa chỉ mạng, trạng thái), `Debug/Staging/*` (kho nháp `extension-drafts/`, kiểm tra, cài nháp, manifest / metadata nháp), `ExtensionDebugRunner`, `ExtensionDebugScriptScanner`, `ExtensionDebugEntrypoint`, màn `Views/Settings/Debug/*`; hàng "Debug Server (LAN)" ở Cài đặt › Nhà phát triển; lời gọi xoá nháp + bật lại server lúc mở app (`MainTabView`). Xoá cả `Tools/VSCode/FreeBookExtDebug` (client VS Code của server) và dòng giới thiệu ở `README.md`.
+- **Giữ**: lớp phát trace của `JSExecutor` (`ExtensionDebugEventSink` + `Event` / `EventHub` / `Session` / `SourceLocation` — sink luôn `nil` ở production, gỡ cần sửa lõi chạy JS), `ExtensionDebugRedactor` (Legado chẩn đoán dùng), `LegadoCorpusRunner` (màn Kiểm tra nguồn Legado dùng), hằng `Extension.installOriginDebugServer` (bản ghi cũ từng cài qua server vẫn có huy hiệu debug).
+- **Dọn đồ còn sót**: `ExtensionDebugServerRetirement.removeLeftovers()` chạy nền mỗi lần mở app (chỗ gọi cũ ở `MainTabView`) — xoá khoá `extDebugServerEnabled` / `extDebugServerPort` / `extDebugAutoApproveInstall` và thư mục `extension-drafts/` nếu còn; `JunkPaths.protectedComponents` bỏ "extension-drafts".
+- `NSLocalNetworkUsageDescription` (project.yml) đổi lời — không còn nhắc server debug; giữ khoá vì trang web / nguồn trên mạng nội bộ vẫn cần quyền này.
+- `Docs/CodeGraph/rules.md` vẫn còn mô tả debug server (chưa sửa — tài liệu quy phạm, chờ anh quyết). Ghi chú `extensions-js.md` cập nhật. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1262] - 2026-12-10
+
+### feat: làm gọn Cài đặt — Quản lý rule dịch, Trợ lý AI, Video & âm thanh, Dung lượng
+
+Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude.ai/artifact/XSnn6HKC2A2JaSqascuib6 ("duyệt").
+
+- **Quản lý rule dịch** (`QuickTranslationRulesView`): nhóm "Bộ rule" = "Bộ chung · N rule · M tắt ›" + "Tên chương · N rule ›" (chạm mở danh sách) thay 7 hàng số liệu (Đang dùng, Rule đã nạp, Đang tắt, Cảnh báo, Mã bộ rule, Nạp lúc, Rule quá phức tạp) + dòng chân + 2 lối vào danh sách; hàng cam "N lỗi / cảnh báo ›" chỉ khi có; nguồn / mã / giờ nạp / dòng quá phức tạp vào nút "?" của nhóm. Nhóm "Cấu hình" = token + thứ tự ưu tiên.
+- **"Hướng dẫn viết rule" thành dòng cuối bong bóng "?"**: `SectionHelpButton` / `SectionHelpHeader` có thêm `actionTitle:` + `action:` (tuỳ chọn) — bấm thì đóng bong bóng rồi mới chạy hành động (đẩy trang).
+- **Bỏ trang "Thử nhanh một câu"** (`QuickTranslationRuleTesterView` xoá) — trùng sheet "Thử rule" ở pill đầu danh sách rule; ô "Chế độ token" của trang dời vào sheet (luôn hiện, `showsTokenModePicker` bỏ), chiều cao lần đầu của sheet 290 → 370.
+- **Cài đặt dịch thuật**: bỏ nút "Làm mới dữ liệu dịch" — trùng mục "Làm mới dữ liệu" của menu mọi thẻ (cùng `refreshTranslationData`); đang làm mới thì mọi thẻ báo "Đang xử lý..." thay vòng xoay của nút cũ.
+- **Trợ lý AI**: màn chính còn danh sách profile + nhóm "Khác" (Tài khoản Google, Tùy chỉnh Prompt, Lịch sử chat — trước mỗi cái một nhóm). Chi tiết + tham số của profile dời nguyên sang trang "Sửa profile" (`AISettingsView+ProfileEditor`, đẩy bằng `navigationDestination`, dùng chung state / hàm của màn): Profile · API keys (giải thích vào "?") · Model · Tham số & kiểm tra · Xoá (xoá xong quay về). Hàng profile: vòng tròn = chọn profile đang dùng; khối chữ + "›" = chọn rồi mở "Sửa profile". Bỏ nút "Dọn dẹp tất cả phiên chat" (màn Lịch sử chat có sẵn).
+- **Video & âm thanh**: màn Âm thanh (`AudioSettingsView`, chỉ 1 công tắc) xoá, "Tự phát bài gợi ý" thành nhóm cuối "Âm thanh · khi hết bài" của `VideoSettingsView` (cùng khoá `AudioAutoNextPolicy`); hàng Cài đặt đổi thành "Video & âm thanh", mọi chú thích / chữ trợ giúp nhắc đường dẫn cũ đổi theo.
+- **Dung lượng**: hàng "Tự động xoá truyện lâu không đọc" (`StaleBookCleanupRow` mới, chữ phụ "Tắt" / "Quá N ngày") ngay dưới "Tự động dọn"; bỏ khỏi Cài đặt › Thư Viện.
+- Hai chỗ khác mockup: (1) chưa có rule thì "Tải bộ rule mặc định" hiện **thêm** dưới hàng "Bộ chung · Chưa có rule" (mockup ghi "thay") để vẫn vào được danh sách thêm rule tay; (2) mở "Sửa profile" của profile nào là chọn profile đó luôn — `AIConfiguration.updateActiveProfile` vốn đặt profile được sửa làm đang dùng, màn cũ cũng chỉ hiện chi tiết của profile đang chọn.
+- Ghi chú: `translation.md`, `ui-conventions.md`, `audio-playlist.md`, `storage.md`. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1261] - 2026-12-10
+
+### chore: bỏ màn thử "Thử nhịp dọc header" ở Cài đặt › Ghi log
+
+- Anh Bửu tick "Bỏ \"Thử nhịp dọc header\"" khi em rà màn thử / chẩn đoán trong Cài đặt (phần giảm IPA anh chọn bỏ qua: "không có chỗ nào gọn hơn nữa thì thôi").
+- Xoá thư mục `Sources/Views/Settings/Logs/HeaderSpacingLab/` (5 file — màn đo nhịp dọc header tạm từ 1.3.1026, chú thích ghi "gỡ khi đã áp xong") và hàng mở nó ở mục Chẩn đoán của `LogSettingsView`. `PageHeaderLayoutProbe` giữ (đầu dò chung của `PageTitleModifier`).
+- Chưa build được (Windows). `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1260] - 2026-12-10
+
+### feat: trình đọc mặc định đổi từ Siri sang vtts
+
+- Anh Bửu: "điều tra xem trình đọc mặc định hiện tại là gì, nếu là siri thì sửa thành vtts" (duyệt qua /restate, chọn "Chuyển hết sang vtts").
+- Điều tra: chưa có khoá `ttsTool` thì app lấy **Siri** (`"system"`) ở `TTSManager.init` và `@AppStorage` của `ReadingSettingsSection`; đường lùi Google TTS đã gỡ (`GoogleTTSRetirement.fallbackTool`) cũng là Siri.
+- Đổi cả ba sang vtts: `TTSManager.init` + `ReadingSettingsSection` ⇒ `TTSManager.VttsSettings.tool`; `GoogleTTSRetirement.fallbackTool` ⇒ `VttsTTSService.tool` (enum không thuộc MainActor, không dùng `VttsSettings`), log + doc đổi Siri → vtts. Giọng mặc định giữ `VttsVoice.defaultVoice` (nu-10, đóng sẵn — đọc được ngay, không tải, không cần mạng).
+- Máy chưa từng đổi trình đọc ⇒ sang vtts; máy đã chọn trình đọc khác (NghiTTS, VieNeu, vtts, tiện ích) giữ nguyên. Khoá chỉ ghi khi `tool` đổi ⇒ máy từng chọn Siri lúc mặc định đã là Siri không có khoá nên cũng sang vtts — chọn lại Siri một lần là giữ.
+- Rules: `tts.md` (đoạn "Trình đọc mặc định = vtts" + đoạn Google TTS đã gỡ), `AGENTS.md`.
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1259] - 2026-12-10
+
+### feat: tự động sao lưu Google Drive mặc định tắt, gỡ nút bật / tắt VPN 1.1.1.1
+
+- Anh Bửu: "Google Drive mặc định tắt nhé", "bỏ phần bật tắt vpn 1.1.1.1 giúp tôi" (duyệt qua /restate; chọn "Tắt hết" cho máy chưa từng gạt công tắc).
+- **Drive**: `DriveAutoBackupPolicy.isEnabled` thiếu khoá ⇒ `false` (trước `true`), công tắc `DriveAutoBackupSettingsView` cùng mặc định. Máy chưa từng gạt công tắc — kể cả máy đang sao lưu lên Drive — thành tắt, phải vào Cài đặt bật lại; máy chưa đăng nhập Drive hết bị nhắc "chưa đăng nhập Google Drive" mỗi 24 giờ. Telegram vẫn mặc định tắt.
+- **VPN 1.1.1.1**: bỏ mục "VPN 1.1.1.1" ở Cài đặt › Mạng & DNS (hai nút, hai ô tên phím tắt, "Cách tạo phím tắt", "App chạy phím tắt lần cuối"), dòng "VPN 1.1.1.1" trong sheet hub (`FloatingHubVPNRow`, `runVPNShortcut`, `onRunVPNShortcut`), xoá `VPNShortcutLauncher`, `VPNShortcutRunner`, `VPNShortcutGuideView`. Giữ DNS mã hoá và trang hướng dẫn đổi DNS / IP cả máy (`SystemDNSGuideView`). Khoá `vpnShortcut*` cũ để nguyên trong `UserDefaults`.
+- Rules: `network-dns.md`, `floating-pills.md`.
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1258] - 2026-12-10
+
+### feat: bộ lọc AdBlock tự tải lại khi còn thiếu dữ liệu, không chờ lần mở app sau
+
+- Anh Bửu: "để adblock tự tải dữ liệu khi thiếu đi" (từ 1.3.1256 app không đóng gói bộ lọc nào).
+- Trước: bộ chưa có chỉ được tải lúc mở app (`warmUp`) hoặc khi bật bộ đó; lượt đó hỏng (máy offline, AdGuard lỗi) ⇒ trình duyệt chạy không luật tới lần mở app sau / bấm "Cập nhật ngay".
+- `AdBlockRuleListProvider.downloadMissingIfNeeded()`: bộ đang bật chưa có file tải về ⇒ xếp một lượt nạp + tải bộ thiếu; giãn ≥ 60 s giữa hai lượt, chỉ sau `warmUp`, bỏ qua khi đang cập nhật. Gọi ở mỗi lần webview áp luật chặn (`WebContentConfigurator.apply`) và mỗi lần app quay lại (`MainTabView`, `scenePhase == .active`). Log `🛡️ [AdBlock] Còn bộ lọc đang bật chưa có dữ liệu ⇒ tự tải`.
+- Rules: `browser.md`.
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1257] - 2026-12-10
+
+### fix: gợi ý chữ Hán hiện ngay chip Hán Việt, bảng nghĩa dựng nền không chặn luồng; AdBlock dùng tạm rule list cũ khi chưa tải
+
+- Review mức cao (anh Bửu: "review mức cao") trên 1.3.1255 + 1.3.1256 trước khi push, sửa 4 điểm:
+  - **Bảng nghĩa dựng trong `NSLock` trên task tách rời của mỗi lượt gõ** ⇒ nhiều luồng pool concurrency bị chặn vài giây (TTS, tải chương… đứng theo). Nay `VietPhraseMeaningIndex.prepare` dựng một lần trên task nền, mọi lượt chờ chung (`await`); đường tra đồng bộ chỉ đọc `readyIndex`.
+  - **Sửa từ điển riêng truyện làm dựng lại cả bảng** (khoá nhớ là `publicationRevision`, `invalidate(bookId:)` cũng tăng): thêm `TranslationDictionaryState.globalRevision` (chỉ `update` tăng) + `globalSnapshot()`; bảng nghĩa và bảng âm đảo nhớ theo số này.
+  - **Chip Hán Việt phải chờ dựng bảng nghĩa** (lần gõ đầu sau mở app chậm cỡ giây, trước 1.3.1255 vài ms): `ChineseQuerySuggester.suggestions` trả `Result` — bảng chưa sẵn ⇒ chỉ đoạn Hán Việt, trả ngay; `SearchChineseSuggestionBar` hiện ngay rồi `await prepareMeaningIndex()` và tra lại để thêm đoạn nghĩa.
+  - **AdBlock**: máy lên từ bản có bộ lọc đóng gói mà chưa từng tải ⇒ rule list biên dịch từ bản đóng gói còn trong WebKit được dùng tạm (`AdBlockRuleListProvider.loadFilter`, cùng `compilerKey`) tới khi tải xong — trước sửa thì trình duyệt chạy không luật lúc chưa tải được.
+- Rules: `translation.md` (đoạn gợi ý chữ Hán qua nghĩa).
+- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1256] - 2026-12-10
 
 ### feat: dữ liệu tải về chuyển sang kho HF TangCongCacData, bảng tên Nhật và bộ lọc AdBlock tải khi cần, IPA bỏ mã nguồn espeak

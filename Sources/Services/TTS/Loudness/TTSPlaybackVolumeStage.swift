@@ -1,7 +1,7 @@
 import Accelerate
 import Foundation
 
-/// Bước **nhân âm lượng lúc phát** của tiếng trình đọc offline (1.3.1285): nhân mọi mẫu PCM16 của WAV với hệ số của
+/// Bước **nhân âm lượng lúc phát** của tiếng trình đọc offline (1.3.1294): nhân mọi mẫu PCM16 của WAV với hệ số của
 /// `TTSOfflineVolumeSettings` ngay trước khi tạo `AVAudioPlayer`. Anh Bửu chọn "nhân âm lượng" thay cho `AVAudioPlayer.volume`
 /// (volume của iOS chỉ hạ được, không to hơn 100 %) — và nhân ở **mọi** mức, kể cả dưới 100 %, cho một cách làm duy nhất.
 /// Trên 100 % ghìm đỉnh mềm về −1 dBFS (`TTSPeakLimiter`) trước khi ghi lại PCM16; ≤ 100 % không mẫu nào vượt 0 dBFS nên chỉ nhân.

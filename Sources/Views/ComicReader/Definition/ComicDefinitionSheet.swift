@@ -5,6 +5,9 @@ import SwiftUI
 /// kèm ghim mặc định (cùng khoá `@AppStorage` với Reader), chip rule + thao tác rule, tra nhanh bằng công cụ tìm. Câu gốc =
 /// chữ Trung OCR của khối, lúc mở chọn sẵn cả câu.
 ///
+/// Màn đọc diễn đàn / tin tức cũng mở màn này cho ô "Dịch" của bong bóng bôi đen (1.3.1286): câu gốc = chữ Trung của khối,
+/// chọn sẵn phần đã bôi đen (`Request.initialSelection`, ánh xạ ở `ForumNewsTextTranslator.definitionRequest`).
+///
 /// Phần lõi dùng lại nguyên của Reader: `ReaderDefinitionOverlayView`, `ReaderDefinitionWorker`, `ReaderDefinitionSession`,
 /// `QuickTranslationRuleEditorSheet`, `QuickTranslationRuleMutation`, `TranslationManager.saveCustomEntry`. Phần ráp nối của
 /// Reader nằm trong `ReaderView` (+Selection, +RuleTools, +DefinitionLoading, +SelectionSheets) và gắn chặt vào trạng thái
@@ -21,6 +24,8 @@ struct ComicDefinitionSheet: View {
         let sentence: String
         let bookId: String
         let convertsTraditional: Bool
+        /// Vùng chọn UTF-16 trên `sentence` lúc mở; `nil` / không hợp lệ ⇒ chọn cả câu.
+        var initialSelection: NSRange? = nil
     }
 
     let request: Request
@@ -58,9 +63,16 @@ struct ComicDefinitionSheet: View {
 
     init(request: Request) {
         self.request = request
-        let length = (request.sentence as NSString).length
-        _selectedWordLength = State(initialValue: max(1, length))
-        _selectedTextForDefinition = State(initialValue: request.sentence)
+        let sentence = request.sentence as NSString
+        if let range = request.initialSelection, range.location != NSNotFound, range.length > 0,
+           NSMaxRange(range) <= sentence.length {
+            _selectedWordOffset = State(initialValue: range.location)
+            _selectedWordLength = State(initialValue: range.length)
+            _selectedTextForDefinition = State(initialValue: sentence.substring(with: range))
+        } else {
+            _selectedWordLength = State(initialValue: max(1, sentence.length))
+            _selectedTextForDefinition = State(initialValue: request.sentence)
+        }
     }
 
     var body: some View {

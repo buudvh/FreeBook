@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Thẻ **"Âm lượng"** (1.3.1285, anh Bửu duyệt mockup https://claude.ai/artifact/7ZzV3mCYhcTzJd5iFP432P): ngay dưới thẻ Tốc độ
+/// Thẻ **"Âm lượng"** (1.3.1294, anh Bửu duyệt mockup https://claude.ai/artifact/7ZzV3mCYhcTzJd5iFP432P): ngay dưới thẻ Tốc độ
 /// của Cài đặt TTS (trình đọc là vtts / NghiTTS / VieNeu) và của màn Giọng dự phòng — hai màn cùng đọc / ghi mức của trình đọc
 /// đó (`TTSOfflineVolumeSettings`). Một thanh 10–150 %, bước 10; ↺ về 100 %; giải thích sau "?". Siri / TTS tiện ích không có
 /// thẻ này (tiếng online không bị nhân).

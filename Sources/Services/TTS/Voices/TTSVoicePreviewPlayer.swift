@@ -100,7 +100,7 @@ final class TTSVoicePreviewPlayer {
                 report(PreviewError.nghiUnavailable, key: key)
                 return .started
             }
-            // Theo mức Âm lượng của trình đọc (1.3.1285) — nhân ngoài main, ngay sau khi tổng hợp.
+            // Theo mức Âm lượng của trình đọc (1.3.1294) — nhân ngoài main, ngay sau khi tổng hợp.
             operation = {
                 let data = try await service.synthesize(text: Self.sampleText, voice: voiceId, speed: 1.0)
                 return TTSPlaybackVolumeStage.apply(data, factor: TTSOfflineVolumeSettings.factor(for: .nghitts)).data

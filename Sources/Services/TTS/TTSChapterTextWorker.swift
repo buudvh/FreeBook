@@ -46,7 +46,7 @@ internal actor TTSChapterTextWorker {
                 forceRefresh: false
             )
 
-            guard let result = try? await ChapterContentRepository.shared.load(request), !Task.isCancelled else {
+            guard let result = try? await TTSExternalChapterSource.load(request), !Task.isCancelled else {
                 return nil
             }
             let loadEnd = ProcessInfo.processInfo.systemUptime

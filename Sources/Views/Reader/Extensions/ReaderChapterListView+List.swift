@@ -4,7 +4,8 @@ import SwiftUI
 /// hàng xuất hiện. Tên chương do worker trang (`BackgroundPagingWorker`) chọn sẵn (bản lưu / dịch sống / gốc).
 /// Góc dưới phải có viên "về chương đang đọc" (`ChapterTOCCurrentChapterPill`, 2026-12-10) — `List` chừa lề dưới để
 /// hàng cuối cuộn lên khỏi viên. Viên chỉ hiện khi hàng chương đang đọc đã cuộn khuất (1.3.1267, `ChapterTOCVisibleRows`:
-/// hàng báo hiện / khuất, cả danh sách đủ lẫn kết quả tìm).
+/// hàng báo hiện / khuất, cả danh sách đủ lẫn kết quả tìm); hiện / ẩn tức thì qua `ChapterTOCCurrentChapterPillSlot`
+/// (1.3.1285 — không dựng lại `List`).
 ///
 /// Tách khỏi `ReaderChapterListView.swift` vì file đó đã vượt baseline dòng của
 /// `check_architecture.py` nên chỉ được giảm, mà 1.3.334 còn thêm nút tải từng chương vào **cả hai**
@@ -59,7 +60,7 @@ extension ReaderChapterListView {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if store.totalCount > 0, !isCurrentChapterRowVisible {
+                ChapterTOCCurrentChapterPillSlot(rows: visibleRows, isEnabled: store.totalCount > 0) {
                     ChapterTOCCurrentChapterPill(
                         title: currentChapterTitle,
                         chapterIndex: currentChapterIndex,
@@ -67,7 +68,6 @@ extension ReaderChapterListView {
                         tint: tocPalette.title,
                         action: { jumpToCurrentChapterFromPill(proxy: proxy) }
                     )
-                    .transition(ChapterTOCCurrentChapterPill.transition)
                 }
             }
             .onChange(of: searchQuery) { _, newValue in
@@ -176,12 +176,9 @@ extension ReaderChapterListView {
         scheduleCurrentRowCheck()
     }
 
-    /// Hẹn tính lại "hàng chương đang đọc còn hiện" (gộp trong `delay`), đổi thì hiện / ẩn viên kèm hiệu ứng.
+    /// Hẹn tính lại "hàng chương đang đọc còn hiện" (gộp trong `delay`); đổi thì viên hiện / ẩn tức thì, không hiệu ứng.
     internal func scheduleCurrentRowCheck(delay: TimeInterval = 0.15) {
-        visibleRows.scheduleCheck(index: currentChapterIndex, delay: delay) { visible in
-            guard isCurrentChapterRowVisible != visible else { return }
-            withAnimation(ChapterTOCCurrentChapterPill.animation) { isCurrentChapterRowVisible = visible }
-        }
+        visibleRows.scheduleCheck(index: currentChapterIndex, delay: delay)
     }
 
     internal func scheduleVisiblePageWork(displayPosition: Int) {

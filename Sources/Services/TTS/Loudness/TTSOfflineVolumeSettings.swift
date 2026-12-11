@@ -1,6 +1,6 @@
 import Foundation
 
-/// Mức **âm lượng phát** của từng trình đọc offline (1.3.1285, anh Bửu: "thêm điều chỉnh âm lượng cho các tts offline" — giọng
+/// Mức **âm lượng phát** của từng trình đọc offline (1.3.1294, anh Bửu: "thêm điều chỉnh âm lượng cho các tts offline" — giọng
 /// offline làm dự phòng cho giọng online to nhỏ không đều, anh muốn tự kéo bằng tai cho đều; không tự cân mức).
 ///
 /// - Mỗi trình đọc một mức: vtts, NghiTTS, VieNeu (Nano, Turbo, đọc lai chung một mức). 10–150 %, bước 10, mặc định 100.

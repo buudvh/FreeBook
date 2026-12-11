@@ -3,7 +3,7 @@ import Foundation
 /// Kênh sự kiện từ tầng nền lên UI (toast, mở share sheet…) mà **người nghe dựng lại được**.
 ///
 /// ## Vì sao không dùng một `AsyncStream` dùng chung nữa
-/// Trước 1.3.1284 mỗi event center giữ **một** `AsyncStream` tạo lúc khởi động, `AppLaunchRootView` lặp `for await` trên
+/// Trước 1.3.1293 mỗi event center giữ **một** `AsyncStream` tạo lúc khởi động, `AppLaunchRootView` lặp `for await` trên
 /// nó trong `.task`. Task đang chờ `next()` mà bị huỷ (màn gốc bị dựng lại — iOS ngắt rồi nối lại scene khi app nằm nền
 /// lâu, scene phụ của Hình trong hình…) thì `AsyncStream` tự `finish()` **vĩnh viễn**: vòng nghe mới của màn gốc mới nhận
 /// `nil` ngay, mọi event sau đó rơi mất tới khi mở lại app. Triệu chứng anh Bửu báo: tải truyện xong không có toast, Trung
