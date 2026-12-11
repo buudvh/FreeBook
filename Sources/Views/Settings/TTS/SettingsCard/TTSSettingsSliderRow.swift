@@ -17,6 +17,8 @@ struct TTSSettingsSliderRow: View {
     let decimals: Int
     /// Dòng dưới thanh; `nil` ⇒ hàng không có dòng này.
     let footer: Text?
+    /// Chữ số ở cuối dòng trên; `nil` ⇒ kiểu hệ số "1,2×" (`multiplierText`). Thẻ Âm lượng truyền "100%" (1.3.1285).
+    let valueText: ((Double) -> String)?
 
     init(
         _ title: String,
@@ -24,7 +26,8 @@ struct TTSSettingsSliderRow: View {
         range: ClosedRange<Double>,
         step: Double,
         decimals: Int,
-        footer: Text? = nil
+        footer: Text? = nil,
+        valueText: ((Double) -> String)? = nil
     ) {
         self.title = title
         _value = value
@@ -32,6 +35,7 @@ struct TTSSettingsSliderRow: View {
         self.step = step
         self.decimals = decimals
         self.footer = footer
+        self.valueText = valueText
     }
 
     var body: some View {
@@ -41,7 +45,7 @@ struct TTSSettingsSliderRow: View {
                     .foregroundColor(.primary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Text(Self.multiplierText(value, decimals: decimals))
+                Text(valueText?(value) ?? Self.multiplierText(value, decimals: decimals))
                     .font(.body.weight(.semibold))
                     .monospacedDigit()
             }

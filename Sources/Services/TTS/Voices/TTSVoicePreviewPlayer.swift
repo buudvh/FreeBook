@@ -100,7 +100,11 @@ final class TTSVoicePreviewPlayer {
                 report(PreviewError.nghiUnavailable, key: key)
                 return .started
             }
-            operation = { try await service.synthesize(text: Self.sampleText, voice: voiceId, speed: 1.0) }
+            // Theo mức Âm lượng của trình đọc (1.3.1285) — nhân ngoài main, ngay sau khi tổng hợp.
+            operation = {
+                let data = try await service.synthesize(text: Self.sampleText, voice: voiceId, speed: 1.0)
+                return TTSPlaybackVolumeStage.apply(data, factor: TTSOfflineVolumeSettings.factor(for: .nghitts)).data
+            }
         case .ext(let localPath, let configJson, let voiceId):
             let service = TTSManager.shared.extService
             operation = {
@@ -119,10 +123,11 @@ final class TTSVoicePreviewPlayer {
             }
             didPreviewVtts = true
             operation = {
-                try await service.synthesize(
+                let data = try await service.synthesize(
                     text: Self.sampleText, voice: voiceId, speed: 1.0, boundaryKind: .paragraphEnd,
                     priority: .demand, requestID: UUID(), synthesisKey: nil
                 )
+                return TTSPlaybackVolumeStage.apply(data, factor: TTSOfflineVolumeSettings.factor(for: .vtts)).data
             }
         }
         phase = .preparing(key)

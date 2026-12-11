@@ -71,7 +71,9 @@ final class VieNeuVoicePreviewPlayer {
         AppLogger.shared.log("🎙️ [VieNeuPreview] Thử giọng \(key)")
         task = Task { [weak self] in
             do {
-                let data = try await Self.synthesize(selection)
+                // Theo mức Âm lượng của VieNeu (1.3.1285; câu thử ngắn ⇒ nhân trên main không đáng kể).
+                let raw = try await Self.synthesize(selection)
+                let data = TTSPlaybackVolumeStage.apply(raw, factor: TTSOfflineVolumeSettings.factor(for: .vieneu)).data
                 guard let self, !Task.isCancelled, self.phase == .preparing(key) else { return }
                 try self.startPlayback(data, key: key)
             } catch is CancellationError {

@@ -2,6 +2,20 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1285] - 2026-12-12
+
+### feat: TTS — thẻ Âm lượng cho vtts, NghiTTS, VieNeu: nhân mẫu tiếng lúc phát, áp cả giọng dự phòng và nút thử giọng
+
+- Anh Bửu: "thêm điều chỉnh âm lượng cho các tts offline" — giọng offline làm dự phòng cho giọng online to nhỏ không đều, anh tự kéo cho đều ("Anh tự kéo", không tự cân mức). Mockup đã duyệt: https://claude.ai/artifact/7ZzV3mCYhcTzJd5iFP432P.
+- Thẻ "Âm lượng" (`TTSOfflineVolumeSection`) ngay dưới thẻ Tốc độ của Cài đặt TTS (trình đọc là vtts / NghiTTS / VieNeu) và của màn Giọng dự phòng; hai màn chung một mức mỗi trình đọc. 10–150 %, bước 10, mặc định 100 %, ↺ về 100 %, giải thích sau "?". Siri / TTS tiện ích không có thẻ.
+- `TTSOfflineVolumeSettings`: khoá **mới** `ttsOfflineVolumePercentVtts` / `…Nghitts` / `…Vieneu` (VieNeu Nano, Turbo, đọc lai chung một mức); khoá sót `ttsVolumeOffsets` của 1.3.1047–1049 không dùng lại. Chữ đầu viết thường ⇒ sao lưu cài đặt tự mang theo.
+- `TTSPlaybackVolumeStage`: nhân **mọi** mẫu PCM16 của WAV ngay trước khi tạo `AVAudioPlayer` (không dùng `AVAudioPlayer.volume`), ở mọi mức kể cả dưới 100 %; trên 100 % ghìm đỉnh mềm về −1 dBFS (`TTSPeakLimiter` — cùng phép tính bước 3 của `VttsLoudness`, cực tiểu trượt O(n); đối chiếu bằng Python trên 200 mẫu ngẫu nhiên: trùng bản cũ). WAV không phải PCM16 ⇒ để nguyên. 100 % ⇒ không đụng gì.
+- Chỗ nhân (`TTSManager+OfflineVolume`, `TTSManager.swift` chỉ đổi biểu thức tại chỗ — số dòng không đổi): hàng đợi offline (`start` / `prepareNext`), trình phát online **chỉ** cho đoạn do giọng dự phòng đọc (kể cả đoạn dự phòng chèn giữa khi online chậm — tiếng online không đụng), nút ▶ thử giọng NghiTTS / vtts / VieNeu.
+- Không vào khoá tổng hợp / `TTSSettingsSnapshot` ⇒ đổi mức không tổng hợp lại, tiếng đã có trong bộ đệm giữ nguyên; mức mới áp từ đoạn đưa vào trình phát sau đó (đoạn kế đã nạp sẵn trong hàng đợi giữ mức cũ).
+- Log `🔊 [TTSVolume] Đoạn N trình đọc|dự phòng <tool> ×hệ số ghìm=… mẫu=… ms` (theo công tắc log) — bước nhân chạy trên main lúc đưa đoạn vào trình phát, dòng này cho biết tốn bao nhiêu.
+- `TTSSettingsSliderRow` thêm tham số `valueText` (thẻ Âm lượng hiện "100%" thay kiểu "1,0×"). Ghi chú: `.claude/rules/tts.md` (đoạn Âm lượng mới), `AGENTS.md` (event center nghe qua `events()` — `PresentationEventChannel` của 1.3.1284).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa nghe thử trên máy.
+
 ## [1.3.1284] - 2026-12-11
 
 ### fix: toast tải xong không hiện — kênh báo của phần tải, TTS, phim / nhạc không còn chết khi màn gốc bị dựng lại
@@ -301,15 +315,3 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - `PrefetchResult` tách khỏi `NghiTTSClient.swift` (luật một kiểu chính mỗi file — script soát lại vì file bị sửa).
 - Luật: `AGENTS.md` (mục "Dữ liệu tải về của app = một kho Hugging Face"), `ci-release.md`, `browser.md`, `name-filter-engine.md`; memory `app-data-hf-repo`.
 - Chưa build được (Windows), chưa thử trên máy: tải giọng NghiTTS / VieNeu / Core ML / LAC / tên Nhật / AdBlock từ đường mới. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1255] - 2026-12-10
-
-### feat: gợi ý chữ Hán ở ô Tìm đoán được qua nghĩa đầu của VietPhrase / Name
-
-- Anh Bửu: "tôi muốn sửa lại phần gợi ý tiếng trung khi nhập tiếng việt — hiện tại chỉ đoán được qua hán việt, tôi cần đoán được qua vp nữa". Duyệt qua /restate, chọn: **chỉ nghĩa đầu**; dấu **như âm Hán Việt** (âm có dấu khớp đúng dấu, không ứng viên ⇒ lùi bỏ dấu); bảng tra **dựng lần gõ đầu**, giữ RAM.
-- Hàng chip "Chữ Hán:" ở ô Tìm ghép thêm **đoạn nghĩa**: cụm 1–8 âm tiết liền nhau khớp đúng nghĩa đầu của một từ Name / VietPhrase (chung + tuỳ chỉnh; không dùng từ điển riêng truyện) ⇒ chữ Hán của từ đó; trộn được với đoạn Hán Việt trong một gợi ý ("đấu phá trời xanh" = 斗破 + từ có nghĩa đầu "trời xanh"). Âm tiết không ra chữ Hán nào không còn chặn cả gợi ý.
-- `VietPhraseMeaningIndex` (mới, `Services/Translation/Reverse/`): băm FNV-1a 64 các âm bỏ dấu của nghĩa đầu + vị trí khoá trong pool UTF-16 + nguồn (16 byte / mục), sắp theo băm, tìm nhị phân; ứng viên kiểm lại bằng nghĩa đọc từ từ điển nguồn. Tuỳ chỉnh thắng chung cùng khoá, khoá đã xoá bỏ. Nhớ theo revision từ điển như `HanVietReverseIndex`.
-- `ChineseQuerySuggester`: đoạn nghĩa (≤ 16 từ mỗi cụm, trùng đoạn HV thì bỏ) thêm sau bộ lọc chữ đơn; xếp hạng thêm "ít đoạn nghĩa" sau "ít đoạn một âm tiết" ⇒ cùng số đoạn thì thuần Hán Việt đứng trước. `separators` thành internal (bảng nghĩa tách nghĩa bằng cùng bộ). Log `🔎 [HanSuggest]` thêm `meaning=` và dòng dựng bảng nghĩa (số mục, KB, ms).
-- Không đổi giao diện hàng chip.
-- Rules: `translation.md` (đoạn "Gợi ý chữ Hán ở ô Tìm đoán qua nghĩa VP / Name").
-- Chưa build được (Windows), chưa thử trên máy — cần xem log lần dựng bảng nghĩa đầu (thời gian, KB) với VietPhrase thật. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

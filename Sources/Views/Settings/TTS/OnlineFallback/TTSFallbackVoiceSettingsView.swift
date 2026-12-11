@@ -8,6 +8,8 @@ import SwiftUI
 /// 1. "Trình đọc dự phòng": menu Không dùng / NghiTTS / VieNeu / vtts, rồi hàng giọng đọc (cùng hàng + sheet chọn giọng) —
 ///    menu đứng **trước** (thẻ đầu Cài đặt TTS để giọng trước) để chọn engine từ "Không dùng" không đẩy menu xuống;
 /// 2. "Tốc độ": Tốc độ nghe, VieNeu Nano thêm Tốc độ tổng hợp, vtts thêm Tự đọc nhanh tối đa; ↺ = "Đặt lại" cũ;
+///    ngay dưới là thẻ "Âm lượng" (`TTSOfflineVolumeSection`, 1.3.1285 — chung mức với Cài đặt TTS, để kéo cho đều tai với
+///    giọng online);
 /// 3. "Phát âm": hàng riêng của trình đọc (`TTSReaderPronunciationRows`, chung với Cài đặt TTS) + "Chuẩn hóa cách đọc số";
 /// 4. "Nâng cao": Cài đặt VieNeu TTS / Cài đặt NghiTTS (`TTSReaderSettingsLinkRow`) — vtts không có nên không có thẻ.
 /// Giải thích chỉ sau nút "?" của từng thẻ.
@@ -50,6 +52,7 @@ struct TTSFallbackVoiceSettingsView: View {
             }
             if let engine {
                 speedSection(engine)
+                TTSOfflineVolumeSection(engine: engine).id(engine)
                 pronunciationSection(engine)
                 if TTSReaderSettingsLinkRow.hasLink(forTool: engine.rawValue) {
                     advancedSection(engine)

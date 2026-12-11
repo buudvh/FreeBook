@@ -2647,7 +2647,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         )
 
         do {
-            try nghiAudioPlayerQueue.prepareNext(data: data, item: item)
+            try nghiAudioPlayerQueue.prepareNext(data: offlineVolumeApplied(data, chunk: nextIndex), item: item)
             if AppLogger.shared.isLoggingEnabled {
                 AppLogger.shared.log("🔊 [TTSPerf] NghiPreparedHandoff index=\(nextIndex)")
             }
@@ -2757,7 +2757,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
                 paragraphIndex: currentParagraphIndex,
                 playbackId: playbackId
             )
-            try nghiAudioPlayerQueue.start(data: audioData, item: item, rate: localPlaybackRate)
+            try nghiAudioPlayerQueue.start(data: offlineVolumeApplied(audioData, chunk: currentParagraphIndex), item: item, rate: localPlaybackRate)
             currentPlaybackId = playbackId
             isPlaying = true
             invalidateAudibleHandoffGeneration()
@@ -2828,7 +2828,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         let setupStart = ProcessInfo.processInfo.systemUptime
         do {
             FileDescriptorStepProbe.measure("session") { configureAudioSession() }
-            let player = try FileDescriptorStepProbe.measure("player.init") { try AVAudioPlayer(data: audioData) }
+            let player = try FileDescriptorStepProbe.measure("player.init") { try AVAudioPlayer(data: onlineFallbackVolumeApplied(audioData, chunk: context?.paragraphIndex ?? currentParagraphIndex)) }
             player.delegate = self
             player.enableRate = true
             player.rate = Float(remotePlaybackRate(for: context?.paragraphIndex ?? currentParagraphIndex))

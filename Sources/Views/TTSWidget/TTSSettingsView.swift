@@ -4,7 +4,8 @@ import SwiftData
 /// Màn **Cài đặt TTS** — kiểu thẻ (2026-12-05, mockup anh Bửu duyệt): `Form` nhóm thẻ, tiêu đề mục chữ hoa 13 pt, giải thích
 /// sau nút "?" (`TTSSettingsSectionHeader`), hàng cao cố định (không hàng nào xổ ra / chèn thêm khi thao tác).
 ///
-/// Thứ tự thẻ: (1) giọng đọc + "Trình đọc" (`+Reader`) · (2) "Tốc độ" (`+Speed`) · "Đọc lai Nano · Turbo" (VieNeu) /
+/// Thứ tự thẻ: (1) giọng đọc + "Trình đọc" (`+Reader`) · (2) "Tốc độ" (`+Speed`) · "Âm lượng" (vtts / NghiTTS / VieNeu,
+/// `TTSOfflineVolumeSection`, 1.3.1285) · "Đọc lai Nano · Turbo" (VieNeu) /
 /// "Khi giọng online lỗi" (TTS tiện ích) · "Phát âm" (`+Pronunciation`) · "Nâng cao" (`+Advanced`, bộ đệm ở trang con
 /// `TTSBufferSettingsView` khi trình đọc có từ hai thiết lập). Mọi cài đặt cũ còn lối vào; khoá / logic không đổi.
 struct TTSSettingsView: View {
@@ -70,6 +71,11 @@ struct TTSSettingsView: View {
             }
 
             speedSection
+
+            // Âm lượng phát của trình đọc offline (1.3.1285) — ngay dưới Tốc độ; Siri / TTS tiện ích không có.
+            if let volumeEngine = TTSOfflineVolumeSettings.Engine(rawValue: ttsManager.tool) {
+                TTSOfflineVolumeSection(engine: volumeEngine).id(volumeEngine)
+            }
 
             // Đọc lai Nano · Turbo — ngay dưới Tốc độ (1.3.943: chuyển từ Cài đặt VieNeu TTS ra đây).
             if ttsManager.tool == "vieneu" {
