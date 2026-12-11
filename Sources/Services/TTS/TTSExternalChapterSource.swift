@@ -51,8 +51,10 @@ enum TTSExternalChapterSource {
         return ChapterContentResult(document: document, origin: .extensionFetch)
     }
 
-    /// Chỉ số tiến độ của nguồn ngoài cho dòng `lineId` (xem `TTSExternalChapterProvider.progressIndex`).
+    /// Chỉ số tiến độ của nguồn ngoài cho dòng `lineId` (xem `TTSExternalChapterProvider.progressIndex`); truyện có nguồn
+    /// mà dòng chưa rõ (chưa đọc dòng nào, -1) ⇒ 0 — đừng ghi ID dòng làm chỉ số bài. `nil` = truyện không có nguồn ngoài.
     static func progressIndex(bookId: String, chapterIndex: Int, lineId: Int) -> Int? {
-        provider(for: bookId)?.progressIndex(chapterIndex: chapterIndex, lineId: lineId)
+        guard let provider = provider(for: bookId) else { return nil }
+        return provider.progressIndex(chapterIndex: chapterIndex, lineId: lineId) ?? 0
     }
 }

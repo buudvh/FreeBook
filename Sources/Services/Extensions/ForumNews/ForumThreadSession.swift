@@ -308,7 +308,8 @@ final class ForumThreadSession {
 
     /// Cập nhật chuỗi token + tổng trang sau một trang tải xong, lưu lại.
     private func remember(page: ForumPostsPage, index: Int, token: String) {
-        pages = pages.remembering(page: page, index: index, token: token)
+        // Gộp với kho trước (nguồn TTS `ForumNewsTTSProvider` có thể đã biết thêm trang phía sau — đừng ghi đè mất).
+        pages = (ForumThreadPageStore.shared.pages(bookId: bookId) ?? pages).remembering(page: page, index: index, token: token)
         ForumThreadPageStore.shared.save(pages, bookId: bookId)
     }
 

@@ -2,6 +2,22 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1262] - 2026-12-10
+
+### feat: làm gọn Cài đặt — Quản lý rule dịch, Trợ lý AI, Video & âm thanh, Dung lượng
+
+Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude.ai/artifact/XSnn6HKC2A2JaSqascuib6 ("duyệt").
+
+- **Quản lý rule dịch** (`QuickTranslationRulesView`): nhóm "Bộ rule" = "Bộ chung · N rule · M tắt ›" + "Tên chương · N rule ›" (chạm mở danh sách) thay 7 hàng số liệu (Đang dùng, Rule đã nạp, Đang tắt, Cảnh báo, Mã bộ rule, Nạp lúc, Rule quá phức tạp) + dòng chân + 2 lối vào danh sách; hàng cam "N lỗi / cảnh báo ›" chỉ khi có; nguồn / mã / giờ nạp / dòng quá phức tạp vào nút "?" của nhóm. Nhóm "Cấu hình" = token + thứ tự ưu tiên.
+- **"Hướng dẫn viết rule" thành dòng cuối bong bóng "?"**: `SectionHelpButton` / `SectionHelpHeader` có thêm `actionTitle:` + `action:` (tuỳ chọn) — bấm thì đóng bong bóng rồi mới chạy hành động (đẩy trang).
+- **Bỏ trang "Thử nhanh một câu"** (`QuickTranslationRuleTesterView` xoá) — trùng sheet "Thử rule" ở pill đầu danh sách rule; ô "Chế độ token" của trang dời vào sheet (luôn hiện, `showsTokenModePicker` bỏ), chiều cao lần đầu của sheet 290 → 370.
+- **Cài đặt dịch thuật**: bỏ nút "Làm mới dữ liệu dịch" — trùng mục "Làm mới dữ liệu" của menu mọi thẻ (cùng `refreshTranslationData`); đang làm mới thì mọi thẻ báo "Đang xử lý..." thay vòng xoay của nút cũ.
+- **Trợ lý AI**: màn chính còn danh sách profile + nhóm "Khác" (Tài khoản Google, Tùy chỉnh Prompt, Lịch sử chat — trước mỗi cái một nhóm). Chi tiết + tham số của profile dời nguyên sang trang "Sửa profile" (`AISettingsView+ProfileEditor`, đẩy bằng `navigationDestination`, dùng chung state / hàm của màn): Profile · API keys (giải thích vào "?") · Model · Tham số & kiểm tra · Xoá (xoá xong quay về). Hàng profile: vòng tròn = chọn profile đang dùng; khối chữ + "›" = chọn rồi mở "Sửa profile". Bỏ nút "Dọn dẹp tất cả phiên chat" (màn Lịch sử chat có sẵn).
+- **Video & âm thanh**: màn Âm thanh (`AudioSettingsView`, chỉ 1 công tắc) xoá, "Tự phát bài gợi ý" thành nhóm cuối "Âm thanh · khi hết bài" của `VideoSettingsView` (cùng khoá `AudioAutoNextPolicy`); hàng Cài đặt đổi thành "Video & âm thanh", mọi chú thích / chữ trợ giúp nhắc đường dẫn cũ đổi theo.
+- **Dung lượng**: hàng "Tự động xoá truyện lâu không đọc" (`StaleBookCleanupRow` mới, chữ phụ "Tắt" / "Quá N ngày") ngay dưới "Tự động dọn"; bỏ khỏi Cài đặt › Thư Viện.
+- Hai chỗ khác mockup: (1) chưa có rule thì "Tải bộ rule mặc định" hiện **thêm** dưới hàng "Bộ chung · Chưa có rule" (mockup ghi "thay") để vẫn vào được danh sách thêm rule tay; (2) mở "Sửa profile" của profile nào là chọn profile đó luôn — `AIConfiguration.updateActiveProfile` vốn đặt profile được sửa làm đang dùng, màn cũ cũng chỉ hiện chi tiết của profile đang chọn.
+- Ghi chú: `translation.md`, `ui-conventions.md`, `audio-playlist.md`, `storage.md`. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1261] - 2026-12-10
 
 ### chore: bỏ màn thử "Thử nhịp dọc header" ở Cài đặt › Ghi log

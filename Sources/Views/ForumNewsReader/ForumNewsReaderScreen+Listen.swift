@@ -125,7 +125,9 @@ extension ForumNewsReaderScreen {
             bookSourceName: request.sourceName,
             extensionInfo: nil,
             translationPackageId: request.packageId,
-            author: request.author ?? ""
+            author: request.author ?? "",
+            // Cùng cờ dịch màn đang hiện (có gợi ý "nguồn tiếng Trung") — TTS tự tra thì thiếu gợi ý đó.
+            translationEnabled: translator?.contentOptions.translates
         )
     }
 
