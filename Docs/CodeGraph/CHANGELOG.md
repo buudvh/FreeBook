@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1287] - 2026-12-11
+
+### fix: diễn đàn & tin tức — bôi đen lại đúng chỗ cũ vẫn hiện bong bóng, link trong bài mở chắc chắn
+
+- Review mức cao (anh Bửu: "Review kỹ hơn trước") trên hai commit 1.3.1285–1286 chưa push.
+- `RichSelectableText`: bỏ bộ lọc "vùng chọn y như lần trước" — bỏ chọn bằng code (bấm một ô của bong bóng, chạm ra ngoài) có thể không gọi delegate ⇒ chọn lại đúng chữ cũ không hiện bong bóng. Nhịp chờ 0,12 s đã gộp lần báo trùng.
+- Link trong chữ mở qua bộ nhận chạm riêng tra `.link` dưới ngón tay (TextKit 1, điểm phải nằm trong khung glyph); `primaryActionFor` trả `nil` cho link để không mở hai lần. Lý do: lớp cha `ReaderUITextView` chặn `UITextInteraction` chỉ đọc, chưa chắc tương tác link của UIKit còn chạy (Reader không có link nên chưa ai thử).
+- Danh sách trang diễn đàn: viên "về trang đang đọc" bỏ lề phải / dưới cộng thêm lần hai (viên đã tự đệm `trailingInset` / `bottomInset`) ⇒ cùng chỗ với mục lục Reader / sheet nghe.
+- Chưa sửa, cần thử trên máy: chạm đúp xem gốc có kèm bôi đen một từ không; chạm chữ có còn ẩn / hiện header không (và trễ ~0,3 s do chờ chạm đúp); lớp bắt chạm ra ngoài chặn kéo tay nắm vùng chọn (giống Reader).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1286] - 2026-12-11
 
 ### feat: diễn đàn & tin tức — bôi đen chữ trong bài, bong bóng một hàng Copy · Dịch · Tìm
@@ -292,17 +303,5 @@ Anh Bửu tick 7 mục sau khi em rà Cài đặt, duyệt mockup https://claude
 - Trước: bộ chưa có chỉ được tải lúc mở app (`warmUp`) hoặc khi bật bộ đó; lượt đó hỏng (máy offline, AdGuard lỗi) ⇒ trình duyệt chạy không luật tới lần mở app sau / bấm "Cập nhật ngay".
 - `AdBlockRuleListProvider.downloadMissingIfNeeded()`: bộ đang bật chưa có file tải về ⇒ xếp một lượt nạp + tải bộ thiếu; giãn ≥ 60 s giữa hai lượt, chỉ sau `warmUp`, bỏ qua khi đang cập nhật. Gọi ở mỗi lần webview áp luật chặn (`WebContentConfigurator.apply`) và mỗi lần app quay lại (`MainTabView`, `scenePhase == .active`). Log `🛡️ [AdBlock] Còn bộ lọc đang bật chưa có dữ liệu ⇒ tự tải`.
 - Rules: `browser.md`.
-- Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1257] - 2026-12-10
-
-### fix: gợi ý chữ Hán hiện ngay chip Hán Việt, bảng nghĩa dựng nền không chặn luồng; AdBlock dùng tạm rule list cũ khi chưa tải
-
-- Review mức cao (anh Bửu: "review mức cao") trên 1.3.1255 + 1.3.1256 trước khi push, sửa 4 điểm:
-  - **Bảng nghĩa dựng trong `NSLock` trên task tách rời của mỗi lượt gõ** ⇒ nhiều luồng pool concurrency bị chặn vài giây (TTS, tải chương… đứng theo). Nay `VietPhraseMeaningIndex.prepare` dựng một lần trên task nền, mọi lượt chờ chung (`await`); đường tra đồng bộ chỉ đọc `readyIndex`.
-  - **Sửa từ điển riêng truyện làm dựng lại cả bảng** (khoá nhớ là `publicationRevision`, `invalidate(bookId:)` cũng tăng): thêm `TranslationDictionaryState.globalRevision` (chỉ `update` tăng) + `globalSnapshot()`; bảng nghĩa và bảng âm đảo nhớ theo số này.
-  - **Chip Hán Việt phải chờ dựng bảng nghĩa** (lần gõ đầu sau mở app chậm cỡ giây, trước 1.3.1255 vài ms): `ChineseQuerySuggester.suggestions` trả `Result` — bảng chưa sẵn ⇒ chỉ đoạn Hán Việt, trả ngay; `SearchChineseSuggestionBar` hiện ngay rồi `await prepareMeaningIndex()` và tra lại để thêm đoạn nghĩa.
-  - **AdBlock**: máy lên từ bản có bộ lọc đóng gói mà chưa từng tải ⇒ rule list biên dịch từ bản đóng gói còn trong WebKit được dùng tạm (`AdBlockRuleListProvider.loadFilter`, cùng `compilerKey`) tới khi tải xong — trước sửa thì trình duyệt chạy không luật lúc chưa tải được.
-- Rules: `translation.md` (đoạn gợi ý chữ Hán qua nghĩa).
 - Chưa build được (Windows), chưa thử trên máy. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
 

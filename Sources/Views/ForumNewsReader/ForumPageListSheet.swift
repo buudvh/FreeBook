@@ -55,8 +55,6 @@ struct ForumPageListSheet: View {
                         ) {
                             withAnimation { proxy.scrollTo(session.pageIndex, anchor: .center) }
                         }
-                        .padding(.trailing, ChapterTOCCurrentChapterPill.trailingInset)
-                        .padding(.bottom, ChapterTOCCurrentChapterPill.bottomInset)
                     }
                 }
                 .onAppear { proxy.scrollTo(session.pageIndex, anchor: .center) }

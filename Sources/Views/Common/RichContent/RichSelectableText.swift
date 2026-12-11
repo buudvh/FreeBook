@@ -8,7 +8,9 @@ import UIKit
 ///   (Speak / Look Up…) để bong bóng riêng (`ForumNewsSelectionMenu`) hiện thay; tắt rung khi kéo chọn.
 /// - Vùng chọn báo lên `RichTextSelectionController` sau 0,12 s ngón tay dừng (như Reader), kèm khung dọc theo toạ độ màn;
 ///   bỏ chọn ⇒ báo ngay. Đang có vùng chọn thì theo dõi vị trí cuộn của `ScrollView` cha để bong bóng đi theo.
-/// - Link trong chữ: chạm ⇒ `onOpenURL` (trình duyệt trong app); nhấn giữ link không mở menu xem trước.
+/// - Link trong chữ: chạm ⇒ `onOpenURL` (trình duyệt trong app) qua bộ nhận chạm riêng tra thuộc tính `.link` dưới ngón tay
+///   — không trông vào tương tác link của UIKit, vì lớp cha `ReaderUITextView` chặn `UITextInteraction` chỉ đọc (Reader không
+///   có link nên chưa ai thử đường đó); nhấn giữ link không mở menu xem trước.
 /// - Chữ đổi (dịch xong, đổi gốc / dịch, đổi cỡ chữ) ⇒ bỏ vùng chọn đang có.
 struct RichSelectableText: UIViewRepresentable {
     let text: NSAttributedString
@@ -49,6 +51,10 @@ struct RichSelectableText: UIViewRepresentable {
         textView.setContentCompressionResistancePriority(.required, for: .vertical)
         textView.spellCheckingType = .no
         textView.autocorrectionType = .no
+        let linkTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleLinkTap(_:)))
+        linkTap.cancelsTouchesInView = false
+        linkTap.delegate = context.coordinator
+        textView.addGestureRecognizer(linkTap)
         return textView
     }
 
@@ -77,13 +83,12 @@ struct RichSelectableText: UIViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, UITextViewDelegate {
+    final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
         var parent: RichSelectableText
         weak var textView: UITextView?
         var lastText: NSAttributedString?
         var cachedWidth: CGFloat?
         var cachedHeight: CGFloat?
-        private var lastRange: NSRange?
         private var debounce: DispatchWorkItem?
         private var offsetObservation: NSKeyValueObservation?
 
@@ -94,12 +99,11 @@ struct RichSelectableText: UIViewRepresentable {
         func textViewDidChangeSelection(_ textView: UITextView) {
             let range = textView.selectedRange
             guard range.length > 0 else {
-                lastRange = range
                 publishDeselect()
                 return
             }
-            guard range != lastRange else { return }
-            lastRange = range
+            // Không lọc "vùng chọn y như lần trước": bỏ chọn bằng code (`RichTextSelectionController.clear`) có thể không gọi
+            // delegate ⇒ chọn lại đúng chỗ cũ sẽ bị lọc mất, không hiện bong bóng. Nhịp chờ dưới đã gộp lần báo trùng.
             // Kéo chọn: UIKit lo kính lúp / tay nắm; ngón tay dừng 0,12 s mới báo lên để hiện bong bóng (như Reader).
             debounce?.cancel()
             let work = DispatchWorkItem { [weak self, weak textView] in
@@ -120,10 +124,39 @@ struct RichSelectableText: UIViewRepresentable {
 
         func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem,
                       defaultAction: UIAction) -> UIAction? {
-            guard case .link(let url) = textItem.content else { return defaultAction }
-            return UIAction { [weak self] _ in
-                MainActor.assumeIsolated { self?.parent.onOpenURL(url.absoluteString) }
-            }
+            // Link do `handleLinkTap` mở — trả `nil` để UIKit (nếu còn đường link) không mở thêm lần nữa.
+            guard case .link = textItem.content else { return defaultAction }
+            return nil
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            true
+        }
+
+        /// Chạm một lần trúng chữ mang `.link` (không đang bôi đen) ⇒ mở link.
+        @objc func handleLinkTap(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended, let textView = recognizer.view as? UITextView,
+                  textView.selectedRange.length == 0,
+                  let url = Self.link(at: recognizer.location(in: textView), in: textView) else { return }
+            parent.onOpenURL(url.absoluteString)
+        }
+
+        /// Link dưới điểm chạm (TextKit 1): điểm phải nằm trong khung glyph, không chỉ gần nhất.
+        private static func link(at point: CGPoint, in textView: UITextView) -> URL? {
+            let layoutManager = textView.layoutManager
+            let container = textView.textContainer
+            let location = CGPoint(x: point.x - textView.textContainerInset.left,
+                                   y: point.y - textView.textContainerInset.top)
+            guard textView.textStorage.length > 0 else { return nil }
+            let glyphIndex = layoutManager.glyphIndex(for: location, in: container)
+            let glyphRect = layoutManager.boundingRect(forGlyphRange: NSRange(location: glyphIndex, length: 1), in: container)
+            guard glyphRect.contains(location) else { return nil }
+            let characterIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
+            guard characterIndex < textView.textStorage.length else { return nil }
+            let value = textView.textStorage.attribute(.link, at: characterIndex, effectiveRange: nil)
+            if let url = value as? URL { return url }
+            return (value as? String).flatMap { URL(string: $0) }
         }
 
         func textView(_ textView: UITextView, menuConfigurationFor textItem: UITextItem,
