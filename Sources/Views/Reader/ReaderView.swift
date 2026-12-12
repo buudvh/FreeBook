@@ -582,7 +582,7 @@ struct ReaderView: View {
                 onSave: handleAddTTSReplacement
             )
         }
-        .fullScreenCover(isPresented: $showingBypassBrowser) {
+        .importBrowserCover(isPresented: $showingBypassBrowser) { queueImport in
             let browserUrl: String = {
                 if let chapUrl = currentChapterInfo?.url, !chapUrl.isEmpty, chapUrl.hasPrefix("http") {
                     return chapUrl
@@ -595,31 +595,25 @@ struct ReaderView: View {
                 }
                 return "home"
             }()
-            BypassWebView(
-                urlString: browserUrl,
-                host: currentChapterHost,
-                onImport: { detailUrl, packageId, sourceName in
-                    importedBookId = BookIdUtils.make(extensionPackageId: packageId, detailUrl: detailUrl)
-                    importedExtensionPackageId = packageId
-                    importedDetailUrl = detailUrl
-                    importedSourceName = sourceName
+            BypassWebView(urlString: browserUrl, host: currentChapterHost, onImport: queueImport)
+        } onImport: { detailUrl, packageId, sourceName in
+            // Chạy khi trình duyệt đã đóng hẳn (`importBrowserCover`, 1.3.1298).
+            importedBookId = BookIdUtils.make(extensionPackageId: packageId, detailUrl: detailUrl)
+            importedExtensionPackageId = packageId
+            importedDetailUrl = detailUrl
+            importedSourceName = sourceName
 
-                    if let url = URL(string: detailUrl), let scheme = url.scheme, let host = url.host {
-                        importedHost = "\(scheme)://\(host)"
-                    } else {
-                        importedHost = ""
-                    }
+            if let url = URL(string: detailUrl), let scheme = url.scheme, let host = url.host {
+                importedHost = "\(scheme)://\(host)"
+            } else {
+                importedHost = ""
+            }
 
-                    showingBypassBrowser = false
-                    // Link của tiện ích phim ⇒ màn xem phim (tự chờ cover trình duyệt đóng), không đẩy Chi tiết kiểu cũ.
-                    if ContentDetailRouter.openIfVideo(packageId: packageId, detailUrl: detailUrl, sourceName: sourceName,
-                                                       host: importedHost, modelContainer: modelContext.container) { return }
-                    ToastManager.shared.show(message: "Đã hoàn tất tải các chương!", type: .success)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        navigateToBookDetail = true
-                    }
-                }
-            )
+            // Phim / âm thanh / diễn đàn / tin tức ⇒ màn của nó (UIKit), không đẩy Chi tiết kiểu cũ.
+            if ContentDetailRouter.openIfVideo(packageId: packageId, detailUrl: detailUrl, sourceName: sourceName,
+                                               host: importedHost, modelContainer: modelContext.container) { return }
+            ToastManager.shared.show(message: "Đã hoàn tất tải các chương!", type: .success)
+            navigateToBookDetail = true
         }
         // Chỉ cho nút "Tìm" của menu bôi đen; tra cứu từ trong sheet Dịch đi `definitionLookupRoute`.
         .fullScreenCover(item: $lookupRoute) { route in

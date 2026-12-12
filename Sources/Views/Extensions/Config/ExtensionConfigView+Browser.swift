@@ -33,13 +33,11 @@ extension ExtensionConfigView {
     /// Gắn trình duyệt + đích Chi tiết vào nội dung gốc **bên trong** `NavigationStack` của màn.
     internal func browserPresentation<Content: View>(on content: Content) -> some View {
         content
-            .fullScreenCover(isPresented: $showingBrowser) {
-                BypassWebView(
-                    urlString: current.sourceUrl,
-                    onImport: { detailUrl, packageId, sourceName in
-                        handleBrowserImport(detailUrl: detailUrl, packageId: packageId, sourceName: sourceName)
-                    }
-                )
+            // "Nhập" chạy sau khi trình duyệt đóng hẳn (`importBrowserCover`, 1.3.1298).
+            .importBrowserCover(isPresented: $showingBrowser) { queueImport in
+                BypassWebView(urlString: current.sourceUrl, onImport: queueImport)
+            } onImport: { detailUrl, packageId, sourceName in
+                handleBrowserImport(detailUrl: detailUrl, packageId: packageId, sourceName: sourceName)
             }
             .navigationDestination(isPresented: $navigateToImportedBook) {
                 if let route = importedBook {
@@ -56,7 +54,6 @@ extension ExtensionConfigView {
 
     @MainActor
     private func handleBrowserImport(detailUrl: String, packageId: String, sourceName: String) {
-        showingBrowser = false
         AppLogger.shared.log("🌐 [ExtConfig] Import từ trình duyệt của \(current.name): \(detailUrl)")
 
         if let onImport {
@@ -71,7 +68,7 @@ extension ExtensionConfigView {
         } else {
             host = ""
         }
-        // Phim ⇒ màn xem (phát dọc ngay) thay cho Chi tiết; trình bày bằng UIKit nên tự chờ cover trình duyệt đóng xong.
+        // Phim / âm thanh / diễn đàn / tin tức ⇒ màn của nó (UIKit) thay cho Chi tiết — trình duyệt đã đóng hẳn.
         if ContentDetailRouter.openIfVideo(
             packageId: packageId, detailUrl: detailUrl, sourceName: sourceName,
             host: host, modelContainer: modelContext.container
@@ -83,8 +80,6 @@ extension ExtensionConfigView {
             sourceName: sourceName,
             host: host
         )
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            navigateToImportedBook = true
-        }
+        navigateToImportedBook = true
     }
 }

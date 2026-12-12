@@ -2,6 +2,28 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1298] - 2026-12-12
+
+### fix: nhập diễn đàn / tin tức từ trình duyệt — màn đọc không còn hiện lên rồi tự đóng
+
+- Anh Bửu: "nhập tin tức/diễn đàn từ browser thì không vào xem tin hay topic được (kiểu hiển thị lên rồi out ra)".
+- Nguyên nhân (đọc code, chưa có log):
+  - `BypassWebView.importBook` gọi `onImport` rồi mới `dismiss()`.
+  - Chỗ nhận gọi `ContentDetailRouter.openIfVideo` ngay trong lượt đó. Lúc ấy SwiftUI chưa đóng cover nên màn trên cùng vẫn là trình duyệt, chưa `isBeingDismissed`, và bộ thử lại của presenter không bắt được.
+  - Màn đọc diễn đàn / tin tức (UIKit toàn màn) chồng lên trình duyệt, rồi cover đóng kéo theo mọi màn chồng trên nó.
+  - Màn xem phim và màn nghe mở từ trình duyệt cùng đường nên có thể dính cùng lỗi. Comment cũ "tự chờ cover trình duyệt đóng" là sai.
+- Sửa: modifier mới `.importBrowserCover(isPresented:browser:onImport:)` (`Views/Common/Browser/ImportBrowserCoverModifier.swift`).
+  - Nút "Nhập" chỉ ghi lại mục cần mở. Việc mở chạy trong `onDismiss` của cover, tức khi trình duyệt đã đóng hẳn.
+  - Đóng trình duyệt mà không nhập ⇒ không làm gì.
+  - Log `🌐 [BrowserImport] Nhập <host> qua <tiện ích> ⇒ chờ trình duyệt đóng` / `Trình duyệt đã đóng ⇒ mở …`.
+- Áp cho cả 5 trình duyệt có nút Nhập:
+  - Kệ "+" → Mở trình duyệt (`ShelfView`): bỏ `navigationDelay` của `openImportedBook`.
+  - Trình duyệt của màn Cấu hình tiện ích (`ExtensionConfigView+Browser`): bỏ chờ 0,3 s.
+  - Trình duyệt nguồn của Khám phá (`DiscoveryView`): bỏ chờ cố định 0,3 s.
+  - "Mở bằng trình duyệt" ở Chi tiết (`BookDetailActionSheetModifier`) và ở Reader (`ReaderView`).
+- `comic-video.md`: trình duyệt nhập mới dùng modifier này.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1297] - 2026-12-12
 
 ### fix: giữ khung video tại chỗ — ba chốt chặn để không tự gây nhảy, log mốc bấm ▶ và lần cuộn bằng code
@@ -316,13 +338,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Bộ vẽ HTML / Markdown gốc SwiftUI: `RichContentParser` (+ `RichEmbedDetector`, `RichMarkdownParser`) ⇒ `RichBlock`, `RichContentView` (ảnh có header, trình xem ảnh, video / âm thanh AVPlayer, embed xem trước + phát tại chỗ, trích dẫn thu gọn, bảng).
 - Màn đọc `ForumNewsReaderScreen`: chữ theo cài đặt Reader, dịch ba cấp + nút dịch Reader, nhấn giữ khối ⇒ chữ gốc; chủ đề phân trang ‹ ☰ › (`ForumThreadSession`, token trang `ForumThreadPageStore`, sheet `ForumPageListSheet` 0,88), bài báo + Ý kiến (`NewsArticleSession`, `AllCommentsView`). Vào Lịch sử / Kệ như truyện (`ForumNewsLibraryRecorder`): `currentChapterIndex` = trang, `currentChapterPage` = bài / khối (nghĩa thứ tư). Sheet nhấn giữ ẩn Đổi nguồn / Tải / Xuất; kiểm chương mới bỏ qua.
 - Tiện ích mẫu `vnexpress` ở repo `leech_story_ext` (đã push). Chưa build / chưa thử trên máy (Windows).
-
-## [1.3.1268] - 2026-12-10
-
-### feat: Name từ tiện ích — loại tiện ích "name" lấy bộ name từ trang truyện vào Name riêng
-
-- Anh Bửu (grill-me 2026-12-10, plan `Docs/Plans/2026-12-10-plan-name-extension.md`, mockup N1–N5 đã duyệt): loại tiện ích mới `type: "name"` (riêng của Tàng Công Các) — `search.js` tuỳ chọn + `name.js(url)` ⇒ `{ title, packs: [{ title, source, content, error?, link? }] }` (`ExtensionManager+NameSource`, model `NameSourcePack`). `ExtensionFilterGroups.nameGroup` ("Lấy name") ⇒ `ExtensionContentKind.unsupported` (không vào Khám phá / Tìm kiếm); `ExtensionUrlMatcher.candidates` bỏ tiện ích name (không nhận nhập truyện / dịch trang).
-- Reader › … › "Name từ tiện ích" (ngay dưới Lọc name local, `ReaderView+NameSource`, toàn màn `NameSourceScreen` + `NameSourceSession`): chọn tiện ích, tìm theo tên gốc hoặc dán link (link chi tiết khớp `regexp` ⇒ điền sẵn), danh sách bộ (giữ / loại / mới, "✓ Đã lưu N", nguồn lỗi + Mở link lỗi, ↻), **duyệt từng bộ** trong `ReaderAINameReviewSheet` (`.nameSource`, ⚙ Luật lọc, chip Tất cả · Giữ · Bị loại · từng lý do).
-- Lọc dòng như trang get-name (`NameSourceLineFilter`, `NameSourceFilterRule`): bỏ luật trùng VP chung (dùng badge NE / VP + so nghĩa), thêm "Không phải name"; dòng bị loại **gạch** (`LocalStrike.autoFiltered` + `AIExtractedName.autoFilterReason`), ↶ phục hồi; đổi luật (sheet `NameSourceFilterRulesSheet`, `UserDefaults` `nameSourceFilterRules`, chung mọi truyện) giữ chỉnh tay. "Sai dạng" khoá bật (dòng sai dạng không thành hàng).
-- Nhớ lần lấy gần nhất mỗi truyện: `NameSourceResultStore` (`name_source_results/<sha256(bookId)>.json`) — Dung lượng chung hàng `nameFilterDrafts`, Dọn rác, xoá truyện, đổi nguồn (chép khi đích chưa có).
-- Tiện ích mẫu `stv.name`, `wikidich.name` ở repo ext `leech_story_ext` (đã push). Chưa build / chưa thử trên máy (Windows).

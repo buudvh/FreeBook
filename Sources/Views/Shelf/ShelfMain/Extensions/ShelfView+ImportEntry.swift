@@ -53,22 +53,18 @@ extension ShelfView {
         }
     }
 
-    /// Nút "Nhập" của trình duyệt: đóng trình duyệt rồi mở Chi tiết khi cover đã đóng (chờ 0,3 giây như trước).
+    /// Nút "Nhập" của trình duyệt — chạy khi trình duyệt **đã đóng hẳn** (`importBrowserCover`, 1.3.1298) nên mở ngay. Trước
+    /// đó chạy lúc cover còn trên màn: màn đọc diễn đàn / tin tức, màn xem phim, màn nghe (UIKit) chồng lên trình duyệt rồi
+    /// bị đóng theo.
     internal func importFromBrowser(detailUrl: String, packageId: String, sourceName: String) {
-        showingBypassBrowser = false
         ToastManager.shared.show(message: "Đã hoàn tất tải các chương!", type: .success)
-        openImportedBook(detailUrl: detailUrl, packageId: packageId, sourceName: sourceName, navigationDelay: 0.3)
+        openImportedBook(detailUrl: detailUrl, packageId: packageId, sourceName: sourceName)
     }
 
     /// Mở Chi tiết của truyện nhận từ một link, qua tiện ích `packageId` — dùng chung cho nút "Nhập" của trình duyệt và
-    /// trang "Từ URL" của sheet "Nhập truyện". `bookId` dựng bằng `BookIdUtils.make` như mọi chỗ khác; `host` = scheme + host của link.
-    /// `navigationDelay > 0`: chờ lớp trình bày đang đóng (cover trình duyệt) rồi mới đẩy Chi tiết.
-    internal func openImportedBook(
-        detailUrl: String,
-        packageId: String,
-        sourceName: String,
-        navigationDelay: TimeInterval = 0
-    ) {
+    /// trang "Từ URL" của sheet "Nhập truyện" (cả hai chạy khi lớp trình bày phía trên đã đóng). `bookId` dựng bằng
+    /// `BookIdUtils.make` như mọi chỗ khác; `host` = scheme + host của link.
+    internal func openImportedBook(detailUrl: String, packageId: String, sourceName: String) {
         importedBookId = BookIdUtils.make(extensionPackageId: packageId, detailUrl: detailUrl)
         importedExtensionPackageId = packageId
         importedDetailUrl = detailUrl
@@ -78,17 +74,11 @@ extension ShelfView {
         } else {
             importedHost = ""
         }
-        // Phim ⇒ màn xem (phát dọc ngay) thay cho Chi tiết; trình bày bằng UIKit nên tự chờ cover trình duyệt đóng xong.
+        // Phim / âm thanh / diễn đàn / tin tức ⇒ màn của nó (UIKit) thay cho Chi tiết.
         if ContentDetailRouter.openIfVideo(
             packageId: packageId, detailUrl: detailUrl, sourceName: sourceName,
             host: importedHost, modelContainer: modelContext.container
         ) { return }
-        guard navigationDelay > 0 else {
-            navigateToImportedBook = true
-            return
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + navigationDelay) {
-            navigateToImportedBook = true
-        }
+        navigateToImportedBook = true
     }
 }

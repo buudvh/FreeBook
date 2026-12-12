@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1268] - 2026-12-10
+
+### feat: Name từ tiện ích — loại tiện ích "name" lấy bộ name từ trang truyện vào Name riêng
+
+- Anh Bửu (grill-me 2026-12-10, plan `Docs/Plans/2026-12-10-plan-name-extension.md`, mockup N1–N5 đã duyệt): loại tiện ích mới `type: "name"` (riêng của Tàng Công Các) — `search.js` tuỳ chọn + `name.js(url)` ⇒ `{ title, packs: [{ title, source, content, error?, link? }] }` (`ExtensionManager+NameSource`, model `NameSourcePack`). `ExtensionFilterGroups.nameGroup` ("Lấy name") ⇒ `ExtensionContentKind.unsupported` (không vào Khám phá / Tìm kiếm); `ExtensionUrlMatcher.candidates` bỏ tiện ích name (không nhận nhập truyện / dịch trang).
+- Reader › … › "Name từ tiện ích" (ngay dưới Lọc name local, `ReaderView+NameSource`, toàn màn `NameSourceScreen` + `NameSourceSession`): chọn tiện ích, tìm theo tên gốc hoặc dán link (link chi tiết khớp `regexp` ⇒ điền sẵn), danh sách bộ (giữ / loại / mới, "✓ Đã lưu N", nguồn lỗi + Mở link lỗi, ↻), **duyệt từng bộ** trong `ReaderAINameReviewSheet` (`.nameSource`, ⚙ Luật lọc, chip Tất cả · Giữ · Bị loại · từng lý do).
+- Lọc dòng như trang get-name (`NameSourceLineFilter`, `NameSourceFilterRule`): bỏ luật trùng VP chung (dùng badge NE / VP + so nghĩa), thêm "Không phải name"; dòng bị loại **gạch** (`LocalStrike.autoFiltered` + `AIExtractedName.autoFilterReason`), ↶ phục hồi; đổi luật (sheet `NameSourceFilterRulesSheet`, `UserDefaults` `nameSourceFilterRules`, chung mọi truyện) giữ chỉnh tay. "Sai dạng" khoá bật (dòng sai dạng không thành hàng).
+- Nhớ lần lấy gần nhất mỗi truyện: `NameSourceResultStore` (`name_source_results/<sha256(bookId)>.json`) — Dung lượng chung hàng `nameFilterDrafts`, Dọn rác, xoá truyện, đổi nguồn (chép khi đích chưa có).
+- Tiện ích mẫu `stv.name`, `wikidich.name` ở repo ext `leech_story_ext` (đã push). Chưa build / chưa thử trên máy (Windows).
+
 ## [1.3.1267] - 2026-12-10
 
 ### feat: viên về chương ở hai mục lục ẩn khi hàng chương đó còn trên màn

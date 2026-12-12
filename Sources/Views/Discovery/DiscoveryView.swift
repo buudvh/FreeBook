@@ -500,19 +500,13 @@ struct DiscoveryView: View {
             }
             // Đóng trình duyệt "Mở link lỗi" của khối lỗi danh mục ⇒ chép cookie rồi tải lại danh mục.
             .errorLinkBrowser(link: $openingErrorLink, packageId: selectedExtension?.packageId) { loadDiscoveryData() }
-            .fullScreenCover(isPresented: $showingSourceBrowser) {
+            .importBrowserCover(isPresented: $showingSourceBrowser) { queueImport in
                 // Đọc `sourceUrl` lúc trình bày từ nguồn hiện tại, không bắt bản của lượt body cũ.
-                BypassWebView(
-                    urlString: selectedExtension?.sourceUrl ?? "",
-                    onImport: { detailUrl, packageId, sourceName in
-                        showingSourceBrowser = false
-                        AppLogger.shared.log("🌐 [Discovery] Import từ trình duyệt của \(sourceName): \(detailUrl)")
-                        // Chờ `fullScreenCover` đóng xong rồi mới đẩy Chi tiết, kẻo stack đổi giữa lúc đóng.
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            showImportedBook(detailUrl: detailUrl, packageId: packageId, sourceName: sourceName)
-                        }
-                    }
-                )
+                BypassWebView(urlString: selectedExtension?.sourceUrl ?? "", onImport: queueImport)
+            } onImport: { detailUrl, packageId, sourceName in
+                // Chạy khi trình duyệt đã đóng hẳn (`importBrowserCover`, 1.3.1298) — trước chờ cố định 0,3 s.
+                AppLogger.shared.log("🌐 [Discovery] Import từ trình duyệt của \(sourceName): \(detailUrl)")
+                showImportedBook(detailUrl: detailUrl, packageId: packageId, sourceName: sourceName)
             }
             .navigationDestination(isPresented: $navigateToImportedBook) {
                 BookDetailView(

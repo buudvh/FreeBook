@@ -19,15 +19,11 @@ struct BookDetailActionSheetModifier: ViewModifier {
                 }
                 .appGlassSheet()
             }
-            .fullScreenCover(isPresented: $showingBypassBrowser) {
-                BypassWebView(
-                    urlString: initialDetailUrl,
-                    host: resolvedHost,
-                    onImport: { detailUrl, packageId, sourceName in
-                        showingBypassBrowser = false
-                        onImport(detailUrl, packageId, sourceName)
-                    }
-                )
+            // "Nhập" chạy sau khi trình duyệt đóng hẳn (`importBrowserCover`, 1.3.1298).
+            .importBrowserCover(isPresented: $showingBypassBrowser) { queueImport in
+                BypassWebView(urlString: initialDetailUrl, host: resolvedHost, onImport: queueImport)
+            } onImport: { detailUrl, packageId, sourceName in
+                onImport(detailUrl, packageId, sourceName)
             }
     }
 }

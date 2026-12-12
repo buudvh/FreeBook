@@ -456,14 +456,11 @@ struct ShelfView: View {
             }
             .bookBrowserPresentation($browserBook)
             // Trình duyệt nhập truyện: trang chủ, hoặc link của bước "Từ URL" khi chưa tiện ích nào nhận
-            // (`bypassBrowserStartUrl`, đặt qua `openImportBrowser`).
-            .fullScreenCover(isPresented: $showingBypassBrowser) {
-                BypassWebView(
-                    urlString: bypassBrowserStartUrl,
-                    onImport: { detailUrl, packageId, sourceName in
-                        importFromBrowser(detailUrl: detailUrl, packageId: packageId, sourceName: sourceName)
-                    }
-                )
+            // (`bypassBrowserStartUrl`, đặt qua `openImportBrowser`). "Nhập" chạy sau khi trình duyệt đóng hẳn.
+            .importBrowserCover(isPresented: $showingBypassBrowser) { queueImport in
+                BypassWebView(urlString: bypassBrowserStartUrl, onImport: queueImport)
+            } onImport: { detailUrl, packageId, sourceName in
+                importFromBrowser(detailUrl: detailUrl, packageId: packageId, sourceName: sourceName)
             }
             .hubStyleActionSheet($importActionSheet)
             .navigationDestination(isPresented: $navigateToImportedBook) {
