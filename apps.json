@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1298",
+          "buildVersion": "1468",
+          "date": "2026-12-12T13:46:31Z",
+          "localizedDescription": "- fix: nhập diễn đàn / tin tức từ trình duyệt — màn đọc không còn hiện lên rồi tự đóng",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1468/TangCongCac-1.3.1298-1468.ipa",
+          "size": 33445700,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1297",
           "buildVersion": "1467",
           "date": "2026-12-12T07:12:34Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1464/TangCongCac-1.3.1290-1464.ipa",
           "size": 33377933,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1289",
-          "buildVersion": "1463",
-          "date": "2026-12-11T09:16:26Z",
-          "localizedDescription": "- fix: diễn đàn — cuộn lên tới đầu dãy là tự tải trang trước, không phải bấm nút\n- fix: diễn đàn — tự tải trang trước mỗi lần một trang, bù offset để không giật khi chèn",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1463/TangCongCac-1.3.1289-1463.ipa",
-          "size": 33368292,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1297",
-      "versionDate": "2026-12-12T07:12:34Z",
-      "versionDescription": "- fix: video tại chỗ — khung đang phát đứng yên khi ảnh phía trên tải xong, ô chờ ảnh đúng cỡ khi hàng dựng lại\n- fix: giữ khung video tại chỗ — ba chốt chặn để không tự gây nhảy, log mốc bấm ▶ và lần cuộn bằng code",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1467/TangCongCac-1.3.1297-1467.ipa",
-      "size": 33442557,
+      "version": "1.3.1298",
+      "versionDate": "2026-12-12T13:46:31Z",
+      "versionDescription": "- fix: nhập diễn đàn / tin tức từ trình duyệt — màn đọc không còn hiện lên rồi tự đóng",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1468/TangCongCac-1.3.1298-1468.ipa",
+      "size": 33445700,
       "appPermissions": {}
     }
   ],
