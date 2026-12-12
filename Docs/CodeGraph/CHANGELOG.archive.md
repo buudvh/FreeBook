@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1266] - 2026-12-10
+
+### fix: lọc name local — danh xưng tên người theo "Nghĩa đứng" của hậu tố Nhân danh
+
+- Anh Bửu: "fix lỗi chuyển hậu tố thành trước tên nhưng không được cập nhật trước tên, bấm nút qt nó mới hoạt động" (duyệt qua /restate).
+- Nguyên nhân: bộ ghép nghĩa tên người (`LocalNameFilterMeaningBuilder.person` + đường tên Nhật `japanesePerson`) luôn nối nghĩa danh xưng vào **sau** phần tên — bảng `personSuffixes` của `LocalNameFilterSetup` chỉ nhớ chữ + nghĩa, không nhớ vị trí. Địa danh / tổ chức / thuật ngữ và đường tên Latin vốn đọc vị trí; nút QT ở màn Sửa từ đi đường khác (bóc lõi rồi `Split.assemble` theo vị trí) nên bấm QT mới ra đúng. Lưu hậu tố xong màn duyệt có ghép lại nhưng ra y nghĩa cũ ⇒ "ghép lại 0 name".
+- Sửa: `LocalNameFilterSetup.personTitlePosition(of:)` (vị trí của hậu tố Nhân danh; danh xưng lấy từ từ điển ⇒ sau); `LocalNameFilterMeaningBuilder.titled` ghép "Trước tên" ⇒ "trưởng lão Ban Sâm". Đường "-kun" của kính ngữ Nhật giữ nguyên. Áp cho cả lượt lọc mới lẫn ghép lại ở màn duyệt / gói tạm.
+- Bộ ghép lại nhận danh xưng 1 chữ đã dùng khi nghĩa trước **kết thúc hoặc mở đầu** bằng nó (`singleCharacterTitle`) — đổi "Nghĩa đứng" qua lại không mất danh xưng.
+- `rulesVersion` 6 → 7 ⇒ mọi gói name tạm ghép lại một lần (nghĩa đã sửa tay giữ).
+- Bản Python tham chiếu (`lacpipe.py` / `name_meaning.py`) không có trên máy này — chưa chép luật sang. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1265] - 2026-12-10
 
 ### feat: viên về chương đang đọc ở mục lục Reader và mục lục sheet nghe

@@ -2,6 +2,34 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1296] - 2026-12-12
+
+### fix: video tại chỗ — khung đang phát đứng yên khi ảnh phía trên tải xong, ô chờ ảnh đúng cỡ khi hàng dựng lại
+
+- Anh Bửu: "Fix lỗi bấm xem video scroll bị chạy bậy, đã fix 1 lần rồi nhưng không thành công" (lần sửa thứ ba, sau 1.3.1282 / 1.3.1283), kèm log bản 1.3.1295. Log: lúc video tại chỗ phát, chiều cao bài đổi liên tục khi **không ai cuộn**, mỗi lần chủ yếu +100 đến +440 pt, vị trí cuộn không nhảy lần nào, không có dòng "đầu màn hình nhảy ngược", không có `📜 [ForumScroll]`. Bản theo câu TTS cũng không kéo bài (nó cuộn bằng `scrollTo` không hiệu ứng ⇒ sẽ hiện thành "vị trí nhảy"). Suy ra (chưa xác nhận trên máy): ảnh khối tải xong đổi ô chờ 180pt thành ảnh thật (~620pt với ảnh dọc ⇒ +440). `scrollPosition(id:)` chỉ giữ **đầu bài** đầu màn hình, nên ảnh nằm trên video trong cùng một bài đẩy video xuống mà vị trí cuộn không đổi. Mở chủ đề xong 3 giây anh đã bấm ▶, lúc đó ảnh của bài đầu còn đang tải.
+- `RichInlineVideoAnchor` (mới) — kiểu "scroll anchoring" của trình duyệt:
+  - Mỗi lần bố cục đổi, khung đang phát đo vị trí của mình trong nội dung (hệ toạ độ màn khai bằng `richInlineVideoContent()`: diễn đàn, bài báo) và vị trí trên màn (`.scrollView`).
+  - Vị trí trong nội dung đổi, vị trí trên màn cũng đổi theo ⇒ cộng phần lệch vào `contentOffset` của `UIScrollView`, video về đúng chỗ cũ.
+  - Không bù khi:
+    - ngón tay đang chạm, đang trôi quán tính, hoặc đang cuộn có hiệu ứng;
+    - bề ngang đổi (xoay màn);
+    - mẫu đo đầu tiên sau khi khung hiện.
+  - Cuộn bằng code chỉ đổi vị trí trên màn nên không bị cản.
+  - Chốt an toàn: bù quá 8 lần trong 1 giây ⇒ thôi giữ, ghi một dòng log.
+  - iOS 18+.
+- Ô chờ đúng cỡ:
+  - `RichImageCache` nhớ cỡ điểm ảnh của mọi ảnh đã tải, không bao giờ nhả (khác `NSCache` 120 ảnh). Ảnh bị nhả rồi hàng dựng lại ⇒ ô chờ đúng cỡ, cùng bố cục với ảnh thật (`RichRemoteImage.sized`).
+  - Khung video lấy tỉ lệ poster từ cỡ đã nhớ khi poster đã bị nhả.
+  - Đoạn có ảnh to cạnh chữ (`RichInlineParagraphView`) dựng sẵn khối ảnh dưới đoạn từ cỡ đã nhớ. Trước đây khối ảnh chỉ được chèn sau lượt tải, mỗi lần hàng dựng lại.
+  - Ảnh **lần đầu** tải vẫn đi từ ô 180pt; video đang phát thì đã có bộ giữ khung ở trên.
+- Log chẩn đoán tách sang `RichScrollJitterLog`, thêm các số còn thiếu ở dòng `🎞️ [RichVideo]`:
+  - cao nội dung đổi lúc đứng yên / lúc cuộn;
+  - số ảnh về sau ô chờ 180pt;
+  - số lần giữ khung video đứng yên;
+  - số lần vị trí nhảy lúc đứng yên (không tính lần bù của bộ giữ).
+  - Không phát video thì vẫn ghi khi bài đổi cao lúc đứng yên, gắn nhãn "Không phát video", để có mốc so sánh.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1295] - 2026-12-12
 
 ### fix: thẻ Âm lượng — đóng Cài đặt TTS là đoạn kế đã nạp sẵn nạp lại theo mức mới
@@ -291,14 +319,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - **Mục lục sheet nghe**: cùng cách; TTS sang chương mới lúc sheet đang mở ⇒ kiểm lại.
 - Hiện / ẩn: phóng / thu từ góc dưới phải (`ChapterTOCCurrentChapterPill.transition` + `.animation`), không mờ dần (alpha < 1 tắt nhoè của kính). Lề dưới chừa sẵn giữ nguyên ⇒ danh sách không nhảy.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1266] - 2026-12-10
-
-### fix: lọc name local — danh xưng tên người theo "Nghĩa đứng" của hậu tố Nhân danh
-
-- Anh Bửu: "fix lỗi chuyển hậu tố thành trước tên nhưng không được cập nhật trước tên, bấm nút qt nó mới hoạt động" (duyệt qua /restate).
-- Nguyên nhân: bộ ghép nghĩa tên người (`LocalNameFilterMeaningBuilder.person` + đường tên Nhật `japanesePerson`) luôn nối nghĩa danh xưng vào **sau** phần tên — bảng `personSuffixes` của `LocalNameFilterSetup` chỉ nhớ chữ + nghĩa, không nhớ vị trí. Địa danh / tổ chức / thuật ngữ và đường tên Latin vốn đọc vị trí; nút QT ở màn Sửa từ đi đường khác (bóc lõi rồi `Split.assemble` theo vị trí) nên bấm QT mới ra đúng. Lưu hậu tố xong màn duyệt có ghép lại nhưng ra y nghĩa cũ ⇒ "ghép lại 0 name".
-- Sửa: `LocalNameFilterSetup.personTitlePosition(of:)` (vị trí của hậu tố Nhân danh; danh xưng lấy từ từ điển ⇒ sau); `LocalNameFilterMeaningBuilder.titled` ghép "Trước tên" ⇒ "trưởng lão Ban Sâm". Đường "-kun" của kính ngữ Nhật giữ nguyên. Áp cho cả lượt lọc mới lẫn ghép lại ở màn duyệt / gói tạm.
-- Bộ ghép lại nhận danh xưng 1 chữ đã dùng khi nghĩa trước **kết thúc hoặc mở đầu** bằng nó (`singleCharacterTitle`) — đổi "Nghĩa đứng" qua lại không mất danh xưng.
-- `rulesVersion` 6 → 7 ⇒ mọi gói name tạm ghép lại một lần (nghĩa đã sửa tay giữ).
-- Bản Python tham chiếu (`lacpipe.py` / `name_meaning.py`) không có trên máy này — chưa chép luật sang. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

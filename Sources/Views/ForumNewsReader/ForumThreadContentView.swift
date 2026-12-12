@@ -10,6 +10,8 @@ import SwiftUI
 /// `session.noteVisibleItem` (trang đang đọc + tiến độ). Trên cùng phần đã tải là khối **tên chủ đề đầy đủ** (`titleBlock`,
 /// 1.3.1290 — anh Bửu: tên trên header "không thấy được", chọn phương án A ở mockup; header vẫn một dòng, cắt đuôi).
 /// `session.scrollTarget` (mở lại từ Kệ, nhảy tới trang đã tải) ⇒ cuộn tới bài đó. Chạm vùng chữ ⇒ `onToggleChrome`.
+/// Video phát tại chỗ đứng yên khi ảnh phía trên trong cùng bài tải xong (`richInlineVideoContent()` ⇒
+/// `RichInlineVideoAnchor`, 1.3.1296 — `scrollPosition` chỉ giữ đầu bài).
 struct ForumThreadContentView: View {
     let session: ForumThreadSession
     let style: RichContentStyle
@@ -82,6 +84,7 @@ struct ForumThreadContentView: View {
                     .scrollTargetLayout()
                 }
                 .padding(.horizontal, HeaderMetrics.horizontalMargin)
+                .richInlineVideoContent()
                 .background(ForumPrependScrollKeeper(token: session.prependToken))
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onToggleChrome)

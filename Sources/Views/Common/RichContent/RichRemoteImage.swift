@@ -9,6 +9,9 @@ import UIKit
 /// phóng ảnh to hơn cỡ thật (1 px của trang = 1 pt, như trình duyệt) — icon đứng riêng một khối trước bị kéo to cả bề ngang.
 /// Icon (cạnh dài ≤ `iconMaxSide` px) đứng đầu dòng, không bo góc; ảnh nhỏ hơn khung canh giữa; ảnh to vẫn đủ bề ngang.
 /// Bìa bài, thẻ nhúng, trình xem ảnh giữ kiểu kéo đủ khung.
+///
+/// Ảnh đã từng tải mà bộ nhớ đệm đã nhả (1.3.1296): ô chờ dựng **đúng cỡ ảnh** (`RichImageCache.pixelSize(for:)`, cùng
+/// bố cục với ảnh thật — `sized`) ⇒ hàng dựng lại không nhảy. Ảnh về sau ô chờ 180pt ⇒ báo `RichScrollJitterLog`.
 struct RichRemoteImage: View {
     let url: String
     let headers: [String: String]
@@ -20,6 +23,8 @@ struct RichRemoteImage: View {
     static let iconMaxSide: CGFloat = 120
 
     @State private var image: UIImage?
+    /// Cỡ điểm ảnh đã biết khi ảnh chưa (hoặc không còn) trong bộ nhớ đệm — ô chờ vẽ đúng cỡ này.
+    @State private var knownSize: CGSize?
     @State private var failed = false
 
     /// Ảnh đã có trong bộ nhớ đệm ⇒ dựng ngay đúng cỡ (1.3.1282): `LazyVStack` của bài gỡ rồi dựng lại hàng khi cuộn, trước
@@ -31,50 +36,58 @@ struct RichRemoteImage: View {
         self.placeholderHeight = placeholderHeight
         self.cornerRadius = cornerRadius
         self.limitsToNaturalSize = limitsToNaturalSize
-        _image = State(initialValue: RichImageCache.shared.image(for: url))
+        let cached = RichImageCache.shared.image(for: url)
+        _image = State(initialValue: cached)
+        _knownSize = State(initialValue: cached == nil ? RichImageCache.shared.pixelSize(for: url) : nil)
     }
 
     var body: some View {
         Group {
             if let image {
-                if limitsToNaturalSize {
-                    naturalSizeImage(image)
-                } else {
-                    Image(uiImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: .infinity)
-                        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-                }
+                sized(Image(uiImage: image).resizable(), pixelSize: RichImageCache.pixelSize(of: image))
+            } else if let knownSize {
+                sized(placeholderFill, pixelSize: knownSize)
             } else {
-                Color(UIColor.secondarySystemBackground)
+                placeholderFill
                     .frame(maxWidth: .infinity)
                     .frame(height: placeholderHeight)
-                    .overlay {
-                        if failed {
-                            Image(systemName: "photo")
-                                .foregroundColor(.secondary)
-                        } else {
-                            ProgressView()
-                        }
-                    }
                     .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             }
         }
         .task(id: url) { await load() }
     }
 
-    /// Cỡ thật = điểm ảnh × `scale` (ảnh tải bằng `UIImage(data:)` có `scale` 1 ⇒ 1 px = 1 pt).
-    private func naturalSizeImage(_ image: UIImage) -> some View {
-        let width = max(image.size.width * image.scale, 1)
-        let height = image.size.height * image.scale
-        let isIcon = max(width, height) <= Self.iconMaxSide
-        return Image(uiImage: image)
-            .resizable()
-            .aspectRatio(contentMode: .fit)
-            .frame(maxWidth: width)
-            .clipShape(RoundedRectangle(cornerRadius: isIcon ? 0 : cornerRadius))
-            .frame(maxWidth: .infinity, alignment: isIcon ? .leading : .center)
+    private var placeholderFill: some View {
+        Color(UIColor.secondarySystemBackground)
+            .overlay {
+                if failed {
+                    Image(systemName: "photo")
+                        .foregroundColor(.secondary)
+                } else {
+                    ProgressView()
+                }
+            }
+    }
+
+    /// Bố cục chung của ảnh và ô chờ đúng cỡ: theo tỉ lệ ảnh; `limitsToNaturalSize` ⇒ không quá cỡ thật (1 px = 1 pt), icon
+    /// đứng đầu dòng không bo góc, ảnh nhỏ hơn khung canh giữa.
+    @ViewBuilder
+    private func sized<Content: View>(_ content: Content, pixelSize: CGSize) -> some View {
+        let width = max(pixelSize.width, 1)
+        let ratio = CGSize(width: width, height: max(pixelSize.height, 1))
+        if limitsToNaturalSize {
+            let isIcon = max(width, pixelSize.height) <= Self.iconMaxSide
+            content
+                .aspectRatio(ratio, contentMode: .fit)
+                .frame(maxWidth: width)
+                .clipShape(RoundedRectangle(cornerRadius: isIcon ? 0 : cornerRadius))
+                .frame(maxWidth: .infinity, alignment: isIcon ? .leading : .center)
+        } else {
+            content
+                .aspectRatio(ratio, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        }
     }
 
     @MainActor
@@ -83,10 +96,12 @@ struct RichRemoteImage: View {
             if image !== cached { image = cached }
             return
         }
+        let hadKnownSize = knownSize != nil
         guard let loaded = await RichImageCache.shared.load(url: url, headers: headers) else {
             failed = true
             return
         }
         image = loaded
+        if !hadKnownSize { RichScrollJitterLog.shared.noteImageResizedPlaceholder() }
     }
 }

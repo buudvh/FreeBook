@@ -20,12 +20,6 @@ final class RichInlinePlaybackCenter {
     @ObservationIgnored private(set) var isHostScrolling = false
     @ObservationIgnored private var visibleInlineCounts: [String: Int] = [:]
     @ObservationIgnored private var lastTopItemChange: (from: String?, at: TimeInterval)?
-    // Chẩn đoán giật (1.3.1282): gộp tối đa một dòng log mỗi giây.
-    @ObservationIgnored private var jitterHeightCount = 0
-    @ObservationIgnored private var jitterHeightNet: CGFloat = 0
-    @ObservationIgnored private var jitterIdleJumpCount = 0
-    @ObservationIgnored private var jitterIdleJumpNet: CGFloat = 0
-    @ObservationIgnored private var jitterWindowStart: TimeInterval = 0
 
     private init() {}
 
@@ -46,36 +40,10 @@ final class RichInlinePlaybackCenter {
         AppLogger.shared.log("🎞️ [RichVideo] Đầu màn hình nhảy ngược \(old ?? "-") → \(new ?? "-") sau \(ms) ms khi video tại chỗ đang phát (cuộn: \(isHostScrolling))")
     }
 
-    /// Chiều cao nội dung của bài đổi (> 2 pt) lúc video tại chỗ đang phát — hàng tự đổi cỡ giữa lúc cuộn.
-    func noteHostContentHeightChanged(from old: CGFloat, to new: CGFloat) {
-        guard isPlayingInline, abs(new - old) > 2 else { return }
-        jitterHeightCount += 1
-        jitterHeightNet += new - old
-        logJitterIfDue()
-    }
-
-    /// Vị trí cuộn nhảy (> 20 pt) khi không ai cuộn (pha nghỉ) lúc video tại chỗ đang phát.
-    func noteHostOffsetChanged(from old: CGFloat, to new: CGFloat) {
-        guard isPlayingInline, !isHostScrolling, abs(new - old) > 20 else { return }
-        jitterIdleJumpCount += 1
-        jitterIdleJumpNet += new - old
-        logJitterIfDue()
-    }
-
-    private var isPlayingInline: Bool {
+    /// Video tại chỗ đang phát (không ở toàn màn) — `RichScrollJitterLog` ghi log đầy đủ khi đúng.
+    var isPlayingInline: Bool {
         guard let active else { return false }
         return active.isPlaying && !active.isFullscreen && !active.isStopped
-    }
-
-    private func logJitterIfDue() {
-        let now = ProcessInfo.processInfo.systemUptime
-        guard now - jitterWindowStart >= 1 else { return }
-        AppLogger.shared.log("🎞️ [RichVideo] Video tại chỗ đang phát: cao nội dung đổi \(jitterHeightCount) lần (\(Int(jitterHeightNet)) pt), vị trí nhảy lúc không cuộn \(jitterIdleJumpCount) lần (\(Int(jitterIdleJumpNet)) pt), cuộn: \(isHostScrolling)")
-        jitterHeightCount = 0
-        jitterHeightNet = 0
-        jitterIdleJumpCount = 0
-        jitterIdleJumpNet = 0
-        jitterWindowStart = now
     }
 
     /// Bản phát đang chạy của `src`; `nil` khi video khác đang phát hoặc chưa phát.
@@ -116,8 +84,8 @@ final class RichInlinePlaybackCenter {
 
 extension View {
     /// Gắn lên `ScrollView` của bài có video phát tại chỗ: báo `RichInlinePlaybackCenter` lúc bắt đầu / thôi cuộn
-    /// (`onScrollPhaseChange`, iOS 18+; iOS 17 không báo — số thời gian chỉ đóng băng khi điều khiển ẩn). Rời màn ⇒ coi như
-    /// thôi cuộn, kẻo cờ kẹt bật.
+    /// (`onScrollPhaseChange`, iOS 18+; iOS 17 không báo — số thời gian chỉ đóng băng khi điều khiển ẩn), báo
+    /// `RichScrollJitterLog` khi bài đổi cao / nhảy vị trí. Rời màn ⇒ coi như thôi cuộn, kẻo cờ kẹt bật.
     @MainActor
     @ViewBuilder
     func trackingRichInlineVideoScroll() -> some View {
@@ -126,10 +94,10 @@ extension View {
                 RichInlinePlaybackCenter.shared.setHostScrolling(phase.isScrolling)
             }
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.height }) { old, new in
-                RichInlinePlaybackCenter.shared.noteHostContentHeightChanged(from: old, to: new)
+                RichScrollJitterLog.shared.noteHostContentHeightChanged(from: old, to: new)
             }
             .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { old, new in
-                RichInlinePlaybackCenter.shared.noteHostOffsetChanged(from: old, to: new)
+                RichScrollJitterLog.shared.noteHostOffsetChanged(from: old, to: new)
             }
             .onDisappear { RichInlinePlaybackCenter.shared.setHostScrolling(false) }
         } else {

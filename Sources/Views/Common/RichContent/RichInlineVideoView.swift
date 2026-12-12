@@ -19,6 +19,9 @@ struct RichInlineVideoView: View {
 
     @State private var posterImage: UIImage?
     @State private var chrome = RichVideoChromeState()
+    /// Giữ khung đang phát đứng yên khi nội dung phía trên đổi cỡ (1.3.1296) — chỉ khi màn khai `richInlineVideoContent()`.
+    @State private var anchor = RichInlineVideoAnchor()
+    @Environment(\.richInlineVideoAnchoring) private var anchoring
 
     /// Poster đã có trong bộ nhớ đệm ⇒ dựng ngay với đúng tỉ lệ (1.3.1282): `LazyVStack` gỡ rồi dựng lại hàng khi cuộn,
     /// trước đây hàng mở ở 16:9 rồi mới nhảy sang tỉ lệ poster ⇒ bài giật giữa lúc cuộn.
@@ -64,7 +67,7 @@ struct RichInlineVideoView: View {
                 .accessibilityLabel("Phát video")
             }
         }
-        .aspectRatio(Self.aspectRatio(of: posterImage), contentMode: .fit)
+        .aspectRatio(posterAspectRatio, contentMode: .fit)
         .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .task(id: poster) { await loadPoster() }
@@ -102,6 +105,7 @@ struct RichInlineVideoView: View {
                 onRotate: nil
             )
         }
+        .richInlineVideoAnchored(anchor, enabled: anchoring)
         .onChange(of: playback.isPlaying) { _, playing in
             if playing { chrome.scheduleAutoHide(playback) } else { chrome.showControls(playback) }
         }
@@ -127,8 +131,12 @@ struct RichInlineVideoView: View {
         posterImage = await RichImageCache.shared.load(url: poster, headers: headers)
     }
 
-    private static func aspectRatio(of image: UIImage?) -> CGFloat {
-        guard let size = image?.size, size.width > 0, size.height > 0 else { return 16.0 / 9.0 }
+    /// Tỉ lệ khung theo poster; poster bị bộ nhớ đệm nhả ⇒ theo cỡ đã nhớ (1.3.1296 — trước đó khung dựng lại ở 16:9 rồi mới
+    /// nhảy sang tỉ lệ poster).
+    private var posterAspectRatio: CGFloat {
+        let size = posterImage.map(RichImageCache.pixelSize(of:))
+            ?? (poster.isEmpty ? nil : RichImageCache.shared.pixelSize(for: poster))
+        guard let size, size.width > 0, size.height > 0 else { return 16.0 / 9.0 }
         return min(max(size.width / size.height, 0.8), 2)
     }
 }

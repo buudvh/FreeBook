@@ -29,6 +29,31 @@ struct RichInlineParagraphView: View {
     @State private var largeURLs: [String] = []
     @State private var failedURLs: Set<String> = []
 
+    /// Ảnh đã từng tải mà to ⇒ vẽ khối dưới đoạn **ngay lúc dựng** (1.3.1296): hàng `LazyVStack` dựng lại trước đây mở không
+    /// có khối ảnh rồi mới chèn nó vào sau lượt tải ⇒ bài nhảy cả chiều cao ảnh.
+    init(inlines: [RichBlock.Inline], style: RichContentStyle, scale: CGFloat, weight: Font.Weight,
+         headers: [String: String], translate: @escaping (String) -> String, showsOriginal: Bool,
+         onOpenImage: @escaping (String) -> Void) {
+        self.inlines = inlines
+        self.style = style
+        self.scale = scale
+        self.weight = weight
+        self.headers = headers
+        self.translate = translate
+        self.showsOriginal = showsOriginal
+        self.onOpenImage = onOpenImage
+        var known: [String] = []
+        for case .image(let url) in inlines where !known.contains(url) {
+            if let size = RichImageCache.shared.pixelSize(for: url), Self.isLarge(size) { known.append(url) }
+        }
+        _largeURLs = State(initialValue: known)
+    }
+
+    /// Ảnh to (≥ 240 × 160 px) — ảnh thật lỡ nằm cạnh chữ, không ghép vào dòng.
+    private static func isLarge(_ pixelSize: CGSize) -> Bool {
+        pixelSize.width >= 240 && pixelSize.height >= 160
+    }
+
     private struct LoadKey: Equatable {
         let urls: [String]
         let height: CGFloat
@@ -153,7 +178,7 @@ struct RichInlineParagraphView: View {
                 failedURLs.insert(url)
                 continue
             }
-            if image.size.width * image.scale >= 240, image.size.height * image.scale >= 160 {
+            if Self.isLarge(RichImageCache.pixelSize(of: image)) {
                 if !largeURLs.contains(url) { largeURLs.append(url) }
             } else {
                 glyphs[url] = Self.glyph(from: image, height: height)
