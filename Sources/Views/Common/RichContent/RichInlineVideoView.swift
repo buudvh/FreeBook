@@ -116,6 +116,8 @@ struct RichInlineVideoView: View {
     @MainActor
     private func start() {
         guard playback == nil, let created = RichVideoPlayback(src: src, headers: headers) else { return }
+        // Mốc cho log `🎞️ [RichVideo]` (1.3.1297): bài nhảy ngay lúc bấm hay về sau.
+        AppLogger.shared.log("🎞️ [RichVideo] Bấm ▶ phát tại chỗ (\(URL(string: src)?.host ?? "?"), khung giữ đứng yên: \(anchoring))")
         RichInlinePlaybackCenter.shared.activate(created)
         created.play()
         chrome.showControls(created)

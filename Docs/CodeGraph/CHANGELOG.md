@@ -2,6 +2,24 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1297] - 2026-12-12
+
+### fix: giữ khung video tại chỗ — ba chốt chặn để không tự gây nhảy, log mốc bấm ▶ và lần cuộn bằng code
+
+- Tiếp 1.3.1296. Rà lại thấy `RichInlineVideoAnchor` có hai đường tự gây nhảy:
+  - Video vẫn phát khi đã cuộn khỏi màn, vì hàng của bài dài chưa bị gỡ. Ảnh phía trên chỗ đang đọc tải xong thì bộ giữ kéo luôn chỗ người đọc.
+  - `LazyVStack` ước lại cao hàng hàng nghìn pt. Log 1.3.1295 có lần −27147 pt, −5141 pt, −5322 pt — không phải ảnh về. Nếu lượt ước lại nằm trên video mà `scrollPosition` bù ở lượt khác, bộ giữ cộng thêm một cú nhảy lớn.
+- Ba chốt chặn trong `RichInlineVideoAnchor.update`. Bỏ qua và đếm lý do vào `RichScrollJitterLog` khi:
+  - khung khuất ở mẫu trước (mẫu đo thêm `height`);
+  - lệch trên màn khác lệch trong nội dung, tức đã có ai bù một phần;
+  - lệch quá 2 × cao màn.
+- Log thêm:
+  - `🎞️ [RichVideo] Bấm ▶ phát tại chỗ (host, khung giữ đứng yên: true/false)` — mốc xem bài nhảy ngay lúc bấm hay về sau;
+  - `📜 [ForumScroll] Cuộn tới bài / khối …` mỗi lần màn cuộn bằng code (mở lại, nhảy trang, theo câu TTS);
+  - `🎧 [ForumTTS] Theo câu đang đọc ⇒ cuộn tới trang P, mục i` khi cú cuộn đó do TTS.
+  - Dòng `🎞️ [RichVideo]` thêm "bỏ qua vì khuất / đã có bù / lệch quá lớn".
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1296] - 2026-12-12
 
 ### fix: video tại chỗ — khung đang phát đứng yên khi ảnh phía trên tải xong, ô chờ ảnh đúng cỡ khi hàng dựng lại
@@ -308,14 +326,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Lọc dòng như trang get-name (`NameSourceLineFilter`, `NameSourceFilterRule`): bỏ luật trùng VP chung (dùng badge NE / VP + so nghĩa), thêm "Không phải name"; dòng bị loại **gạch** (`LocalStrike.autoFiltered` + `AIExtractedName.autoFilterReason`), ↶ phục hồi; đổi luật (sheet `NameSourceFilterRulesSheet`, `UserDefaults` `nameSourceFilterRules`, chung mọi truyện) giữ chỉnh tay. "Sai dạng" khoá bật (dòng sai dạng không thành hàng).
 - Nhớ lần lấy gần nhất mỗi truyện: `NameSourceResultStore` (`name_source_results/<sha256(bookId)>.json`) — Dung lượng chung hàng `nameFilterDrafts`, Dọn rác, xoá truyện, đổi nguồn (chép khi đích chưa có).
 - Tiện ích mẫu `stv.name`, `wikidich.name` ở repo ext `leech_story_ext` (đã push). Chưa build / chưa thử trên máy (Windows).
-
-## [1.3.1267] - 2026-12-10
-
-### feat: viên về chương ở hai mục lục ẩn khi hàng chương đó còn trên màn
-
-- Anh Bửu: "nút về chương ở hai mục lục phải ẩn nếu chương đó còn thấy được" (duyệt qua /restate) — đổi luật "luôn có mặt" của 1.3.1265.
-- `ChapterTOCVisibleRows` (mới, `Views/Common/ChapterTOCPanel/`): hàng báo hiện / khuất theo `onAppear` / `onDisappear` của ô `List`, đếm theo số lần (dựng lại danh sách có thể báo hiện của hàng mới trước khuất của hàng cũ); lớp thường, không `@Observable` ⇒ cuộn không làm danh sách vẽ lại. Chỉ hàng của chính chương đang đọc / đang phát mới hẹn kiểm (`scheduleCheck`, gộp 0,15 s ⇒ viên không nháy lúc dựng lại danh sách), đổi thì đẩy vào một `@State Bool`.
-- **Mục lục Reader**: cả danh sách đủ lẫn kết quả tìm báo hiện / khuất; viên hiện khi `!isCurrentChapterRowVisible`; mở sheet (danh sách tự cuộn tới chương đang đọc) coi như đang hiện; mỗi lần `scrollToCurrentChapter` cuộn xong (mở sheet, đổi chương, bấm viên) kiểm lại sau 0,3 s — nạp trang từ DB có thể lâu.
-- **Mục lục sheet nghe**: cùng cách; TTS sang chương mới lúc sheet đang mở ⇒ kiểm lại.
-- Hiện / ẩn: phóng / thu từ góc dưới phải (`ChapterTOCCurrentChapterPill.transition` + `.animation`), không mờ dần (alpha < 1 tắt nhoè của kính). Lề dưới chừa sẵn giữ nguyên ⇒ danh sách không nhảy.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

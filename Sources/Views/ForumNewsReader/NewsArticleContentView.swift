@@ -73,6 +73,7 @@ struct NewsArticleContentView: View {
             .task(id: session.scrollTarget) {
                 guard let target = session.scrollTarget else { return }
                 try? await Task.sleep(nanoseconds: 150_000_000)
+                AppLogger.shared.log("📜 [ForumScroll] Cuộn tới khối \(target) (mở lại / nhảy trang / theo câu TTS)")
                 proxy.scrollTo(target, anchor: .top)
                 session.consumeScrollTarget()
             }

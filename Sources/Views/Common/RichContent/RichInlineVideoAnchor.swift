@@ -16,6 +16,11 @@ import UIKit
 /// - Không bù: ngón tay đang chạm / kéo, đang trôi quán tính hoặc cuộn có hiệu ứng (`isHostScrolling`), bề ngang đổi (xoay
 ///   màn — cả bài dàn lại), mẫu đầu sau khi khung hiện. Cuộn bằng code (`scrollTo`, theo câu TTS) chỉ đổi vị trí trên màn
 ///   ⇒ không bị cản. iOS 17 không có (`onGeometryChange` — theo quy ước repo coi là iOS 18+).
+/// - Ba chốt (1.3.1297) — bỏ qua và ghi lý do vào `RichScrollJitterLog`:
+///   1. khung **khuất** ở mẫu trước (bài dài: video cuộn khỏi màn vẫn phát vì hàng chưa bị gỡ) — bù lúc đó là kéo chỗ người
+///      đọc đang đọc;
+///   2. có ai đó đã bù một phần (lệch trên màn ≠ lệch trong nội dung — `scrollPosition` bù ở lượt khác);
+///   3. lệch quá 2 × cao màn — đó là `LazyVStack` ước lại cao hàng (log 1.3.1295 có lần −27147 pt), không phải ảnh về.
 /// - Mỗi lần bù ⇒ `RichScrollJitterLog` (log `🎞️ [RichVideo] … giữ khung video đứng yên N lần`).
 @MainActor
 final class RichInlineVideoAnchor {
@@ -25,6 +30,13 @@ final class RichInlineVideoAnchor {
         var contentY: CGFloat
         var screenY: CGFloat
         var width: CGFloat
+        var height: CGFloat
+    }
+
+    enum SkipReason {
+        case offscreen
+        case partlyCompensated
+        case tooLarge
     }
 
     /// Chốt an toàn: bù quá `burstLimit` lần trong một giây (có thứ giành vị trí cuộn với bộ giữ) ⇒ thôi bù tới lần khung
@@ -50,6 +62,11 @@ final class RichInlineVideoAnchor {
         guard abs(contentShift) > 0.5, abs(screenShift) > 0.5, let scrollView,
               !scrollView.isTracking, !scrollView.isDecelerating,
               !RichInlinePlaybackCenter.shared.isHostScrolling else { return }
+        let viewport = scrollView.bounds.height
+        if let reason = skipReason(previous: previous, contentShift: contentShift, screenShift: screenShift, viewport: viewport) {
+            RichScrollJitterLog.shared.noteAnchorSkipped(reason)
+            return
+        }
         let inset = scrollView.adjustedContentInset
         let minY = -inset.top
         // `contentSize` có thể chưa kịp tính phần vừa nở ⇒ cộng trước phần lệch trong nội dung.
@@ -60,6 +77,13 @@ final class RichInlineVideoAnchor {
         guard allowsCompensation() else { return }
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: target), animated: false)
         RichScrollJitterLog.shared.noteAnchorCompensated(target - current)
+    }
+
+    private func skipReason(previous: Sample, contentShift: CGFloat, screenShift: CGFloat, viewport: CGFloat) -> SkipReason? {
+        if previous.screenY >= viewport || previous.screenY + previous.height <= 0 { return .offscreen }
+        if abs(screenShift - contentShift) >= 1 { return .partlyCompensated }
+        if abs(contentShift) > 2 * viewport { return .tooLarge }
+        return nil
     }
 
     private func allowsCompensation() -> Bool {
@@ -138,7 +162,8 @@ extension View {
                         return RichInlineVideoAnchor.Sample(
                             contentY: content.minY,
                             screenY: proxy.frame(in: .scrollView).minY,
-                            width: content.width
+                            width: content.width,
+                            height: content.height
                         )
                     } action: { (sample: RichInlineVideoAnchor.Sample) in
                         anchor.update(sample)

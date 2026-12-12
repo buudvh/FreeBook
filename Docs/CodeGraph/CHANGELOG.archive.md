@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1267] - 2026-12-10
+
+### feat: viên về chương ở hai mục lục ẩn khi hàng chương đó còn trên màn
+
+- Anh Bửu: "nút về chương ở hai mục lục phải ẩn nếu chương đó còn thấy được" (duyệt qua /restate) — đổi luật "luôn có mặt" của 1.3.1265.
+- `ChapterTOCVisibleRows` (mới, `Views/Common/ChapterTOCPanel/`): hàng báo hiện / khuất theo `onAppear` / `onDisappear` của ô `List`, đếm theo số lần (dựng lại danh sách có thể báo hiện của hàng mới trước khuất của hàng cũ); lớp thường, không `@Observable` ⇒ cuộn không làm danh sách vẽ lại. Chỉ hàng của chính chương đang đọc / đang phát mới hẹn kiểm (`scheduleCheck`, gộp 0,15 s ⇒ viên không nháy lúc dựng lại danh sách), đổi thì đẩy vào một `@State Bool`.
+- **Mục lục Reader**: cả danh sách đủ lẫn kết quả tìm báo hiện / khuất; viên hiện khi `!isCurrentChapterRowVisible`; mở sheet (danh sách tự cuộn tới chương đang đọc) coi như đang hiện; mỗi lần `scrollToCurrentChapter` cuộn xong (mở sheet, đổi chương, bấm viên) kiểm lại sau 0,3 s — nạp trang từ DB có thể lâu.
+- **Mục lục sheet nghe**: cùng cách; TTS sang chương mới lúc sheet đang mở ⇒ kiểm lại.
+- Hiện / ẩn: phóng / thu từ góc dưới phải (`ChapterTOCCurrentChapterPill.transition` + `.animation`), không mờ dần (alpha < 1 tắt nhoè của kính). Lề dưới chừa sẵn giữ nguyên ⇒ danh sách không nhảy.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1266] - 2026-12-10
 
 ### fix: lọc name local — danh xưng tên người theo "Nghĩa đứng" của hậu tố Nhân danh

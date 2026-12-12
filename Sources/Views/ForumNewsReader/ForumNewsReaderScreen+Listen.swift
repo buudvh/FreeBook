@@ -47,6 +47,7 @@ extension ForumNewsReaderScreen {
 
     /// Cuộn tới bài / khối TTS đang đọc; trang chưa tải ⇒ nối trang, báo chưa cuộn được (thử lại ở câu sau).
     private func followReading(page: Int, itemIndex: Int) -> Bool {
+        AppLogger.shared.log("🎧 [ForumTTS] Theo câu đang đọc ⇒ cuộn tới trang \(page + 1), mục \(itemIndex)")
         if let thread {
             if let item = thread.items.first(where: { $0.pageIndex == page && $0.indexInPage == itemIndex }) {
                 thread.follow(itemId: item.id)

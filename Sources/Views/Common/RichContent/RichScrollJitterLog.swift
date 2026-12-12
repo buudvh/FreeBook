@@ -7,7 +7,8 @@ import Foundation
 ///
 /// - chiều cao nội dung đổi (> 2 pt) **lúc đứng yên** / **lúc cuộn** — nguồn: `trackingRichInlineVideoScroll()`;
 /// - ảnh về sau ô chờ 180pt (chưa biết cỡ ⇒ hàng đổi cao) — `RichRemoteImage`;
-/// - lần giữ khung video đang phát đứng yên (`RichInlineVideoAnchor`) và số pt đã bù;
+/// - lần giữ khung video đang phát đứng yên (`RichInlineVideoAnchor`) và số pt đã bù; lần bỏ qua theo lý do (khuất, đã có
+///   bù một phần, lệch quá lớn — 1.3.1297);
 /// - vị trí cuộn nhảy (> 20 pt) lúc đứng yên, **trừ** lần bù của chính bộ giữ khung.
 ///
 /// Có video tại chỗ đang phát trong khoảng ⇒ ghi mọi số; không phát ⇒ chỉ ghi khi bài đổi cao lúc đứng yên (mốc so sánh).
@@ -32,6 +33,9 @@ final class RichScrollJitterLog {
     private var idleJumps = Counter()
     private var anchorFixes = Counter()
     private var resizedImages = 0
+    private var skippedOffscreen = 0
+    private var skippedPartly = 0
+    private var skippedTooLarge = 0
     private var sawInlinePlayback = false
     /// Phần bù vừa đặt của bộ giữ khung — lần nhảy vị trí khớp số này không tính là "nhảy".
     private var pendingAnchorShift: CGFloat?
@@ -70,19 +74,31 @@ final class RichScrollJitterLog {
         logIfDue()
     }
 
+    func noteAnchorSkipped(_ reason: RichInlineVideoAnchor.SkipReason) {
+        switch reason {
+        case .offscreen: skippedOffscreen += 1
+        case .partlyCompensated: skippedPartly += 1
+        case .tooLarge: skippedTooLarge += 1
+        }
+        logIfDue()
+    }
+
     private func logIfDue() {
         if RichInlinePlaybackCenter.shared.isPlayingInline { sawInlinePlayback = true }
         let now = ProcessInfo.processInfo.systemUptime
         guard now - windowStart >= 1 else { return }
         if sawInlinePlayback || idleHeight.count > 0 {
             let state = sawInlinePlayback ? "Video tại chỗ đang phát" : "Không phát video"
-            AppLogger.shared.log("🎞️ [RichVideo] \(state): cao nội dung đổi lúc đứng yên \(idleHeight.text), lúc cuộn \(scrollingHeight.text); ảnh về sau ô chờ 180pt \(resizedImages); giữ khung video đứng yên \(anchorFixes.text); vị trí nhảy lúc đứng yên \(idleJumps.text)")
+            AppLogger.shared.log("🎞️ [RichVideo] \(state): cao nội dung đổi lúc đứng yên \(idleHeight.text), lúc cuộn \(scrollingHeight.text); ảnh về sau ô chờ 180pt \(resizedImages); giữ khung video đứng yên \(anchorFixes.text), bỏ qua vì khuất \(skippedOffscreen) / đã có bù \(skippedPartly) / lệch quá lớn \(skippedTooLarge); vị trí nhảy lúc đứng yên \(idleJumps.text)")
         }
         idleHeight = Counter()
         scrollingHeight = Counter()
         idleJumps = Counter()
         anchorFixes = Counter()
         resizedImages = 0
+        skippedOffscreen = 0
+        skippedPartly = 0
+        skippedTooLarge = 0
         sawInlinePlayback = RichInlinePlaybackCenter.shared.isPlayingInline
         windowStart = now
     }
