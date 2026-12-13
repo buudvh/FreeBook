@@ -1,0 +1,98 @@
+name: Sign Siri Shortcut
+
+# File phím tắt "Tàng Công Các Siri" dựng sẵn cho trình đọc "Siri giọng hay (Phím tắt)" (1.3.1301):
+# sinh bằng `Tools/siri-shortcut/build_shortcut.py` (chưa ký) → `shortcuts sign` trên máy Mac của CI → gửi file đã ký
+# qua Telegram (+ artifact). iOS 15+ chỉ nhập file đã ký và chỉ ký được trên macOS (máy anh Bửu là Windows).
+# Chế độ `anyone` ký qua iCloud mà máy CI không đăng nhập Apple ID ⇒ có thể lỗi; thử thêm `people-who-know-me`, cả hai
+# lỗi thì báo Telegram kèm log, lượt chạy đỏ.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Tools/siri-shortcut/**'
+      - '.github/workflows/siri-shortcut.yml'
+  workflow_dispatch:
+
+jobs:
+  sign:
+    name: Build + sign Siri shortcut
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      SIGNED_PATH: "build/Tàng Công Các Siri.shortcut"
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Build unsigned shortcut
+      run: |
+        mkdir -p build
+        python3 Tools/siri-shortcut/build_shortcut.py --out build/unsigned.shortcut --xml build/unsigned.xml
+        plutil -lint build/unsigned.shortcut
+
+    - name: Sign shortcut
+      id: sign
+      run: |
+        set +e
+        sw_vers
+        MODE_USED=""
+        for MODE in anyone people-who-know-me; do
+          echo "::group::shortcuts sign --mode $MODE"
+          # `alarm`: lệnh treo (không có phiên đăng nhập / iCloud) thì cắt sau 180 s, thử chế độ kế.
+          perl -e 'alarm shift; exec @ARGV' 180 \
+            shortcuts sign --mode "$MODE" --input build/unsigned.shortcut --output "$SIGNED_PATH" \
+            > "build/sign-$MODE.log" 2>&1
+          CODE=$?
+          cat "build/sign-$MODE.log"
+          echo "exit=$CODE"
+          echo "::endgroup::"
+          if [ "$CODE" -eq 0 ] && [ -s "$SIGNED_PATH" ]; then
+            MODE_USED="$MODE"
+            break
+          fi
+          rm -f "$SIGNED_PATH"
+        done
+        echo "mode=$MODE_USED" >> "$GITHUB_OUTPUT"
+        if [ -z "$MODE_USED" ]; then
+          echo "::error::shortcuts sign lỗi ở cả hai chế độ"
+          exit 1
+        fi
+        ls -l "$SIGNED_PATH"
+
+    - name: Upload shortcut files
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: siri-shortcut
+        path: build/
+        if-no-files-found: warn
+
+    - name: Send to Telegram
+      if: always()
+      env:
+        TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TO_TOKEN }}
+        TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_TO_CHAT_ID }}
+        MODE_USED: ${{ steps.sign.outputs.mode }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        source Scripts/ci/telegram_send.sh
+        if [ -n "$MODE_USED" ] && [ -s "$SIGNED_PATH" ]; then
+          CAPTION=$(printf '%s\n' \
+            "🗣️ Phím tắt Tàng Công Các Siri (ký: $MODE_USED)" \
+            "1. Mở file trên iPhone › Thêm phím tắt › dán \"URL hỏi việc\" (Cài đặt TTS › Siri giọng hay › thẻ Phím tắt › nút chép)." \
+            "2. Mở phím tắt, chạm \"Tạo âm thanh nói\", chọn giọng Siri tiếng Việt." \
+            "3. Tự động hoá › + › Ứng dụng › LiveContainer › Được mở › Chạy ngay › chọn phím tắt này.")
+          tg_call sendDocument \
+            --form-string chat_id="${TELEGRAM_CHAT_ID}" \
+            -F document=@"$SIGNED_PATH" \
+            --form-string caption="$CAPTION" \
+            || echo "File phím tắt không tới được Telegram."
+        else
+          LOG_TAIL=$(tail -n 6 build/sign-*.log 2>/dev/null | head -c 2500)
+          TEXT=$(printf '%s\n' "❌ Ký phím tắt Tàng Công Các Siri thất bại trên Mac của CI." "$LOG_TAIL" "$RUN_URL")
+          tg_call sendMessage \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${TEXT}" \
+            || echo "Tin báo lỗi ký không tới được Telegram."
+        fi
