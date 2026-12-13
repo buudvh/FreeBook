@@ -11,7 +11,8 @@ về app (`POST /siri/audio?token=…&id=…`) — giao thức ở `Sources/Serv
 - Hết 9999 vòng thì tự chạy lại chính nó.
 - Tự động hoá "Khi mở LiveContainer" không nằm trong file được (iOS không cho chia sẻ tự động hoá) — người dùng tự tạo.
 
-iOS 15+ chỉ nhập file đã ký: ký bằng `shortcuts sign` trên macOS (workflow `.github/workflows/siri-shortcut.yml`).
+iOS 15+ chỉ nhập file đã ký: ký bằng `shortcuts sign --mode anyone -i <file> -o <file>` trên Mac **đã đăng nhập
+iCloud** — runner GitHub không ký được (1.3.1302, `.claude/rules/ci-release.md`).
 Định dạng theo trình biên dịch Cherri (electrikmilk/cherri) + tài liệu định dạng file phím tắt; **chưa** đối chiếu với
 file xuất từ máy thật — sai khoá thì iOS báo lỗi lúc mở file, hoặc hành động hiện ô trống.
 

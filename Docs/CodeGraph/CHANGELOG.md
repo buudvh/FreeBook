@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1302] - 2026-12-13
+
+### chore: gỡ workflow ký phím tắt — Mac của CI không đăng nhập iCloud nên không ký được
+
+- Lượt chạy đầu của `siri-shortcut.yml` (1.3.1301, run 49074317182): file sinh đúng (`plutil -lint` OK, 14 hành động) nhưng `shortcuts sign` lỗi ở cả hai chế độ — `anyone`: "In order to do this, you must be signed into iCloud"; `people-who-know-me`: "Shortcuts are shared using iCloud. To share this shortcut, sign in to iCloud first". Runner GitHub không đăng nhập Apple ID được.
+- Anh Bửu chọn tự dựng tay theo hướng dẫn trong app (không gửi file lên dịch vụ ký bên thứ ba HubSign) ⇒ xoá `.github/workflows/siri-shortcut.yml`. Giữ `Tools/siri-shortcut/build_shortcut.py` cho khi có Mac đăng nhập iCloud.
+- `.claude/rules/ci-release.md`: ghi lỗi ký trên CI để đừng thử lại.
+
 ## [1.3.1301] - 2026-12-13
 
 ### feat: file phím tắt Tàng Công Các Siri dựng sẵn — script sinh file, CI ký trên Mac rồi gửi Telegram
