@@ -229,9 +229,10 @@ jobs:
         mkdir -p build/Payload
         cp -r build/FreeBook.xcarchive/Products/Applications/FreeBook.app build/Payload/
 
-        # vtts: thư mục tài sản (folder reference nằm trong gói SPM cục bộ `Vendor/vtts`) phải vào bundle đủ 3 file —
-        # thiếu thì trình đọc vtts lỗi ngay đoạn đầu (`VttsRuntime` báo thiếu tài sản), nên chặn ở đây.
-        for f in lex_en.bin vtts-vien-nu10-m-v0.11.q8.vtts vtts-ngochuyen-m-k6.q8.vtts; do
+        # vtts: thư mục tài sản (folder reference nằm trong gói SPM cục bộ `Vendor/vtts`) phải vào bundle đủ 2 file —
+        # thiếu thì trình đọc vtts lỗi ngay đoạn đầu (`VttsRuntime` báo thiếu tài sản), nên chặn ở đây. Giọng khác tải
+        # thêm từ kho dữ liệu (1.3.1304), không nằm trong IPA.
+        for f in lex_en.bin vtts-vien-nu10-m-v0.11.q8.vtts; do
           [ -s "build/Payload/FreeBook.app/vtts/$f" ] || { echo "::error::IPA thiếu vtts/$f"; exit 1; }
         done
 

@@ -14,7 +14,8 @@ public struct StorageUsageDetail: Sendable, Codable, Identifiable {
         case vieNeuTurbo
         case clonedVoices
         case nghiTTS
-        /// `TTS/Vtts` — giọng vtts tự nhập (`VttsImportedVoiceRepository`, 1.3.1043).
+        /// `TTS/Vtts` — giọng vtts tự nhập (`VttsImportedVoiceRepository`, 1.3.1043) + `TTS/VttsDownloads` — giọng vtts tải
+        /// thêm (`VttsVoiceDownloadRepository`, 1.3.1304). Giữ tên case cũ: snapshot đã lưu giải được.
         case vttsVoices
         case ttsDictionaries
         case ttsJunk
@@ -38,7 +39,7 @@ public struct StorageUsageDetail: Sendable, Codable, Identifiable {
 
     public let kind: Kind
     public let bytes: Int64
-    /// Số giọng (VieNeu Nano / Turbo, Piper, vtts tự nhập) khi đếm được rẻ; `nil` = không ghi số.
+    /// Số giọng (VieNeu Nano / Turbo, Piper, vtts tải thêm + tự nhập) khi đếm được rẻ; `nil` = không ghi số.
     public let count: Int?
     /// Dòng cháu (chỉ "Bộ đệm hệ thống" và "Không rõ chủ"), cộng lại đúng bằng `bytes`. `nil` ở bản đo cũ / dòng khác.
     /// Phải là `var … = nil` (không phải `let`): `Decodable` tự sinh bỏ qua `let` có giá trị đầu.
@@ -65,8 +66,8 @@ public struct StorageUsageDetail: Sendable, Codable, Identifiable {
             if let count, count > 0 { return "NghiTTS · \(count) giọng Piper" }
             return "NghiTTS · giọng Piper"
         case .vttsVoices:
-            if let count, count > 0 { return "vtts · \(count) giọng tự nhập" }
-            return "vtts · giọng tự nhập"
+            if let count, count > 0 { return "vtts · \(count) giọng tải thêm, tự nhập" }
+            return "vtts · giọng tải thêm, tự nhập"
         case .ttsDictionaries:
             return "Từ điển phiên âm (NghiTTS, VieNeu, vtts)"
         case .ttsJunk:

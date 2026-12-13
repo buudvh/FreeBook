@@ -2,6 +2,61 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1274] - 2026-12-10
+
+### fix: tải vô hạn diễn đàn & tin tức — giữ chỗ cắm trang {0}, nối trang lỗi có "Mở link lỗi"
+
+- Rà lại 1.3.1273 (review của Javis).
+- `PaginatedNovelLoader`: nhánh diễn đàn / tin tức của 1.3.1273 bỏ mất điều kiện chỗ cắm trang `{0}` ⇒ danh sách có `input` kiểu `.../trang-{0}` mà script không trả `data2` lại dừng ở trang 1. Tách khỏi nhánh Legado (giữ nguyên): tải tiếp khi trang vừa rồi thêm mục mới **và** (còn token trang kế **hoặc** `input` có chỗ cắm trang).
+- Màn đọc chủ đề: nối trang kế lỗi ⇒ hàng "Không tải được trang N" + "Thử lại" + "Mở link lỗi" (`ErrorLinkButton`, link dựng trong `catch` — `ForumThreadSession.edgeErrorLink`); đóng trình duyệt ⇒ `retry()` nối lại. Trước chỉ có "Thử lại" của `LoadMoreFooter` — diễn đàn chặn Cloudflare / captcha không có lối ra (bản từng trang 1.3.1269 có nút này ở mọi trang).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
+## [1.3.1273] - 2026-12-10
+
+### fix: tin tức & diễn đàn tải vô hạn — danh sách qua trang 2, chủ đề cuộn nối trang
+
+- Anh Bửu: "Tin tức phần phân trang của tin tức ko hoạt động, chỉ xem được trang 1", "Sửa lại phân trang đọc tin tức và diễn đàn thành load vô hạn".
+- **Section Khám phá tự nạp không bao giờ nạp trang 2**: `ExploreLazySectionView` gọi `LoadMoreFooter(phase:token:) { … }` — closure đuôi không nhãn bị Swift 5 khớp **ngược** vào `onRetry` (log CI 48521238524: "backward matching of the unlabeled trailing closure is deprecated; label the argument with 'onRetry'") ⇒ `onAppear` rỗng, cuộn tới cuối chỉ thấy vòng xoay. Gắn nhãn `onAppear:`. Cùng lỗi ở `NameSourceSearchView` (Tìm trong tiện ích name, 1.3.1268) — sửa luôn.
+- **Danh sách tiện ích diễn đàn / tin tức** (`PaginatedNovelLoader`, Khám phá / Thể loại / Xem thêm): đi luật của mục khám phá Legado — tải tiếp khi còn token trang kế **và** trang vừa rồi thêm mục mới (bỏ điều kiện ≥ 10 mục / trang; trang web chuyển về trang 1 ⇒ dừng, chân không xoay mãi). Loại đọc từ `plugin.json` một lần (`ExtensionContentKind.resolve(localPath:)`); truyện / phim / âm thanh giữ luật cũ.
+- **Màn đọc chủ đề cuộn vô hạn** (`ForumThreadSession`, `ForumThreadContentView`): các trang đã tải là một dãy liền, bài nối thành một danh sách, giữa hai trang có vạch "Trang N"; gần cuối (3 bài cuối hoặc chân) ⇒ nối trang kế, lỗi ⇒ "Thử lại" ở chân (bài đã tải giữ nguyên), hết token / trang không thêm bài ⇒ "Hết chủ đề". Mở giữa chừng (Kệ, nhảy trang) ⇒ hàng "Tải trang trước" ở đầu, bấm mới tải (không tự tải khi cuộn lên — chèn bài lên trên làm nội dung nhảy), tải xong cuộn về bài đầu cũ. Id dự phòng theo vị trí (`#i`, lặp ở mọi trang) thêm số trang; id của script / `floor:` bỏ trùng giữa các trang.
+- Trang đang đọc = trang của bài đầu màn hình ⇒ nhãn "Trang i/N" ở header và tiến độ (`currentChapterIndex` = trang, `currentChapterPage` = bài trong trang — nghĩa lưu không đổi). Bỏ thanh dưới ‹ Trang trước · ☰ · Trang sau › (`ForumThreadBottomBar`); "Danh sách trang" chuyển vào ngăn kéo ⋯, chạm trang đã tải ⇒ cuộn tới, chưa tải ⇒ dựng lại dãy từ trang đó.
+- Màn đọc bài báo không có phân trang (một bài) — không đổi. Tiện ích mẫu `vnexpress` v1 (repo `leech_story_ext`) gửi UA mặc định iPhone của app ⇒ VnExpress trả trang di động (`article.art_item`, không có `article.item-news` / `a.next-page`) — thử curl 2026-12-10; chưa sửa (ngoài repo này).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
+## [1.3.1272] - 2026-12-10
+
+### fix: lỗi biên dịch DiscoveryCategoryTabView (packageId tuỳ chọn)
+
+- CI 48520345344 (lần biên dịch đầu của 1.3.1268–1.3.1271) báo `DiscoveryCategoryTabView.swift:129/130`: `packageId` của view là `String?` nhưng `ExtensionContentKind.resolve(packageId:)` và tham số `packageId` mới của `DiscoveryNovelsLayoutView` cần `String` ⇒ `packageId.map { … }` / `packageId ?? ""`.
+
+## [1.3.1271] - 2026-12-10
+
+### fix: dấu "đã đọc" ở danh sách diễn đàn / tin tức tự cập nhật khi quay về từ màn đọc
+
+- Anh Bửu: "sửa luôn dấu đã đọc không tự cập nhật" (phát hiện còn lại của review mức cao 1.3.1270).
+- `ForumNewsReadMarks` là kho có khoá, không phát thay đổi ⇒ hàng `ForumNewsListRow` đọc `isRead` trong `body` giữ chữ / màu cũ tới khi danh sách tự vẽ lại. Thêm mốc `ForumNewsReadMarks.Revision` (`@MainActor @Observable`, tăng khi một mục **mới** được đánh dấu — đọc lại mục cũ chỉ dời thứ tự, không tăng); hàng đọc mốc trước khi tra ⇒ vẽ lại ngay khi màn đọc ghi dấu.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1270] - 2026-12-10
+
+### fix: diễn đàn & tin tức — nút kệ bật ngay lần mở đầu, không ghi tiến độ khi chưa có sách
+
+- Review mức cao (anh Bửu chọn) hai commit 1.3.1268 / 1.3.1269 trước khi push.
+- **Nút kệ ở header màn đọc bị khoá** khi mở chủ đề / bài báo chưa có trong thư viện: sách tạo trong `recordOpen` **sau** khi phiên đã `phase = .loaded`, còn màn đọc chỉ tra lại `Book` lúc `phase` đổi ⇒ `bookExists` của màn vẫn `false` (bài báo không bao giờ đổi `phase` nữa ⇒ khoá suốt phiên). Nay `bookExists` của `ForumThreadSession` / `NewsArticleSession` được theo dõi, màn đọc tra lại khi nó đổi.
+- `ForumNewsLibraryRecorder.ensureBook` trả `Bool` (có `Book` sau lượt này); thiếu tên / tạo lỗi ⇒ phiên giữ `bookExists = false` và **không** ghi tiến độ (trước gán cứng `true` ⇒ mỗi lần cuộn ghi tiến độ cho sách không tồn tại, log ❌), lần mở sau thử tạo lại.
+- Chưa sửa: dấu "đã đọc" của hàng danh sách (`ForumNewsReadMarks`) không tự vẽ lại khi quay về từ màn đọc.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
+## [1.3.1269] - 2026-12-10
+
+### feat: Diễn đàn & tin tức — tiện ích forum / news, màn đọc kiểu Reader, bộ vẽ HTML gốc
+
+- Anh Bửu (grill-me 2026-12-10, plan `Docs/Plans/2026-12-10-plan-forum-news-extension.md`, mockup F1–F6 bản 2 đã duyệt): loại tiện ích `forum` / `news` của vbook. `ExtensionContentKind.forum/.news` (nhóm "Diễn đàn" / "Tin tức"), item `type: forum|news` của tiện ích bất kỳ cũng mở thẳng màn đọc; loại theo sách lưu ở `ForumNewsBookKindStore`. Tìm kiếm chung bỏ hai loại (`SearchExtensionScopePolicy.searchKinds`), Tìm một nguồn vẫn chạy.
+- Danh sách: hàng ván / chủ đề / bài báo `ForumNewsListRow` (chip `<tag>`, ghim / khoá / hot, "đã đọc" — `ForumNewsReadMarks`) ở Khám phá, Thể loại, Tìm một nguồn. Khám phá: section `news_hero`, `news_list`, `board_list`, `thread_list`, section tự nạp `script` + `input` (cuộn tiếp ở section cuối), action / tab / thể loại `explore` (`ExplorePageView`).
+- Bộ vẽ HTML / Markdown gốc SwiftUI: `RichContentParser` (+ `RichEmbedDetector`, `RichMarkdownParser`) ⇒ `RichBlock`, `RichContentView` (ảnh có header, trình xem ảnh, video / âm thanh AVPlayer, embed xem trước + phát tại chỗ, trích dẫn thu gọn, bảng).
+- Màn đọc `ForumNewsReaderScreen`: chữ theo cài đặt Reader, dịch ba cấp + nút dịch Reader, nhấn giữ khối ⇒ chữ gốc; chủ đề phân trang ‹ ☰ › (`ForumThreadSession`, token trang `ForumThreadPageStore`, sheet `ForumPageListSheet` 0,88), bài báo + Ý kiến (`NewsArticleSession`, `AllCommentsView`). Vào Lịch sử / Kệ như truyện (`ForumNewsLibraryRecorder`): `currentChapterIndex` = trang, `currentChapterPage` = bài / khối (nghĩa thứ tư). Sheet nhấn giữ ẩn Đổi nguồn / Tải / Xuất; kiểm chương mới bỏ qua.
+- Tiện ích mẫu `vnexpress` ở repo `leech_story_ext` (đã push). Chưa build / chưa thử trên máy (Windows).
+
 ## [1.3.1268] - 2026-12-10
 
 ### feat: Name từ tiện ích — loại tiện ích "name" lấy bộ name từ trang truyện vào Name riêng

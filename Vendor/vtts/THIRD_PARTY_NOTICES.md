@@ -16,19 +16,22 @@ Ghi chú của FreeBook, đặt cạnh `LICENSE` / `NOTICE` nguyên văn của v
 |---|---|---|---|
 | `vtts/vtts-vien-nu10-m-v0.11.q8.vtts` | GitHub release `v0.11.0` của `tuanpmt/vtts` (từ 1.3.1052; `nu-10` = model v0.9.1 train joint 80k bước), khớp dòng tương ứng của `SHA256SUMS` release | Apache-2.0, như repo vtts | Có (`FreeBook.app/vtts/`) |
 | `extra/vtts-vien-nu10-s-v0.11.q8.vtts` | Như trên (bản S, dự trữ) | Apache-2.0 | Không |
-| `vtts/vtts-ngochuyen-m-k6.q8.vtts` (giọng "Nữ · Ngọc Huyền", 1.3.1044; bản k6 từ 1.3.1131) | FreeBook tự train (mục bên dưới), SHA256 ở `LOCAL_SHA256SUMS` | **CC BY-NC 4.0** (theo dữ liệu train) | Có |
-
-Giọng `nam-1` (release, Apache-2.0) và giọng "Nữ · Google Dịch" (tự train, 1.3.1046) **đã gỡ khỏi repo và IPA ở 1.3.1135**
-(anh Bửu); bản từ 1.3.1046 tới 1.3.1134 có chứa chúng — mục Google Dịch bên dưới giữ để ghi nguồn cho các bản đó.
 | `vtts/lex_en.bin` (VLEX: từ điển tiếng Anh + bảng letter-to-sound) | Dựng bằng `tools/scripts/frontend/build_lexicon.py` từ `cmudict/cmudict.dict` (SHA256 ở `LOCAL_SHA256SUMS`) | Phần dẫn xuất từ CMUdict theo **BSD 2-clause** — `LICENSE-cmudict.txt` | Có |
 | `cmudict/cmudict.dict` | **CMU Pronouncing Dictionary**, `cmusphinx/cmudict` commit `74790861f652b15e4ac49015a90074ad62a27690` (SHA256 trùng mức `tools/src/vtts/frontend/en/cmudict.py` ghim) | **BSD 2-clause** — `LICENSE-cmudict.txt` | Không |
+
+Giọng `nam-1` (release, Apache-2.0) và giọng "Nữ · Google Dịch" (tự train, 1.3.1046) **đã gỡ khỏi repo và IPA ở 1.3.1135**
+(anh Bửu); bản từ 1.3.1046 tới 1.3.1134 có chứa chúng — mục Google Dịch bên dưới giữ để ghi nguồn cho các bản đó. Giọng
+"Nữ · Ngọc Huyền" (`vtts-ngochuyen-m-k6.q8.vtts`, CC BY-NC 4.0) nằm trong repo + IPA từ 1.3.1044 tới 1.3.1303; **từ
+1.3.1304** nó cùng `nu-en` (release `v0.13.0`, Apache-2.0) và `nam-1` (release `v0.11.0`, Apache-2.0) là **giọng tải thêm**
+từ `tts/vtts/` của kho Hugging Face `raikiri1498/TangCongCacData` (README ở đó ghi nguồn + giấy phép từng file, kèm
+`LICENSE` / `NOTICE` của vtts) — không còn trong repo / IPA.
 
 **CMUdict** — Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved. Repo phân phối CMUdict ở dạng
 nguồn (`cmudict.dict`, điều khoản 1) và IPA phân phối dạng nhị phân dẫn xuất (`lex_en.bin`, điều khoản 2) ⇒ cả hai phải
 kèm thông báo bản quyền, danh sách điều kiện và lời từ chối bảo đảm: toàn văn ở `LICENSE-cmudict.txt` (lấy từ đúng
 commit ghim ở trên). `NOTICE` của vtts cũng ghi CMUdict cho blob từ điển này.
 
-## Giọng Ngọc Huyền (`vtts/vtts-ngochuyen-m-k6.q8.vtts`)
+## Giọng Ngọc Huyền (`vtts-ngochuyen-m-k6.q8.vtts` — tải thêm từ 1.3.1304)
 
 Model dẫn xuất (adapted material) do FreeBook train, phân phối theo **Creative Commons Attribution-NonCommercial 4.0
 International** (https://creativecommons.org/licenses/by-nc/4.0/) — **chỉ dùng phi thương mại**: app phát hành miễn
@@ -43,7 +46,7 @@ phí, không quảng cáo, không thu phí; muốn thương mại hoá phải b�
   `rhasspy/piper-voices` gắn MIT, model card ghi dữ liệu VAIS-1000 theo CC BY 4.0 —
   https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus).
 - **Kiến trúc + trainer + runtime**: vtts (Apache-2.0, như mục Mã nguồn).
-- **Lượt train của file đang đóng vào app**: lượt Kaggle `vtts-k6` (2026-11-28) chạy tiếp bản trò từ checkpoint joint
+- **Lượt train của file** (đóng vào app 1.3.1131 – 1.3.1303, nay tải thêm): lượt Kaggle `vtts-k6` (2026-11-28) chạy tiếp bản trò từ checkpoint joint
   20k bước của lượt `vtts-k4` (2026-11-22) lên joint **80k** bước theo công thức chưng cất của upstream v0.9.1; cùng thầy,
   cùng dữ liệu (không thêm nguồn dữ liệu nào) ⇒ giấy phép giữ nguyên.
 

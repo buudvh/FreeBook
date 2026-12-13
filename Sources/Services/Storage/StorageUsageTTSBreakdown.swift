@@ -6,7 +6,8 @@ import Foundation
 /// Thứ tự xét: rác (mục của `JunkScanner` nằm dưới `FreeBook/`) trước, rồi theo thư mục owner. Bố cục chép từ owner
 /// (`JunkPaths`): `TTS/VieNeu/{Models,Assets}` = Nano (kể cả graph nhân bản Nano + gói nhân bản Turbo cất chung `Models/`),
 /// `TTS/VieNeu/CoreML` = Tăng tốc Core ML, `TTS/VieNeuTurbo/{Models,Voices}` = Turbo, hai `CustomVoices/` = giọng nhân bản,
-/// `TTS/Models` = Piper (NghiTTS), `TTS/Vtts` = giọng vtts tự nhập (1.3.1043), file nằm ngay trong `TTS/` = từ điển (phiên âm NghiTTS / VieNeu, bộ thay thế ký tự, bản
+/// `TTS/Models` = Piper (NghiTTS), `TTS/Vtts` = giọng vtts tự nhập (1.3.1043), `TTS/VttsDownloads` = giọng vtts tải thêm
+/// (1.3.1304), file nằm ngay trong `TTS/` = từ điển (phiên âm NghiTTS / VieNeu, bộ thay thế ký tự, bản
 /// phiên âm lại + bản sao lưu của nó), còn lại = "Khác của TTS" (mỗi lần đo ghi một dòng log ~10 mục lớn nhất của nó).
 enum StorageUsageTTSBreakdown {
     struct Result {
@@ -37,7 +38,8 @@ enum StorageUsageTTSBreakdown {
     /// Các thư mục `classify` nhận ra — chỉ để gom mục "Khác của TTS" trong log (`StorageRelativePath.groupingRoot`).
     private static let knownFolders = [
         "TTS/VieNeu/CustomVoices", "TTS/VieNeuTurbo/CustomVoices", "TTS/VieNeu/CoreML", "TTS/VieNeu/Models",
-        "TTS/VieNeu/Assets", "TTS/VieNeuTurbo/Models", "TTS/VieNeuTurbo/Voices", "TTS/Models", "TTS/Vtts"
+        "TTS/VieNeu/Assets", "TTS/VieNeuTurbo/Models", "TTS/VieNeuTurbo/Voices", "TTS/Models", "TTS/Vtts",
+        "TTS/VttsDownloads"
     ]
 
     /// `root` = thư mục của loại TTS (`StorageUsageCategory.tts`); `junk` = lượt quét rác cùng lần đo.
@@ -92,7 +94,7 @@ enum StorageUsageTTSBreakdown {
         if inside("TTS/VieNeu/Models") || inside("TTS/VieNeu/Assets") { return .vieNeuNano }
         if inside("TTS/VieNeuTurbo/Models") || inside("TTS/VieNeuTurbo/Voices") { return .vieNeuTurbo }
         if inside("TTS/Models") { return .nghiTTS }
-        if inside("TTS/Vtts") { return .vttsVoices }
+        if inside("TTS/Vtts") || inside("TTS/VttsDownloads") { return .vttsVoices }
         if relative.hasPrefix("TTS/"), !relative.dropFirst("TTS/".count).contains("/") { return .ttsDictionaries }
         return .ttsOther
     }
@@ -136,11 +138,16 @@ enum StorageUsageTTSBreakdown {
         return count > 0 ? count : nil
     }
 
-    /// Mỗi giọng vtts tự nhập là một file `<tên>.vtts` trong `TTS/Vtts/` (`VttsImportedVoiceRepository`).
+    /// Mỗi giọng vtts tự nhập là một file `<tên>.vtts` trong `TTS/Vtts/` (`VttsImportedVoiceRepository`); mỗi giọng tải
+    /// thêm là một file mang tên ghim của danh mục trong `TTS/VttsDownloads/` (`VttsVoiceDownloadRepository`).
     private static func vttsVoiceCount() -> Int? {
-        let folder = JunkPaths.ttsRoot.appendingPathComponent("Vtts", isDirectory: true)
-        let count = JunkScanner.children(of: folder)
+        let imported = JunkPaths.ttsRoot.appendingPathComponent("Vtts", isDirectory: true)
+        let downloaded = JunkPaths.ttsRoot.appendingPathComponent("VttsDownloads", isDirectory: true)
+        let count = JunkScanner.children(of: imported)
             .filter { VttsImportedVoiceRepository.isSafeFileName($0.lastPathComponent) }
+            .count
+            + JunkScanner.children(of: downloaded)
+            .filter { VttsVoiceDownloadRepository.isCatalogFileName($0.lastPathComponent) }
             .count
         return count > 0 ? count : nil
     }

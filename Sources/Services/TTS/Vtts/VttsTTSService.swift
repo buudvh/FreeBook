@@ -42,7 +42,7 @@ final class VttsTTSService: LocalTTSEngine, @unchecked Sendable {
 
     private init() {}
 
-    /// Đủ tài sản trong bundle (2 model + từ điển). Chỉ kiểm file ⇒ gọi được từ main.
+    /// Đủ tài sản trong bundle (giọng có sẵn + từ điển). Chỉ kiểm file ⇒ gọi được từ main.
     var isAvailable: Bool { VttsRuntime.isAvailable }
 
     var engineStatus: String {
@@ -51,10 +51,16 @@ final class VttsTTSService: LocalTTSEngine, @unchecked Sendable {
 
     let textProfile: OfflineTTSTextProfile = .vtts
 
-    /// Nạp handle của giọng (mmap model + từ điển) — đoạn đầu không phải chờ. Idempotent.
+    /// Nạp handle của giọng (mmap model + từ điển) — đoạn đầu không phải chờ. Idempotent. Giọng tải thêm chưa có trên máy
+    /// ⇒ nạp giọng mặc định (`VttsVoice.resolvePlayable`), ghi một dòng log.
     func prepare(voice: String) async throws {
         guard isAvailable else { throw VttsRuntime.Failure.missingAssets }
-        try await runtime.prepare(voice: VttsVoice.resolve(voice))
+        let playable = VttsVoice.resolvePlayable(voice)
+        let chosen = VttsVoice.resolve(voice)
+        if playable.id != chosen.id {
+            AppLogger.shared.log("🗣️ [Vtts] Giọng \(chosen.id) chưa tải ⇒ đọc bằng \(playable.id)")
+        }
+        try await runtime.prepare(voice: playable)
     }
 
     /// Nhả handle của mọi giọng (khi trình đọc rời vtts). Không chặn — gọi được từ main.
@@ -93,7 +99,7 @@ final class VttsTTSService: LocalTTSEngine, @unchecked Sendable {
         requestID: UUID = UUID(),
         synthesisKey: String? = nil
     ) async throws -> (data: Data, pcmDuration: Double, queueWaitMs: Double, synthesisMs: Double) {
-        let resolved = VttsVoice.resolve(voice)
+        let resolved = VttsVoice.resolvePlayable(voice)
         let nativeSpeed = Self.clampedNativeSpeed(speed)
         let effectiveKey = synthesisKey ?? Self.makeDefaultSynthesisKey(
             text: text, voice: resolved, speed: nativeSpeed, boundaryKind: boundaryKind

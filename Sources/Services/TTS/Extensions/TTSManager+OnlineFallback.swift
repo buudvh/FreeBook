@@ -283,7 +283,7 @@ extension TTSManager {
             let name = VieNeuVoiceDirectory.shared.entry(for: selection)?.name ?? selection.voiceId
             return "\(engine.title) · \(name)"
         case .vtts:
-            return "\(engine.title) · \(VttsVoice.resolve(storedVttsVoice).displayName)"
+            return "\(engine.title) · \(VttsVoice.resolvePlayable(storedVttsVoice).displayName)"
         }
     }
 }

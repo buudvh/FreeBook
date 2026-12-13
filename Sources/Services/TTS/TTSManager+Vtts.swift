@@ -103,7 +103,8 @@ extension TTSManager {
     // MARK: - Giọng
 
     /// Giọng vtts đã lưu — chung cho trình đọc chính, giọng dự phòng và sheet chọn giọng. Luôn là một giọng có thật
-    /// (`VttsVoice.resolve`). `nonisolated`: đọc `UserDefaults` thuần, gọi được ngoài `MainActor`.
+    /// (`VttsVoice.resolve`) — giọng tải thêm thì có thể **chưa tải** (giữ lựa chọn; tổng hợp đọc bằng giọng mặc định qua
+    /// `VttsVoice.resolvePlayable`). `nonisolated`: đọc `UserDefaults` thuần, gọi được ngoài `MainActor`.
     nonisolated static var storedVttsVoice: String {
         let saved = UserDefaults.standard.string(forKey: VttsSettings.voiceKey) ?? VttsVoice.defaultVoice.id
         return VttsVoice.resolve(saved).id

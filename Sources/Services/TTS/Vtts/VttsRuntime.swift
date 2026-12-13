@@ -59,16 +59,21 @@ final class VttsRuntime: @unchecked Sendable {
     }
 
     private let queue = DispatchQueue(label: "com.raikiri1498.FreeBook.vtts.runtime", qos: .userInitiated)
-    /// Chỉ đọc / ghi trên `queue`. Khoá = `VttsVoice.id` (giọng có sẵn lẫn giọng tự nhập).
+    /// Chỉ đọc / ghi trên `queue`. Khoá = `VttsVoice.id` (giọng có sẵn, tải thêm lẫn tự nhập).
     private var handles: [String: OpaquePointer] = [:]
 
     private init() {}
 
-    /// File model của giọng: giọng có sẵn ⇒ bundle; giọng tự nhập ⇒ `FreeBook/TTS/Vtts/` (chỉ khi file còn).
+    /// File model của giọng: giọng có sẵn ⇒ bundle; giọng tải thêm ⇒ `FreeBook/TTS/VttsDownloads/`; giọng tự nhập ⇒
+    /// `FreeBook/TTS/Vtts/` (hai loại sau chỉ khi file còn).
     static func modelURL(for voice: VttsVoice) -> URL? {
         switch voice.source {
         case .bundled(let fileName):
             return Bundle.main.url(forResource: fileName, withExtension: nil, subdirectory: assetSubdirectory)
+        case .downloadable:
+            guard let url = VttsVoiceDownloadRepository.fileURL(for: voice),
+                  FileManager.default.fileExists(atPath: url.path) else { return nil }
+            return url
         case .imported(let fileName):
             guard let url = VttsImportedVoiceRepository.fileURL(fileName: fileName),
                   FileManager.default.fileExists(atPath: url.path) else { return nil }
@@ -80,8 +85,8 @@ final class VttsRuntime: @unchecked Sendable {
         Bundle.main.url(forResource: lexiconFileName, withExtension: nil, subdirectory: assetSubdirectory)
     }
 
-    /// Đủ tài sản trong bundle (2 model + VLEX — giọng tự nhập cũng cần VLEX). Chỉ kiểm file, không đụng hàng đợi ⇒ gọi
-    /// được từ main. Bundle không đổi lúc chạy nên tính một lần.
+    /// Đủ tài sản trong bundle (giọng có sẵn `nu-10` + VLEX — giọng tải thêm / tự nhập cũng cần VLEX). Chỉ kiểm file, không
+    /// đụng hàng đợi ⇒ gọi được từ main. Bundle không đổi lúc chạy nên tính một lần.
     static let isAvailable: Bool = {
         guard lexiconURL != nil else { return false }
         return VttsVoice.bundled.allSatisfy { modelURL(for: $0) != nil }
@@ -127,7 +132,8 @@ final class VttsRuntime: @unchecked Sendable {
         }
     }
 
-    /// Nhả handle của **một** giọng (giọng tự nhập vừa bị xoá / thay file). Không chặn; giọng chưa nạp ⇒ không làm gì.
+    /// Nhả handle của **một** giọng (giọng tải thêm / tự nhập vừa bị xoá / thay file). Không chặn; giọng chưa nạp ⇒ không
+    /// làm gì.
     func release(voiceId: String) {
         queue.async { [self] in
             guard let handle = handles.removeValue(forKey: voiceId) else { return }
@@ -136,7 +142,8 @@ final class VttsRuntime: @unchecked Sendable {
         }
     }
 
-    /// Nạp thử một file model lạ (nhập giọng, `VttsImportedVoiceRepository`): handle **riêng** trên hàng đợi, đọc thử một
+    /// Nạp thử một file model lạ (nhập giọng `VttsImportedVoiceRepository`, tải giọng `VttsVoiceDownloadRepository`): handle
+    /// **riêng** trên hàng đợi, đọc thử một
     /// câu ngắn rồi nhả ngay — không vào `handles`. File hỏng / khác phiên bản runtime ⇒ ném lỗi nạp / tổng hợp.
     func validateModel(at url: URL) async throws -> ModelCheck {
         guard let lexiconURL = Self.lexiconURL else { throw Failure.missingAssets }
@@ -178,8 +185,8 @@ final class VttsRuntime: @unchecked Sendable {
 
     private func loadHandle(_ voice: VttsVoice) throws -> (handle: OpaquePointer, loadMs: Double?) {
         if let existing = handles[voice.id] { return (existing, nil) }
-        if voice.isImported, Self.modelURL(for: voice) == nil {
-            AppLogger.shared.log("❌ [Vtts] Không thấy file giọng tự nhập \(voice.fileName)")
+        if !voice.isBundled, Self.modelURL(for: voice) == nil {
+            AppLogger.shared.log("❌ [Vtts] Không thấy file giọng \(voice.id) (\(voice.fileName))")
             throw Failure.voiceFileMissing(voice: voice.displayName)
         }
         guard let modelURL = Self.modelURL(for: voice), let lexiconURL = Self.lexiconURL else {
