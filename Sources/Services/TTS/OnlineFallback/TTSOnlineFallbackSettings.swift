@@ -38,9 +38,10 @@ enum TTSOnlineFallbackSettings {
         set { UserDefaults.standard.set(newValue?.rawValue ?? "", forKey: toolKey) }
     }
 
-    /// Trình đọc chính đi qua mạng (TTS tiện ích) — chỉ khi đó mới có giọng dự phòng.
+    /// Trình đọc chính đi đường remote (TTS tiện ích, "Siri giọng hay (Phím tắt)" — phím tắt chưa chạy / lỗi thì giọng dự
+    /// phòng đọc thay) — chỉ khi đó mới có giọng dự phòng.
     static func isOnlineTool(_ tool: String) -> Bool {
-        TTSManager.isExtensionTool(tool)
+        TTSManager.isRemoteEngine(tool)
     }
 
     /// Khoá tốc độ phát của engine — đúng khoá `TTSManager.loadParamsForCurrentTool` đọc khi engine đó là trình đọc chính.

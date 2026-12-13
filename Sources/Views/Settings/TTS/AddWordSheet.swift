@@ -232,7 +232,8 @@ struct AddWordSheet: View {
         case .vtts: return "vtts"
         case .tool(let tool): return Self.toolPrefix + tool
         case .chooseAtSave:
-            switch TTSManager.shared.tool {
+            // "Siri giọng hay (Phím tắt)" dùng từ điển của Siri.
+            switch SiriShortcutTTSSettings.pronunciationTool(for: TTSManager.shared.tool) {
             case TTSJapaneseTransliterationSettings.vieNeuTool: return "vieNeu"
             case TTSJapaneseTransliterationSettings.vttsTool: return "vtts"
             case let tool where TTSToolPhoneticDictionary.supports(tool): return Self.toolPrefix + tool

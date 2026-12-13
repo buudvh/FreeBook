@@ -18,7 +18,7 @@ import Foundation
 extension TTSManager {
     func handleOnlinePrefetchFailure(_ error: Error) {
         let isTimeout = error is TTSSynthesisTimeoutError
-        let isOffline = !isTimeout && !TTSNetworkReachability.shared.isSatisfied
+        let isOffline = !isTimeout && remoteEngineIsOffline
         guard isTimeout || isOffline else { return }
         guard let engine = TTSOnlineFallbackSettings.engine, TTSOnlineFallbackSettings.isOnlineTool(tool) else { return }
         // Chỉ khi đang đọc: tạm dừng thì chưa cần tiếng, lúc đọc lại đoạn đang đọc tự quyết (`playWithOnlineFallbackIfNeeded`).

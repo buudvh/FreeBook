@@ -35,6 +35,8 @@ enum RemoteTTSAttemptPolicy {
     static func isRetryable(_ error: Error) -> Bool {
         if error is CancellationError { return false }
         if error is TTSSynthesisTimeoutError { return true }
+        // Phím tắt chưa chạy / gửi về không phải âm thanh / máy chủ 127.0.0.1 không lên: thử lại ngay cũng vậy.
+        if error is SiriShortcutTTSError { return false }
         let nsError = error as NSError
         switch nsError.domain {
         case NSURLErrorDomain:

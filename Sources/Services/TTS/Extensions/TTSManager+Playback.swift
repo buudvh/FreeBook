@@ -62,6 +62,7 @@ extension TTSManager {
                     prefetchDelayMs: 0
                 ) {
                     try await service.synthesizeData(
+                        tool: engineName,
                         text: text,
                         voice: voice,
                         localPath: localPath,
@@ -103,12 +104,13 @@ extension TTSManager {
                         synthesisMs: synMs
                     )
                 }
-                AppLogger.shared.log("❌ Lỗi Extension TTS: \(error.localizedDescription)")
+                let label = engineName == SiriShortcutTTSSettings.tool ? "Siri giọng hay" : "Extension TTS"
+                AppLogger.shared.log("❌ Lỗi \(label): \(error.localizedDescription)")
                 self.preloadedData.removeValue(forKey: index)
                 self.currentPlaybackId = nil
                 if self.switchToOnlineFallback(after: error) { return }
                 self.pause()
-                TTSPresentationEventCenter.shared.send(.showToast(message: "Lỗi Extension TTS: \(error.localizedDescription). Tạm dừng đọc.", type: .error))
+                TTSPresentationEventCenter.shared.send(.showToast(message: "Lỗi \(label): \(error.localizedDescription). Tạm dừng đọc.", type: .error))
             }
         }
     }

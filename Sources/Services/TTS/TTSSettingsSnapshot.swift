@@ -80,7 +80,9 @@ struct TTSSettingsSnapshot: Equatable {
             numericNormalization: UserDefaults.standard.object(forKey: PreprocessorSettingKey.numericNormalizationEnabled) as? Bool ?? true,
             dictionaryReplacement: UserDefaults.standard.object(forKey: PreprocessorSettingKey.dictionaryReplacementEnabled) as? Bool ?? true,
             transliteration: UserDefaults.standard.object(forKey: PreprocessorSettingKey.transliterationEnabled) as? Bool ?? true,
-            japaneseTransliteration: TTSJapaneseTransliterationSettings.isEnabled(forTool: tool),
+            japaneseTransliteration: TTSJapaneseTransliterationSettings.isEnabled(
+                forTool: SiriShortcutTTSSettings.pronunciationTool(for: tool)
+            ),
             onlineFallback: TTSOnlineFallbackSettings.fingerprint(mainTool: tool),
             vttsNativeSpeedMax: TTSManager.vttsNativeSpeedMax,
             vttsDictionaryEnabled: VttsPhoneticDictionary.isEnabled,

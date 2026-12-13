@@ -10,7 +10,8 @@ import SwiftUI
 extension TTSSettingsView {
     var pronunciationSection: some View {
         Section {
-            TTSReaderPronunciationRows(tool: ttsManager.tool, vieNeuFlags: vieNeuJapaneseFlags)
+            // "Siri giọng hay (Phím tắt)" dùng từ điển phiên âm + "Phiên âm tiếng Nhật" của Siri.
+            TTSReaderPronunciationRows(tool: SiriShortcutTTSSettings.pronunciationTool(for: ttsManager.tool), vieNeuFlags: vieNeuJapaneseFlags)
             Button { showingReplacementManagerSheet = true } label: {
                 HStack(spacing: 12) {
                     TTSSettingsIconLabel("Thay thế ký tự", icon: .system("pencil"))
@@ -30,7 +31,7 @@ extension TTSSettingsView {
 
     private var pronunciationHelpParagraphs: [LocalizedStringKey] {
         let tool = ttsManager.tool
-        var paragraphs = TTSReaderPronunciationRows.helpParagraphs(forTool: tool)
+        var paragraphs = TTSReaderPronunciationRows.helpParagraphs(forTool: SiriShortcutTTSSettings.pronunciationTool(for: tool))
         if TTSManager.isLocalEngine(tool) {
             paragraphs += TTSNumericNormalizationRow.helpParagraphs
         }

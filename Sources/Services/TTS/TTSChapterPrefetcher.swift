@@ -203,7 +203,7 @@ internal final class TTSChapterPrefetcher {
                     offset: 0,
                     prefetchDelayMs: 0
                 ) {
-                    try await extService.synthesizeData(text: textToSpeak, voice: key.selectedVoice, localPath: key.extensionLocalPath, configJson: key.extensionConfigJson)
+                    try await extService.synthesizeData(tool: key.tool, text: textToSpeak, voice: key.selectedVoice, localPath: key.extensionLocalPath, configJson: key.extensionConfigJson)
                 }
             } else {
                 throw CancellationError()
