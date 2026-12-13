@@ -30,18 +30,8 @@ extension TTSManager {
     /// `nonisolated`) đều phải `await`. Đây là so sánh chuỗi thuần tuý nên **không** cần nhảy actor.
     ///
     /// vtts (2026-11-20) được thêm vào **cùng lúc** ở đây và ở `isLocalEngine` — đúng bài học hai lỗi VieNeu kể trên.
-    ///
-    /// "Siri giọng hay (Phím tắt)" (`SiriShortcutTTSSettings.tool`, 2026-12-13) **không** phải tiện ích (không có gói,
-    /// `packageId`, cấu hình JS) nhưng đi **đường remote** như tiện ích — hỏi "đường phát nào?" thì dùng `isRemoteEngine`,
-    /// hỏi "có tiện ích để tra không?" mới dùng hàm này.
     nonisolated static func isExtensionTool(_ tool: String) -> Bool {
-        tool != "system" && tool != "nghitts" && tool != "vieneu" && tool != "vtts" && tool != SiriShortcutTTSSettings.tool
-    }
-
-    /// `true` khi `tool` tổng hợp qua **đường remote** (`playExtensionTTS`, `RemoteTTSSynthesisCoordinator`, `AVAudioPlayer`
-    /// + `preloadedData`): TTS tiện ích và "Siri giọng hay (Phím tắt)".
-    nonisolated static func isRemoteEngine(_ tool: String) -> Bool {
-        tool != "system" && !isLocalEngine(tool)
+        tool != "system" && tool != "nghitts" && tool != "vieneu" && tool != "vtts"
     }
 
     /// `true` khi `tool` là engine chạy **trên máy** và đi chung đường phát của NghiTTS (queue + cửa sổ
@@ -260,10 +250,6 @@ extension TTSManager {
         case "system":
             chunkLength = 100
             prefetchDelayMs = 350
-        case SiriShortcutTTSSettings.tool:
-            // Trùng `applySiriShortcutParamsIfNeeded()`; số đoạn nạp trước cố định, không có hàng chỉnh.
-            chunkLength = SiriShortcutTTSSettings.defaultChunkLength
-            prefetchDelayMs = SiriShortcutTTSSettings.prefetchDelayMs
         default:
             let parsed = parseExtensionConfigParams(jsonString: extensionConfigJson, localPath: extensionLocalPath)
             if parsed.preloadSize == nil { extPrefetchCount = 2 }
@@ -288,7 +274,6 @@ extension TTSManager {
         case "nghitts": key = "nghittsRate"
         case "vieneu": key = VieNeuSettingsKey.rate
         case VttsSettings.tool: key = VttsSettings.rateKey
-        case SiriShortcutTTSSettings.tool: key = SiriShortcutTTSSettings.rateKey
         default: key = "extRate_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -303,7 +288,6 @@ extension TTSManager {
         case "nghitts": key = "nghittsPitch"
         case "vieneu": key = VieNeuSettingsKey.pitch
         case VttsSettings.tool: key = VttsSettings.pitchKey
-        case SiriShortcutTTSSettings.tool: return // không có cao độ (chỉnh trong phím tắt nếu cần)
         default: key = "extPitch_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -328,7 +312,6 @@ extension TTSManager {
             AppLogger.shared.logTTSVerbose("[TTSRoute] persistVoice engine=vieneu chon=\(VieNeuVoiceSelection.stored.storageValue) value=\(value)")
             return
         case VttsSettings.tool: key = VttsSettings.voiceKey
-        case SiriShortcutTTSSettings.tool: return // giọng chọn trong phím tắt, `selectedVoice` cố định
         default: key = "extVoice_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -344,7 +327,6 @@ extension TTSManager {
         case "nghitts": key = "nghittsChunk"
         case "vieneu": key = VieNeuSettingsKey.chunk
         case VttsSettings.tool: key = VttsSettings.chunkKey
-        case SiriShortcutTTSSettings.tool: key = SiriShortcutTTSSettings.chunkKey
         default: key = "extChunkUser_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)

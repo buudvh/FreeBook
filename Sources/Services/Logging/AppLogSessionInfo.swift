@@ -80,7 +80,6 @@ struct AppLogSessionInfo {
         case TTSManager.VttsSettings.tool: return "vtts · \(TTSManager.storedVttsVoice)"
         case "nghitts": return "NghiTTS · \(defaults.string(forKey: "nghittsVoice") ?? "?")"
         case "system": return "Siri · \(defaults.string(forKey: "systemVoice") ?? "?")"
-        case SiriShortcutTTSSettings.tool: return "Siri phím tắt · cổng \(SiriShortcutTTSSettings.port)"
         default: return "\(tool) · \(defaults.string(forKey: "extVoice_\(tool)") ?? "?")"
         }
     }

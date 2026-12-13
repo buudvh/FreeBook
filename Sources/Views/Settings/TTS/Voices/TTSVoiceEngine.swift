@@ -10,10 +10,10 @@ enum TTSVoiceEngine: Hashable, Identifiable {
     /// Tiện ích TTS — `packageId` là `tool` của trình đọc.
     case ext(packageId: String)
 
-    /// `nil` cho VieNeu và "Siri giọng hay (Phím tắt)" (giọng chọn trong phím tắt — `SiriShortcutSettingsSection.VoiceRow`).
+    /// `nil` cho VieNeu.
     init?(tool: String) {
         switch tool {
-        case "vieneu", SiriShortcutTTSSettings.tool: return nil
+        case "vieneu": return nil
         case "system": self = .siri
         case "nghitts": self = .nghi
         case TTSManager.VttsSettings.tool: self = .vtts

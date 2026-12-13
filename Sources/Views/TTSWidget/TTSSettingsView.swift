@@ -5,8 +5,8 @@ import SwiftData
 /// sau nút "?" (`TTSSettingsSectionHeader`), hàng cao cố định (không hàng nào xổ ra / chèn thêm khi thao tác).
 ///
 /// Thứ tự thẻ: (1) giọng đọc + "Trình đọc" (`+Reader`) · (2) "Tốc độ" (`+Speed`) · "Âm lượng" (vtts / NghiTTS / VieNeu,
-/// `TTSOfflineVolumeSection`, 1.3.1294) · "Phím tắt" (Siri giọng hay, `SiriShortcutSettingsSection`) · "Đọc lai Nano ·
-/// Turbo" (VieNeu) / "Khi giọng online lỗi" (TTS tiện ích, Siri giọng hay) · "Phát âm" (`+Pronunciation`) · "Nâng cao" (`+Advanced`, bộ đệm ở trang con
+/// `TTSOfflineVolumeSection`, 1.3.1294) · "Đọc lai Nano · Turbo" (VieNeu) /
+/// "Khi giọng online lỗi" (TTS tiện ích) · "Phát âm" (`+Pronunciation`) · "Nâng cao" (`+Advanced`, bộ đệm ở trang con
 /// `TTSBufferSettingsView` khi trình đọc có từ hai thiết lập). Mọi cài đặt cũ còn lối vào; khoá / logic không đổi.
 struct TTSSettingsView: View {
     /// `true` ⇒ màn gốc của vỏ `TTSSettingsSheet` (từ 2026-12-05 là màn **toàn màn** mở từ "Giọng đọc" của sheet nghe,
@@ -62,9 +62,7 @@ struct TTSSettingsView: View {
         Form { Group {
             // Thẻ đầu: giọng đọc (bấm ⇒ sheet chọn giọng của trình đọc) + "Trình đọc".
             Section {
-                if ttsManager.tool == SiriShortcutTTSSettings.tool {
-                    SiriShortcutSettingsSection.VoiceRow() // giọng nằm trong phím tắt
-                } else if let engine = TTSVoiceEngine(tool: ttsManager.tool) {
+                if let engine = TTSVoiceEngine(tool: ttsManager.tool) {
                     TTSReaderVoiceSummaryRow(engine: engine) { voicePickerEngine = engine }
                 } else {
                     vieNeuVoicePicker
@@ -73,11 +71,6 @@ struct TTSSettingsView: View {
             }
 
             speedSection
-
-            // "Siri giọng hay (Phím tắt)" (2026-12-13): trạng thái phím tắt, chạy, URL + mã, cổng, hướng dẫn.
-            if ttsManager.tool == SiriShortcutTTSSettings.tool {
-                SiriShortcutSettingsSection()
-            }
 
             // Âm lượng phát của trình đọc offline (1.3.1294) — ngay dưới Tốc độ; Siri / TTS tiện ích không có.
             if let volumeEngine = TTSOfflineVolumeSettings.Engine(rawValue: ttsManager.tool) {

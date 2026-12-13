@@ -42,7 +42,6 @@ enum TTSNextChapterPrefixSynthesizer {
             prefetchDelayMs: prefetchDelayMs
         ) {
             try await extService.synthesizeData(
-                tool: key.tool,
                 text: textToSpeak,
                 voice: key.selectedVoice,
                 localPath: key.extensionLocalPath,

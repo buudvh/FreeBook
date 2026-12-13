@@ -68,7 +68,7 @@ extension TTSManager {
         AppLogger.shared.log(
             "❌ [TTSFallback] \(onlineFallbackOnlineName) hết lượt thử (\(error.localizedDescription)) ⇒ đọc tiếp bằng giọng dự phòng \(engine.title)"
         )
-        activateOnlineFallback(engine: engine, offline: remoteEngineIsOffline)
+        activateOnlineFallback(engine: engine, offline: !TTSNetworkReachability.shared.isSatisfied)
         updatePrefetchWindow()
         return true
     }

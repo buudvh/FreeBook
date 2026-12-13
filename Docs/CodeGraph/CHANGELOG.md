@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1303] - 2026-12-13
+
+### revert: gỡ trình đọc Siri giọng hay (Phím tắt) — máy đang chọn tự về vtts
+
+- Anh Bửu: "không được, bỏ cách này đi, revert lại trình đọc siri qua phím tắt đi".
+- Revert code của 1.3.1299–1.3.1302 (6425cf33, 09289f00, cd07553b, c50c7c07): bỏ trình đọc `siriShortcut`, máy chủ 127.0.0.1, hàng việc, thẻ cài đặt + hướng dẫn, `isRemoteEngine` / `remoteEngineIsOffline`, `ExtTTSService.synthesizeData(tool:…)`, script `Tools/siri-shortcut/`. Các đường remote / giọng dự phòng / phân loại trình đọc trở lại y như 1.3.1298. Entry CHANGELOG cũ giữ làm lịch sử.
+- Mới: `SiriShortcutTTSRetirement` (khuôn `GoogleTTSRetirement`) — đầu `TTSManager.init`, máy đang chọn trình đọc này ⇒ vtts (giá trị sót sẽ bị `isExtensionTool` coi là TTS tiện ích không đường dẫn, không đọc được), xoá 5 khoá `siriShortcut*`; `BackupSettingsArchiver` chặn các khoá đó và đổi `ttsTool` của bản sao lưu thành vtts lúc khôi phục.
+- `.claude/rules/tts.md`: thay đoạn mô tả bằng ghi chú "đã gỡ" (lý do, CI không ký được file phím tắt, đừng đề xuất lại).
+- Chưa build (Windows) — CI kiểm.
+
 ## [1.3.1302] - 2026-12-13
 
 ### chore: gỡ workflow ký phím tắt — Mac của CI không đăng nhập iCloud nên không ký được

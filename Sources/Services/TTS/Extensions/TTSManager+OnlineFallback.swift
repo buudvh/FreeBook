@@ -36,7 +36,7 @@ extension TTSManager {
         }
         if !onlineFallback.isActive(session: sessionID) {
             guard let engine = TTSOnlineFallbackSettings.engine, TTSOnlineFallbackSettings.isOnlineTool(tool),
-                  remoteEngineIsOffline else { return false }
+                  !TTSNetworkReachability.shared.isSatisfied else { return false }
             AppLogger.shared.log("[TTSFallback] Mất mạng ⇒ đọc bằng giọng dự phòng \(engine.title)")
             activateOnlineFallback(engine: engine, offline: true)
         }
@@ -268,9 +268,8 @@ extension TTSManager {
         return engine == .vtts ? playback / Self.vttsSynthesisSpeed : playback
     }
 
-    /// Tên trình đọc online cho toast / log: tên tiện ích; "Siri giọng hay (Phím tắt)" không phải tiện ích.
+    /// Tên trình đọc online cho toast / log: tên tiện ích.
     var onlineFallbackOnlineName: String {
-        if tool == SiriShortcutTTSSettings.tool { return "Phím tắt Siri" }
         return ExtensionLibraryRepository.snapshot(packageId: tool)?.name ?? "TTS tiện ích"
     }
 

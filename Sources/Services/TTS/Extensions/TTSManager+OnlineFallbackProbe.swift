@@ -25,7 +25,7 @@ extension TTSManager {
                     wait = 10
                     continue
                 }
-                guard !self.remoteEngineIsOffline else {
+                guard TTSNetworkReachability.shared.isSatisfied else {
                     wait = TTSOnlineFallbackState.maxProbeDelay
                     continue
                 }
@@ -77,7 +77,7 @@ extension TTSManager {
             let data = try await RemoteTTSSynthesisCoordinator.shared.synthesize(
                 key: "fallback-probe|\(UUID().uuidString)", engine: engineTool, textLength: text.count, priority: .nextChapter
             ) {
-                try await ext.synthesizeData(tool: engineTool, text: text, voice: voice, localPath: localPath, configJson: configJson)
+                try await ext.synthesizeData(text: text, voice: voice, localPath: localPath, configJson: configJson)
             }
             guard !data.isEmpty else { return .failed }
             // Online chạy lại; tiếng chỉ giữ khi vẫn đúng phiên / chương / đoạn còn thiếu hoặc đang là tiếng dự phòng.

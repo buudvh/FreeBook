@@ -41,7 +41,6 @@ struct TTSSettingsHubView: View {
         case "vieneu": return VieNeuModelChoice.current == .turbo ? "VieNeu Turbo" : "VieNeu"
         case TTSManager.VttsSettings.tool: return "vtts"
         case "system": return "Siri"
-        case SiriShortcutTTSSettings.tool: return "Siri giọng hay"
         default: return "Extension"
         }
     }

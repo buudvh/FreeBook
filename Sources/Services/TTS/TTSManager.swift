@@ -597,6 +597,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     private override init() {
         // Nạp cấu hình từ UserDefaults — Google TTS đã gỡ: dọn khoá sót, máy đang chọn Google ⇒ Siri (`GoogleTTSRetirement`).
         GoogleTTSRetirement.removeLeftovers()
+        SiriShortcutTTSRetirement.removeLeftovers() // trình đọc "Siri giọng hay (Phím tắt)" gỡ ở 1.3.1303 ⇒ vtts
         // Chưa chọn trình đọc ⇒ vtts (1.3.1260, anh Bửu: "nếu là siri thì sửa thành vtts"; trước là Siri `system`). Giọng
         // đóng sẵn trong app (`VttsVoice.defaultVoice`) ⇒ đọc được ngay, không tải. Chưa ghi khoá: `tool.didSet` ghi khi đổi.
         let toolVal = UserDefaults.standard.string(forKey: "ttsTool") ?? VttsSettings.tool
@@ -656,7 +657,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     }
 
     private func loadParamsForCurrentTool() {
-        syncSiriShortcutServer() // máy chủ 127.0.0.1 của "Siri giọng hay (Phím tắt)" — `TTSManager+SiriShortcut`
         let defaultRate = UserDefaults.standard.object(forKey: "ttsRate") != nil ? UserDefaults.standard.double(forKey: "ttsRate") : 1.0
         let defaultPitch = UserDefaults.standard.object(forKey: "ttsPitch") != nil ? UserDefaults.standard.double(forKey: "ttsPitch") : 1.0
 
@@ -682,8 +682,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             self.prefetchDelayMs = savedDelay >= 300 ? savedDelay : 500
         } else if tool == "vieneu" || tool == VttsSettings.tool {
             applyOfflineModelParamsIfNeeded() // VieNeu / vtts — `TTSManager+Vtts`
-        } else if tool == SiriShortcutTTSSettings.tool {
-            applySiriShortcutParamsIfNeeded()
         } else {
             self.speed = UserDefaults.standard.double(forKey: "extRate_\(tool)") > 0 ? UserDefaults.standard.double(forKey: "extRate_\(tool)") : defaultRate
             self.pitch = UserDefaults.standard.double(forKey: "extPitch_\(tool)") > 0 ? UserDefaults.standard.double(forKey: "extPitch_\(tool)") : defaultPitch
@@ -2506,7 +2504,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
                     prefetchDelayMs: self.prefetchDelayMs
                 ) {
                     try await extService.synthesizeData(
-                        tool: toolBeforeStart,
                         text: text,
                         voice: voice,
                         localPath: localPath,

@@ -37,8 +37,7 @@ struct TTSBufferSettingRows: View {
             return [.prefetchCount, .chunkLength, .cachedThreshold]
         case "nghitts":
             return [.cachedThreshold, .chunkLength]
-        case "system", TTSManager.VttsSettings.tool, SiriShortcutTTSSettings.tool:
-            // Siri giọng hay: số đoạn nạp trước cố định (`SiriShortcutTTSSettings.prefetchCount`).
+        case "system", TTSManager.VttsSettings.tool:
             return [.chunkLength]
         default:
             var result: [Kind] = []
