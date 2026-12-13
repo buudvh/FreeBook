@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1300",
+          "buildVersion": "1469",
+          "date": "2026-12-13T05:48:32Z",
+          "localizedDescription": "- feat: trình đọc Siri giọng hay (Phím tắt) — phím tắt tạo tiếng Siri, app phát qua máy chủ 127.0.0.1\n- docs: ghi chú tts.md cho trình đọc Siri giọng hay (Phím tắt)",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1469/TangCongCac-1.3.1300-1469.ipa",
+          "size": 33512157,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1298",
           "buildVersion": "1468",
           "date": "2026-12-12T13:46:31Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1465/TangCongCac-1.3.1292-1465.ipa",
           "size": 33415999,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1290",
-          "buildVersion": "1464",
-          "date": "2026-12-11T09:47:15Z",
-          "localizedDescription": "- feat: diễn đàn — tên chủ đề đầy đủ ở đầu nội dung",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1464/TangCongCac-1.3.1290-1464.ipa",
-          "size": 33377933,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1298",
-      "versionDate": "2026-12-12T13:46:31Z",
-      "versionDescription": "- fix: nhập diễn đàn / tin tức từ trình duyệt — màn đọc không còn hiện lên rồi tự đóng",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1468/TangCongCac-1.3.1298-1468.ipa",
-      "size": 33445700,
+      "version": "1.3.1300",
+      "versionDate": "2026-12-13T05:48:32Z",
+      "versionDescription": "- feat: trình đọc Siri giọng hay (Phím tắt) — phím tắt tạo tiếng Siri, app phát qua máy chủ 127.0.0.1\n- docs: ghi chú tts.md cho trình đọc Siri giọng hay (Phím tắt)",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1469/TangCongCac-1.3.1300-1469.ipa",
+      "size": 33512157,
       "appPermissions": {}
     }
   ],
