@@ -23,27 +23,30 @@ extension ReaderChapterListView {
                         // Đúng MỘT hàng cho mỗi phần tử (không bọc `if let`): hàng tuỳ chọn buộc `List`
                         // dựng closure của mọi chương để đếm hàng. Index logic tính như `store.item(at:)`,
                         // từ cùng `total`/thứ tự đã chụp cho range nên luôn hợp lệ.
+                        // Danh tính hàng = **vị trí hiển thị** (id của `ForEach`), và chỉ một danh tính: không gắn thêm
+                        // `.id(chỉ số chương)` — `scrollTo` của `List` tra theo id của `ForEach`, nên trước đây xếp giảm
+                        // dần thì viên "về chương đang đọc" rơi vào hàng đối xứng. Cuộn tới `ChapterRowItem.id`.
+                        // Đừng đổi id sang chỉ số chương: mỗi lần ↓↑ `List` phải so lệch cả nghìn id trên main.
                         let total = store.totalCount
                         let ascending = store.isAscending
                         ForEach(0..<total, id: \.self) { displayPosition in
                             let logicalIndex = ascending ? displayPosition : (total - 1 - displayPosition)
                             chapterRow(at: displayPosition, logicalIndex: logicalIndex, ordinalDigits: ordinalDigits)
-                                .id(logicalIndex)
                                 .onAppear {
-                                    trackRowVisibility(logicalIndex, appeared: true)
+                                    trackRowVisibility(displayPosition, appeared: true)
                                     guard !isPositioningInitialChapter else {
                                         return
                                     }
                                     scheduleVisiblePageWork(displayPosition: displayPosition)
                                 }
-                                .onDisappear { trackRowVisibility(logicalIndex, appeared: false) }
+                                .onDisappear { trackRowVisibility(displayPosition, appeared: false) }
                         }
                     } else {
+                        // Id của `ForEach` = `item.id` (vị trí hiển thị) — cùng không gian với danh sách đủ ở trên.
                         ForEach(store.searchResults) { item in
                             chapterRow(at: item.id, logicalIndex: item.index, ordinalDigits: ordinalDigits)
-                                .id(item.index)
-                                .onAppear { trackRowVisibility(item.index, appeared: true) }
-                                .onDisappear { trackRowVisibility(item.index, appeared: false) }
+                                .onAppear { trackRowVisibility(item.id, appeared: true) }
+                                .onDisappear { trackRowVisibility(item.id, appeared: false) }
                         }
                     }
                 }
@@ -74,7 +77,7 @@ extension ReaderChapterListView {
                 store.performSearch(query: newValue)
             }
             .onAppear {
-                scrollToCurrentChapter(proxy: proxy)
+                scrollToCurrentChapter(proxy: proxy, reason: "mở")
                 // Bối cảnh cho log đo main kẹt (1.3.965): dòng `🐢 [MainHang]` ghi kèm "mục lục Reader" khi đang mở.
                 MainThreadHangMonitor.shared.noteScreen("mục lục Reader", visible: true)
                 AppLogger.shared.log("📑 [ReaderTOC] Mở mục lục (\(store.totalCount) chương)")
@@ -85,14 +88,18 @@ extension ReaderChapterListView {
             }
             .onChange(of: isPresented) { _, presented in
                 if presented {
-                    scrollToCurrentChapter(proxy: proxy)
+                    scrollToCurrentChapter(proxy: proxy, reason: "mở lại")
                 }
             }
             .onChange(of: currentChapterIndex) { _, _ in
                 if isPresented {
-                    scrollToCurrentChapter(proxy: proxy)
+                    scrollToCurrentChapter(proxy: proxy, reason: "đổi chương")
                 }
             }
+            // Viên đếm hàng theo vị trí: ↓↑ hay mục lục đổi số chương ⇒ chương đang đọc sang vị trí khác mà các ô đang hiện
+            // không báo lại ⇒ tự kiểm lại.
+            .onChange(of: store.isAscending) { _, _ in scheduleCurrentRowCheck() }
+            .onChange(of: store.totalCount) { _, _ in scheduleCurrentRowCheck() }
             .onChange(of: isTranslationEnabled) { _, newValue in
                 store.updateTranslation(
                     isTranslationEnabled: newValue,
@@ -142,12 +149,18 @@ extension ReaderChapterListView {
         return titleTranslations?.title(at: chapter.index) ?? chapter.title
     }
 
-    internal func scrollToCurrentChapter(proxy: ScrollViewProxy) {
+    /// Cuộn chương đang đọc vào giữa. Đích là **vị trí hiển thị** (`ChapterRowItem.id` = id của `ForEach`), không phải
+    /// chỉ số chương — hai số chỉ trùng khi xếp tăng dần.
+    internal func scrollToCurrentChapter(proxy: ScrollViewProxy, reason: String) {
         guard isPresented else { return }
         Task {
-            let displayPosition = await store.jumpToChapter(index: currentChapterIndex)
+            let target = currentChapterIndex
+            let displayPosition = await store.jumpToChapter(index: target)
             if let item = store.item(at: displayPosition) {
-                proxy.scrollTo(item.index, anchor: .center)
+                AppLogger.shared.log(
+                    "📑 [ReaderTOC] Cuộn tới chương đang đọc (\(reason)): chương \(item.index + 1) · vị trí \(item.id + 1)/\(store.totalCount) · \(store.isAscending ? "tăng" : "giảm") dần · đích \(target + 1)"
+                )
+                proxy.scrollTo(item.id, anchor: .center)
             }
             isPositioningInitialChapter = false
             // Viên "về chương đang đọc": kiểm lại sau khi cú cuộn xong (nạp trang có thể lâu) — lỡ hàng chưa báo hiện.
@@ -160,25 +173,32 @@ extension ReaderChapterListView {
     internal func jumpToCurrentChapterFromPill(proxy: ScrollViewProxy) {
         AppLogger.shared.log("📑 [ReaderTOC] Viên về chương đang đọc (chương \(currentChapterIndex + 1))")
         guard !searchQuery.isEmpty else {
-            scrollToCurrentChapter(proxy: proxy)
+            scrollToCurrentChapter(proxy: proxy, reason: "viên")
             return
         }
         searchQuery = ""
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            scrollToCurrentChapter(proxy: proxy)
+            scrollToCurrentChapter(proxy: proxy, reason: "viên, xoá tìm")
         }
     }
 
-    /// Hàng chương `index` hiện ra / khuất đi: ghi vào bộ đếm; là hàng chương đang đọc ⇒ hẹn kiểm lại viên.
-    internal func trackRowVisibility(_ index: Int, appeared: Bool) {
-        if appeared { visibleRows.appeared(index) } else { visibleRows.disappeared(index) }
-        guard index == currentChapterIndex else { return }
+    /// Vị trí hiển thị của chương đang đọc (cùng phép tính với `store.jumpToChapter`) — khoá của `visibleRows`.
+    internal var currentDisplayPosition: Int {
+        store.isAscending ? currentChapterIndex : (store.totalCount - 1 - currentChapterIndex)
+    }
+
+    /// Hàng ở vị trí `displayPosition` hiện ra / khuất đi: ghi vào bộ đếm; là hàng chương đang đọc ⇒ hẹn kiểm lại viên.
+    /// Đếm theo **vị trí** (= id hàng của `ForEach`): ↓↑ không dựng lại hàng nên hàng không báo lại — đếm theo chỉ số chương
+    /// thì bộ đếm còn giữ chương cũ của các ô đang hiện. Đổi thứ tự / số chương ⇒ kiểm lại (`onChange` ở `chapterList`).
+    internal func trackRowVisibility(_ displayPosition: Int, appeared: Bool) {
+        if appeared { visibleRows.appeared(displayPosition) } else { visibleRows.disappeared(displayPosition) }
+        guard displayPosition == currentDisplayPosition else { return }
         scheduleCurrentRowCheck()
     }
 
     /// Hẹn tính lại "hàng chương đang đọc còn hiện" (gộp trong `delay`); đổi thì viên hiện / ẩn tức thì, không hiệu ứng.
     internal func scheduleCurrentRowCheck(delay: TimeInterval = 0.15) {
-        visibleRows.scheduleCheck(index: currentChapterIndex, delay: delay)
+        visibleRows.scheduleCheck(index: currentDisplayPosition, delay: delay)
     }
 
     internal func scheduleVisiblePageWork(displayPosition: Int) {

@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1305] - 2026-12-14
+
+### fix: mục lục Reader — viên "về chương đang đọc" cuộn đúng chương khi xếp giảm dần
+
+- Anh Bửu: "fix lỗi đảo thứ tự chương, bấm nhảy về chương không đúng" — chốt lại: bấm viên "về chương đang đọc" ở mục lục Reader khi danh sách đang đảo thứ tự thì nhảy sai chương.
+- Nguyên nhân (`ReaderChapterListView+List`): `ForEach(0..<total, id: \.self)` lấy **vị trí hiển thị** làm id hàng, còn `scrollToCurrentChapter` gọi `proxy.scrollTo(chỉ số chương)` (hàng có thêm `.id(chỉ số chương)`). `scrollTo` của `List` tra theo id của `ForEach` ⇒ xếp tăng dần hai số trùng nên đúng, xếp giảm dần thì rơi vào hàng đối xứng (đang đọc chương 10/500 ⇒ cuộn tới hàng thứ 10 = chương 491). Cú tự cuộn lúc mở mục lục (store nhớ thứ tự giữa các lần mở) dùng cùng hàm nên cũng sai theo.
+- Sửa: cuộn tới `ChapterRowItem.id` (vị trí hiển thị); bỏ `.id(chỉ số chương)` ở hàng của danh sách đủ và kết quả tìm ⇒ mỗi hàng một danh tính. Không đổi id của `ForEach` sang chỉ số chương — mỗi lần ↓↑ `List` sẽ phải so lệch cả nghìn id trên main.
+- Viên hiện / ẩn (`ChapterTOCVisibleRows`) đếm hàng theo **vị trí** thay chỉ số chương (`currentDisplayPosition`): bỏ `.id` thì ↓↑ không dựng lại hàng, các ô đang hiện không báo lại; kiểm lại khi `store.isAscending` / `store.totalCount` đổi. Sheet nghe giữ đếm theo chỉ số chương (id `ForEach` của nó là `\.index`, vốn đúng).
+- Log `📑 [ReaderTOC] Cuộn tới chương đang đọc (<lý do>): chương N · vị trí i/tổng · tăng|giảm dần · đích M` (lý do: mở / mở lại / đổi chương / viên / viên, xoá tìm).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — nếu xếp tăng dần mà vẫn lệch thì là nguyên nhân khác (`List` ước lượng chiều cao hàng), xem dòng log trên.
+
 ## [1.3.1304] - 2026-12-13
 
 ### feat: giọng vtts tải thêm (nu-en, nam-1, Ngọc Huyền) từ kho dữ liệu — app chỉ đóng sẵn nu-10
@@ -338,15 +349,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Màn toàn màn `RichFullscreenVideoView` (UIKit `.overFullScreen` — `RichFullscreenVideoPresenter`, màn đọc bên dưới vẫn sống): video ngang hoặc chưa biết khung ⇒ xoay ngang ngay như nút Toàn màn của trình phát phim, video dọc ⇒ toàn màn dọc; thanh trên ⌄ thoát, thanh dưới thêm Xoay + Thoát toàn màn; cử chỉ `VideoGestureLayer` kiểu toàn màn (chạm đúp ±10 giây cộng dồn, vuốt ngang tua, vuốt dọc độ sáng / âm lượng, nhấn giữ 2×) + `VideoPlayerGestureHUD`; ẩn widget nổi (`FloatingWidgetSuppression`) và giữ độ sáng phim (`VideoBrightnessKeeper`) như màn xem phim. Thoát ⇒ `VideoOrientationLock.resetForExit` về dọc.
 - Dừng hẳn khi khung cuối của video khuất (cuộn đi, rời bài) mà video không ở toàn màn; thu về từ toàn màn mà sau 1 giây không còn khung nào hiện (hàng bị `LazyVStack` gỡ lúc màn nằm ngang) ⇒ dừng. Không PiP, không màn khoá, không đi `VideoPlaybackSession`; `<audio>` vẫn mở `RichMediaPlayerView`.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy: xoay ngang từ màn đọc, vị trí cuộn của màn đọc sau khi thu về, âm thanh khi TTS đang đọc / gạt im lặng (giữ như 1.3.1275, không đổi phiên âm thanh).
-
-## [1.3.1275] - 2026-12-10
-
-### fix: diễn đàn & tin tức — icon trong dòng chữ vẽ cỡ chữ, video phát tại chỗ, lưới ảnh Weibo
-
-- Anh Bửu (ảnh chụp bài Weibo): "hình camera đó chỉ là biểu tượng đính kèm video thôi mà hiển thị to như vậy", "Sửa video trong diễn đàn cho phép xem tại chỗ luôn, người dùng cần full màn hình thì bấm vào xem", "Phân trang lỗi với ext baikebaidu thôi".
-- **baikebaidu** (tiện ích tin tức v5 của Đường đen, giải mã để đọc): `browse.js` trả **8 mục / trang** + `data2` = số trang kế ⇒ luật cũ "≥ 10 mục / trang" dừng ở trang 1. Luật diễn đàn / tin tức của 1.3.1273 (`PaginatedNovelLoader.pagesByTokenOnly`, loại đọc từ `plugin.json` của gói đã cài) đã bắt đúng trường hợp này — không sửa thêm. Ghi chú User-Agent của `vnexpress` ở 1.3.1273 không phải nguyên nhân (anh: chỉ baikebaidu lỗi).
-- **Icon 📹 vẽ to cả bề ngang**: Weibo chèn icon trước tên video `<p><img src="…video_default.png">Tên video</p>` (tiện ích bỏ hết lớp / cỡ của ảnh) ⇒ ảnh không khai cỡ nào cũng thành ảnh khối. `RichContentParser.isInlineImage`: thêm ảnh nằm **giữa dòng chữ** của `p` / `li` (`isInTextLine`: cùng dòng — tới `<br>` / thẻ khối, bỏ qua ảnh khác — có chữ; khai cỡ > 120 thì không) và `alt` ngắn dạng `[…]` (biểu cảm Weibo — `isMarkedInline`). Chỉ xét trong `p` / `li`: XenForo đặt ảnh thật cạnh chữ ngay trong `div`, ảnh đó giữ ảnh khối.
-- Ảnh cỡ chữ vẽ thật (`RichInlineParagraphView`; trước chỉ ký hiệu "☺︎"): tải kèm header của bài, vẽ lại cao ~1,1 cỡ chữ, ghép vào `Text` (`renderingMode(.original)`); đang tải ⇒ ký hiệu ảnh mờ. Bản dịch: ảnh đứng trước chữ đầu tiên giữ đầu dòng, ảnh khác dồn cuối. Ảnh tải về mà to (≥ 240 × 160 px — ảnh thật lỡ nằm cạnh chữ) ⇒ vẽ đủ khung dưới đoạn. Đoạn không có ảnh giữ nguyên `Text(AttributedString)` (cách bấm link không đổi).
-- **Video phát tại chỗ** (`RichInlineVideoView`): chạm ▶ ⇒ `AVPlayerViewController` nhúng ngay trong bài với nút điều khiển của hệ thống — nút phóng to của nó mở toàn màn. Player chỉ tạo khi bấm; mỗi lúc một video (`RichInlinePlaybackCenter` — bấm video khác thì video cũ dừng, về poster); hàng bị `LazyVStack` gỡ ⇒ dừng, nhả player. Không PiP (đã bỏ từ 1.3.751), không giành màn khoá (`updatesNowPlayingInfoCenter = false`); khung theo tỉ lệ poster (kẹp 4:5 … 2:1) để bấm ▶ không đổi chiều cao. Áp cả màn bài báo (dùng chung `RichBlockView`); `<audio>` vẫn mở trình phát toàn màn (`RichMediaPlayerView`). Nhấn giữ đổi gốc / bản dịch chỉ gắn cho khối có chữ (`RichContentView.OriginalToggle`) — không đè nút trình phát.
-- **Ảnh của bài Weibo nhiều ảnh bị mất**: tiện ích xếp ảnh vào `<table>` mà bảng chỉ lấy chữ. `RichContentParser.tableBlocks`: một ảnh ⇒ ảnh + chú thích (chữ của bảng); nhiều ảnh ⇒ khối mới `RichBlock.gallery` (`RichImageGridView`: ô vuông 2 cột với 2 / 4 ảnh, còn lại 3 cột; chạm mở trình xem) rồi bảng chữ nếu có.
-- CI của 1.3.1273 (run 48532337002) xanh, log không còn cảnh báo "backward matching". Bản này chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — chưa kiểm chạm vào trình phát có làm ẩn / hiện thanh đầu màn đọc (cử chỉ chạm của cả danh sách) hay không.

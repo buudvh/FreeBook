@@ -6,7 +6,8 @@ import Observation
 /// được").
 ///
 /// - Hàng gọi `appeared` / `disappeared` theo `onAppear` / `onDisappear` của nó (ô của `List` hiện ra / khuất đi), khoá =
-///   chỉ số **logic** của chương.
+///   **id hàng** của danh sách: chỉ số chương ở sheet nghe (id `ForEach` = `\.index`), **vị trí hiển thị** ở mục lục Reader
+///   (id `ForEach` = vị trí; ↓↑ không dựng lại hàng nên bên gọi tự kiểm lại khi đổi thứ tự).
 /// - Đếm theo số lần, không dùng tập: dựng lại danh sách (đổi thứ tự, bật / tắt tìm) có thể báo "hiện" của hàng mới **trước**
 ///   "khuất" của hàng cũ cùng chỉ số — tập sẽ xoá nhầm, số đếm thì còn 1.
 /// - Bộ đếm `@ObservationIgnored`: mỗi hàng hiện ra chỉ ghi vào đây, không view nào vẽ lại theo từng bước cuộn. Bên gọi giữ
