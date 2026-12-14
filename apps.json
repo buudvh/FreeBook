@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1309",
+          "buildVersion": "1474",
+          "date": "2026-12-14T02:28:09Z",
+          "localizedDescription": "- fix: chạy Shared App trong LiveContainer không còn cạn fd khi phát âm thanh lâu ở nền\n- fix: dọn fd lúc mở lại app giữ điều kiện tuổi, dọn khẩn chỉ khi hết fd",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1474/TangCongCac-1.3.1309-1474.ipa",
+          "size": 31114556,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1307",
           "buildVersion": "1473",
           "date": "2026-12-14T00:21:46Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1470/TangCongCac-1.3.1303-1470.ipa",
           "size": 33446659,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1300",
-          "buildVersion": "1469",
-          "date": "2026-12-13T05:48:32Z",
-          "localizedDescription": "- feat: trình đọc Siri giọng hay (Phím tắt) — phím tắt tạo tiếng Siri, app phát qua máy chủ 127.0.0.1\n- docs: ghi chú tts.md cho trình đọc Siri giọng hay (Phím tắt)",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1469/TangCongCac-1.3.1300-1469.ipa",
-          "size": 33512157,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1307",
-      "versionDate": "2026-12-14T00:21:46Z",
-      "versionDescription": "- fix: nút Nhật đoán tên đúng hơn — chữ phồn thể / chữ Nhật, tách họ tên, chữ phiên âm kana\n- fix: nút Nhật — bỏ tách họ tên khi cả từ không đọc được",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1473/TangCongCac-1.3.1307-1473.ipa",
-      "size": 31108559,
+      "version": "1.3.1309",
+      "versionDate": "2026-12-14T02:28:09Z",
+      "versionDescription": "- fix: chạy Shared App trong LiveContainer không còn cạn fd khi phát âm thanh lâu ở nền\n- fix: dọn fd lúc mở lại app giữ điều kiện tuổi, dọn khẩn chỉ khi hết fd",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1474/TangCongCac-1.3.1309-1474.ipa",
+      "size": 31114556,
       "appPermissions": {}
     }
   ],
