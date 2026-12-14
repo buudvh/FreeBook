@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1310] - 2026-12-14
+
+### docs: ghi bản LiveContainer đã sửa gốc lỗi cạn fd và vì sao bộ dọn cũ ít tác dụng
+
+- Đọc mã `Dead10ccFix.m` của LiveContainer: lỗi mở file không đóng đã được sửa ở commit `bdc07ed9` (2026-10-17, "Fix mem leak in Dead10ccFix #1653", thêm `close(fd)` sau `fcntl(F_GETLKPID)`). Bản nightly 2026-12-05 (commit `5e25b290`) có bản sửa; bản ổn định mới nhất 3.8.0 (2026-07-17) chưa có ⇒ máy anh Bửu đang chạy bản còn lỗi. Ghi vào ghi chú "Cạn fd khi chạy Shared App" ở `AGENTS.md`.
+- Lý do anh thấy bật "Tự dọn file mở thừa" ít tác dụng: trước 1.3.1308 bộ dọn chỉ được kích ở `playAudioData` (TTS tiện ích online và giọng dự phòng); vtts, VieNeu, NghiTTS phát qua `NghiAudioPlayerQueue` nên không bao giờ kích ⇒ nghe bằng trình đọc local (vtts là mặc định), nhạc, phim thì bộ dọn không chạy. Đồng hồ 60 giây của 1.3.1308 chữa đúng chỗ này. Không đổi code.
+
 ## [1.3.1309] - 2026-12-14
 
 ### fix: dọn fd lúc mở lại app giữ điều kiện tuổi, dọn khẩn chỉ khi hết fd
@@ -341,13 +348,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Nhãn ghi "18+"; chữ = 0,3 × cỡ icon, trần 13pt (icon 24pt ⇒ 7pt, 36pt ⇒ 11pt, 44 / 84pt ⇒ 13pt), đệm và độ lệch ra ngoài góc tính theo cỡ chữ (trước tính theo cỡ icon ⇒ icon 84pt nhãn lệch xa).
 - Icon dưới 20pt (thẻ bìa Kệ 12pt, hàng danh sách / mục lục Reader, truyện tranh, sheet nghe 14pt, Chi tiết 16pt, Tìm name 18pt) ⇒ chỉ một chấm đỏ viền trắng đường kính 0,4 × cỡ icon.
 - `AGENTS.md`: thêm nhãn này vào ngoại lệ của luật "chỉ ghi NSFW" (1.3.1019) — mọi chữ khác (viên NSFW ở Khám phá, nhóm lọc ở Kệ, Cài đặt) vẫn ghi NSFW.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1280] - 2026-12-10
-
-### fix: diễn đàn — tên chủ đề ở Kệ / Lịch sử bỏ nhãn <tag>
-
-- Session làm tiện ích XamVN (`leech_story_ext` `504105a`) báo: tên chủ đề có nhãn (hợp đồng `<tag bg=… color=…>Thảo luận</tag> Tên`) được `ForumNewsLibraryRecorder.ensureBook` lưu thẳng làm tên sách ⇒ Kệ / Lịch sử hiện nguyên chuỗi thẻ.
-- `ForumNewsLibraryRecorder.bookTitle` = `ThreadTitleTagParser.plainTitle` (bỏ nhãn, giải `&amp;` `&lt;` `&gt;`); tên chỉ có nhãn ⇒ ghép chữ các nhãn. Danh sách chủ đề vẫn vẽ nhãn thành chip như cũ.
-- Sách đã tạo trước bản này giữ tên cũ (không sửa dữ liệu đã lưu).
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

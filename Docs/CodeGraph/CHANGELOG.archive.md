@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1280] - 2026-12-10
+
+### fix: diễn đàn — tên chủ đề ở Kệ / Lịch sử bỏ nhãn <tag>
+
+- Session làm tiện ích XamVN (`leech_story_ext` `504105a`) báo: tên chủ đề có nhãn (hợp đồng `<tag bg=… color=…>Thảo luận</tag> Tên`) được `ForumNewsLibraryRecorder.ensureBook` lưu thẳng làm tên sách ⇒ Kệ / Lịch sử hiện nguyên chuỗi thẻ.
+- `ForumNewsLibraryRecorder.bookTitle` = `ThreadTitleTagParser.plainTitle` (bỏ nhãn, giải `&amp;` `&lt;` `&gt;`); tên chỉ có nhãn ⇒ ghép chữ các nhãn. Danh sách chủ đề vẫn vẽ nhãn thành chip như cũ.
+- Sách đã tạo trước bản này giữ tên cũ (không sửa dữ liệu đã lưu).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1279] - 2026-12-10
 
 ### fix: diễn đàn & tin tức — ảnh khối không phóng to quá cỡ thật, icon đứng riêng vẽ cỡ thật
