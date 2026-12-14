@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1307] - 2026-12-14
+
+### fix: nút Nhật — bỏ tách họ tên khi cả từ không đọc được
+
+- 1.3.1306 thêm một bước cuối cho `LocalNameFilterJapaneseGuess`: không chỗ tách nào qua luật, cả từ không đọc được ⇒ lấy chỗ tách điểm cao nhất mà hai nửa đọc được. Đo lại trên Names.txt: bước này **không thêm mục đúng nào** (tên đầy đủ 1.280 ⇒ 1.280, một từ 107 ⇒ 107), chỉ biến 57 mục "không phiên được" thành romaji sai (sai 486 ⇒ 493, 432 ⇒ 482). Ô nghĩa bị điền sai khó thấy hơn toast "không phiên được" ⇒ bỏ (Swift + bản tham chiếu `jp_phonetic_button.py`).
+- Số đo sau khi bỏ: tên đầy đủ chưa có trong bảng đúng 65,8 % ⇒ 67,9 %, không phiên được 170 ⇒ 118; một từ chưa có 0,8 % ⇒ 16,2 %, không phiên được 332 ⇒ 123 (đúng +102, sai +107 — phần lớn tên Tây đọc bằng chữ phiên âm); mục đã có giữ 97,7 %; 0 mục đang đúng thành sai. Số đo trên cùng file đã dùng để chỉnh bảng chữ phiên âm (không có tập giữ riêng).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1306] - 2026-12-14
 
 ### fix: nút Nhật đoán tên đúng hơn — chữ phồn thể / chữ Nhật, tách họ tên, chữ phiên âm kana
@@ -340,14 +348,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 
 - Log anh Bửu (1.3.1272) có hai dòng "explore lỗi: Script key 'explore' not defined" (log không ghi tên tiện ích). Đường gọi `explore` duy nhất của Khám phá là tab "Trang chủ" (`__explore__`); tải lại **cùng nguồn** (cập nhật tiện ích, đổi cấu hình) mà nguồn không còn `explore` thì `loadDiscoveryData` giữ tab cũ tới khi danh mục mới về, tab dựng lại theo `pageIdentity` mới và gọi `explore` ⇒ lỗi. Nguyên nhân **suy ra**, chưa xác nhận được tiện ích nào.
 - Không còn `explore` ⇒ bỏ tab "Trang chủ" cũ ngay và chọn lại tab (`resolveCategoryId`) như nhánh có `explore`.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1277] - 2026-12-10
-
-### fix: danh sách tiện ích — trang kế lỗi hiện lý do và "Mở link lỗi"
-
-- Log anh Bửu (1.3.1272): Weibo trang 2 báo "phải mở Weibo bằng trình duyệt để đăng nhập / xác minh" 16 lần — chân danh sách chỉ có "Không tải được trang kế" + "Thử lại", lý do của nguồn chỉ VoiceOver đọc, không có trình duyệt để đăng nhập ⇒ bấm Thử lại mãi vẫn lỗi.
-- `PaginatedNovelLoader.loadMoreErrorLink` (dựng trong `catch` như lỗi trang 1: fetch lỗi → fetch gần nhất → token trang kế / URL mục / nguồn), xoá cùng chỗ với `loadMoreError`.
-- `LoadMoreFooter` trạng thái lỗi: thêm lý do (2 dòng, chữ phụ) và nút "Mở link lỗi" cạnh "Thử lại" khi nơi dùng truyền `errorLink` + `openingErrorLink` (không phải closure — giữ luật closure đuôi của 1.3.1273). `DiscoveryNovelsLayoutView` (Khám phá, Thể loại / Xem thêm) gắn `.errorLinkBrowser`: đóng trình duyệt ⇒ chép cookie rồi tải lại trang kế. Nơi dùng khác của chân danh sách chỉ thêm dòng lý do.
-- bbs-ypshuo "HTTP 500" ở trang 1 trong cùng log là lỗi máy chủ của trang, app không sửa.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

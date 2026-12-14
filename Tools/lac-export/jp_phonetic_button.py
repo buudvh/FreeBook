@@ -27,12 +27,13 @@ nút**, phép ghép `compose` của bộ lọc (`jp_compose` / `SPEC`) giữ ngu
    nào có trong bảng thì lấy, không thì đoán theo chữ / phiên âm. Nhận chỗ tách khi có nửa ≥ 2 chữ trong bảng, hoặc tên
    ≥ 4 chữ đọc được trọn bằng chữ Hán; tên 3 chữ chỉ tách khi họ 2 chữ có trong bảng (美智子 không thành "Mi Tomoko");
    đọc được trọn bằng chữ phiên âm thì giữ một từ trừ khi cả hai nửa có trong bảng. Điểm: (số nửa ≥ 2 chữ có trong bảng,
-   họ 2 chữ > 3 chữ > 1 chữ, số nửa có trong bảng). Cả từ không đọc được trọn (chữ Hán lẫn chữ phiên âm) mà không chỗ
-   tách nào qua luật trên ⇒ lấy chỗ tách điểm cao nhất mà hai nửa đọc được (thà ra hai từ còn hơn "không phiên được"). Trước đó tên không ghép được thành một từ dính
+   họ 2 chữ > 3 chữ > 1 chữ, số nửa có trong bảng). Không chỗ tách nào qua ⇒ đoán cả từ; cả từ không đọc được thì
+   "không phiên được" — **không** lấy chỗ tách bất kỳ mà hai nửa đọc được: đo 1.3.1307 thêm 0 mục đúng, 57 mục từ "không
+   phiên được" thành sai (ô nghĩa bị điền romaji sai thì khó thấy hơn một toast). Trước đó tên không ghép được thành một từ dính
    (佐天泪子 ⇒ "Satenruiko", giờ "Saten Ruiko").
 
 Đo 2026-12-14 trên Names.txt của anh Bửu (3.940 mục Hepburn): tên đầy đủ chưa có trong bảng (1.884) đúng 65,8 % ⇒ 67,9 %,
-không phiên được 170 ⇒ 111; một từ chưa có trong bảng (662, phần lớn tên Tây) 0,8 % ⇒ 16,2 %, không phiên được 332 ⇒ 73;
+không phiên được 170 ⇒ 118; một từ chưa có trong bảng (662, phần lớn tên Tây) 0,8 % ⇒ 16,2 %, không phiên được 332 ⇒ 123;
 mục đã có trong bảng 97,7 % ⇒ 97,7 %; không mục nào đang đúng thành sai.
 """
 import collections
@@ -274,7 +275,7 @@ class Guess:
         kanji = self.kanji_guess(word)
         whole_kana = self.kana_guess(word) if kanji is None else None
         if n >= 3:
-            best = relaxed = None
+            best = None
             for k in range(1, n):
                 head, tail = word[:k], word[k:]
                 if len(head) > self.maxp or len(tail) > self.maxp:
@@ -285,21 +286,17 @@ class Guess:
                 strong = (hp[1] == "known" and len(head) >= 2) + (tp[1] == "known" and len(tail) >= 2)
                 weak = (hp[1] == "known") + (tp[1] == "known")
                 all_kanji = hp[1] != "kana" and tp[1] != "kana"
-                score = (strong, {2: 3, 3: 2, 1: 1}.get(k, 0), weak)
-                if relaxed is None or score > relaxed[0]:
-                    relaxed = (score, hp[0] + " " + tp[0])
                 if strong == 0 and not (n >= 4 and all_kanji):
                     continue
                 if whole_kana and strong < 2:
                     continue
                 if n == 3 and not (hp[1] == "known" and len(head) == 2):
                     continue
+                score = (strong, {2: 3, 3: 2, 1: 1}.get(k, 0), weak)
                 if best is None or score > best[0]:
                     best = (score, hp[0] + " " + tp[0])
             if best:
                 return best[1]
-            if relaxed and kanji is None and whole_kana is None:
-                return relaxed[1]
         return kanji or whole_kana
 
     def button(self, text):

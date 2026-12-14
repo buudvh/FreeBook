@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1277] - 2026-12-10
+
+### fix: danh sách tiện ích — trang kế lỗi hiện lý do và "Mở link lỗi"
+
+- Log anh Bửu (1.3.1272): Weibo trang 2 báo "phải mở Weibo bằng trình duyệt để đăng nhập / xác minh" 16 lần — chân danh sách chỉ có "Không tải được trang kế" + "Thử lại", lý do của nguồn chỉ VoiceOver đọc, không có trình duyệt để đăng nhập ⇒ bấm Thử lại mãi vẫn lỗi.
+- `PaginatedNovelLoader.loadMoreErrorLink` (dựng trong `catch` như lỗi trang 1: fetch lỗi → fetch gần nhất → token trang kế / URL mục / nguồn), xoá cùng chỗ với `loadMoreError`.
+- `LoadMoreFooter` trạng thái lỗi: thêm lý do (2 dòng, chữ phụ) và nút "Mở link lỗi" cạnh "Thử lại" khi nơi dùng truyền `errorLink` + `openingErrorLink` (không phải closure — giữ luật closure đuôi của 1.3.1273). `DiscoveryNovelsLayoutView` (Khám phá, Thể loại / Xem thêm) gắn `.errorLinkBrowser`: đóng trình duyệt ⇒ chép cookie rồi tải lại trang kế. Nơi dùng khác của chân danh sách chỉ thêm dòng lý do.
+- bbs-ypshuo "HTTP 500" ở trang 1 trong cùng log là lỗi máy chủ của trang, app không sửa.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1276] - 2026-12-10
 
 ### feat: video diễn đàn & tin tức — toàn màn kiểu trình phát phim, khung tại chỗ cùng giao diện

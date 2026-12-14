@@ -14,11 +14,11 @@ import Foundation
 ///    chữ phiên âm thì chỉ tách khi cả hai nửa có trong bảng. Điểm (cao thắng, bằng thì chỗ tách sớm hơn): số nửa ≥ 2 chữ
 ///    trong bảng, họ 2 chữ > 3 chữ > 1 chữ, số nửa trong bảng. Trước đây tên không ghép được ra một từ dính
 ///    (佐天泪子 ⇒ "Satenruiko", nay "Saten Ruiko").
-/// 3. Không chỗ tách nào qua ⇒ đoán cả từ theo chữ Hán, rồi theo chữ phiên âm (卡卡西 ⇒ Kakashi); cả hai hỏng mà có chỗ tách
-///    hai nửa đọc được ⇒ lấy chỗ tách điểm cao nhất.
+/// 3. Không chỗ tách nào qua ⇒ đoán cả từ theo chữ Hán, rồi theo chữ phiên âm (卡卡西 ⇒ Kakashi); cả hai hỏng ⇒ `nil`.
+///    Không lấy chỗ tách bất kỳ mà hai nửa đọc được: đo (1.3.1307) thêm 0 mục đúng, 57 mục "không phiên được" thành sai.
 ///
-/// Đo trên Names.txt của anh (mục Hepburn): tên đầy đủ chưa có trong bảng đúng 65,8 % ⇒ 67,9 %, không phiên được 170 ⇒ 111;
-/// một từ chưa có trong bảng 0,8 % ⇒ 16,2 %, không phiên được 332 ⇒ 73; mục đã có trong bảng giữ 97,7 %; không mục nào đang
+/// Đo trên Names.txt của anh (mục Hepburn): tên đầy đủ chưa có trong bảng đúng 65,8 % ⇒ 67,9 %, không phiên được 170 ⇒ 118;
+/// một từ chưa có trong bảng 0,8 % ⇒ 16,2 %, không phiên được 332 ⇒ 123; mục đã có trong bảng giữ 97,7 %; không mục nào đang
 /// đúng thành sai.
 struct LocalNameFilterJapaneseGuess {
     typealias Word = LocalNameFilterWord
@@ -49,7 +49,6 @@ struct LocalNameFilterJapaneseGuess {
         let wholeKana = kanji == nil ? LocalNameFilterJapaneseKanaChars.reading(of: word) : nil
         guard length >= 3 else { return kanji ?? wholeKana }
         var best: (score: Score, text: String)?
-        var relaxed: (score: Score, text: String)?
         for split in 1..<length {
             let headWord = word.slice(0, split)
             let tailWord = word.slice(split, length)
@@ -59,17 +58,14 @@ struct LocalNameFilterJapaneseGuess {
             let strong = (head.source == .known && headWord.count >= 2 ? 1 : 0)
                 + (tail.source == .known && tailWord.count >= 2 ? 1 : 0)
             let weak = (head.source == .known ? 1 : 0) + (tail.source == .known ? 1 : 0)
-            let score: Score = (strong, Self.headPreference[split] ?? 0, weak)
-            let text = head.romaji + " " + tail.romaji
-            if relaxed.map({ score > $0.score }) ?? true { relaxed = (score, text) }
             let allKanji = head.source != .kana && tail.source != .kana
             if strong == 0 && !(length >= 4 && allKanji) { continue }
             if wholeKana != nil && strong < 2 { continue }
             if length == 3 && !(head.source == .known && headWord.count == 2) { continue }
-            if best.map({ score > $0.score }) ?? true { best = (score, text) }
+            let score: Score = (strong, Self.headPreference[split] ?? 0, weak)
+            if best.map({ score > $0.score }) ?? true { best = (score, head.romaji + " " + tail.romaji) }
         }
         if let best { return best.text }
-        if let relaxed, kanji == nil, wholeKana == nil { return relaxed.text }
         return kanji ?? wholeKana
     }
 
