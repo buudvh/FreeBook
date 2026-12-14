@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1278] - 2026-12-10
+
+### fix: Khám phá — bỏ tab "Trang chủ" cũ khi nguồn không còn script explore
+
+- Log anh Bửu (1.3.1272) có hai dòng "explore lỗi: Script key 'explore' not defined" (log không ghi tên tiện ích). Đường gọi `explore` duy nhất của Khám phá là tab "Trang chủ" (`__explore__`); tải lại **cùng nguồn** (cập nhật tiện ích, đổi cấu hình) mà nguồn không còn `explore` thì `loadDiscoveryData` giữ tab cũ tới khi danh mục mới về, tab dựng lại theo `pageIdentity` mới và gọi `explore` ⇒ lỗi. Nguyên nhân **suy ra**, chưa xác nhận được tiện ích nào.
+- Không còn `explore` ⇒ bỏ tab "Trang chủ" cũ ngay và chọn lại tab (`resolveCategoryId`) như nhánh có `explore`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1277] - 2026-12-10
 
 ### fix: danh sách tiện ích — trang kế lỗi hiện lý do và "Mở link lỗi"

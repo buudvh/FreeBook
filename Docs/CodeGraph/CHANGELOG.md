@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1308] - 2026-12-14
+
+### fix: chạy Shared App trong LiveContainer không còn cạn fd khi phát âm thanh lâu ở nền
+
+- Log anh Bửu (1.3.1304, phiên 13/12 22:38 → 14/12 08:03): 07:55 app hết 10.240 / 10.240 fd ⇒ nhập giọng "MC Tuấn Anh (k14 80k).vtts" ba lần báo file không đọc được, giọng nu-10 đóng sẵn cũng `model_io`, Google TTS lỗi 500 chuyển giọng dự phòng vtts không nạp được ⇒ tạm dừng đọc, sửa nghĩa 见光死 ở VP Chung không lưu, không đọc / ghi được chương, bìa, thông báo. Nhóm fd rò khớp hồ sơ lỗi `Dead10ccFix` của LiveContainer (chỉ cài khi app chạy Shared App / Multitask; anh xác nhận chạy Shared App, tắt thì không bị): `collator.dat` 1.700, `Dictionary.dat` 1.700, `default.metallib` 1.624, chương `.bin` 1.461, hai file clipboard 1.126, bản sao lưu tự động 733, `VietPhrase.dat` 729 — rò từ khoảng 06:55.
+- Bộ "Tự dọn file mở thừa" (`FileDescriptorSweeper`, 1.3.521) chỉ chạy mỗi 20 đoạn TTS phát qua `playAudioData` ⇒ nhạc, phim, TTS đang lỗi / tạm dừng ở nền thì không dọn; lúc đã hết fd app chỉ chụp bảng fd rồi hỏng tới khi tắt hẳn.
+- Sửa (`FileDescriptorCensus` + `FileDescriptorSweeper`): (1) **đồng hồ dọn** mỗi 60 giây trên queue của bộ đếm, chạy cả ở nền khi app còn được chạy, cùng luật cũ (đống ≥ 4 fd chỉ-đọc, chưa đọc byte nào của cùng một file, thấy từ ≥ 45 giây, chừa fd nhỏ nhất) — giữ thêm nhịp theo đoạn TTS; (2) **dọn khẩn** khi một lần mở file hỏng vì hết fd (`noteOpenFailure`, sau lần chụp bảng fd đầu phiên) và khi app quay lại màn hình với ≥ 1.000 fd: đống từ 50 fd trở lên đóng ngay, không chờ 45 giây (cách nhau ≥ 5 giây). Vẫn theo công tắc "Tự dọn file mở thừa"; lời "?" của công tắc ghi rõ Shared App.
+- Log: `[FD] dọn khẩn (<lý do>): đóng N fd mở thừa · <file>×n…` (luôn ghi); dọn định kỳ không ghi từng lần (1.3.602 tắt log `[FD]` định kỳ) mà cộng dồn, báo `[FD] đã tự dọn N fd mở thừa từ lần báo trước · …` khi app quay lại màn hình (theo công tắc log).
+- Không làm: gắn xattr `com.apple.runningboard.can-suspend-locked` để `Dead10ccFix` bỏ qua file (gần nửa số fd rò là file hệ thống, app không gắn được); không sửa LiveContainer.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy: cần một phiên nghe lâu ở nền chạy Shared App, bật log, xem không còn `[FD] FAILURE` và có dòng `[FD] đã tự dọn …`.
+
 ## [1.3.1307] - 2026-12-14
 
 ### fix: nút Nhật — bỏ tách họ tên khi cả từ không đọc được
@@ -341,11 +352,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Ảnh khối của bài (`RichBlockView.imageBlock`) phân biệt theo **cỡ thật của ảnh tải về**, không đoán theo HTML: `RichRemoteImage(limitsToNaturalSize: true)` không phóng to quá cỡ thật (1 px của trang = 1 pt, như trình duyệt); cạnh dài ≤ 120 px (`iconMaxSide`, cùng ngưỡng cỡ khai của ảnh cỡ chữ) ⇒ icon: cỡ thật, đứng đầu dòng, không bo góc; ảnh nhỏ hơn khung canh giữa; ảnh to vẫn đủ bề ngang như cũ.
 - Không đổi: ảnh cỡ chữ trong dòng (`RichInlineParagraphView`), lưới ảnh, bìa bài, thẻ nhúng, trình xem ảnh (vẫn kéo đủ khung). Ô chờ tải vẫn cao 180 rồi co về cỡ icon khi ảnh về.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — bài nào icon vẫn to thì anh gửi ảnh chụp + tên tiện ích.
-
-## [1.3.1278] - 2026-12-10
-
-### fix: Khám phá — bỏ tab "Trang chủ" cũ khi nguồn không còn script explore
-
-- Log anh Bửu (1.3.1272) có hai dòng "explore lỗi: Script key 'explore' not defined" (log không ghi tên tiện ích). Đường gọi `explore` duy nhất của Khám phá là tab "Trang chủ" (`__explore__`); tải lại **cùng nguồn** (cập nhật tiện ích, đổi cấu hình) mà nguồn không còn `explore` thì `loadDiscoveryData` giữ tab cũ tới khi danh mục mới về, tab dựng lại theo `pageIdentity` mới và gọi `explore` ⇒ lỗi. Nguyên nhân **suy ra**, chưa xác nhận được tiện ích nào.
-- Không còn `explore` ⇒ bỏ tab "Trang chủ" cũ ngay và chọn lại tab (`resolveCategoryId`) như nhánh có `explore`.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

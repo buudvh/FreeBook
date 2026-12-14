@@ -82,7 +82,7 @@ struct LogSettingsView: View {
                 LabeledContent("File đang mở", value: "\(openFileCount) / \(openFileLimit)")
                 Toggle("Tự dọn file mở thừa", isOn: $isFDSweeperEnabled)
             } header: {
-                SectionHelpHeader("Chẩn Đoán", paragraphs: ["Nghe TTS lâu ở nền có thể làm app mở thừa hàng nghìn file rồi lỗi đọc chương. Bật thì app tự đóng các bản mở thừa (không đụng database). Tắt nếu thấy lỗi lạ."])
+                SectionHelpHeader("Chẩn Đoán", paragraphs: ["Chạy Shared App trong LiveContainer mà phát âm thanh lâu ở nền (TTS, nhạc, phim) thì LiveContainer làm app mở thừa hàng nghìn file, rồi đọc chương, nạp giọng, lưu từ điển đều lỗi. Bật thì app tự đóng các bản mở thừa mỗi phút và ngay khi lỡ hết chỗ mở file (không đụng database). Tắt nếu thấy lỗi lạ."])
             }
 
             sessionsSection

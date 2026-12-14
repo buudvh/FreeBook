@@ -14,7 +14,9 @@ import Darwin
 /// - `start()` còn nâng giới hạn mềm `RLIMIT_NOFILE` (thường 256) lên mức hệ thống cho phép, để người
 ///   dùng nghe được lâu hơn trong lúc chờ tìm chỗ rò; log vẫn thấy fd tăng dần.
 /// - Báo nền/active cho `FileDescriptorStepProbe` (đo theo bước) và mỗi `FileDescriptorSweeper.chunkInterval`
-///   đoạn audio gọi `FileDescriptorSweeper` dọn fd mồ côi (1.3.521).
+///   đoạn audio gọi `FileDescriptorSweeper` dọn fd mồ côi (1.3.521). Từ 1.3.1308 còn dọn theo đồng hồ mỗi
+///   `FileDescriptorSweeper.timerInterval` giây (`start()`), dọn khẩn khi mở file hỏng vì hết fd (`noteOpenFailure`) và
+///   khi app quay lại màn hình (`record(event: "active")`) — app chạy Shared App trong LiveContainer.
 ///
 /// 1.3.602: đã tìm ra gốc (lỗi Dead10ccFix của LiveContainer) nên các dòng log `[FD]` định kỳ (launch, chương,
 /// nền/active, `chunks=`) và việc đếm chỉ để phục vụ chúng bị **comment lại** theo yêu cầu — bỏ comment để bật lại.
@@ -26,6 +28,8 @@ enum FileDescriptorCensus {
     private static var previousTotal = 0
     private static var chunkCount = 0
     private static var failureRecorded = false
+    /// Đồng hồ dọn fd mồ côi (1.3.1308) — giữ tham chiếu để không bị giải phóng.
+    private static var sweepTimer: DispatchSourceTimer?
     /// Số đối tượng "có thể giữ fd" đang sống theo loại (`JSExecutor`, `WebViewLoader`…), chỉ đổi trên `queue`.
     private static var liveCounts: [String: Int] = [:]
 
@@ -45,8 +49,9 @@ enum FileDescriptorCensus {
 
     // MARK: - Điểm gọi
 
-    /// Lúc khởi động: nâng giới hạn mềm (đồng bộ, trước khi app mở nhiều file) rồi ghi mốc ban đầu.
+    /// Lúc khởi động: nâng giới hạn mềm (đồng bộ, trước khi app mở nhiều file), bật đồng hồ dọn fd mồ côi.
     static func start() {
+        startSweepTimer()
         var limit = rlimit()
         guard getrlimit(RLIMIT_NOFILE, &limit) == 0 else {
             // 1.3.602: tắt log [FD] — bỏ comment để bật lại.
@@ -70,6 +75,16 @@ enum FileDescriptorCensus {
     /// 1.3.602: tắt log [FD] — thân hàm comment lại (không đếm, không báo nền/active cho `FileDescriptorStepProbe`
     /// nên bộ đo theo bước cũng nghỉ); giữ hàm vì `MainTabView`/`TTSManager` vẫn gọi.
     static func record(event: String) {
+        if event == "active" {
+            // 1.3.1308: quay lại màn hình ⇒ dọn khẩn nếu fd đã phình ở nền, rồi báo số đã dọn định kỳ.
+            queue.async {
+                let (total, soft) = Self.countOpen()
+                if total >= FileDescriptorSweeper.urgentActiveThreshold {
+                    FileDescriptorSweeper.sweepUrgently(soft: soft, reason: "mở lại app, \(total) fd")
+                }
+                FileDescriptorSweeper.reportClosed()
+            }
+        }
         // if event == "background" || event == "active" {
         //     FileDescriptorStepProbe.noteScene(background: event == "background")
         // }
@@ -102,12 +117,32 @@ enum FileDescriptorCensus {
         let outOfDescriptors = error.map(isOutOfDescriptors) ?? false
         let detail = error.map(describe) ?? "-"
         queue.async {
-            // Đã chụp rồi thì thôi — không quét lại bảng fd cho mỗi lần mở file hỏng sau đó.
-            guard !Self.failureRecorded, outOfDescriptors || Self.isNearLimit() else { return }
-            Self.failureRecorded = true
-            AppLogger.shared.logAlways("[FD] FAILURE context=\(context) error=\(detail)")
-            Self.recordOnQueue(event: "failure", includeAllBuckets: true)
+            guard outOfDescriptors || Self.isNearLimit() else { return }
+            // Chụp bảng fd mỗi phiên một lần — không quét lại cho mỗi lần mở file hỏng sau đó.
+            if !Self.failureRecorded {
+                Self.failureRecorded = true
+                AppLogger.shared.logAlways("[FD] FAILURE context=\(context) error=\(detail)")
+                Self.recordOnQueue(event: "failure", includeAllBuckets: true)
+            }
+            // 1.3.1308: rồi dọn khẩn để các lần mở sau chạy được (trước đó hỏng tới khi tắt hẳn app).
+            FileDescriptorSweeper.sweepUrgently(soft: Self.softLimit(), reason: context)
         }
+    }
+
+    /// Dọn fd mồ côi mỗi `FileDescriptorSweeper.timerInterval` giây trên `queue`, không phụ thuộc TTS (1.3.1308): nhạc,
+    /// phim, TTS đang lỗi / tạm dừng ở nền cũng được dọn. Đồng hồ GCD chạy cả ở nền khi app còn được chạy (đang phát
+    /// âm thanh) — đúng lúc LiveContainer mở thừa file; app bị treo thì đồng hồ cũng dừng, không tốn gì.
+    private static func startSweepTimer() {
+        guard sweepTimer == nil else { return }
+        let interval = FileDescriptorSweeper.timerInterval
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .seconds(10))
+        timer.setEventHandler {
+            let (total, soft) = Self.countOpen()
+            FileDescriptorSweeper.sweepIfNeeded(total: total, soft: soft)
+        }
+        timer.resume()
+        sweepTimer = timer
     }
 
     /// Số fd đang mở và giới hạn mềm — cho màn "Ghi log hệ thống". Chỉ dùng `fcntl`, gọi được từ mọi luồng.
