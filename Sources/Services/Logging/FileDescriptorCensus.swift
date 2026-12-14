@@ -15,8 +15,8 @@ import Darwin
 ///   dùng nghe được lâu hơn trong lúc chờ tìm chỗ rò; log vẫn thấy fd tăng dần.
 /// - Báo nền/active cho `FileDescriptorStepProbe` (đo theo bước) và mỗi `FileDescriptorSweeper.chunkInterval`
 ///   đoạn audio gọi `FileDescriptorSweeper` dọn fd mồ côi (1.3.521). Từ 1.3.1308 còn dọn theo đồng hồ mỗi
-///   `FileDescriptorSweeper.timerInterval` giây (`start()`), dọn khẩn khi mở file hỏng vì hết fd (`noteOpenFailure`) và
-///   khi app quay lại màn hình (`record(event: "active")`) — app chạy Shared App trong LiveContainer.
+///   `FileDescriptorSweeper.timerInterval` giây (`start()`) và khi app quay lại màn hình (`record(event: "active")`),
+///   dọn khẩn khi mở file hỏng vì hết fd (`noteOpenFailure`) — app chạy Shared App trong LiveContainer.
 ///
 /// 1.3.602: đã tìm ra gốc (lỗi Dead10ccFix của LiveContainer) nên các dòng log `[FD]` định kỳ (launch, chương,
 /// nền/active, `chunks=`) và việc đếm chỉ để phục vụ chúng bị **comment lại** theo yêu cầu — bỏ comment để bật lại.
@@ -76,12 +76,11 @@ enum FileDescriptorCensus {
     /// nên bộ đo theo bước cũng nghỉ); giữ hàm vì `MainTabView`/`TTSManager` vẫn gọi.
     static func record(event: String) {
         if event == "active" {
-            // 1.3.1308: quay lại màn hình ⇒ dọn khẩn nếu fd đã phình ở nền, rồi báo số đã dọn định kỳ.
+            // 1.3.1309: quay lại màn hình ⇒ thêm một lượt dọn thường (giữ điều kiện tuổi 45 giây — lúc này app sắp đọc
+            // chương, dọn khẩn có thể đóng nhầm fd `.bin` vừa mở chưa kịp đọc), rồi báo số đã dọn định kỳ.
             queue.async {
                 let (total, soft) = Self.countOpen()
-                if total >= FileDescriptorSweeper.urgentActiveThreshold {
-                    FileDescriptorSweeper.sweepUrgently(soft: soft, reason: "mở lại app, \(total) fd")
-                }
+                FileDescriptorSweeper.sweepIfNeeded(total: total, soft: soft)
                 FileDescriptorSweeper.reportClosed()
             }
         }

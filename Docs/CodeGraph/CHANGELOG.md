@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1309] - 2026-12-14
+
+### fix: dọn fd lúc mở lại app giữ điều kiện tuổi, dọn khẩn chỉ khi hết fd
+
+- 1.3.1308 dọn khẩn (đóng ngay đống ≥ 50 fd, không chờ 45 giây) cả lúc app quay lại màn hình với ≥ 1.000 fd. Lúc đó app còn chạy được và sắp đọc chương: một fd `.bin` vừa mở hợp lệ (chỉ-đọc, chưa đọc byte nào) nằm trong đống fd rò của cùng file có thể bị đóng trước khi đọc ⇒ lỗi đọc thoáng qua.
+- Nay `record(event: "active")` chạy một lượt dọn **thường** (`sweepIfNeeded`, giữ điều kiện thấy từ ≥ 45 giây) rồi báo số đã dọn; dọn khẩn chỉ còn ở `noteOpenFailure` (đã hết fd thật). Bỏ hằng `urgentActiveThreshold`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1308] - 2026-12-14
 
 ### fix: chạy Shared App trong LiveContainer không còn cạn fd khi phát âm thanh lâu ở nền
@@ -343,12 +351,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `ForumNewsLibraryRecorder.bookTitle` = `ThreadTitleTagParser.plainTitle` (bỏ nhãn, giải `&amp;` `&lt;` `&gt;`); tên chỉ có nhãn ⇒ ghép chữ các nhãn. Danh sách chủ đề vẫn vẽ nhãn thành chip như cũ.
 - Sách đã tạo trước bản này giữ tên cũ (không sửa dữ liệu đã lưu).
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1279] - 2026-12-10
-
-### fix: diễn đàn & tin tức — ảnh khối không phóng to quá cỡ thật, icon đứng riêng vẽ cỡ thật
-
-- Anh Bửu: "Có vẻ app chưa phân biệt được giữa hình ảnh và icon ảnh nhỉ". 1.3.1275 chỉ thu nhỏ icon **nằm giữa dòng chữ** của `p` / `li` hoặc có dấu (lớp smilie / emoji, khai cỡ ≤ 40, `alt="[…]"`); icon **đứng riêng một khối** (một mình trong `<p>` / `<div>`, cạnh chữ trong `div`, không khai cỡ) vẫn thành ảnh khối và bị `RichRemoteImage` kéo to cả bề ngang như ảnh thật.
-- Ảnh khối của bài (`RichBlockView.imageBlock`) phân biệt theo **cỡ thật của ảnh tải về**, không đoán theo HTML: `RichRemoteImage(limitsToNaturalSize: true)` không phóng to quá cỡ thật (1 px của trang = 1 pt, như trình duyệt); cạnh dài ≤ 120 px (`iconMaxSide`, cùng ngưỡng cỡ khai của ảnh cỡ chữ) ⇒ icon: cỡ thật, đứng đầu dòng, không bo góc; ảnh nhỏ hơn khung canh giữa; ảnh to vẫn đủ bề ngang như cũ.
-- Không đổi: ảnh cỡ chữ trong dòng (`RichInlineParagraphView`), lưới ảnh, bìa bài, thẻ nhúng, trình xem ảnh (vẫn kéo đủ khung). Ô chờ tải vẫn cao 180 rồi co về cỡ icon khi ảnh về.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — bài nào icon vẫn to thì anh gửi ảnh chụp + tên tiện ích.

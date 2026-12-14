@@ -18,9 +18,10 @@ import Darwin
 /// cạn 10.240 / 10.240 fd sau khoảng một giờ ở nền ⇒ nhập giọng vtts, nạp giọng dự phòng, lưu nghĩa từ, đọc chương đều
 /// hỏng): trước chỉ dọn mỗi `chunkInterval` đoạn TTS phát qua `playAudioData` — nhạc, phim, TTS đang lỗi / tạm dừng thì
 /// không dọn. Nay `FileDescriptorCensus` còn gọi `sweepIfNeeded` theo đồng hồ mỗi `timerInterval` giây (chạy cả ở nền
-/// khi app còn được chạy), và gọi `sweepUrgently` khi một lần mở file hỏng vì hết fd hoặc khi app quay lại màn hình với
-/// ≥ `urgentActiveThreshold` fd: đống từ `urgentPileSize` fd trở lên thì chắc chắn là rò ⇒ đóng ngay (trừ fd nhỏ nhất),
-/// không chờ điều kiện 4.
+/// khi app còn được chạy) và khi app quay lại màn hình, và gọi `sweepUrgently` khi một lần mở file hỏng vì hết fd: đống
+/// từ `urgentPileSize` fd trở lên thì chắc chắn là rò ⇒ đóng ngay (trừ fd nhỏ nhất), không chờ điều kiện 4. Lúc app quay
+/// lại màn hình chỉ dọn thường (1.3.1309) — app sắp đọc chương, bỏ điều kiện 4 lúc còn chạy được có thể đóng nhầm fd vừa
+/// mở chưa kịp đọc.
 ///
 /// Chỉ chạy trên queue của `FileDescriptorCensus`, khi công tắc "Tự dọn file mở thừa" (`enabledKey`, mặc định bật) đang
 /// bật. Log: dọn khẩn ghi một dòng `[FD] dọn khẩn …` (`logAlways`); dọn định kỳ không ghi từng lần (1.3.602 tắt log `[FD]`
@@ -31,8 +32,6 @@ enum FileDescriptorSweeper {
     static let chunkInterval = 20
     /// Nhịp dọn theo đồng hồ, không phụ thuộc TTS (1.3.1308).
     static let timerInterval: TimeInterval = 60
-    /// App quay lại màn hình mà tổng fd từ mức này ⇒ dọn khẩn ngay, không chờ nhịp đồng hồ.
-    static let urgentActiveThreshold = 1_000
     private static let sweepThreshold = 500
     private static let minimumPileSize = 4
     private static let minimumOrphanAge: TimeInterval = 45
