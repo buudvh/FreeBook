@@ -4,8 +4,10 @@ import Foundation
 /// trong sửa từ"; mockup duyệt 2026-12-01 — hai nút cuối hàng aa…AA, bấm ⇒ điền ô nghĩa bằng phiên âm của phần chữ đang
 /// chọn). Dùng lại hai bộ của Lọc name local, không thêm dữ liệu:
 /// - **Nhật**: bảng tên Nhật (`LocalNameFilterJapaneseNames`) — kính ngữ ở cuối ⇒ "Romaji-kun" (như đường tên Nhật của bộ
-///   lọc), cả cụm là tên / họ trong bảng hoặc ghép được họ + tên (`compose`, nhận cả 1 chữ) ⇒ romaji đó, không thì đoán từng chữ
-///   (`guess`). Bảng nạp qua `LocalNameFilterJapaneseNamesGate` (từ 1.3.1256 tải từ kho dữ liệu app lần đầu cần, ~1 MB).
+///   lọc), phần còn lại đọc bằng `LocalNameFilterJapaneseGuess` (1.3.1306: ghép theo bảng trên cả dạng chữ phồn thể / chữ
+///   Nhật, không ghép được thì tách họ | tên rồi đoán từng nửa, chữ phiên âm kana 卡 玛 娜…; trước đó `compose` rồi `guess`
+///   nguyên chữ ⇒ tên không ghép được ra một từ dính, chữ 德 黑 愛 hay 卡 thì "không phiên được"). Bảng nạp qua
+///   `LocalNameFilterJapaneseNamesGate` (từ 1.3.1256 tải từ kho dữ liệu app lần đầu cần, ~1 MB).
 /// - **Anh**: mô hình đoán tên Latin (`LocalNameFilterLatinModelGate`, ~155 KB, chưa có thì tự tải như khi bật "Ưu tiên tên
 ///   Latin") — 班森 ⇒ Benson.
 /// Cụm có dấu ngăn tên (`·` `.` `•`) hay dấu cách ⇒ phiên từng mảnh rồi nối bằng dấu cách. Mảnh nào không phiên được ⇒ `nil`
@@ -106,7 +108,7 @@ enum LocalNameFilterPhonetic {
     }
 
     private static func japaneseCore(_ word: Word, table: LocalNameFilterJapaneseNames) -> String? {
-        table.compose(word, allowsSingle: true)?.text ?? table.guess(word)
+        LocalNameFilterJapaneseGuess(table: table).reading(of: word)
     }
 
     /// Tên Latin đoán cho `text` (bóc `affixes` nếu có); `nil` = có mảnh không đoán được. Ném lỗi nạp / tải mô hình.

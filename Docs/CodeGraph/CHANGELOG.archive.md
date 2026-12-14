@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1276] - 2026-12-10
+
+### feat: video diễn đàn & tin tức — toàn màn kiểu trình phát phim, khung tại chỗ cùng giao diện
+
+- Anh Bửu: "Phát video full thì cho giống trình phát video ngang vậy". 1.3.1275 phát tại chỗ bằng `AVPlayerViewController`, toàn màn là màn của hệ thống.
+- Một bản phát dùng chung (`RichVideoPlayback`, giữ ở `RichInlinePlaybackCenter`, mỗi lúc một video): khung tại chỗ và màn toàn màn cùng một `AVPlayer` ⇒ phóng to / thu về phát tiếp, không tải lại. Mỗi lúc chỉ một khung vẽ hình (`RichVideoSurface` dùng `VideoPlayerLayerView`): toàn màn thì khung tại chỗ hiện poster + "Đang phát toàn màn".
+- Lớp điều khiển `RichVideoControls` cùng dáng trình phát phim (`VideoPlayerControlsOverlay`): nền chuyển màu, lùi 10 giây · phát / dừng · tới 10 giây, thanh tua `VideoSeekBar` + thời gian, nút tắt / bật tiếng, ⤢ Toàn màn; tự ẩn sau 4 giây khi đang phát (`RichVideoChromeState`). Khung tại chỗ: chạm ẩn / hiện điều khiển (lớp chạm SwiftUI riêng — không lọt xuống cử chỉ ẩn / hiện thanh đầu màn đọc).
+- Màn toàn màn `RichFullscreenVideoView` (UIKit `.overFullScreen` — `RichFullscreenVideoPresenter`, màn đọc bên dưới vẫn sống): video ngang hoặc chưa biết khung ⇒ xoay ngang ngay như nút Toàn màn của trình phát phim, video dọc ⇒ toàn màn dọc; thanh trên ⌄ thoát, thanh dưới thêm Xoay + Thoát toàn màn; cử chỉ `VideoGestureLayer` kiểu toàn màn (chạm đúp ±10 giây cộng dồn, vuốt ngang tua, vuốt dọc độ sáng / âm lượng, nhấn giữ 2×) + `VideoPlayerGestureHUD`; ẩn widget nổi (`FloatingWidgetSuppression`) và giữ độ sáng phim (`VideoBrightnessKeeper`) như màn xem phim. Thoát ⇒ `VideoOrientationLock.resetForExit` về dọc.
+- Dừng hẳn khi khung cuối của video khuất (cuộn đi, rời bài) mà video không ở toàn màn; thu về từ toàn màn mà sau 1 giây không còn khung nào hiện (hàng bị `LazyVStack` gỡ lúc màn nằm ngang) ⇒ dừng. Không PiP, không màn khoá, không đi `VideoPlaybackSession`; `<audio>` vẫn mở `RichMediaPlayerView`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy: xoay ngang từ màn đọc, vị trí cuộn của màn đọc sau khi thu về, âm thanh khi TTS đang đọc / gạt im lặng (giữ như 1.3.1275, không đổi phiên âm thanh).
+
 ## [1.3.1275] - 2026-12-10
 
 ### fix: diễn đàn & tin tức — icon trong dòng chữ vẽ cỡ chữ, video phát tại chỗ, lưới ảnh Weibo

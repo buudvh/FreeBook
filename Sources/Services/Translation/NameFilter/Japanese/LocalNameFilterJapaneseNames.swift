@@ -124,8 +124,8 @@ final class LocalNameFilterJapaneseNames: Sendable {
     }
 
     /// Đoán theo từng chữ (`jp_guess`): chữ đầu lấy cách đọc đầu tên, chữ sau lấy cách đọc giữa / cuối (thiếu thì lấy cách
-    /// kia); chữ nào không có cách đọc ⇒ `nil`. Không `private`: nút "Nhật" của màn Sửa từ (`LocalNameFilterPhonetic`) đoán
-    /// cả cụm không ghép được.
+    /// kia); chữ nào không có cách đọc ⇒ `nil`. Nút "Nhật" của màn Sửa từ không gọi hàm này nữa (1.3.1306) — nó có bản đoán
+    /// riêng tra cả dạng chữ phồn thể / chữ Nhật (`LocalNameFilterJapaneseGuess.kanjiGuess`).
     func guess(_ word: Word) -> String? {
         var joined = ""
         for (index, scalar) in word.scalars.enumerated() {

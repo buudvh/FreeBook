@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1306] - 2026-12-14
+
+### fix: nút Nhật đoán tên đúng hơn — chữ phồn thể / chữ Nhật, tách họ tên, chữ phiên âm kana
+
+- Anh Bửu: "Đoán nghĩa nhật còn nhiều từ đoán ko đúng ko đc" (tự sửa tự duyệt). Đo nút [Nhật] (panel Dịch / màn Sửa từ) trên Names.txt của anh (mục `chữ Hán = Romaji` âm tiết Hepburn) + danh sách tên anime ⇒ bốn nhóm lỗi: (1) bảng tên Nhật lưu khoá theo `to_simplified` của `export_jp_names.py` ⇒ phần chọn viết phồn thể / chữ Nhật (愛 塚 宮 沢…) không tra được, còn chữ Nhật không có giản thể riêng được giữ dạng Nhật (徳 恵 黒 歩 蔵 穂…) nên truyện Trung viết 德 惠 黑 步 藏 穗 cũng hụt; (2) tên không ghép được họ + tên ra một từ dính (佐天泪子 ⇒ "Satenruiko"); (3) chữ phiên âm kana / tên ngoại (卡 玛 娜 斯…) không có cách đọc ⇒ "không phiên được"; (4) bảng `chars` chỉ có 2.068 chữ (冥 昴 牙 狼… thiếu) — cần dữ liệu mới, chưa làm.
+- Chỉ đổi **đường nút** (`LocalNameFilterPhonetic.japaneseCore` ⇒ `LocalNameFilterJapaneseGuess`); phép ghép của bộ lọc (`compose` / `guess`, `jp_compose`, `SPEC`) và bảng tên Nhật đang ghim giữ nguyên — đường "Ưu tiên tên Nhật" của Lọc name local không đổi.
+- `LocalNameFilterJapaneseCharForms`: tra theo nguyên chữ ⇒ đã **gấp** (1.178 cặp phồn thể / chữ Nhật ⇒ dạng khoá, OpenCC) ⇒ thêm **bí danh** (46 cặp chữ Trung ⇒ dạng Nhật bảng giữ: cặp OpenCC JPShinjitai mà chữ Trung gặp nhiều hơn trong VietPhrase, cộng 户戸 姬姫 渊渕 龙竜 岛嶋 富冨 岚嵐); chỉ giữ cặp có đích là chữ có trong bảng.
+- `LocalNameFilterJapaneseKanaChars`: bảng tay chữ phiên âm ⇒ âm tiết (89 âm, ~170 chữ), chỉ dùng khi đoán theo chữ Hán hỏng: 卡卡西 ⇒ Kakashi, 阿斯玛 ⇒ Asuma.
+- `LocalNameFilterJapaneseGuess`: ghép theo bảng trên từng dạng chữ; không ghép được ⇒ thử mọi chỗ tách họ | tên, nửa có trong bảng thì lấy, không thì đoán theo chữ Hán / chữ phiên âm; nhận chỗ tách khi có nửa ≥ 2 chữ trong bảng hoặc tên ≥ 4 chữ đọc trọn bằng chữ Hán, tên 3 chữ chỉ khi họ 2 chữ có trong bảng (美智子 không thành "Mi Tomoko"), cả từ đọc trọn bằng chữ phiên âm thì chỉ khi cả hai nửa có trong bảng; điểm: số nửa ≥ 2 chữ trong bảng, họ 2 > 3 > 1 chữ, số nửa trong bảng. Không chỗ tách nào qua ⇒ đoán cả từ; cả từ không đọc được ⇒ chỗ tách điểm cao nhất mà hai nửa đọc được.
+- Bản tham chiếu + công cụ sinh bảng: `Tools/lac-export/jp_phonetic_button.py` (`--swift` sinh hai chuỗi của `CharForms`, `--eval=<Names.txt>` đo cũ / mới, `--try=`) — **đổi bảng tên Nhật thì sinh lại**.
+- Đo (3.940 mục Hepburn của Names.txt): tên đầy đủ chưa có trong bảng đúng 65,8 % ⇒ 67,9 %, không phiên được 170 ⇒ 111; một từ chưa có trong bảng (phần lớn tên Tây) đúng 0,8 % ⇒ 16,2 %, không phiên được 332 ⇒ 73; mục đã có trong bảng giữ 97,7 %; **0 mục đang đúng thành sai**. Danh sách anime: 80,9 % ⇒ 82,9 %. Phần còn sai chủ yếu do bảng: thiếu cách đọc chữ và cặp họ tên nhiều cách đọc (我妻 Azuma / Agatsuma).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1305] - 2026-12-14
 
 ### fix: mục lục Reader — viên "về chương đang đọc" cuộn đúng chương khi xếp giảm dần
@@ -338,14 +351,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `LoadMoreFooter` trạng thái lỗi: thêm lý do (2 dòng, chữ phụ) và nút "Mở link lỗi" cạnh "Thử lại" khi nơi dùng truyền `errorLink` + `openingErrorLink` (không phải closure — giữ luật closure đuôi của 1.3.1273). `DiscoveryNovelsLayoutView` (Khám phá, Thể loại / Xem thêm) gắn `.errorLinkBrowser`: đóng trình duyệt ⇒ chép cookie rồi tải lại trang kế. Nơi dùng khác của chân danh sách chỉ thêm dòng lý do.
 - bbs-ypshuo "HTTP 500" ở trang 1 trong cùng log là lỗi máy chủ của trang, app không sửa.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1276] - 2026-12-10
-
-### feat: video diễn đàn & tin tức — toàn màn kiểu trình phát phim, khung tại chỗ cùng giao diện
-
-- Anh Bửu: "Phát video full thì cho giống trình phát video ngang vậy". 1.3.1275 phát tại chỗ bằng `AVPlayerViewController`, toàn màn là màn của hệ thống.
-- Một bản phát dùng chung (`RichVideoPlayback`, giữ ở `RichInlinePlaybackCenter`, mỗi lúc một video): khung tại chỗ và màn toàn màn cùng một `AVPlayer` ⇒ phóng to / thu về phát tiếp, không tải lại. Mỗi lúc chỉ một khung vẽ hình (`RichVideoSurface` dùng `VideoPlayerLayerView`): toàn màn thì khung tại chỗ hiện poster + "Đang phát toàn màn".
-- Lớp điều khiển `RichVideoControls` cùng dáng trình phát phim (`VideoPlayerControlsOverlay`): nền chuyển màu, lùi 10 giây · phát / dừng · tới 10 giây, thanh tua `VideoSeekBar` + thời gian, nút tắt / bật tiếng, ⤢ Toàn màn; tự ẩn sau 4 giây khi đang phát (`RichVideoChromeState`). Khung tại chỗ: chạm ẩn / hiện điều khiển (lớp chạm SwiftUI riêng — không lọt xuống cử chỉ ẩn / hiện thanh đầu màn đọc).
-- Màn toàn màn `RichFullscreenVideoView` (UIKit `.overFullScreen` — `RichFullscreenVideoPresenter`, màn đọc bên dưới vẫn sống): video ngang hoặc chưa biết khung ⇒ xoay ngang ngay như nút Toàn màn của trình phát phim, video dọc ⇒ toàn màn dọc; thanh trên ⌄ thoát, thanh dưới thêm Xoay + Thoát toàn màn; cử chỉ `VideoGestureLayer` kiểu toàn màn (chạm đúp ±10 giây cộng dồn, vuốt ngang tua, vuốt dọc độ sáng / âm lượng, nhấn giữ 2×) + `VideoPlayerGestureHUD`; ẩn widget nổi (`FloatingWidgetSuppression`) và giữ độ sáng phim (`VideoBrightnessKeeper`) như màn xem phim. Thoát ⇒ `VideoOrientationLock.resetForExit` về dọc.
-- Dừng hẳn khi khung cuối của video khuất (cuộn đi, rời bài) mà video không ở toàn màn; thu về từ toàn màn mà sau 1 giây không còn khung nào hiện (hàng bị `LazyVStack` gỡ lúc màn nằm ngang) ⇒ dừng. Không PiP, không màn khoá, không đi `VideoPlaybackSession`; `<audio>` vẫn mở `RichMediaPlayerView`.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy: xoay ngang từ màn đọc, vị trí cuộn của màn đọc sau khi thu về, âm thanh khi TTS đang đọc / gạt im lặng (giữ như 1.3.1275, không đổi phiên âm thanh).
