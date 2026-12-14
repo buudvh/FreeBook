@@ -77,7 +77,7 @@ struct ShelfView: View {
     // `Extensions/ShelfView+Layout.swift`.
     @State internal var shelfLimit = 50 // Giới hạn số lượng sách hiển thị trên kệ để tối ưu hiệu năng cuộn
     @State internal var historyLimit = 50 // Giới hạn số lượng sách hiển thị trong lịch sử đọc
-    /// Chip loại của Kệ sách + Lịch sử (`""` = tất cả, như `ExtensionKindFilterBar`).
+    /// Loại đang lọc ở nút lọc của Kệ sách + Lịch sử (`ShelfKindFilterMenuButton`; `""` = tất cả, như `ExtensionKindFilterBar`).
     @AppStorage("shelfKindFilter") internal var shelfKindFilter = ""
     @State private var showingLayoutSheet = false // Sheet "Kiểu hiển thị" mở từ menu "…"
     @State private var showingShelfMenu = false // Ngăn kéo "…" trượt từ mép phải
@@ -189,6 +189,14 @@ struct ShelfView: View {
                     }
                     .accessibilityLabel("Tìm truyện trong kệ sách và lịch sử")
                 }
+                // Nút lọc loại thay hàng chip cũ dưới hàng tab (1.3.1311); ẩn khi kệ ∪ lịch sử chỉ có một loại.
+                if (selectedTab == .shelf || selectedTab == .history) && kindFilter.showsFilterMenu {
+                    ShelfKindFilterMenuButton(
+                        selection: $shelfKindFilter,
+                        filter: kindFilter,
+                        countsHistory: selectedTab == .history
+                    )
+                }
                 Button(action: { showingShelfMenu = true }) {
                     Image(systemName: "ellipsis.circle")
                         .font(.system(size: HeaderMetrics.iconFontSize, weight: .semibold))
@@ -213,7 +221,7 @@ struct ShelfView: View {
     var body: some View {
         let nsfwMode = ShelfNsfwFilterState.shared.mode
         let parts = ShelfBookPartition(allBooks, nsfwFilter: nsfwMode)
-        // Thanh chip loại đếm loại trên kệ ∪ lịch sử chưa lọc NSFW (1.3.1005) ⇒ "Chỉ NSFW" vẫn có chip.
+        // Nút lọc loại đếm loại trên kệ ∪ lịch sử chưa lọc NSFW (1.3.1005) ⇒ "Chỉ NSFW" vẫn có nút lọc.
         let kindFilter = ShelfKindFilter(
             parts,
             kindFilter: shelfKindFilter,
@@ -295,7 +303,7 @@ struct ShelfView: View {
                 changeSourceDestinationView
             }
             // Chọn khoảng thời gian; chỉ xoá truyện đang hiện trong tab Lịch sử (`kindFilter.history`: đã ẩn NSFW hay
-            // khác loại chip đang lọc thì không đụng).
+            // khác loại đang lọc thì không đụng).
             .confirmationDialog("Xóa lịch sử đọc", isPresented: $showingClearHistoryAlert, titleVisibility: .visible) {
                 ForEach(HistoryClearRange.allCases, id: \.self) { range in
                     Button(range.title, role: range == .all ? .destructive : nil) {
@@ -327,7 +335,7 @@ struct ShelfView: View {
             .navigationDestination(isPresented: $showingShelfSearch) {
                 ShelfSearchView()
             }
-            // Scope = chip đang áp ("Tất cả" khi thanh chip ẩn), cùng scope mà hai trang đang vẽ theo.
+            // Scope = loại đang lọc ("Tất cả" khi nút lọc ẩn), cùng scope mà hai trang đang vẽ theo.
             .sheet(isPresented: $showingLayoutSheet) {
                 Group {
                     BookListLayoutSheet(scope: kindFilter.scope)

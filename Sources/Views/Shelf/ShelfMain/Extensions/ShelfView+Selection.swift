@@ -7,7 +7,7 @@ import SwiftData
 /// - ⋮ trên mỗi hàng / thẻ mở `BookActionSheet` (trước đây là việc của nhấn giữ).
 /// - Nhấn giữ ⇒ rung + vào chế độ chọn, truyện đó chọn sẵn (`ShelfBookSelection`, chỉ giữ `bookId`). Header thành ✕ +
 ///   "Đã chọn N" + "Chọn tất cả" / "Bỏ chọn tất cả"; 🔍, "…" và nút "+" nổi ẩn; thanh thao tác (`ShelfSelectionActionBar`)
-///   đè lên thanh tab. "Chọn tất cả" = mọi truyện đang hiện của trang (chip loại + NSFW), kể cả phần chưa phân trang tới.
+///   đè lên thanh tab. "Chọn tất cả" = mọi truyện đang hiện của trang (loại đang lọc + NSFW), kể cả phần chưa phân trang tới.
 /// - Thoát: ✕, đổi trang Kệ (bấm hàng tab hoặc vuốt), mở Reader từ thông báo / đĩa nghe, thao tác xong.
 ///
 /// Bộ sưu tập và Tìm trên kệ không dùng khối này (nhấn giữ vẫn mở sheet). Mọi lệnh ghi đi qua coordinator

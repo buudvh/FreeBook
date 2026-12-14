@@ -1,12 +1,13 @@
 import SwiftUI
 import SwiftData
 
-/// Hai trang **Kệ sách** và **Lịch sử** của `ShelfView`: thanh chip lọc loại, các trạng thái rỗng, và danh sách dựng
-/// qua `ShelfBooksLayoutView` theo kiểu hiển thị đã chọn (danh sách / lưới / chỉ bìa).
+/// Hai trang **Kệ sách** và **Lịch sử** của `ShelfView`: các trạng thái rỗng, và danh sách dựng qua
+/// `ShelfBooksLayoutView` theo kiểu hiển thị đã chọn (danh sách / lưới / chỉ bìa).
 ///
-/// Thanh chip là phần tử **đầu tiên bên trong** từng trang chứ không nằm trên `TabView` page: đặt ngoài thì vuốt từ
-/// Bộ sưu tập sang Kệ sách thanh chip bật ra làm nội dung nhảy xuống. Hai trang dùng chung một lựa chọn
-/// (`shelfKindFilter`); `ShelfKindFilter` được tính một lần mỗi body rồi truyền xuống cả hai.
+/// Lọc loại nằm ở nút lọc trên header (`ShelfKindFilterMenuButton`, 1.3.1311 — trước là hàng chip đầu mỗi trang). Hai
+/// trang dùng chung một lựa chọn (`shelfKindFilter`); `ShelfKindFilter` được tính một lần mỗi body rồi truyền xuống cả
+/// hai. Chủ đề diễn đàn / bài báo vẽ bằng hàng kiểu Khám phá (`forumNewsRows`); đang lọc Diễn đàn / Tin tức ⇒ luôn
+/// danh sách (`ShelfKindFilter.forcesList`) như Khám phá.
 ///
 /// Tách khỏi `ShelfView.swift` để file gốc không phình thêm (baseline dòng). `private` trong Swift là phạm vi
 /// **file**, nên các `@State` mà khối này chạm tới (`shelfLimit`, `historyLimit`, `readerPresentationRoute`,
@@ -22,9 +23,7 @@ extension ShelfView {
                     message: "Đi tới phần Tìm Kiếm hoặc Khám Phá để thêm các truyện yêu thích vào kệ sách."
                 )
             } else {
-                VStack(spacing: 0) {
-                    kindFilterBar(filter)
-
+                Group {
                     if filter.isShelfEmpty {
                         filteredEmptyState(filter, place: "trên kệ")
                     } else {
@@ -32,6 +31,8 @@ extension ShelfView {
                             groups: shelfGroups(filter),
                             extensions: allExtensions,
                             scope: filter.scope,
+                            forumNewsRows: true,
+                            forcesList: filter.forcesList,
                             hasMore: filter.unpinned.count > shelfLimit,
                             onLoadMore: {
                                 shelfLimit += 50
@@ -65,9 +66,7 @@ extension ShelfView {
                     message: "Lịch sử sẽ tự động ghi nhớ sau khi bạn bắt đầu đọc một chương truyện."
                 )
             } else {
-                VStack(spacing: 0) {
-                    kindFilterBar(filter)
-
+                Group {
                     if filter.history.isEmpty {
                         filteredEmptyState(filter, place: "trong lịch sử")
                     } else {
@@ -75,6 +74,8 @@ extension ShelfView {
                             groups: historyGroups(filter),
                             extensions: allExtensions,
                             scope: filter.scope,
+                            forumNewsRows: true,
+                            forcesList: filter.forcesList,
                             hasMore: filter.history.count > historyLimit,
                             onLoadMore: {
                                 historyLimit += 50
@@ -167,17 +168,10 @@ extension ShelfView {
         queuedReaderRoute = ShelfReaderRoute(resuming: book)
     }
 
-    // MARK: - Chip lọc + trạng thái rỗng
+    // MARK: - Trạng thái rỗng
 
-    /// Ẩn khi kệ ∪ lịch sử chỉ có một loại (`ShelfKindFilter.showsFilterBar`) — khi đó mọi thứ hiện như "Tất cả".
-    @ViewBuilder
-    private func kindFilterBar(_ filter: ShelfKindFilter) -> some View {
-        if filter.showsFilterBar {
-            ExtensionKindFilterBar(selection: $shelfKindFilter)
-        }
-    }
-
-    /// Lọc theo chip ra 0 truyện (kệ/lịch sử vẫn còn truyện loại khác). Thanh chip vẫn ở trên để chọn lại.
+    /// Lọc loại ra 0 truyện (kệ/lịch sử vẫn còn truyện loại khác, vd chỉ còn truyện NSFW đang ẩn). Nút lọc trên header
+    /// vẫn ở đó để chọn lại.
     private func filteredEmptyState(_ filter: ShelfKindFilter, place: String) -> some View {
         let kind = filter.selectedKind ?? .text
         return VStack(spacing: 12) {
@@ -189,7 +183,7 @@ extension ShelfView {
                 .font(.headline)
                 .multilineTextAlignment(.center)
 
-            Text("Chọn \"Tất cả\" để xem các truyện khác.")
+            Text("Chọn \"Tất cả\" ở nút lọc để xem các truyện khác.")
                 .font(.subheadline)
                 .foregroundColor(.gray)
                 .multilineTextAlignment(.center)

@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1311] - 2026-12-14
+
+### feat: Kệ sách — lọc loại bằng nút trên header, chủ đề và bài báo vẽ như Khám phá
+
+- Anh Bửu: "Đổi chip tất cả/truyện chữ/truyện tranh/... ở kệ sách thu vào nút lọc", "Kiểu hiển thị của tin tức và diễn đàn ở kệ sách làm cho giống ở khám phá" — duyệt bản Đề xuất của mockup https://claude.ai/artifact/UnujFWxQJqWoxesaPnLM2J.
+- Bỏ hàng chip loại (`ExtensionKindFilterBar`) ở đầu trang Kệ sách và Lịch sử. Thay bằng nút lọc `ShelfKindFilterMenuButton` trên header, giữa 🔍 và "…" (cùng cụm, khung `pairIconWidth`, icon `line.3.horizontal.decrease.circle`, tô đặc khi đang lọc). Chỉ hiện ở hai tab đó và khi kệ ∪ lịch sử có từ 2 loại trở lên (như thanh chip cũ). Hàng chip vẫn dùng ở Tìm kiếm.
+- Chạm nút ⇒ menu chọn một: "Tất cả" + chỉ các loại đang có trên kệ ∪ lịch sử (trước là đủ 6 chip), mỗi dòng có dòng phụ số mục của trang đang xem ("4 truyện", "2 chủ đề", "1 bài báo", "Tất cả" = "N mục" — sau lọc NSFW) và icon loại; loại đang chọn có ✓ (`Picker` inline trong `Menu`). Lựa chọn vẫn là `@AppStorage("shelfKindFilter")`.
+- `ShelfKindFilter`: loại của từng sách xét `ForumNewsBookKindStore` trước (chủ đề / bài báo mở từ item `type: forum|news` của tiện ích khác loại — trước bị đếm theo loại tiện ích), thêm `menuKinds`, số mục theo loại, `forcesList`; `showsFilterBar` đổi tên `showsFilterMenu`.
+- Chủ đề diễn đàn / bài báo trên Kệ / Lịch sử kiểu danh sách vẽ bằng `ShelfForumNewsRowView` (dáng `ForumNewsListRow` của Khám phá): chủ đề = avatar tròn 30 · tên đậm 2 dòng · "tác giả · nguồn" · "Đang đọc: Trang i/N"; bài báo = tên 3 dòng · "tác giả · nguồn" · ảnh 84×60 bên phải. Không có số trả lời / lượt xem / giờ (sách không lưu), không mờ "đã đọc"; ghim ⇒ 📌 cam đầu tên. Opt-in `forumNewsRows` của `ShelfBooksLayoutView` — Bộ sưu tập, Tìm trên kệ giữ hàng truyện.
+- Đang lọc Diễn đàn / Tin tức ⇒ luôn kiểu danh sách như Khám phá (`forcesList`), dù kiểu hiển thị đang là lưới. "Tất cả" kiểu lưới: chủ đề / bài báo giữ thẻ lưới như cũ.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Menu có dòng phụ + ✓ chưa thử trên máy.
+
 ## [1.3.1310] - 2026-12-14
 
 ### docs: ghi bản LiveContainer đã sửa gốc lỗi cạn fd và vì sao bộ dọn cũ ít tác dụng
@@ -338,14 +350,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Hàng bị `LazyVStack` gỡ rồi dựng lại khi cuộn mở bằng cỡ tạm rồi mới nhảy: video 16:9 rồi sang tỉ lệ poster (poster 4:5 ⇒ lệch ~250pt), ảnh khối ô chờ 180pt rồi co / giãn theo ảnh — kể cả ảnh đã có trong bộ nhớ đệm (đọc đệm nằm trong `.task`, sau khung đầu). Nay `RichInlineVideoView` / `RichRemoteImage` đọc bộ nhớ đệm ngay lúc dựng ⇒ đúng cỡ từ khung đầu.
 - Chẩn đoán: bài / khối đầu màn hình đổi rồi quay về cái cũ trong 1 giây lúc video tại chỗ đang phát ⇒ dòng `🎞️ [RichVideo] Đầu màn hình nhảy ngược …` (theo công tắc log). Còn giật thì anh bật log, gửi lại để xem dòng này.
 - Còn lại: ảnh **chưa** có trong bộ nhớ đệm (lần đầu tải, hoặc bị `NSCache` nhả) vẫn ô chờ 180pt rồi co / giãn khi ảnh về.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1281] - 2026-12-10
-
-### fix: nhãn góc icon tiện ích NSFW ghi "18+", cỡ co theo icon, icon nhỏ chỉ chấm đỏ
-
-- Anh Bửu: "Sửa chữ nfsw ở góc mỗi cover của ext nfsw thành 18+" + "nhiều cover nhỏ tí nhưng nfsw lại y 1 size dẫn đến chữ to quá khổ" (duyệt qua /restate, chọn chấm đỏ cho icon nhỏ). `ExtensionNsfwBadge` có sàn chữ 7pt ⇒ trên icon nguồn 12pt của thẻ bìa Kệ, 14pt của hàng danh sách / mục lục, nhãn "NSFW" to hơn cả icon.
-- Nhãn ghi "18+"; chữ = 0,3 × cỡ icon, trần 13pt (icon 24pt ⇒ 7pt, 36pt ⇒ 11pt, 44 / 84pt ⇒ 13pt), đệm và độ lệch ra ngoài góc tính theo cỡ chữ (trước tính theo cỡ icon ⇒ icon 84pt nhãn lệch xa).
-- Icon dưới 20pt (thẻ bìa Kệ 12pt, hàng danh sách / mục lục Reader, truyện tranh, sheet nghe 14pt, Chi tiết 16pt, Tìm name 18pt) ⇒ chỉ một chấm đỏ viền trắng đường kính 0,4 × cỡ icon.
-- `AGENTS.md`: thêm nhãn này vào ngoại lệ của luật "chỉ ghi NSFW" (1.3.1019) — mọi chữ khác (viên NSFW ở Khám phá, nhóm lọc ở Kệ, Cài đặt) vẫn ghi NSFW.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

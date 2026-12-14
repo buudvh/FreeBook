@@ -53,6 +53,11 @@ struct ShelfBooksLayoutView: View {
     let groups: [BookGroup]
     let extensions: [Extension]
     let scope: BookListLayoutScope
+    /// Chủ đề diễn đàn / bài báo vẽ bằng `ShelfForumNewsRowView` (dáng Khám phá) ở kiểu danh sách — opt-in của Kệ /
+    /// Lịch sử (1.3.1311); Bộ sưu tập, Tìm trên kệ giữ hàng truyện. Kiểu lưới không đổi.
+    var forumNewsRows: Bool = false
+    /// Luôn kiểu danh sách dù kiểu hiển thị của `scope` là lưới (Kệ đang lọc Diễn đàn / Tin tức — như Khám phá).
+    var forcesList: Bool = false
     /// Còn truyện chưa hiện (phân trang 50/lượt của nơi dùng) ⇒ có sentinel tải thêm ở cuối.
     var hasMore: Bool = false
     var onLoadMore: () -> Void = {}
@@ -69,7 +74,7 @@ struct ShelfBooksLayoutView: View {
 
     var body: some View {
         let layout = BookListLayoutPreferences.shared.layout(for: scope)
-        if layout.mode.isGrid {
+        if layout.mode.isGrid && !forcesList {
             gridView(layout)
         } else {
             listView(layout.rowSize)
@@ -114,7 +119,7 @@ struct ShelfBooksLayoutView: View {
     private func listRow(_ book: Book, rowSize: BookListRowSize) -> some View {
         let isSelected = selection?.selectedIds.contains(book.bookId) == true
         let row = HStack(spacing: 8) {
-            ShelfBookRowView(book: book, extensions: extensions, rowSize: rowSize)
+            rowContent(book, rowSize: rowSize)
             Spacer(minLength: 0)
             listAccessory(book, isSelected: isSelected)
         }
@@ -140,6 +145,15 @@ struct ShelfBooksLayoutView: View {
             }
         } else {
             row
+        }
+    }
+
+    @ViewBuilder
+    private func rowContent(_ book: Book, rowSize: BookListRowSize) -> some View {
+        if forumNewsRows, let kind = ShelfForumNewsRowView.kind(of: book) {
+            ShelfForumNewsRowView(book: book, kind: kind)
+        } else {
+            ShelfBookRowView(book: book, extensions: extensions, rowSize: rowSize)
         }
     }
 
