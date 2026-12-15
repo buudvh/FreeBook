@@ -126,9 +126,24 @@ struct NameSourceSearchView: View {
                 .submitLabel(.search)
                 .focused($focusedField, equals: .query)
                 .onSubmit { session.search() }
+            // Nút "Tìm" cạnh ô (cùng khuôn "Lấy name" của ô link); đang tìm trang đầu thì vòng xoay giữ đúng chỗ.
+            if session.searchState == .loading && session.searchResults.isEmpty {
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(width: 72)
+            } else {
+                Button("Tìm") {
+                    focusedField = nil
+                    session.search()
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(width: 72)
+                .disabled(session.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
         }
         .font(.subheadline)
-        .padding(.horizontal, 10)
+        .padding(.leading, 10)
+        .padding(.trailing, 4)
         .frame(height: Self.rowHeight)
         .background(Color(UIColor.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10))
         .disabled(!canSearch)

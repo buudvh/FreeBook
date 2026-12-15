@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1285] - 2026-12-11
+
+### fix: mục lục — viên "về chương đang đọc" hiện / ẩn tức thì, không làm giật danh sách
+
+- Anh Bửu (duyệt qua /restate): hiện / ẩn nút về chương đang đọc khi hàng chương đó khuất / hiện "đang làm giật UI do hiệu ứng xuất hiện của nút", "bỏ hiệu ứng đi, để ẩn hiện đơn giản thôi".
+- Nguyên nhân (đọc code, chưa đo trên máy): cờ hiện / ẩn viên là `@State` của chính view chứa `List` (mục lục Reader, mục lục sheet nghe) ⇒ mỗi lần đổi, cả thân danh sách dựng lại trên main giữa lúc cuộn (sheet nghe còn dựng lại mảng mọi chương và so khoá từng chương); lần đổi nằm trong `withAnimation(.spring)` ⇒ `List` cập nhật kiểu có hiệu ứng; phóng / thu `.scale(0.01)` vẽ lại lớp kính nhoè (`FloatingGlassBackground`) mỗi khung hình.
+- Sửa: `ChapterTOCVisibleRows` thành `@Observable` (bộ đếm hàng `@ObservationIgnored`), kết quả kiểm ghi vào `isTargetRowVisible` (chỉ gán khi khác); view mới `ChapterTOCCurrentChapterPillSlot` là chỗ duy nhất đọc cờ ⇒ viên hiện / ẩn chỉ vẽ lại chỗ đặt viên. Bỏ `transition` / `animation` của `ChapterTOCCurrentChapterPill` và `withAnimation`; `.transition(.identity)` giữ hiện / ẩn tức thì. Áp cho mục lục Reader, mục lục sheet nghe, danh sách trang diễn đàn.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1284] - 2026-12-11
 
 ### fix: Name từ tiện ích — lưu gói name không còn làm app văng

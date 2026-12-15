@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1315] - 2026-12-15
+
+### feat: Name từ tiện ích — nút "Tìm" cạnh ô tên truyện
+
+- Anh Bửu: "thêm giúp tôi 1 nút tìm kiếm bên ô nhập tên truyện của name tiện ích" — duyệt qua /restate.
+- `NameSourceSearchView.queryField`: thêm nút "Tìm" bên phải ô "Tên truyện", cùng khuôn nút "Lấy name" của ô link (rộng 72, chữ nửa đậm, đệm phải 4). Chạm ⇒ ẩn bàn phím rồi `session.search()`; ô trống ⇒ nút mờ; đang tìm trang đầu (`searchState == .loading`, chưa có kết quả) ⇒ vòng xoay đứng đúng chỗ nút. Phím Tìm trên bàn phím chạy như cũ; tiện ích không có tìm kiếm thì cả hàng vẫn mờ như trước.
+- Chưa build được (Windows). Chưa thử trên máy.
+
 ## [1.3.1314] - 2026-12-15
 
 ### fix: màn khoá / Trung tâm điều khiển khi nghe truyện bỏ chữ "(Đoạn x/x)"
@@ -346,12 +354,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Xem chữ gốc của một khối đổi từ nhấn giữ sang **chạm đúp** (`RichContentView.OriginalToggle`) vì nhấn giữ nay để bôi đen.
 - Sửa kèm: `ForumNewsTextTranslator.sync` bỏ bản QT đã nhớ khi `TranslationDisplayRevision` đổi — trước đó sửa từ điển / rule (Từ điển truyện, nay cả panel Dịch) xong bài vẫn hiện bản dịch cũ.
 - Chưa build được (Windows), chưa thử trên máy: cử chỉ chạm đúp / chạm ẩn header trên text view UIKit, link, vị trí bong bóng. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1285] - 2026-12-11
-
-### fix: mục lục — viên "về chương đang đọc" hiện / ẩn tức thì, không làm giật danh sách
-
-- Anh Bửu (duyệt qua /restate): hiện / ẩn nút về chương đang đọc khi hàng chương đó khuất / hiện "đang làm giật UI do hiệu ứng xuất hiện của nút", "bỏ hiệu ứng đi, để ẩn hiện đơn giản thôi".
-- Nguyên nhân (đọc code, chưa đo trên máy): cờ hiện / ẩn viên là `@State` của chính view chứa `List` (mục lục Reader, mục lục sheet nghe) ⇒ mỗi lần đổi, cả thân danh sách dựng lại trên main giữa lúc cuộn (sheet nghe còn dựng lại mảng mọi chương và so khoá từng chương); lần đổi nằm trong `withAnimation(.spring)` ⇒ `List` cập nhật kiểu có hiệu ứng; phóng / thu `.scale(0.01)` vẽ lại lớp kính nhoè (`FloatingGlassBackground`) mỗi khung hình.
-- Sửa: `ChapterTOCVisibleRows` thành `@Observable` (bộ đếm hàng `@ObservationIgnored`), kết quả kiểm ghi vào `isTargetRowVisible` (chỉ gán khi khác); view mới `ChapterTOCCurrentChapterPillSlot` là chỗ duy nhất đọc cờ ⇒ viên hiện / ẩn chỉ vẽ lại chỗ đặt viên. Bỏ `transition` / `animation` của `ChapterTOCCurrentChapterPill` và `withAnimation`; `.transition(.identity)` giữ hiện / ẩn tức thì. Áp cho mục lục Reader, mục lục sheet nghe, danh sách trang diễn đàn.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
