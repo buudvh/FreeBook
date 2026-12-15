@@ -4,8 +4,8 @@ import SwiftUI
 /// `.sideDrawerMenu(isPresented:title: "Trình duyệt")` ở thân `BypassWebView`, mở từ nút ⋮ của thanh dưới. Không vạch
 /// ngăn; hai nhóm:
 /// - "Trang này": Dịch trang (công tắc bật/tắt dịch QT bằng tay cho tab này, không ghi nhớ — luật nhớ theo tên miền ở
-///   bảng khiên; mờ ở Home), Import truyện (chữ phụ "N nguồn", mờ khi không tiện ích nào khớp URL hoặc màn không nhận
-///   import), Sao chép link, Chia sẻ (mờ ở Home);
+///   bảng khiên; mờ ở Home), Tìm trong trang (thanh tìm sẵn của iOS — `findInteraction`; mờ ở Home), Import truyện (chữ
+///   phụ "N nguồn", mờ khi không tiện ích nào khớp URL hoặc màn không nhận import), Sao chép link, Chia sẻ (mờ ở Home);
 /// - "Trình duyệt": Tab mới (mờ khi đủ tab), Về trang chủ, Lịch sử, Cài đặt trình duyệt.
 ///
 /// Ngăn kéo nằm ở cửa sổ riêng và không dùng environment của màn ⇒ chỉ nhận giá trị thuần + closure.
@@ -17,6 +17,7 @@ struct BrowserDrawerMenuContent: View {
     let canOpenMoreTabs: Bool
     let onImport: () -> Void
     let onSetTranslating: (Bool) -> Void
+    let onFindInPage: () -> Void
     let onCopyLink: () -> Void
     let onShare: () -> Void
     let onNewTab: () -> Void
@@ -32,6 +33,8 @@ struct BrowserDrawerMenuContent: View {
             isOn: Binding(get: { isTranslating }, set: { onSetTranslating($0) })
         )
         .disabled(!hasWebPage)
+        SideDrawerActionRow("Tìm trong trang", systemImage: "doc.text.magnifyingglass", action: onFindInPage)
+            .disabled(!hasWebPage)
         SideDrawerActionRow(
             "Import truyện",
             systemImage: "plus.circle",

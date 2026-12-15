@@ -2,6 +2,24 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1297] - 2026-12-12
+
+### fix: giữ khung video tại chỗ — ba chốt chặn để không tự gây nhảy, log mốc bấm ▶ và lần cuộn bằng code
+
+- Tiếp 1.3.1296. Rà lại thấy `RichInlineVideoAnchor` có hai đường tự gây nhảy:
+  - Video vẫn phát khi đã cuộn khỏi màn, vì hàng của bài dài chưa bị gỡ. Ảnh phía trên chỗ đang đọc tải xong thì bộ giữ kéo luôn chỗ người đọc.
+  - `LazyVStack` ước lại cao hàng hàng nghìn pt. Log 1.3.1295 có lần −27147 pt, −5141 pt, −5322 pt — không phải ảnh về. Nếu lượt ước lại nằm trên video mà `scrollPosition` bù ở lượt khác, bộ giữ cộng thêm một cú nhảy lớn.
+- Ba chốt chặn trong `RichInlineVideoAnchor.update`. Bỏ qua và đếm lý do vào `RichScrollJitterLog` khi:
+  - khung khuất ở mẫu trước (mẫu đo thêm `height`);
+  - lệch trên màn khác lệch trong nội dung, tức đã có ai bù một phần;
+  - lệch quá 2 × cao màn.
+- Log thêm:
+  - `🎞️ [RichVideo] Bấm ▶ phát tại chỗ (host, khung giữ đứng yên: true/false)` — mốc xem bài nhảy ngay lúc bấm hay về sau;
+  - `📜 [ForumScroll] Cuộn tới bài / khối …` mỗi lần màn cuộn bằng code (mở lại, nhảy trang, theo câu TTS);
+  - `🎧 [ForumTTS] Theo câu đang đọc ⇒ cuộn tới trang P, mục i` khi cú cuộn đó do TTS.
+  - Dòng `🎞️ [RichVideo]` thêm "bỏ qua vì khuất / đã có bù / lệch quá lớn".
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1296] - 2026-12-12
 
 ### fix: video tại chỗ — khung đang phát đứng yên khi ảnh phía trên tải xong, ô chờ ảnh đúng cỡ khi hàng dựng lại

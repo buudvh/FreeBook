@@ -156,6 +156,8 @@ final class BypassBrowserTabStore: NSObject, ObservableObject, WKNavigationDeleg
         let webView = BrowserWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.uiDelegate = self
+        // Thanh "Tìm trong trang" có sẵn của iOS (ngăn kéo ⋮ › Tìm trong trang — `BypassWebView.findInPage`).
+        webView.isFindInteractionEnabled = true
         let tab = BypassBrowserTab(webView: webView, initialUrl: url)
         applyContentPolicy(policyDecision(host: policyHost), to: tab)
         tabObservations[tab.id] = tab.objectWillChange.sink { [weak self] _ in

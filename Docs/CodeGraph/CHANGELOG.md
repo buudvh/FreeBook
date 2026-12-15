@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1327] - 2026-12-15
+
+### feat: trình duyệt — thêm "Tìm trong trang" ở ngăn kéo ⋮
+
+- Anh Bửu yêu cầu (plan 2026-12-15 mục 9): ngăn kéo ⋮ của trình duyệt có "Tìm trong trang", dùng thanh tìm sẵn của iOS.
+- `BrowserDrawerMenuContent`: hàng "Tìm trong trang" (icon `doc.text.magnifyingglass`) ở nhóm "Trang này", ngay sau "Dịch trang"; mờ ở Home (không có trang web), như "Sao chép link" / "Chia sẻ".
+- `BypassWebView` (+Actions): `findInPage(_:)` bật `isFindInteractionEnabled` rồi `findInteraction?.presentFindNavigator(showingReplace: false)` trên tab đang xem; `findInteraction` nil ⇒ log `❌`.
+- `BypassBrowserTabStore.makeTab`: bật `isFindInteractionEnabled` cho mọi tab ngay khi tạo.
+- Rủi ro: ngăn kéo nằm ở cửa sổ riêng (không bao giờ làm cửa sổ key) và chạy action ngay khi bắt đầu trượt ra — thanh tìm cần first responder ở cửa sổ chính; theo code thì được, chưa kiểm trên máy.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1326] - 2026-12-15
 
 ### fix: tốc độ tải không tính chương đã có sẵn đi qua tức thì
@@ -341,22 +352,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
   - Trình duyệt nguồn của Khám phá (`DiscoveryView`): bỏ chờ cố định 0,3 s.
   - "Mở bằng trình duyệt" ở Chi tiết (`BookDetailActionSheetModifier`) và ở Reader (`ReaderView`).
 - `comic-video.md`: trình duyệt nhập mới dùng modifier này.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1297] - 2026-12-12
-
-### fix: giữ khung video tại chỗ — ba chốt chặn để không tự gây nhảy, log mốc bấm ▶ và lần cuộn bằng code
-
-- Tiếp 1.3.1296. Rà lại thấy `RichInlineVideoAnchor` có hai đường tự gây nhảy:
-  - Video vẫn phát khi đã cuộn khỏi màn, vì hàng của bài dài chưa bị gỡ. Ảnh phía trên chỗ đang đọc tải xong thì bộ giữ kéo luôn chỗ người đọc.
-  - `LazyVStack` ước lại cao hàng hàng nghìn pt. Log 1.3.1295 có lần −27147 pt, −5141 pt, −5322 pt — không phải ảnh về. Nếu lượt ước lại nằm trên video mà `scrollPosition` bù ở lượt khác, bộ giữ cộng thêm một cú nhảy lớn.
-- Ba chốt chặn trong `RichInlineVideoAnchor.update`. Bỏ qua và đếm lý do vào `RichScrollJitterLog` khi:
-  - khung khuất ở mẫu trước (mẫu đo thêm `height`);
-  - lệch trên màn khác lệch trong nội dung, tức đã có ai bù một phần;
-  - lệch quá 2 × cao màn.
-- Log thêm:
-  - `🎞️ [RichVideo] Bấm ▶ phát tại chỗ (host, khung giữ đứng yên: true/false)` — mốc xem bài nhảy ngay lúc bấm hay về sau;
-  - `📜 [ForumScroll] Cuộn tới bài / khối …` mỗi lần màn cuộn bằng code (mở lại, nhảy trang, theo câu TTS);
-  - `🎧 [ForumTTS] Theo câu đang đọc ⇒ cuộn tới trang P, mục i` khi cú cuộn đó do TTS.
-  - Dòng `🎞️ [RichVideo]` thêm "bỏ qua vì khuất / đã có bù / lệch quá lớn".
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

@@ -192,6 +192,9 @@ struct BypassWebView: View {
                     store.toggleTranslation(for: active)
                 }
             },
+            onFindInPage: {
+                if let active = store.activeTab { findInPage(active) }
+            },
             onCopyLink: {
                 if let pageURL { copyLink(pageURL) }
             },

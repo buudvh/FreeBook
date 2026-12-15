@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 import WebKit
 
-/// Thao tác của `BypassWebView`: tab đầu / tab mới / Home, nạp địa chỉ gõ tay, tải lại, import truyện, sao chép link.
+/// Thao tác của `BypassWebView`: tab đầu / tab mới / Home, nạp địa chỉ gõ tay, tải lại, import truyện, sao chép link,
+/// tìm trong trang.
 /// Tách khỏi file gốc để file đó giữ dưới trần 400 dòng.
 extension BypassWebView {
     /// Tiện ích đã cài, đọc từ `ExtensionLibraryRepository` (Observation tự theo dõi khi đọc trong `body`), bỏ nguồn
@@ -109,6 +110,20 @@ extension BypassWebView {
     func copyLink(_ url: URL) {
         UIPasteboard.general.string = url.absoluteString
         ToastManager.shared.show(message: "Đã sao chép link", type: .success)
+    }
+
+    /// "Tìm trong trang" của ngăn kéo ⋮: mở thanh tìm sẵn của iOS (`UIFindInteraction` của `WKWebView`, iOS 16+) trên
+    /// trang tab đang xem. Ngăn kéo không bao giờ làm cửa sổ key ⇒ first responder vẫn ở cửa sổ chính, thanh tìm gắn được
+    /// ngay khi ngăn kéo bắt đầu trượt ra. Home không có trang web ⇒ bỏ qua (hàng ngăn kéo cũng mờ).
+    func findInPage(_ tab: BypassBrowserTab) {
+        guard webPageURL(of: tab) != nil else { return }
+        let webView = tab.webView
+        webView.isFindInteractionEnabled = true // tab tạo trước khi bật ở `makeTab` (vô hại nếu đã bật)
+        guard let interaction = webView.findInteraction else {
+            AppLogger.shared.log("❌ [BypassBrowser] Không mở được thanh Tìm trong trang (findInteraction nil)")
+            return
+        }
+        interaction.presentFindNavigator(showingReplace: false)
     }
 
     // MARK: - Import truyện
