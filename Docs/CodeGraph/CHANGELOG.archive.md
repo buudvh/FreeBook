@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1295] - 2026-12-12
+
+### fix: thẻ Âm lượng — đóng Cài đặt TTS là đoạn kế đã nạp sẵn nạp lại theo mức mới
+
+- Tiếp 1.3.1294: Cài đặt TTS tạm dừng đọc, đổi Âm lượng không đổi khoá tổng hợp nên đóng màn chỉ phát tiếp ⇒ đoạn đang dở **và** đoạn kế đã nạp sẵn trong hàng đợi offline (nhân theo mức cũ) đều còn mức cũ, phải sang đoạn thứ hai mới nghe khác — lúc kéo cho ngang tai với giọng online dễ tưởng "không ăn".
+- `TTSSettingsPauseSession` ghi mức Âm lượng của trình đọc chính lúc mở; đóng mà khác ⇒ `TTSManager.reloadPreparedNextAfterVolumeChange()` (`+OfflineVolume`): bỏ đoạn kế đã nạp sẵn rồi nạp lại từ tiếng gốc còn trong `preloadedData` (bàn giao mới xoá) qua `prepareNextNghiAudioIfPossible` (bỏ `private`, số dòng `TTSManager.swift` không đổi). Chỉ khi hàng đợi đang phát — lúc tạm dừng, bỏ đoạn kế làm hàng đợi quên trạng thái tạm dừng. Đoạn đang đọc dở vẫn giữ mức cũ tới hết đoạn.
+- Đoạn giọng dự phòng không cần: trình phát online tạo player mới cho mỗi đoạn (đoạn dự phòng chèn giữa lúc online chậm cũng được đánh dấu theo từng đoạn ⇒ vẫn nhân). Giải thích sau "?" của thẻ sửa theo.
+- Log `🔊 [TTSVolume] Mức <tool> đổi ⇒ nạp lại đoạn kế N theo mức mới`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa nghe thử trên máy.
+
 ## [1.3.1294] - 2026-12-12
 
 ### feat: TTS — thẻ Âm lượng cho vtts, NghiTTS, VieNeu: nhân mẫu tiếng lúc phát, áp cả giọng dự phòng và nút thử giọng
