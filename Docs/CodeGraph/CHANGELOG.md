@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1332] - 2026-12-15
+
+### feat: diễn đàn — chạm "↪ trả lời #tầng" nhảy tới bài gốc
+
+- Anh Bửu (kế hoạch 2026-12-15 mục 21, phần B): dòng "↪ trả lời #tầng" ở đầu bài trước chỉ là chữ.
+- `ForumThreadSession+ReplyJump` (mới): `jumpToReplyTarget(of:)` tìm bài có tầng trùng tầng được trả lời trong các trang đã tải (bỏ `#` + khoảng trắng hai phía rồi so; trùng nhiều bài ⇒ bài gần nhất phía trước bài đang đọc), có ⇒ `follow(itemId:)` (cuộn tới hàng đầu bài, đường cuộn sẵn có `scrollTarget`); trả `.scrolled` / `.hidden` (bài gốc bị ẩn — chuẩn bị cho "Chỉ xem chủ thớt") / `.notLoaded`.
+- `ForumPostHeaderRow`: dòng trả lời có tầng thành nút (màu link, gợi ý trợ năng "Tới bài #N"); không có tầng giữ chữ thường.
+- `ForumThreadContentView`: chưa tải ⇒ toast "Bài ở trang khác"; đang ẩn ⇒ toast "Bài gốc đang ẩn (chỉ xem chủ thớt)".
+- Rủi ro: nguồn ghi tầng khác dạng giữa `floor` và `reply_to_floor` (vd "12楼" với "12") sẽ không khớp ⇒ toast "Bài ở trang khác".
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1331] - 2026-12-15
 
 ### refactor: diễn đàn & tin tức — video tại chỗ khung cỡ cố định, gỡ bộ neo khung video cũ
@@ -344,11 +355,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Mới: `SiriShortcutTTSRetirement` (khuôn `GoogleTTSRetirement`) — đầu `TTSManager.init`, máy đang chọn trình đọc này ⇒ vtts (giá trị sót sẽ bị `isExtensionTool` coi là TTS tiện ích không đường dẫn, không đọc được), xoá 5 khoá `siriShortcut*`; `BackupSettingsArchiver` chặn các khoá đó và đổi `ttsTool` của bản sao lưu thành vtts lúc khôi phục.
 - `.claude/rules/tts.md`: thay đoạn mô tả bằng ghi chú "đã gỡ" (lý do, CI không ký được file phím tắt, đừng đề xuất lại).
 - Chưa build (Windows) — CI kiểm.
-
-## [1.3.1302] - 2026-12-13
-
-### chore: gỡ workflow ký phím tắt — Mac của CI không đăng nhập iCloud nên không ký được
-
-- Lượt chạy đầu của `siri-shortcut.yml` (1.3.1301, run 49074317182): file sinh đúng (`plutil -lint` OK, 14 hành động) nhưng `shortcuts sign` lỗi ở cả hai chế độ — `anyone`: "In order to do this, you must be signed into iCloud"; `people-who-know-me`: "Shortcuts are shared using iCloud. To share this shortcut, sign in to iCloud first". Runner GitHub không đăng nhập Apple ID được.
-- Anh Bửu chọn tự dựng tay theo hướng dẫn trong app (không gửi file lên dịch vụ ký bên thứ ba HubSign) ⇒ xoá `.github/workflows/siri-shortcut.yml`. Giữ `Tools/siri-shortcut/build_shortcut.py` cho khi có Mac đăng nhập iCloud.
-- `.claude/rules/ci-release.md`: ghi lỗi ký trên CI để đừng thử lại.

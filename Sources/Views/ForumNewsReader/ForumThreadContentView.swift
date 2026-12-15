@@ -147,7 +147,7 @@ struct ForumThreadContentView: View {
         switch row.kind {
         case .header(let separator):
             ForumPostHeaderRow(item: item, separator: separator, totalPages: session.totalPages, style: style,
-                               translator: translator)
+                               translator: translator, onTapReply: { jumpToReplyTarget(of: item) })
         case .block(let index):
             let block = item.blocks[index]
             RichBlockView(
@@ -174,6 +174,18 @@ struct ForumThreadContentView: View {
 
     private func pageLabel(_ pageIndex: Int) -> String {
         ForumPostHeaderRow.pageLabel(pageIndex, totalPages: session.totalPages)
+    }
+
+    /// "↪ trả lời #tầng": bài gốc đã tải ⇒ cuộn tới (`session.scrollTarget`); không ⇒ toast.
+    private func jumpToReplyTarget(of item: ForumThreadSession.PostItem) {
+        switch session.jumpToReplyTarget(of: item) {
+        case .scrolled:
+            break
+        case .hidden:
+            ToastManager.shared.show(message: "Bài gốc đang ẩn (chỉ xem chủ thớt)", recordsInInbox: false)
+        case .notLoaded:
+            ToastManager.shared.show(message: "Bài ở trang khác", recordsInInbox: false)
+        }
     }
 
     /// Hàng đầu khi dãy không bắt đầu từ trang 1: trang trước tự tải theo bài đầu dãy (`itemAppeared`), hàng này **không** tự

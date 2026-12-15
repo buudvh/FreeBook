@@ -2,14 +2,17 @@ import SwiftUI
 
 /// Hàng **đầu bài** của chủ đề đã dàn phẳng (`ForumThreadRow.Kind.header`; trước là phần đầu của `ForumPostCard`, mockup
 /// F3): vạch ngăn phía trên (mảnh / "Trang N"), avatar · tên · badge "Chủ thớt" (`is_op`) · chấm trực tuyến, dòng
-/// "#floor · giờ · sửa …", dòng "title · role · badges · N bài", "↪ trả lời #floor user". Chữ người viết / chức danh qua
-/// `translator.metaText`. Nội dung bài là các hàng khối sau nó.
+/// "#floor · giờ · sửa …", dòng "title · role · badges · N bài", "↪ trả lời #floor user" (có tầng ⇒ chạm nhảy tới bài gốc —
+/// `onTapReply`, kế hoạch 2026-12-15 mục 21). Chữ người viết / chức danh qua `translator.metaText`. Nội dung bài là các
+/// hàng khối sau nó.
 struct ForumPostHeaderRow: View {
     let item: ForumThreadSession.PostItem
     let separator: ForumThreadRow.Separator
     let totalPages: Int?
     let style: RichContentStyle
     let translator: ForumNewsTextTranslator
+    /// Chạm dòng "↪ trả lời" (chỉ khi bài có tầng được trả lời).
+    var onTapReply: (() -> Void)? = nil
 
     private var post: ForumPost { item.post }
 
@@ -137,12 +140,25 @@ struct ForumPostHeaderRow: View {
         return parts.joined(separator: " · ")
     }
 
+    @ViewBuilder
     private var replyLine: some View {
         let floor = post.replyToFloor.isEmpty ? "" : (post.replyToFloor.hasPrefix("#") ? post.replyToFloor : "#\(post.replyToFloor)")
         let label = ["↪ trả lời", floor, translator.metaText(post.replyToUser)].filter { !$0.isEmpty }.joined(separator: " ")
-        return Text(label)
-            .font(.caption)
-            .foregroundColor(style.secondaryColor)
-            .lineLimit(1)
+        if let onTapReply, !floor.isEmpty {
+            Button(action: onTapReply) {
+                Text(label)
+                    .font(.caption)
+                    .foregroundColor(style.linkColor)
+                    .lineLimit(1)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Tới bài \(floor)")
+        } else {
+            Text(label)
+                .font(.caption)
+                .foregroundColor(style.secondaryColor)
+                .lineLimit(1)
+        }
     }
 }
