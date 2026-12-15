@@ -99,7 +99,8 @@ final class VideoPlaybackSession {
     var embedPauseRequest = 0
     /// Thông báo ngắn trên khung phim khi tự đổi link vì mất tiếng; `nil` = không hiện. Tự ẩn sau vài giây.
     var playbackNotice: String?
-    /// Chip một nút trên khung phim ("Đã bỏ qua mở đầu · Xem lại" — `+AutoSkip`); xoá ở mỗi lượt nạp và `stop()`.
+    /// Chip một nút trên khung phim ("Đã bỏ qua mở đầu · Xem lại" — `+AutoSkip`; "Tiếp tục từ … · Xem từ đầu" khi lượt mở
+    /// tự tua tới giây đã lưu); xoá ở mỗi lượt nạp và `stop()`.
     let seekChip = MediaSeekChipState()
     /// Mức chất lượng của item đang phát (HLS ≥ 2 mức, cao → thấp); rỗng ⇒ menu không có mục Chất lượng (`+Quality`).
     var qualityOptions: [VideoQualityOption] = []

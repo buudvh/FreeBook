@@ -91,8 +91,8 @@ struct VideoPlayerStage: View {
 
     private var bleedEdges: Edge.Set { isFullscreen ? .all : [] }
 
-    /// Chip "Đã bỏ qua mở đầu · Xem lại" (`session.seekChip`): góc dưới **trái**, cùng độ cao với nút "Bỏ qua" (góc dưới
-    /// phải) để không đè nhau và không che thanh tua. Chỉ viên chip nhận chạm.
+    /// Chip "Đã bỏ qua mở đầu · Xem lại" / "Tiếp tục từ 12:34 · Xem từ đầu" (`session.seekChip`): góc dưới **trái**, cùng
+    /// độ cao với nút "Bỏ qua" (góc dưới phải) để không đè nhau và không che thanh tua. Chỉ viên chip nhận chạm.
     private func seekChip(_ chip: MediaSeekChip) -> some View {
         VStack {
             Spacer(minLength: 0)

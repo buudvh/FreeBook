@@ -121,6 +121,8 @@ extension AudioPlaybackSession {
         let start = startPoint(book: book)
         resetPlayOrder(startingWith: start.index)
         beginTrackLoad(start.index, resumeSeconds: start.seconds, autoplay: shouldAutoplay)
+        // Lượt mở tự tua tới giây đã lưu ⇒ chip "Tiếp tục từ … · Xem từ đầu" (`+SeekChip`; thử lại bài không tính).
+        Self.seekChip.armResume(loadGeneration: loadGeneration)
     }
 
     // MARK: - Bản trên máy / cache

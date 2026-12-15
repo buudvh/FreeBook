@@ -55,7 +55,8 @@ extension VideoPlaybackSession {
     }
 
     /// Nút của chip (`VideoPlayerStage`): "Xem lại" ⇒ tua về đầu đoạn vừa bỏ (đoạn đã đánh dấu nên không tự bỏ lại, nút
-    /// "Bỏ qua" hiện lại như thường). Chỉ tua — đang dừng thì vẫn dừng.
+    /// "Bỏ qua" hiện lại như thường); "Xem từ đầu" (chip "Tiếp tục từ …" của lượt mở) ⇒ tua về 0 — công tắc tự bỏ qua đang
+    /// bật thì đoạn mở đầu sát giây 0 lại được tự bỏ như lần xem đầu. Chỉ tua — đang dừng thì vẫn dừng.
     func performSeekChipAction(_ id: Int) {
         guard let chip = seekChip.take(id) else { return }
         AppLogger.shared.log("⏪ [VideoPlayer] Chip «\(chip.actionTitle)» ⇒ tua về \(Int(chip.targetSeconds))s")

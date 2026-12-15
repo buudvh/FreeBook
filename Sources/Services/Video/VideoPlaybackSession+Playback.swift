@@ -221,6 +221,7 @@ extension VideoPlaybackSession {
                 player.seek(to: CMTime(seconds: Double(resume), preferredTimescale: 600))
                 currentSeconds = Double(resume)
                 AppLogger.shared.log("⏩ [VideoPlayer] Tua tới giây đã lưu: \(resume)")
+                seekChip.resumeDidApply(seconds: resume, loadGeneration: loadGeneration)
             }
             refreshTimeline()
             // Phim được mở lại lúc khởi động (`ReaderSessionRestoreStore`): dừng sẵn ở giây đã lưu, người dùng tự bấm phát.

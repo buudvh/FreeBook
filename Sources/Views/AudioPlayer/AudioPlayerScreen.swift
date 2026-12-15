@@ -76,7 +76,13 @@ struct AudioPlayerScreen: View {
                     )
                     .audioMinimizeDrag(drag) { minimize(bySwipe: true) }
                     AudioPageIndicator(selection: $page)
-                    pages.overlay(alignment: .top) { AudioPlaybackNoticeBanner().padding(.top, 6) }
+                    pages.overlay(alignment: .top) {
+                        VStack(spacing: 6) {
+                            AudioPlaybackNoticeBanner()
+                            AudioSeekChipBanner() // "Tiếp tục từ … · Xem từ đầu" — chỉ viên chip nhận chạm
+                        }
+                        .padding(.top, 6)
+                    }
                 }
             }
         }

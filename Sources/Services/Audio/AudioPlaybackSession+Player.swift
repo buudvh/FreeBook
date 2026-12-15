@@ -118,6 +118,7 @@ extension AudioPlaybackSession {
 
     func detachCurrentItem() {
         handledReadyItem = nil
+        Self.seekChip.clear() // chip "Tiếp tục từ …" thuộc item cũ (`+SeekChip`)
         itemStatusObservation?.invalidate()
         itemStatusObservation = nil
         for token in itemNotificationTokens {
@@ -147,6 +148,7 @@ extension AudioPlaybackSession {
                 player.seek(to: CMTime(seconds: Double(resume), preferredTimescale: 600))
                 currentSeconds = Double(resume)
                 AppLogger.shared.log("⏩ [AudioPlayer] Tua tới giây đã lưu: \(resume)")
+                Self.seekChip.resumeDidApply(seconds: resume, loadGeneration: loadGeneration)
             }
             refreshDuration()
             // Lời nạp sau khi bài sẵn sàng — không chặn việc phát.

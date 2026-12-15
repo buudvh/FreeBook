@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1287] - 2026-12-11
+
+### fix: diễn đàn & tin tức — bôi đen lại đúng chỗ cũ vẫn hiện bong bóng, link trong bài mở chắc chắn
+
+- Review mức cao (anh Bửu: "Review kỹ hơn trước") trên hai commit 1.3.1285–1286 chưa push.
+- `RichSelectableText`: bỏ bộ lọc "vùng chọn y như lần trước" — bỏ chọn bằng code (bấm một ô của bong bóng, chạm ra ngoài) có thể không gọi delegate ⇒ chọn lại đúng chữ cũ không hiện bong bóng. Nhịp chờ 0,12 s đã gộp lần báo trùng.
+- Link trong chữ mở qua bộ nhận chạm riêng tra `.link` dưới ngón tay (TextKit 1, điểm phải nằm trong khung glyph); `primaryActionFor` trả `nil` cho link để không mở hai lần. Lý do: lớp cha `ReaderUITextView` chặn `UITextInteraction` chỉ đọc, chưa chắc tương tác link của UIKit còn chạy (Reader không có link nên chưa ai thử).
+- Danh sách trang diễn đàn: viên "về trang đang đọc" bỏ lề phải / dưới cộng thêm lần hai (viên đã tự đệm `trailingInset` / `bottomInset`) ⇒ cùng chỗ với mục lục Reader / sheet nghe.
+- Chưa sửa, cần thử trên máy: chạm đúp xem gốc có kèm bôi đen một từ không; chạm chữ có còn ẩn / hiện header không (và trễ ~0,3 s do chờ chạm đúp); lớp bắt chạm ra ngoài chặn kéo tay nắm vùng chọn (giống Reader).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1286] - 2026-12-11
 
 ### feat: diễn đàn & tin tức — bôi đen chữ trong bài, bong bóng một hàng Copy · Dịch · Tìm

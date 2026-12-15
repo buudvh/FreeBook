@@ -35,6 +35,8 @@ extension VideoPlaybackSession {
             guard generation == openGeneration, !Task.isCancelled else { return }
         }
         beginEpisodeLoad(currentEpisodeIndex, resumeSeconds: resumeSeconds)
+        // Lượt mở tự tua tới giây đã lưu ⇒ chip "Tiếp tục từ … · Xem từ đầu" (lượt nạp lại sau này không tính).
+        seekChip.armResume(loadGeneration: loadGeneration)
     }
 
     private func loadEpisodes(launch: BookContentLaunch) async {
