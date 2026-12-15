@@ -49,11 +49,12 @@ extension ForumNewsReaderScreen {
     private func followReading(page: Int, itemIndex: Int) -> Bool {
         AppLogger.shared.log("🎧 [ForumTTS] Theo câu đang đọc ⇒ cuộn tới trang \(page + 1), mục \(itemIndex)")
         if let thread {
-            if let item = thread.items.first(where: { $0.pageIndex == page && $0.indexInPage == itemIndex }) {
+            if let item = thread.visibleItems.first(where: { $0.pageIndex == page && $0.indexInPage == itemIndex }) {
                 thread.follow(itemId: item.id)
                 return true
             }
-            if page > thread.lastLoadedPage { thread.loadNext() }
+            // TTS đã sang trang chưa tải ⇒ nối trang kể cả khi đang tạm dừng quét (chỉ xem chủ thớt).
+            if page > thread.lastLoadedPage { thread.loadNext(userInitiated: true) }
             return false
         }
         if let news {
@@ -135,10 +136,13 @@ extension ForumNewsReaderScreen {
     /// Nguồn chữ cho TTS, dựng sẵn chữ mọi trang màn đã tải (diễn đàn) / cả bài (tin tức).
     private func makeTTSProvider() -> ForumNewsTTSProvider? {
         if let thread {
-            let provider = ForumNewsTTSProvider(kind: .forum, bookId: bookId, request: request)
+            // Đang "Chỉ xem chủ thớt" ⇒ chỉ nghe chủ thớt (đổi công tắc lúc đang nghe áp từ lần bấm Nghe sau).
+            let onlyOP = thread.showsOnlyOP
+            let provider = ForumNewsTTSProvider(kind: .forum, bookId: bookId, request: request, onlyOP: onlyOP)
             let byPage = Dictionary(grouping: thread.items, by: \.pageIndex)
             for (page, items) in byPage {
-                provider.seed(page: page, script: .forumPage(items.sorted { $0.indexInPage < $1.indexInPage }))
+                let sorted = items.sorted { $0.indexInPage < $1.indexInPage }
+                provider.seed(page: page, script: ForumNewsTTSProvider.forumScript(sorted, page: page, onlyOP: onlyOP))
             }
             return provider
         }

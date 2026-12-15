@@ -20,15 +20,27 @@ final class ForumNewsTTSProvider: TTSExternalChapterProvider {
     let kind: Kind
     let bookId: String
     let request: ForumNewsReaderRequest
+    /// Chỉ đọc bài chủ thớt (màn đang bật "Chỉ xem chủ thớt" lúc bấm Nghe) — cả trang màn đã tải lẫn trang tự tải.
+    let onlyOP: Bool
     private var scripts: [Int: ForumNewsTTSScript] = [:]
 
     private static let cacheLimit = 12
     static let newsChapterUrl = "forum-news-article"
 
-    init(kind: Kind, bookId: String, request: ForumNewsReaderRequest) {
+    init(kind: Kind, bookId: String, request: ForumNewsReaderRequest, onlyOP: Bool = false) {
         self.kind = kind
         self.bookId = bookId
         self.request = request
+        self.onlyOP = onlyOP
+    }
+
+    /// Chữ TTS của một trang diễn đàn (`items` theo thứ tự trong trang); `onlyOP` ⇒ chỉ bài chủ thớt, trang không có bài nào
+    /// ⇒ một dòng thông báo thay vì chương rỗng.
+    static func forumScript(_ items: [ForumThreadSession.PostItem], page: Int, onlyOP: Bool) -> ForumNewsTTSScript {
+        guard onlyOP else { return .forumPage(items) }
+        let script = ForumNewsTTSScript.forumPage(items.filter { $0.post.isOP })
+        guard script.lines.isEmpty else { return script }
+        return .notice("Trang \(page + 1): không có bài chủ thớt.", itemIndex: items.last?.indexInPage ?? 0)
     }
 
     /// Bài của màn cho trang `page` (diễn đàn) / khối của bài báo (`page` = 0).
@@ -70,7 +82,7 @@ final class ForumNewsTTSProvider: TTSExternalChapterProvider {
         let updated = (ForumThreadPageStore.shared.pages(bookId: bookId) ?? pages)
             .remembering(page: page, index: index, token: token)
         ForumThreadPageStore.shared.save(updated, bookId: bookId)
-        let script = ForumNewsTTSScript.forumPage(items)
+        let script = Self.forumScript(items, page: index, onlyOP: onlyOP)
         store(script, page: index)
         TTSManager.shared.updateChaptersQueue(Self.chapters(from: updated, minimumCount: index + 1), for: bookId)
         AppLogger.shared.log("🎧 [ForumTTS] Tải trang \(index + 1) cho TTS: \(items.count) bài, \(script.lines.count) dòng")

@@ -80,6 +80,14 @@ final class ForumThreadSession {
     private(set) var prependToken = 0 // tăng mỗi lần chèn trang trước (cùng lượt với `items`) ⇒ màn bù offset
     @ObservationIgnored private var previousArmed = true // được tự tải trang trước — chặn tải dây chuyền
     private static let previousLead = 3
+    /// Chỉ xem chủ thớt (kế hoạch 2026-12-15 mục 21) — theo phiên màn, không lưu; `visibleItems` = bài đang hiện.
+    private(set) var showsOnlyOP = false
+    @ObservationIgnored private(set) var visibleItems: [PostItem] = []
+    /// Chỉ xem chủ thớt mà `scanPauseLimit` trang nối liền không có bài chủ thớt ⇒ thôi tự nối (chống tải dây chuyền: chân
+    /// danh sách còn trên màn ⇒ `LoadMoreFooter` bắn lại mỗi trang), chờ người đọc bấm "Tải thêm".
+    private(set) var scanPaused = false
+    @ObservationIgnored private var emptyScanPages = 0
+    private static let scanPauseLimit = 3
 
     init(request: ForumNewsReaderRequest, bookId: String, bookExists: Bool) {
         self.request = request
@@ -90,18 +98,11 @@ final class ForumThreadSession {
 
     // MARK: - Trang
 
-    var totalPages: Int? { pages.totalPages }
-
-    var pageTitle: String { ForumNewsLibraryRecorder.pageTitle(pageIndex: pageIndex, totalPages: pages.totalPages) }
-
     /// Còn trang sau dãy đã tải ⇒ cuộn tới cuối là nối tiếp.
     var canLoadNext: Bool { phase == .loaded && !stalled && token(for: lastLoadedPage + 1) != nil }
 
     /// Dãy không bắt đầu từ trang 1 ⇒ hàng "Tải trang trước" ở đầu.
     var canLoadPrevious: Bool { phase == .loaded && firstLoadedPage > 0 }
-
-    /// Số trang hiện được trong sheet danh sách trang: có tổng ⇒ tổng; không ⇒ các trang đã biết.
-    var listedPageCount: Int { pages.totalPages ?? pages.tokens.count }
 
     func canOpen(pageIndex index: Int) -> Bool {
         token(for: index) != nil
@@ -128,9 +129,10 @@ final class ForumThreadSession {
         lastLoadedPage = index
         phase = .loading
         items = []
-        rows = []
+        rebuildRows()
         loadedIds = []
         stalled = false
+        resetScan()
         nextState = .idle
         previousState = .idle
         edgeErrorLink = nil
@@ -140,16 +142,6 @@ final class ForumThreadSession {
         let generation = pageGeneration
         loadTask = Task { [weak self] in
             await self?.loadAnchor(index: index, token: token, restoringItem: restoringItem, generation: generation)
-        }
-    }
-
-    /// Chạm một trang ở sheet danh sách trang: trang đã nằm trong dãy (có bài) ⇒ chỉ cuộn tới bài đầu của nó; không ⇒ dựng
-    /// lại dãy từ trang đó.
-    func jump(toPage index: Int) {
-        if phase == .loaded, let first = items.first(where: { $0.pageIndex == index }) {
-            scrollTarget = first.id
-        } else {
-            open(pageIndex: index)
         }
     }
 
@@ -199,17 +191,48 @@ final class ForumThreadSession {
 
     // MARK: - Nối hai đầu
 
-    /// Bài `id` vừa hiện: vài bài đầu ⇒ tải trước trang trước; vài bài cuối ⇒ nối trang kế trước khi chạm chân danh sách.
+    /// Bài `id` vừa hiện: vài bài đầu ⇒ tải trước trang trước; vài bài cuối ⇒ nối trang kế trước khi chạm chân danh sách
+    /// (xét trên bài **đang hiện** — chỉ xem chủ thớt thì bài cuối dãy có thể đang ẩn).
     func itemAppeared(_ id: String) {
-        if items.prefix(Self.previousLead).contains(where: { $0.id == id }) { preloadPrevious() }
-        guard nextState == .idle, canLoadNext, items.suffix(3).contains(where: { $0.id == id }) else { return }
+        if visibleItems.prefix(Self.previousLead).contains(where: { $0.id == id }) { preloadPrevious() }
+        guard nextState == .idle, canLoadNext, visibleItems.suffix(3).contains(where: { $0.id == id }) else { return }
         loadNext()
     }
 
-    /// Nối trang sau trang cuối của dãy. Bỏ qua khi đang nối, nối lỗi (chờ "Thử lại") hoặc hết trang.
-    func loadNext() {
-        guard nextState == .idle else { return }
+    /// Nối trang sau trang cuối của dãy. Bỏ qua khi đang nối, nối lỗi (chờ "Thử lại"), hết trang hoặc đang tạm dừng quét
+    /// (`scanPaused`); `userInitiated` (nút "Tải thêm", TTS đọc sang trang chưa tải) ⇒ bỏ tạm dừng, đếm lại từ đầu.
+    func loadNext(userInitiated: Bool = false) {
+        if userInitiated { resetScan() }
+        guard nextState == .idle, !scanPaused else { return }
         loadEdge(append: true)
+    }
+
+    /// Bật / tắt chỉ xem chủ thớt; giữ chỗ đọc ở bài hiện được đầu tiên từ bài đang đọc trở đi (không có ⇒ gần nhất phía trước).
+    func setShowsOnlyOP(_ on: Bool) {
+        guard on != showsOnlyOP else { return }
+        let current = items.firstIndex { $0.pageIndex == pageIndex && $0.indexInPage == currentItemIndex } ?? 0
+        showsOnlyOP = on
+        resetScan()
+        rebuildRows()
+        let shown = Set(visibleItems.map(\.id))
+        let target = items[current...].first { shown.contains($0.id) } ?? items[..<current].last { shown.contains($0.id) }
+        if let target { follow(itemId: target.id) }
+    }
+
+    private func resetScan() {
+        emptyScanPages = 0
+        scanPaused = false
+    }
+
+    /// Chỉ xem chủ thớt: trang `index` vừa nối không có bài chủ thớt ⇒ đếm; đủ `scanPauseLimit` trang liền ⇒ tạm dừng.
+    private func noteScanned(page index: Int) {
+        guard showsOnlyOP else { return }
+        guard !items.contains(where: { $0.pageIndex == index && $0.post.isOP }) else {
+            emptyScanPages = 0
+            return
+        }
+        emptyScanPages += 1
+        if emptyScanPages >= Self.scanPauseLimit { scanPaused = true }
     }
 
     func retryNext() {
@@ -245,6 +268,7 @@ final class ForumThreadSession {
                 // Chèn trang trước: không `scrollTarget` (cuộn bù trễ = giật) — màn bù offset theo `prependToken`.
                 let added = self.accept(parsed, at: append ? .append : .prepend)
                 if append, added == 0 { self.stalled = true }
+                if append { self.noteScanned(page: index) }
                 if !append, added > 0 { self.prependToken += 1 }
                 self.setEdge(.idle, append: append)
             } catch is CancellationError {
@@ -312,7 +336,8 @@ final class ForumThreadSession {
     }
 
     private func rebuildRows() {
-        rows = ForumThreadRow.rows(for: items)
+        visibleItems = showsOnlyOP ? items.filter { $0.post.isOP } : items
+        rows = ForumThreadRow.rows(for: visibleItems)
     }
 
     /// Cập nhật chuỗi token + tổng trang sau một trang tải xong, lưu lại.
@@ -336,9 +361,9 @@ final class ForumThreadSession {
 
     /// Bài đầu màn hình đổi ⇒ trang đang đọc + tiến độ sau 3 s; cách đầu dãy ≥ `previousLead` ⇒ lại được tự tải trang trước.
     func noteVisibleItem(_ id: String?) {
-        guard let id, let index = items.firstIndex(where: { $0.id == id }) else { return }
+        guard let id, let index = visibleItems.firstIndex(where: { $0.id == id }) else { return }
         if index >= Self.previousLead { previousArmed = true }
-        let item = items[index]
+        let item = visibleItems[index]
         guard item.pageIndex != pageIndex || item.indexInPage != currentItemIndex else { return }
         pageIndex = item.pageIndex
         currentItemIndex = item.indexInPage
@@ -363,13 +388,5 @@ final class ForumThreadSession {
             }
             await ForumNewsLibraryRecorder.checkpoint(bookId: bookId, pageIndex: page, itemIndex: item, title: title)
         }
-    }
-
-    var libraryItem: ForumNewsLibraryRecorder.Item {
-        ForumNewsLibraryRecorder.Item(
-            bookId: bookId, kind: .forum, packageId: request.packageId, detailUrl: request.detailUrl,
-            title: request.title ?? "", author: request.author ?? "", coverUrl: request.coverUrl ?? "",
-            sourceName: request.sourceName, host: request.host
-        )
     }
 }

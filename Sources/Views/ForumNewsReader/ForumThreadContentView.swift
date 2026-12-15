@@ -71,6 +71,8 @@ struct ForumThreadContentView: View {
                                 .foregroundColor(style.secondaryColor)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 40)
+                        } else if session.showsOnlyOP && session.rows.isEmpty && !session.items.isEmpty {
+                            onlyOPEmptyHint
                         }
                         footer
                         Color.clear.frame(height: bottomInset)
@@ -225,6 +227,8 @@ struct ForumThreadContentView: View {
     private var footer: some View {
         if session.canLoadNext && nextFailed {
             failedNextRow
+        } else if session.canLoadNext && session.scanPaused {
+            scanPausedRow
         } else if session.canLoadNext {
             LoadMoreFooter(
                 phase: .loading,
@@ -240,6 +244,33 @@ struct ForumThreadContentView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
         }
+    }
+
+    /// Chỉ xem chủ thớt mà nhiều trang liền không có bài chủ thớt ⇒ thôi tự nối (`session.scanPaused`), chờ bấm.
+    private var scanPausedRow: some View {
+        HStack(spacing: 6) {
+            Text("Đã quét tới trang \(session.lastLoadedPage + 1)")
+                .foregroundColor(style.secondaryColor)
+            Text("·")
+                .foregroundColor(style.secondaryColor)
+            Button("Tải thêm") { session.loadNext(userInitiated: true) }
+                .foregroundColor(style.linkColor)
+                .buttonStyle(.plain)
+        }
+        .font(.footnote.weight(.semibold))
+        .frame(maxWidth: .infinity)
+        .frame(height: 44)
+        .padding(.vertical, 12)
+    }
+
+    /// Chỉ xem chủ thớt mà các trang đã tải không có bài nào được đánh dấu chủ thớt (`is_op`).
+    private var onlyOPEmptyHint: some View {
+        Text("Các trang đã tải chưa có bài nào được đánh dấu chủ thớt — nguồn có thể không ghi chủ thớt.")
+            .font(.subheadline)
+            .foregroundColor(style.secondaryColor)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
     }
 
     private var nextFailed: Bool {

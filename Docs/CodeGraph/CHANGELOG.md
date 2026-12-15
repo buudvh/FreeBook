@@ -2,6 +2,20 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1333] - 2026-12-15
+
+### feat: diễn đàn — công tắc "Chỉ xem chủ thớt", TTS chỉ đọc chủ thớt, dừng quét sau 3 trang không có bài chủ thớt
+
+- Anh Bửu (kế hoạch 2026-12-15 mục 21, phần C): lọc bài theo chủ thớt (`is_op`) ở ngăn kéo ⋯, bật thì TTS chỉ đọc chủ thớt, và chặn tải trang dây chuyền khi lọc.
+- Ngăn kéo ⋯ của chủ đề: công tắc "Chỉ xem chủ thớt" (`SideDrawerToggleRow`, theo phiên màn — không lưu).
+- `ForumThreadSession`: `showsOnlyOP` + `visibleItems` (bài đang hiện); `rows` dựng từ `visibleItems`. Bật / tắt ⇒ dựng lại hàng và cuộn tới bài hiện được đầu tiên từ bài đang đọc trở đi (không có ⇒ gần nhất phía trước). `itemAppeared` / `noteVisibleItem` xét trên bài đang hiện (bài cuối dãy có thể đang ẩn).
+- Chống tải dây chuyền: lọc mà trang vừa nối không có bài chủ thớt ⇒ đếm; 3 trang liền ⇒ `scanPaused` (thôi tự nối — trước đó chân `LoadMoreFooter` còn trên màn bắn lại mỗi trang, quét hết chủ đề); chân danh sách thành hàng "Đã quét tới trang X · Tải thêm"; bấm ⇒ `loadNext(userInitiated: true)` bỏ tạm dừng, đếm lại. Trang có bài chủ thớt ⇒ đếm về 0. TTS đọc sang trang chưa tải cũng nối bằng `userInitiated`.
+- Các trang đã tải không có bài nào đánh dấu chủ thớt ⇒ dòng gợi ý "… nguồn có thể không ghi chủ thớt".
+- TTS: `ForumNewsTTSProvider(onlyOP:)` lấy theo công tắc lúc bấm Nghe; `forumScript` dùng chung cho trang màn đã tải và trang tự tải; trang không có bài chủ thớt ⇒ một dòng "Trang N: không có bài chủ thớt." (`ForumNewsTTSScript.notice`) thay vì chương rỗng (TTS bỏ qua chương rỗng kèm toast lỗi). Theo câu đọc cuộn tới bài trong `visibleItems`.
+- `ForumThreadSession+Pages` (mới): `totalPages`, `pageTitle`, `listedPageCount`, `jump(toPage:)` (cuộn tới bài **đang hiện** đầu trang, qua `follow`), `libraryItem` chuyển ra để file chính dưới 400 dòng.
+- Rủi ro: đổi công tắc lúc đang nghe chỉ áp từ lần bấm Nghe sau (chữ trang đã nạp vào TTS không đổi giữa chừng); nguồn không ghi `is_op` thì bật lọc chỉ còn dòng gợi ý + hàng "Tải thêm".
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1332] - 2026-12-15
 
 ### feat: diễn đàn — chạm "↪ trả lời #tầng" nhảy tới bài gốc
@@ -345,13 +359,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - IPA bỏ `vtts-ngochuyen-m-k6.q8.vtts` (~2,6 MB): xoá khỏi `Vendor/vtts/assets/vtts` + `LOCAL_SHA256SUMS`; `check_vtts_assets.sh` (`VOICES` chỉ nu-10, `assets/vtts/` đúng 2 file), bước Package IPA, comment `project.yml`; README + THIRD_PARTY_NOTICES của `Vendor/vtts`, `.claude/rules/tts-vtts.md`, `ci-release.md`, `storage.md`.
 - Giọng MC Tuấn Anh **không** đưa lên kho công khai (giọng nhân bản người thật, chưa có đồng ý của chính chủ) — vẫn nhập bằng file `.vtts`.
 - Chưa build (Windows) — CI kiểm biên dịch; chưa thử tải giọng trên máy.
-
-## [1.3.1303] - 2026-12-13
-
-### revert: gỡ trình đọc Siri giọng hay (Phím tắt) — máy đang chọn tự về vtts
-
-- Anh Bửu: "không được, bỏ cách này đi, revert lại trình đọc siri qua phím tắt đi".
-- Revert code của 1.3.1299–1.3.1302 (6425cf33, 09289f00, cd07553b, c50c7c07): bỏ trình đọc `siriShortcut`, máy chủ 127.0.0.1, hàng việc, thẻ cài đặt + hướng dẫn, `isRemoteEngine` / `remoteEngineIsOffline`, `ExtTTSService.synthesizeData(tool:…)`, script `Tools/siri-shortcut/`. Các đường remote / giọng dự phòng / phân loại trình đọc trở lại y như 1.3.1298. Entry CHANGELOG cũ giữ làm lịch sử.
-- Mới: `SiriShortcutTTSRetirement` (khuôn `GoogleTTSRetirement`) — đầu `TTSManager.init`, máy đang chọn trình đọc này ⇒ vtts (giá trị sót sẽ bị `isExtensionTool` coi là TTS tiện ích không đường dẫn, không đọc được), xoá 5 khoá `siriShortcut*`; `BackupSettingsArchiver` chặn các khoá đó và đổi `ttsTool` của bản sao lưu thành vtts lúc khôi phục.
-- `.claude/rules/tts.md`: thay đoạn mô tả bằng ghi chú "đã gỡ" (lý do, CI không ký được file phím tắt, đừng đề xuất lại).
-- Chưa build (Windows) — CI kiểm.

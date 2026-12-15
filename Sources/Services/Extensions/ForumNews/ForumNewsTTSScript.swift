@@ -59,6 +59,13 @@ struct ForumNewsTTSScript: Sendable {
         return ForumNewsTTSScript(lines: lines)
     }
 
+    /// Một dòng thông báo (không khoá khối — không tô câu), vd trang không có bài chủ thớt khi chỉ nghe chủ thớt: chương rỗng
+    /// thì TTS bỏ qua kèm toast lỗi, dòng này cho trang đó trôi qua êm. `itemIndex` = bài cuối trang ⇒ "đọc từ bài đầu màn
+    /// hình" ở trang này vẫn ra dòng này.
+    static func notice(_ text: String, itemIndex: Int) -> ForumNewsTTSScript {
+        ForumNewsTTSScript(lines: [Line(text: text, itemIndex: itemIndex, blockKey: nil, segment: 0)])
+    }
+
     static func news(_ blocks: [RichBlock]) -> ForumNewsTTSScript {
         var lines: [Line] = []
         for (index, block) in blocks.enumerated() {

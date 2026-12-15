@@ -9,8 +9,12 @@ extension ForumNewsReaderScreen {
     func withOverlays<Content: View>(_ content: Content) -> some View {
         content
             .sideDrawerMenu(isPresented: $showingMenu, title: request.kind == .news ? "Bài báo" : "Chủ đề") {
-                if thread != nil {
+                if let thread {
                     SideDrawerActionRow("Danh sách trang", systemImage: "list.bullet") { showingPageList = true }
+                    SideDrawerToggleRow("Chỉ xem chủ thớt", systemImage: "person.fill.checkmark", isOn: Binding(
+                        get: { thread.showsOnlyOP },
+                        set: { thread.setShowsOnlyOP($0) }
+                    ))
                 }
                 SideDrawerActionRow("Cài đặt trình đọc", systemImage: "textformat.size") { showingSettings = true }
                 if bookExists {
