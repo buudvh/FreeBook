@@ -217,7 +217,27 @@ extension MainTabView {
                   Self.tabHasPushedPages(at: tab, of: tabResetTokens.count) else { return }
             AppLogger.shared.log("🏠 [TabReset] Nút Home nổi ⇒ tạo lại tab \(tab) về trang gốc")
             tabResetTokens[tab] += 1
+        case .showShelfRoot:
+            showTabRootUnlessCovered(0)
+            // Mục con của Kệ (Lịch sử, Playlist…) do ShelfView giữ — dùng lại lệnh "về Kệ sách" sẵn có.
+            NotificationCenter.default.post(
+                name: NSNotification.Name("sourceChangedNavigateToShelf"),
+                object: nil,
+                userInfo: ["shelfTab": ShelfTab.shelf.rawValue]
+            )
+        case .showExtensionsRoot:
+            showTabRootUnlessCovered(2)
         }
+    }
+
+    /// Sang tab `index`, về trang gốc nếu đang ở trang con — trừ khi có màn đang phủ tab đó (`shouldResetTab`): tạo lại tab
+    /// lúc ấy là đóng mất Reader / màn đang mở.
+    private func showTabRootUnlessCovered(_ index: Int) {
+        if tabResetTokens.indices.contains(index), Self.shouldResetTab(at: index, of: tabResetTokens.count) {
+            AppLogger.shared.log("🔄 [TabReset] Mở từ toast trình duyệt ⇒ tạo lại tab \(index) về trang gốc")
+            tabResetTokens[index] += 1
+        }
+        selectedTab = index
     }
 
     /// Toast "có bản mới" của lượt kiểm khi mở app — service chỉ trả danh sách (`SERVICE_TOAST_COUPLING`).

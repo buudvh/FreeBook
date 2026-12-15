@@ -5,7 +5,7 @@ import WebKit
 /// - Header gọn: `.pageTitle(tiêu đề trang)` (đã dịch khi trang đang dịch QT) + "Xong".
 /// - Dải tab viên thuốc luôn hiện (`BypassBrowserTabBar`) + vạch tiến độ 2pt (`BrowserLoadProgressLine`).
 /// - Trang (web hoặc Home) chiếm phần giữa và **kết thúc ngay trên thanh dưới** (không bị che); dải báo tự dịch nổi
-///   ở đầu trang, dải báo popup bị chặn nổi ở cuối trang.
+///   ở đầu trang, dải báo popup bị chặn và dải tiến độ tải file (`BrowserDownloadBanner`) nổi ở cuối trang.
 /// - Thanh dưới gắn sát đáy (`BrowserBottomBar`): lùi, tiến, ô URL, nút Import, nút ⋮ mở ngăn kéo. Thanh là neo của đĩa
 ///   nghe góc dưới phải (1.3.808): đang nghe nhạc / TTS mà nửa viên đĩa đè thanh ⇒ đĩa tạm đứng ngay trên thanh.
 ///
@@ -109,6 +109,8 @@ struct BypassWebView: View {
             // Sheet Dịch QT / Tra từ điển của menu nhấn giữ + bảng chia sẻ (`store.shareRequest`, cả mục "Chia sẻ" của
             // ngăn kéo lẫn menu link).
             .browserContextSheets(store: store)
+            // File tải về (`store.downloads`): nhập Kệ / tiện ích / giọng vtts / sao lưu, còn lại mở bảng chia sẻ.
+            .browserDownloadHandling(store: store, onCloseBrowser: { dismiss() })
         }
     }
 
@@ -131,7 +133,10 @@ struct BypassWebView: View {
                     .padding(.top, 12)
             }
             .overlay(alignment: .bottom) {
-                BypassBrowserPopupBanner(store: store) // tự đệm đáy 10pt, tự ẩn sau ~5 s
+                VStack(spacing: 0) {
+                    BrowserDownloadBanner(downloads: store.downloads) // mỗi lượt tải một dải, tự đệm đáy 10pt
+                    BypassBrowserPopupBanner(store: store) // tự đệm đáy 10pt, tự ẩn sau ~5 s
+                }
             }
 
             BrowserBottomBar(

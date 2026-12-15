@@ -9,8 +9,8 @@ import SwiftData
 ///   xuống thì sheet mới không hiện (cùng lý do với `queuedBrowserBook`).
 /// - Phân loại theo đuôi (`LocalMediaImportRoute`): sách chữ đi luồng cũ `importLocalBook`; chọn nhiều file lẫn loại ⇒
 ///   báo lỗi, không nhập gì.
-/// - Sách được tạo **trước** (qua `BookTransactionCoordinator`, như truyện chữ) rồi mới chuyển ảnh/phim; lỗi giữa chừng
-///   ⇒ xoá hẳn sách bằng `BookStorageManager` (dọn `comics/`/`videos/`, mục lục, bìa) để không còn sách dở.
+/// - Ghi sách ở `LocalMediaBookCommitter` (dùng chung với file tải về từ trình duyệt): sách được tạo **trước** rồi mới
+///   chuyển ảnh/phim; lỗi giữa chừng ⇒ xoá hẳn sách bằng `BookStorageManager` để không còn sách dở.
 @MainActor
 extension ShelfView {
     // MARK: - Bộ chọn file
@@ -98,102 +98,31 @@ extension ShelfView {
 
     // MARK: - Nhập
 
+    /// Ghi sách qua `LocalMediaBookCommitter` (service dùng chung với file tải về từ trình duyệt); ở đây chỉ còn toast +
+    /// chuyển sang tab Kệ.
     private func performComicImport(_ plan: LocalComicImportPlan, title: String) {
         pendingComicImport = nil
-        let workDirectory = plan.workDirectory
-        performMediaImport(
-            title: title,
-            packageId: LocalMediaPackage.comicPackageId,
-            desc: "Truyện tranh nhập từ file \(plan.fileName).",
-            unit: "chương",
-            workDirectory: workDirectory
-        ) { bookId, progress in
-            try await LocalComicImporter.commit(plan, bookId: bookId, progress: progress)
+        runMediaCommit {
+            try await LocalMediaBookCommitter.commitComic(plan, title: title, in: modelContext)
         }
     }
 
     private func performVideoImport(_ plan: LocalVideoImportPlan, title: String) {
         pendingVideoImport = nil
-        performMediaImport(
-            title: title,
-            packageId: LocalMediaPackage.videoPackageId,
-            desc: "Phim nhập từ \(plan.episodes.count) file video trên máy.",
-            unit: "tập",
-            workDirectory: plan.workDirectory
-        ) { bookId, progress in
-            try await LocalVideoImporter.commit(plan, bookId: bookId, progress: progress)
+        runMediaCommit {
+            try await LocalMediaBookCommitter.commitVideo(plan, title: title, in: modelContext)
         }
     }
 
-    /// Tạo sách (`url` `local://` giữ `isLocalBook`, `host` nil để manifest khớp URL chương thô) rồi chạy `commit` ngoài
-    /// main với tiến độ trên overlay nhập truyện (`BookImportProgressCenter`).
-    private func performMediaImport(
-        title: String,
-        packageId: String,
-        desc: String,
-        unit: String,
-        workDirectory: URL,
-        commit: @escaping @Sendable (String, @escaping @Sendable (Int, Int) async -> Void) async throws -> Data?
-    ) {
-        let bookId = UUID().uuidString
-        let progressCenter = BookImportProgressCenter.shared
-        progressCenter.begin(title: title, message: "Đang tạo sách mới...")
-
-        let command = AddBookToShelfCommand(
-            bookId: bookId,
-            title: title,
-            author: "Local",
-            coverUrl: "",
-            desc: desc,
-            detailUrl: "local://\(bookId)",
-            sourceName: "Local",
-            sourceUrl: "local://\(bookId)",
-            extensionPackageId: packageId,
-            currentChapterIndex: 0,
-            currentChapterPage: 0,
-            currentChapterTitle: "",
-            isOnShelf: true,
-            isHistory: false,
-            host: nil
-        )
-        guard case .success = BookTransactionCoordinator.shared.addBookToShelf(command: command, in: modelContext) else {
-            progressCenter.end()
-            LocalMediaImportWorkspace.discard(workDirectory)
-            AppLogger.shared.log("❌ [MediaImport] Không tạo được sách \(packageId) trong CSDL")
-            ToastManager.shared.show(message: "Lỗi tạo sách trong CSDL", type: .error)
-            return
-        }
-
-        let container = modelContext.container
+    private func runMediaCommit(_ commit: @escaping () async throws -> LocalMediaBookCommitter.Outcome) {
         Task {
             do {
-                let coverData = try await Task.detached(priority: .userInitiated) {
-                    try await commit(bookId) { done, total in
-                        await MainActor.run {
-                            BookImportProgressCenter.shared.update(
-                                message: "Đang nhập \(unit) \(done)/\(total)",
-                                fraction: total > 0 ? Double(done) / Double(total) : nil
-                            )
-                        }
-                    }
-                }.value
-                if let coverData {
-                    _ = ImageCacheManager.shared.saveCover(data: coverData, for: bookId)
-                }
-                LocalMediaImportWorkspace.discard(workDirectory)
-                progressCenter.end()
-                AppLogger.shared.log("✅ [MediaImport] Đã nhập \(packageId): \(title)")
-                ToastManager.shared.show(message: "Đã nhập thành công: \(title)", type: .success)
+                let outcome = try await commit()
+                ToastManager.shared.show(message: "Đã nhập thành công: \(outcome.title)", type: .success)
                 self.selectedTab = .shelf
+            } catch LocalMediaBookCommitter.CommitError.createBookFailed {
+                ToastManager.shared.show(message: "Lỗi tạo sách trong CSDL", type: .error)
             } catch {
-                LocalMediaImportWorkspace.discard(workDirectory)
-                do {
-                    try await BookStorageManager.shared.deleteBookAsync(bookId: bookId, container: container)
-                } catch {
-                    AppLogger.shared.log("❌ [MediaImport] Không xoá được sách nhập dở \(bookId): \(error.localizedDescription)")
-                }
-                progressCenter.end()
-                AppLogger.shared.log("❌ [MediaImport] Lỗi nhập \(packageId): \(error.localizedDescription)")
                 ToastManager.shared.show(message: "Lỗi nhập: \(error.localizedDescription)", type: .error)
             }
         }

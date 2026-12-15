@@ -31,16 +31,12 @@ extension RepositoryManagerView {
         errorMessage = ""
 
         Task {
+            // Cài + ghi bản ghi ở `ExtensionZipImporter` (dùng chung với file `.zip` tải về từ trình duyệt).
             do {
-                let result = try await ExtensionManager.shared.installFromLocalZip(fileUrl: url)
-                // File đã nằm trong `extensions/` ⇒ mới ghi bản ghi (file trước, bản ghi sau).
-                let cmd = UpsertExtensionCommand(packageId: result.packageId, name: result.name, author: result.author, version: result.version, remoteVersion: result.version, sourceUrl: result.sourceUrl, iconUrl: result.iconUrl, desc: result.desc, type: result.type, locale: result.locale, localPath: result.mainFolderPath, downloadUrl: "", configJson: nil, repositoryUrl: nil, installOrigin: Extension.installOriginImportZip)
-                switch ExtensionTransactionCoordinator.shared.upsertExtension(command: cmd) {
-                case .success:
-                    statusMessage = "Đã import thành công tiện ích '\(result.name)' v\(result.version)!"
-                case .failure(let err):
-                    errorMessage = "Lỗi lưu tiện ích import: \(err.localizedDescription)"
-                }
+                let installed = try await ExtensionZipImporter.install(zipAt: url)
+                statusMessage = "Đã import thành công tiện ích '\(installed.name)' v\(installed.version)!"
+            } catch let error as ExtensionZipImporter.ImportError {
+                errorMessage = error.localizedDescription
             } catch {
                 errorMessage = "Lỗi import tệp zip: \(error.localizedDescription)"
             }

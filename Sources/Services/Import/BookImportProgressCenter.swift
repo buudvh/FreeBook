@@ -15,7 +15,8 @@ import Foundation
 /// Xong hay lỗi thì `entry` về `nil` ngay: kết quả đã có toast ("Đã nhập thành công" / "Lỗi …") và toast tự
 /// ghi vào nhật ký của màn Thông báo, nên không cần thêm dòng kết quả với nút "Bỏ qua".
 ///
-/// Lớp này **không** chạy việc nhập (`ShelfView+BookImport.swift` vẫn điều phối) và không hiện toast
+/// Lớp này **không** chạy việc nhập (`LocalTextBookCommitter` / `LocalMediaBookCommitter` ghi, Kệ sách và trình duyệt
+/// điều phối) và không hiện toast
 /// (luật `SERVICE_TOAST_COUPLING`).
 @MainActor
 final class BookImportProgressCenter: ObservableObject {

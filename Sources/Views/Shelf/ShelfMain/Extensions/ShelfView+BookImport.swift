@@ -149,121 +149,25 @@ extension ShelfView {
         return try? await BookImportService.parse(request)
     }
 
-    // performImport: Thực hiện nhập dữ liệu đã xác nhận vào CSDL dưới dạng một cuốn sách.
+    // performImport: Thực hiện nhập dữ liệu đã xác nhận vào CSDL dưới dạng một cuốn sách. Việc ghi (tạo sách, mục lục,
+    // nội dung `.bin`, tiến độ ở `BookImportProgressCenter`, xoá file tạm) nằm ở `LocalTextBookCommitter` — dùng chung
+    // với file tải về từ trình duyệt; ở đây chỉ còn toast + chuyển tab.
     internal func performImport(parsed: ParsedBook, fileName: String, tempFileUrl: URL) {
         self.pendingImport = nil
 
-        let newBookId = UUID().uuidString
-        let totalChapters = parsed.chapters.count
-        let importChapters = parsed.chapters
-
-        // Tiến độ ghi vào center: overlay của Kệ sách và khối "Đang chạy" của màn Thông báo cùng đọc.
-        let progressCenter = BookImportProgressCenter.shared
-        // Chỉ chữ hiển thị (`Book.title` vẫn ghi tên gốc): ba cấp của popup dịch + phồn → giản, nguồn "local".
-        let displayTitle = BookDisplayTranslation.text(parsed.title, BookDisplayTranslation.options(bookId: newBookId, packageId: "local"))
-        progressCenter.begin(
-            title: displayTitle,
-            message: "Đang chuẩn bị file..."
-        )
-
-        // Quay lại Main Thread để chèn dữ liệu trực tiếp bằng modelContext chính, giúp UI đồng bộ lập tức và cập nhật progress bar mượt mà
-        progressCenter.update(message: "Đang tạo cuốn sách mới...", fraction: nil)
-
-        let cmd = AddBookToShelfCommand(
-            bookId: newBookId,
-            title: parsed.title,
-            author: parsed.author ?? "Local",
-            coverUrl: parsed.remoteCoverUrl ?? "",
-            desc: parsed.desc ?? "Truyện nhập cục bộ từ file \(fileName).",
-            detailUrl: "local://\(newBookId)",
-            sourceName: "Local",
-            sourceUrl: "local://\(newBookId)",
-            extensionPackageId: "local",
-            currentChapterIndex: 0,
-            currentChapterPage: 0,
-            currentChapterTitle: "",
-            isOnShelf: true,
-            isHistory: false,
-            host: "local://"
-        )
-        let createRes = BookTransactionCoordinator.shared.addBookToShelf(command: cmd, in: self.modelContext)
-        guard case .success(let newBook) = createRes else {
-            progressCenter.end()
-            try? FileManager.default.removeItem(at: tempFileUrl)
-            ToastManager.shared.show(message: "Lỗi tạo sách local trong CSDL", type: .error)
-            return
-        }
-
-        // Bìa nhúng trong file: ghi thẳng vào cache bìa local như `BookInfoEditView` đang làm và để
-        // `coverUrl` rỗng — `BookCoverView` ưu tiên file bìa local trước `AsyncImage(coverUrl)`.
-        if let coverData = parsed.coverData {
-            _ = ImageCacheManager.shared.saveCover(data: coverData, for: newBookId)
-        }
-
-        // Thực hiện chèn từng chương vào database / ChapterStore
         Task {
             do {
-                progressCenter.update(message: "Đang dịch tên chương...", fraction: nil)
-                // `title_trans` luôn đã qua phồn → giản của truyện (1.3.845): truyện TXT mới theo nguồn "local" ⇒ Tất cả.
-                let convertsTitles = TranslationConfigStore.shared.convertsTraditionalToSimplified(bookId: newBookId, packageId: "local")
-                let snapshots = await Task.detached(priority: .userInitiated) {
-                    importChapters.enumerated().map { index, chapter in
-                        ChapterMetadataSnapshot(
-                            title: chapter.title,
-                            url: "local://\(newBookId)/chapter/\(index)",
-                            index: index,
-                            titleTrans: TranslateUtils.translateChapterTitle(
-                                chapter.title,
-                                bookId: newBookId,
-                                shouldConvertTraditionalToSimplified: convertsTitles
-                            )
-                        )
-                    }
-                }.value
-                _ = try await ChapterStore.shared.replaceFullTOC(bookId: newBookId, chapters: snapshots, protectedTTS: nil)
-
-                for (idx, chapData) in importChapters.enumerated() {
-                    let meta = snapshots[idx]
-                    let (offset, length) = try await BookBinManager.shared.writeChapterContent(bookId: newBookId, content: chapData.content)
-
-                    try await ChapterStore.shared.upsertCachedChapter(
-                        bookId: newBookId,
-                        metadata: meta,
-                        isCached: true,
-                        offset: offset,
-                        length: length
-                    )
-
-                    if ChapterStoreConfiguration.enableSwiftDataTOCWrite {
-                        let res = BookTransactionCoordinator.shared.insertChapterDTO(bookId: newBook.bookId, title: chapData.title, url: meta.url, index: idx, isCached: true, offset: offset, length: length, titleTrans: meta.titleTrans, in: self.modelContext)
-                        if case .failure(let err) = res {
-                            AppLogger.shared.log("⚠️ [ShelfImport] Failed to insert chapter \(idx): \(err.localizedDescription)")
-                        }
-                    }
-
-                    // Cập nhật tiến độ sau mỗi 50 chương và nhường thread (sleep 1ms) để tránh treo/khựng UI
-                    if idx % 50 == 0 || idx == totalChapters - 1 {
-                        let progress = Double(idx + 1) / Double(totalChapters)
-                        progressCenter.update(
-                            message: "Đang nhập chương \(idx + 1)/\(totalChapters) (\(Int(progress * 100))%)",
-                            fraction: progress
-                        )
-                        try? await Task.sleep(nanoseconds: 1_000_000) // Sleep 1ms
-                    }
-                }
-
-                progressCenter.update(message: "Đang ghi dữ liệu xuống bộ nhớ...", fraction: nil)
-
-                AppLogger.shared.log("✅ Đã nhập thành công truyện: \(parsed.title) (\(totalChapters) chương)")
-                ToastManager.shared.show(message: "Đã nhập thành công: \(displayTitle)")
-
-                try? FileManager.default.removeItem(at: tempFileUrl)
-                progressCenter.end()
+                let outcome = try await LocalTextBookCommitter.commit(
+                    parsed: parsed,
+                    fileName: fileName,
+                    tempFileUrl: tempFileUrl,
+                    in: self.modelContext
+                )
+                ToastManager.shared.show(message: "Đã nhập thành công: \(outcome.displayTitle)")
                 self.selectedTab = .shelf // Chuyển sang Tab Kệ Sách để thấy truyện vừa nhập
+            } catch LocalTextBookCommitter.CommitError.createBookFailed {
+                ToastManager.shared.show(message: "Lỗi tạo sách local trong CSDL", type: .error)
             } catch {
-                try? FileManager.default.removeItem(at: tempFileUrl)
-                progressCenter.end()
-                AppLogger.shared.log("❌ Lỗi khi lưu dữ liệu nhập từ file")
                 ToastManager.shared.show(message: "Lỗi khi lưu dữ liệu truyện nhập")
             }
         }

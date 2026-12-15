@@ -2,6 +2,22 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1328] - 2026-12-15
+
+### feat: trình duyệt — tải file về, loại app dùng được thì nhập luôn (Kệ, tiện ích, giọng vtts, sao lưu)
+
+Yêu cầu: trình duyệt tải được file; phản hồi khung chính không hiển thị được hoặc Content-Disposition: attachment, link download ⇒ tải; có dải tiến độ huỷ được; tải xong thì nhập theo loại: truyện / truyện tranh / phim ⇒ Kệ, zip có plugin.json ⇒ cài tiện ích, .vtts ⇒ nhập giọng, .fbbackup ⇒ sao lưu, loại khác ⇒ bảng chia sẻ; toast bấm được mở chỗ vừa thêm; xoá file tạm.
+
+- Tải: BypassBrowserTabStore+Download (mới) — decidePolicyFor navigationResponse: khung chính !canShowMIMEType hoặc attachment (trừ HTTP ≥ 400) ⇒ .download, khung con giữ mặc định WebKit; cả hai ngả didBecome download giao WKDownload cho BrowserDownloadSession và xoá mốc policyReloadURL (điều hướng thành lượt tải kết thúc bằng lỗi WebKit 102 mà clearPolicyReloadMarker bỏ qua). BypassBrowserTabStore: thuộc tính downloads, shouldPerformDownload ⇒ .download ở đầu decidePolicyFor navigationAction, deinit huỷ mọi lượt đang tải.
+- Services/Browser/Download (mới): BrowserDownloadFiles — thư mục tạm tmp/BrowserDownloads/<uuid>/<tên>, lọc ký tự cấm, đoán đuôi theo MIME, cắt tên dài, xoá chỉ trong thư mục đó (isInside như LocalMediaImportWorkspace), dọn lượt bỏ dở > 30 phút khi mở trình duyệt; không phải kho lâu dài nên không khai StorageUsageCategory. BrowserDownloadSession — WKDownloadDelegate, tiến độ KVO (chỉ phát khi % nguyên / 0,1 MB đổi), huỷ, báo xong / lỗi qua PresentationEventChannel, lỗi log ❌ kèm lý do (log chỉ ghi đuôi file). BrowserDownloadRoute — phân loại theo đuôi: txt luôn là truyện, zip đọc 4 MB cuối tìm "plugin.json".
+- Dải tiến độ: BrowserDownloadBanner (mới) "Đang tải <tên> · 45%" (không biết dung lượng ⇒ MB) + ✕ huỷ, "Đang nhập <tên>…" khi tải xong; đặt trên dải báo popup trong BypassWebView.
+- Xếp chỗ file: BrowserDownloadHandlingModifier (+Routes, mới) — mỗi lần một file; lượt nhập chạy trong Task riêng nên đóng trình duyệt không huỷ lượt đang ghi. Kệ qua LocalFileShelfImporter, toast "Đã thêm X vào Kệ" ⇒ đóng trình duyệt, sang Kệ sách; zip tiện ích qua ExtensionZipImporter (zip không có plugin.json ⇒ về Kệ), toast ⇒ tab Tiện ích; .vtts qua VttsImportedVoiceRepository.importVoice, toast ⇒ sheet chọn giọng vtts; loại khác / file có mật khẩu / nhập lỗi ⇒ bảng chia sẻ, đóng bảng thì xoá file tạm. Bảng chia sẻ và hộp hỏi sao lưu trình bày bằng UIKit từ màn trên cùng (+Prompts, dùng LegadoPresentationPresenter.topViewController) để không vướng sheet đang mở của trình duyệt — .sheet thứ hai không hiện thì hàng chờ kẹt.
+- Sao lưu: BackupCoordinator.importFromFiles chỉ thêm vào danh sách, không khôi phục ⇒ hỏi "Thêm bản sao lưu này?" (lệch câu "Khôi phục bản sao lưu này?" của yêu cầu để không nói sai), toast ⇒ màn Sao lưu & khôi phục trong sheet; .fbmanifest một mình (thiếu các phần) và lúc sao lưu đang bận ⇒ báo rồi mở bảng chia sẻ.
+- Tách service để Kệ và trình duyệt đi một đường: LocalTextBookCommitter (từ ShelfView+BookImport.performImport), LocalMediaBookCommitter (từ ShelfView+MediaImport.performMediaImport), LocalFileShelfImporter (nhập một file không qua sheet, lấy lựa chọn mặc định), ExtensionZipImporter (từ RepositoryManagerView+RepoOps.importExtensionFromZip). ShelfView+BookImport / +MediaImport và RepoOps chỉ còn toast + chuyển tab, giữ nguyên chữ toast cũ.
+- Điều hướng: MainTabNavigationEvents thêm .showShelfRoot / .showExtensionsRoot; MainTabView chỉ đưa tab về trang gốc khi không có màn nào phủ tab (Reader mở trình duyệt thì giữ Reader), Kệ dùng lại lệnh sourceChangedNavigateToShelf để về mục Kệ sách.
+- Rủi ro: PDF / TXT / MP4 trình duyệt hiển thị được thì chỉ tải khi máy chủ gửi attachment hoặc link có download; link tải mở bằng target=_blank để lại tab trống; chạm toast giọng / sao lưu lúc trình duyệt đang mở sheet khác thì sheet chọn giọng / Sao lưu không hiện; trình duyệt đóng trước khi chạm toast giọng / sao lưu ⇒ chỉ sang tab Cài đặt; toast Kệ / Tiện ích chờ 0,45 s cho trình duyệt đóng xong mới đổi tab (chưa đo trên máy).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1327] - 2026-12-15
 
 ### feat: trình duyệt — thêm "Tìm trong trang" ở ngăn kéo ⋮
@@ -331,25 +347,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Log `🗣️ [SiriShortcut]` (kết nối / mất kết nối, lượt, số ký tự, số byte, độ trễ; lỗi có `❌`; không ghi chữ chương). Khoá mới `siriShortcut*` tự vào sao lưu.
 - Ghi chú phân hệ cho `.claude/rules/tts.md` để ở thư mục ghi chú chung (session con không sửa được `.claude/`). Chưa đẩy entry cũ nhất sang archive lần này (file chính 31 entry).
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. **Chưa thử trên máy** — ba điều chỉ máy thật trả lời: hành động tạo tiếng có chọn được giọng Siri không, phím tắt có chạy lâu ở nền / khi khoá màn hình không, app Phím tắt có gọi được `http://127.0.0.1` không.
-
-## [1.3.1298] - 2026-12-12
-
-### fix: nhập diễn đàn / tin tức từ trình duyệt — màn đọc không còn hiện lên rồi tự đóng
-
-- Anh Bửu: "nhập tin tức/diễn đàn từ browser thì không vào xem tin hay topic được (kiểu hiển thị lên rồi out ra)".
-- Nguyên nhân (đọc code, chưa có log):
-  - `BypassWebView.importBook` gọi `onImport` rồi mới `dismiss()`.
-  - Chỗ nhận gọi `ContentDetailRouter.openIfVideo` ngay trong lượt đó. Lúc ấy SwiftUI chưa đóng cover nên màn trên cùng vẫn là trình duyệt, chưa `isBeingDismissed`, và bộ thử lại của presenter không bắt được.
-  - Màn đọc diễn đàn / tin tức (UIKit toàn màn) chồng lên trình duyệt, rồi cover đóng kéo theo mọi màn chồng trên nó.
-  - Màn xem phim và màn nghe mở từ trình duyệt cùng đường nên có thể dính cùng lỗi. Comment cũ "tự chờ cover trình duyệt đóng" là sai.
-- Sửa: modifier mới `.importBrowserCover(isPresented:browser:onImport:)` (`Views/Common/Browser/ImportBrowserCoverModifier.swift`).
-  - Nút "Nhập" chỉ ghi lại mục cần mở. Việc mở chạy trong `onDismiss` của cover, tức khi trình duyệt đã đóng hẳn.
-  - Đóng trình duyệt mà không nhập ⇒ không làm gì.
-  - Log `🌐 [BrowserImport] Nhập <host> qua <tiện ích> ⇒ chờ trình duyệt đóng` / `Trình duyệt đã đóng ⇒ mở …`.
-- Áp cho cả 5 trình duyệt có nút Nhập:
-  - Kệ "+" → Mở trình duyệt (`ShelfView`): bỏ `navigationDelay` của `openImportedBook`.
-  - Trình duyệt của màn Cấu hình tiện ích (`ExtensionConfigView+Browser`): bỏ chờ 0,3 s.
-  - Trình duyệt nguồn của Khám phá (`DiscoveryView`): bỏ chờ cố định 0,3 s.
-  - "Mở bằng trình duyệt" ở Chi tiết (`BookDetailActionSheetModifier`) và ở Reader (`ReaderView`).
-- `comic-video.md`: trình duyệt nhập mới dùng modifier này.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

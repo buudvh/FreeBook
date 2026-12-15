@@ -14,6 +14,11 @@ final class MainTabNavigationEvents {
         /// Về **trang gốc** của tab đang chọn (bỏ mọi trang đang đẩy trong tab đó) — nút Home nổi của trang con
         /// (`FloatingHomePlacement`), hoặc `FloatingHomeActionProviding` của trang trình bày bằng UIKit sau khi tự đóng.
         case showCurrentTabRoot
+        /// Sang tab Kệ, mục "Kệ sách" — chạm toast "Đã thêm … vào Kệ" của file tải từ trình duyệt. Chỉ về trang gốc khi
+        /// không có màn nào đang phủ tab (Reader mở trình duyệt thì giữ Reader).
+        case showShelfRoot
+        /// Sang tab Tiện Ích — chạm toast "Đã cài tiện ích …" của file zip tải từ trình duyệt. Cùng chốt màn đang phủ.
+        case showExtensionsRoot
     }
 
     static let shared = MainTabNavigationEvents()

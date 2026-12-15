@@ -2,6 +2,28 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1298] - 2026-12-12
+
+### fix: nhập diễn đàn / tin tức từ trình duyệt — màn đọc không còn hiện lên rồi tự đóng
+
+- Anh Bửu: "nhập tin tức/diễn đàn từ browser thì không vào xem tin hay topic được (kiểu hiển thị lên rồi out ra)".
+- Nguyên nhân (đọc code, chưa có log):
+  - `BypassWebView.importBook` gọi `onImport` rồi mới `dismiss()`.
+  - Chỗ nhận gọi `ContentDetailRouter.openIfVideo` ngay trong lượt đó. Lúc ấy SwiftUI chưa đóng cover nên màn trên cùng vẫn là trình duyệt, chưa `isBeingDismissed`, và bộ thử lại của presenter không bắt được.
+  - Màn đọc diễn đàn / tin tức (UIKit toàn màn) chồng lên trình duyệt, rồi cover đóng kéo theo mọi màn chồng trên nó.
+  - Màn xem phim và màn nghe mở từ trình duyệt cùng đường nên có thể dính cùng lỗi. Comment cũ "tự chờ cover trình duyệt đóng" là sai.
+- Sửa: modifier mới `.importBrowserCover(isPresented:browser:onImport:)` (`Views/Common/Browser/ImportBrowserCoverModifier.swift`).
+  - Nút "Nhập" chỉ ghi lại mục cần mở. Việc mở chạy trong `onDismiss` của cover, tức khi trình duyệt đã đóng hẳn.
+  - Đóng trình duyệt mà không nhập ⇒ không làm gì.
+  - Log `🌐 [BrowserImport] Nhập <host> qua <tiện ích> ⇒ chờ trình duyệt đóng` / `Trình duyệt đã đóng ⇒ mở …`.
+- Áp cho cả 5 trình duyệt có nút Nhập:
+  - Kệ "+" → Mở trình duyệt (`ShelfView`): bỏ `navigationDelay` của `openImportedBook`.
+  - Trình duyệt của màn Cấu hình tiện ích (`ExtensionConfigView+Browser`): bỏ chờ 0,3 s.
+  - Trình duyệt nguồn của Khám phá (`DiscoveryView`): bỏ chờ cố định 0,3 s.
+  - "Mở bằng trình duyệt" ở Chi tiết (`BookDetailActionSheetModifier`) và ở Reader (`ReaderView`).
+- `comic-video.md`: trình duyệt nhập mới dùng modifier này.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1297] - 2026-12-12
 
 ### fix: giữ khung video tại chỗ — ba chốt chặn để không tự gây nhảy, log mốc bấm ▶ và lần cuộn bằng code

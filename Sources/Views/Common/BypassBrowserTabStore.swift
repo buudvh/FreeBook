@@ -16,7 +16,7 @@ import WebKit
 /// trình duyệt ẩn của tiện ích, để vượt Cloudflare/đăng nhập ở đây vẫn có tác dụng cho nguồn.
 ///
 /// Dịch trang QT + nhớ dịch (`+Translation`), chia sẻ (`+Share`), menu nhấn giữ (`+ContextMenu`): script/handler cài
-/// **một lần** mỗi `WKUserContentController` qua `installBrowserSupport(into:)` ở `makeTab`.
+/// **một lần** mỗi `WKUserContentController` qua `installBrowserSupport(into:)` ở `makeTab`. Tải file: `+Download`.
 final class BypassBrowserTabStore: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
     /// Trần số tab: mỗi tab là một `WKWebView` nên phải chặn để không phình bộ nhớ.
     static let maxTabCount = 8
@@ -31,6 +31,8 @@ final class BypassBrowserTabStore: NSObject, ObservableObject, WKNavigationDeleg
     @Published var shareRequest: BrowserShareRequest?
     /// Sheet Dịch QT / Tra từ điển của menu bôi đen (`browserContextSheets(store:)` quan sát trực tiếp).
     let contextActions = BrowserContextActions()
+    /// Lượt tải file của trình duyệt (`+Download`); dải tiến độ + modifier xử lý file quan sát trực tiếp.
+    let downloads = BrowserDownloadSession()
     /// `WKUserContentController` đã cài script + handler (`installBrowserSupport(into:)`): thêm trùng tên handler là crash.
     var installedControllers: Set<ObjectIdentifier> = []
 
@@ -45,6 +47,7 @@ final class BypassBrowserTabStore: NSObject, ObservableObject, WKNavigationDeleg
     var canOpenMoreTabs: Bool { tabs.count < Self.maxTabCount }
 
     deinit {
+        downloads.cancelAll()
         for tab in tabs {
             tab.stopLoadingAndDetach()
         }
@@ -207,6 +210,11 @@ final class BypassBrowserTabStore: NSObject, ObservableObject, WKNavigationDeleg
         preferences: WKWebpagePreferences,
         decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
     ) {
+        // Link `download` / blob tải về: giao cho `downloads` (`+Download`), không điều hướng.
+        if navigationAction.shouldPerformDownload {
+            decisionHandler(.download, preferences)
+            return
+        }
         guard let url = navigationAction.request.url else {
             decisionHandler(.allow, preferences)
             return
