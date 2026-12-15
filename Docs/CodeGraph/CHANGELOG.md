@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1326] - 2026-12-15
+
+### fix: tốc độ tải không tính chương đã có sẵn đi qua tức thì
+
+- Sửa tiếp việc "tab Tải hiện tốc độ tải và thời gian còn lại" (3d507ce0), phát hiện khi soát lại: tải tiếp một tác vụ (sau khi tắt app, hoặc truyện đã đọc nhiều chương) thì các chương đã có trong kho đi qua gần như tức thì — vd 150 chương trong 2 s rồi mới tải thật ~4 chương/phút ⇒ bộ đo báo "~300 chương/phút · còn <1 phút" suốt cửa sổ 3 phút.
+- `DownloadRateEstimator.record`: bước tới cách bước trước < 0,15 s (`instantStepGap`) coi là chương có sẵn ⇒ không tính là đã tải: dời mọi mẫu lên đúng phần tiến độ đó, mốc cuối lấy thời điểm này (dãy chỉ có mốc đầu thì thời gian của loạt có sẵn cũng không bị tính).
+- Đính chính thân commit trước: tốc độ tính tới "bây giờ" nhưng màn hình chỉ vẽ lại khi tiến độ đổi ⇒ lúc tải đứng, dòng chữ giữ số cũ tới bước kế (ghi trong doc của type).
+- Rủi ro: nguồn thật sự nhanh hơn ~400 chương/phút cũng bị coi là chương có sẵn ⇒ không hiện ước tính (tác vụ xong rất nhanh nên ít ảnh hưởng).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1325] - 2026-12-15
 
 ### feat: truyện tranh — ảnh phóng to có nút Lưu vào Ảnh và Chia sẻ
@@ -349,32 +359,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
   - `📜 [ForumScroll] Cuộn tới bài / khối …` mỗi lần màn cuộn bằng code (mở lại, nhảy trang, theo câu TTS);
   - `🎧 [ForumTTS] Theo câu đang đọc ⇒ cuộn tới trang P, mục i` khi cú cuộn đó do TTS.
   - Dòng `🎞️ [RichVideo]` thêm "bỏ qua vì khuất / đã có bù / lệch quá lớn".
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1296] - 2026-12-12
-
-### fix: video tại chỗ — khung đang phát đứng yên khi ảnh phía trên tải xong, ô chờ ảnh đúng cỡ khi hàng dựng lại
-
-- Anh Bửu: "Fix lỗi bấm xem video scroll bị chạy bậy, đã fix 1 lần rồi nhưng không thành công" (lần sửa thứ ba, sau 1.3.1282 / 1.3.1283), kèm log bản 1.3.1295. Log: lúc video tại chỗ phát, chiều cao bài đổi liên tục khi **không ai cuộn**, mỗi lần chủ yếu +100 đến +440 pt, vị trí cuộn không nhảy lần nào, không có dòng "đầu màn hình nhảy ngược", không có `📜 [ForumScroll]`. Bản theo câu TTS cũng không kéo bài (nó cuộn bằng `scrollTo` không hiệu ứng ⇒ sẽ hiện thành "vị trí nhảy"). Suy ra (chưa xác nhận trên máy): ảnh khối tải xong đổi ô chờ 180pt thành ảnh thật (~620pt với ảnh dọc ⇒ +440). `scrollPosition(id:)` chỉ giữ **đầu bài** đầu màn hình, nên ảnh nằm trên video trong cùng một bài đẩy video xuống mà vị trí cuộn không đổi. Mở chủ đề xong 3 giây anh đã bấm ▶, lúc đó ảnh của bài đầu còn đang tải.
-- `RichInlineVideoAnchor` (mới) — kiểu "scroll anchoring" của trình duyệt:
-  - Mỗi lần bố cục đổi, khung đang phát đo vị trí của mình trong nội dung (hệ toạ độ màn khai bằng `richInlineVideoContent()`: diễn đàn, bài báo) và vị trí trên màn (`.scrollView`).
-  - Vị trí trong nội dung đổi, vị trí trên màn cũng đổi theo ⇒ cộng phần lệch vào `contentOffset` của `UIScrollView`, video về đúng chỗ cũ.
-  - Không bù khi:
-    - ngón tay đang chạm, đang trôi quán tính, hoặc đang cuộn có hiệu ứng;
-    - bề ngang đổi (xoay màn);
-    - mẫu đo đầu tiên sau khi khung hiện.
-  - Cuộn bằng code chỉ đổi vị trí trên màn nên không bị cản.
-  - Chốt an toàn: bù quá 8 lần trong 1 giây ⇒ thôi giữ, ghi một dòng log.
-  - iOS 18+.
-- Ô chờ đúng cỡ:
-  - `RichImageCache` nhớ cỡ điểm ảnh của mọi ảnh đã tải, không bao giờ nhả (khác `NSCache` 120 ảnh). Ảnh bị nhả rồi hàng dựng lại ⇒ ô chờ đúng cỡ, cùng bố cục với ảnh thật (`RichRemoteImage.sized`).
-  - Khung video lấy tỉ lệ poster từ cỡ đã nhớ khi poster đã bị nhả.
-  - Đoạn có ảnh to cạnh chữ (`RichInlineParagraphView`) dựng sẵn khối ảnh dưới đoạn từ cỡ đã nhớ. Trước đây khối ảnh chỉ được chèn sau lượt tải, mỗi lần hàng dựng lại.
-  - Ảnh **lần đầu** tải vẫn đi từ ô 180pt; video đang phát thì đã có bộ giữ khung ở trên.
-- Log chẩn đoán tách sang `RichScrollJitterLog`, thêm các số còn thiếu ở dòng `🎞️ [RichVideo]`:
-  - cao nội dung đổi lúc đứng yên / lúc cuộn;
-  - số ảnh về sau ô chờ 180pt;
-  - số lần giữ khung video đứng yên;
-  - số lần vị trí nhảy lúc đứng yên (không tính lần bù của bộ giữ).
-  - Không phát video thì vẫn ghi khi bài đổi cao lúc đứng yên, gắn nhãn "Không phát video", để có mốc so sánh.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

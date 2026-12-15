@@ -6,7 +6,12 @@ import Foundation
 /// - Mẫu = `(thời điểm, progressCount)` ghi ở **mọi** lần `DownloadManager.updateProgress` (trước nhịp phát ~10 lần/giây
 ///   của `@Published tasks`), chỉ khi tiến độ đổi.
 /// - Tốc độ = trung bình trượt trên các mẫu trong `window` gần nhất: (tiến độ mới nhất − cũ nhất) / (bây giờ − mốc cũ
-///   nhất) — tính tới **bây giờ** nên tải đứng lâu thì tốc độ tụt dần, thời gian còn lại tăng theo.
+///   nhất) — tính tới **bây giờ** nên tải đứng lâu thì tốc độ tụt dần. Màn hình chỉ vẽ lại khi `tasks` phát (tiến độ đổi)
+///   ⇒ lúc tải đứng, dòng chữ giữ số cũ tới bước kế.
+/// - Bước tới sát bước trước (< `instantStepGap`) = chương đã có sẵn trong kho đi qua gần như tức thì (tải tiếp sau khi
+///   tắt app, chương đã đọc) ⇒ **không** tính là đã tải: dời mọi mẫu lên đúng phần tiến độ đó, mốc cuối lấy thời điểm
+///   này. Không vậy thì tải tiếp 150 chương có sẵn trong 2 s rồi tải thật 4 chương/phút sẽ báo "~300 chương/phút" suốt
+///   cửa sổ 3 phút. Nguồn thật sự nhanh hơn ~400 chương/phút cũng bị coi như vậy ⇒ không hiện ước tính (xong rất nhanh).
 /// - Chưa đủ mẫu (< `minimumSamples` lần đổi tiến độ hoặc trải chưa tới `minimumSpan` giây) ⇒ `nil`, màn hình ẩn phần này.
 /// - Tiến độ lùi (thử lại từ 0) / xong hết ⇒ xoá mẫu của tác vụ; tác vụ im quá `staleAfter` bị dọn ở lần ghi kế.
 ///
@@ -31,6 +36,8 @@ final class DownloadRateEstimator: @unchecked Sendable {
     static let minimumSpan: TimeInterval = 20
     private static let maxSamples = 120
     private static let staleAfter: TimeInterval = 600
+    /// Khoảng cách tối đa giữa hai bước để coi bước sau là chương có sẵn (đọc kho, không qua mạng).
+    private static let instantStepGap: TimeInterval = 0.15
 
     private let lock = NSLock()
     private var samples: [UUID: [Sample]] = [:]
@@ -52,6 +59,14 @@ final class DownloadRateEstimator: @unchecked Sendable {
                 list.removeAll() // thử lại / tải lại từ đầu
             } else if progress == last.progress {
                 return // chỉ ghi khi tiến độ đổi
+            } else if now - last.time < Self.instantStepGap {
+                // Chương có sẵn: phần tiến độ này không phải "đã tải" ⇒ dời cả dãy lên, mốc cuối = bây giờ (bước kế so
+                // khoảng cách với bước này; dãy chỉ có mốc đầu thì thời gian của loạt có sẵn cũng không bị tính).
+                let jump = progress - last.progress
+                var shifted = list.dropLast().map { Sample(time: $0.time, progress: $0.progress + jump) }
+                shifted.append(Sample(time: now, progress: progress))
+                samples[taskId] = shifted
+                return
             }
         }
         list.append(Sample(time: now, progress: progress))
