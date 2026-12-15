@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Một trang của trình xem ảnh vuốt ngang (`RichImageViewer`): ảnh bản **đủ cỡ** (`RichImageLoader.fullPixelWidth`), chụm để
-/// phóng to (1×–5×), chạm đúp về 1× / 2,5×, kéo để dời khi đang phóng.
+/// Một trang của trình xem ảnh vuốt ngang (`RichImageViewer`): ảnh bản **đủ cỡ** (`RichImageLoader.fullPixelWidth` — kẹp
+/// ở `viewerMaxPixels` ≈ 2,5 × màn), chụm để phóng to (1×–5×), chạm đúp về 1× / 2,5×, kéo để dời khi đang phóng.
 ///
 /// - Cử chỉ kéo chỉ bật khi đang phóng (> 1×) — ở 1× cú vuốt ngang về `TabView` để sang ảnh khác.
 /// - Rời trang (`isCurrent` thành `false`) ⇒ về 1×: vuốt quay lại không gặp ảnh còn phóng dở.

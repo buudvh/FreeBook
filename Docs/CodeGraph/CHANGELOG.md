@@ -2,6 +2,21 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1344] - 2026-12-15
+
+### fix: diễn đàn & tin tức — sửa lỗi soát mã đợt ảnh / video: bù cuộn khi chèn trang ẩn hết, cache riêng cho trình xem ảnh, gộp log ảnh lỗi, tải ảnh không chép từng byte
+
+- Sửa theo lượt soát mã nhánh đợt diễn đàn & tin tức (kế hoạch 2026-12-15), anh Bửu nhờ qua phiên điều phối.
+- `ForumThreadSession`: `prependToken` chỉ tăng khi chèn trang trước làm **thêm hàng hiện ra** (so `rows.count` trước / sau `accept`). Trước: đang "Chỉ xem chủ thớt" mà trang trước không có bài chủ thớt vẫn tăng ⇒ `ForumPrependScrollKeeper` bật 0,8 s, một lần đổi cao khác (ảnh dưới màn từ ô chờ 180pt sang cỡ thật) bị cộng vào offset ⇒ chỗ đọc nhảy.
+- `RichImageLoader`: bản trình xem ảnh (`fullPixelWidth`) ở `NSCache` riêng 40 MB (`viewerCostLimit`) và kẹp ở `viewerMaxPixels` 9,5 MP (≈ 2,5 × màn iPhone lớn nhất) thay vì 16 MP trong cache cột 64 MB — trước mở một ảnh 12–16 MP là đẩy hết ảnh cột ra, đóng trình xem các hàng tải lại; `TabView` giữ trang hai bên nên 2–3 ảnh cỡ này cùng lúc. Lưu / chia sẻ từ trình xem cũng dùng bản này (≤ 9,5 MP).
+- `RichImageLoader`: khoá gộp log `❌ [RichImage]` = host + lý do, số byte chuyển sang phần mô tả (trước mỗi ảnh SVG / hỏng một dòng `❌`, ghi cả khi tắt log). Tải dạng dòng byte gom vào `[UInt8]` đặt sẵn dung lượng, chỉ chép sang `Data` ở mốc dò cỡ và một lần cuối (trước `Data.append` từng byte). Bỏ hằng `glyphPixelWidth` không ai dùng, doc ghi đúng: ảnh cỡ chữ giải mã theo bề ngang cột.
+- `RichRemoteImage`: ảnh đã trong bộ nhớ mà kho cỡ chưa có ⇒ khung lấy tỉ lệ của chính ảnh (lúc dựng và nhánh trả sớm của `load`), không vẽ ảnh trong ô chờ 180pt.
+- `ForumNewsTTSProvider.forumScript`: chỉ xem chủ thớt mà bài chủ thớt của trang chỉ có ảnh / video ⇒ báo "Trang N: bài chủ thớt không có chữ để đọc." (trước báo nhầm "không có bài chủ thớt").
+- `RichQuoteBlockView`: trước khi đo, chỉ trích dẫn chữ quá `foldLength` (`assumesLong`, `RichBlockView` tính) mới vẽ sẵn mờ + hàng "Xem thêm"; trích dẫn `data-fold` ngắn hơn chỉ cắt ở cao gập, đo ra dài mới thêm hàng ⇒ không còn co lại một lần sau `onAppear`.
+- `.claude/rules/extensions-js.md`: dòng đoạn diễn đàn / tin tức đổi "hợp đồng …" sang "hợp đồng tiện ích" (bỏ chữ repo cấm).
+- Rủi ro: ảnh lưu từ trình xem nay ≤ 9,5 MP (ảnh gốc lớn hơn bị thu nhỏ khi lưu); trích dẫn `data-fold` 4–8 dòng thêm hàng "Xem thêm" sau lần đo đầu (cao thêm một hàng).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1343] - 2026-12-15
 
 ### fix: công tắc DNS mã hoá của nguồn bỏ cảnh báo kết quả không dùng
@@ -343,12 +358,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Anh Bửu: "thêm giúp tôi 1 nút tìm kiếm bên ô nhập tên truyện của name tiện ích" — duyệt qua /restate.
 - `NameSourceSearchView.queryField`: thêm nút "Tìm" bên phải ô "Tên truyện", cùng khuôn nút "Lấy name" của ô link (rộng 72, chữ nửa đậm, đệm phải 4). Chạm ⇒ ẩn bàn phím rồi `session.search()`; ô trống ⇒ nút mờ; đang tìm trang đầu (`searchState == .loading`, chưa có kết quả) ⇒ vòng xoay đứng đúng chỗ nút. Phím Tìm trên bàn phím chạy như cũ; tiện ích không có tìm kiếm thì cả hàng vẫn mờ như trước.
 - Chưa build được (Windows). Chưa thử trên máy.
-
-## [1.3.1314] - 2026-12-15
-
-### fix: màn khoá / Trung tâm điều khiển khi nghe truyện bỏ chữ "(Đoạn x/x)"
-
-- Anh Bửu: "bỏ chữ (đoạn x/x) của phần nghe ở màn hình khóa và trung tâm điều khiển".
-- `TTSManager.publishNowPlayingInfo`: dòng dưới tên truyện (`MPMediaItemPropertyArtist`) chỉ còn tên chương đã dịch ("Chương 12: …"), trước là "Tên chương (Đoạn 5/42)". Tên chương rỗng vẫn là "Chương hiện tại" như cũ (đặt lúc chuẩn bị metadata). Chỉ TTS ghi chữ này; nhạc và phim không đổi.
-- Thanh tiến độ ở màn khoá giữ nguyên (thời lượng vẫn đếm theo số đoạn của chương).
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

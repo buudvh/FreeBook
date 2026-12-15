@@ -12,21 +12,29 @@ import SwiftUI
 ///   màu link; cả hàng là vùng chạm (cao 36). Mở ra hàng vẫn ở cuối khối — không offset, không đệm nhảy.
 /// - Thu gọn ⇒ `richQuoteReveal` trước (màn đọc cuộn đầu hàng về tầm nhìn nếu nó đã trôi lên khỏi màn), rồi mới gập.
 /// - Nội dung đo được không quá 3 dòng rưỡi (trích dẫn `data-fold` ngắn) ⇒ không gập, không có hàng "Xem thêm".
+/// - **Trước khi đo** (khung đầu của hàng): chữ quá `foldLength` (`assumesLong`) chắc chắn dài ⇒ vẽ sẵn gập + mờ + hàng,
+///   đo xong không đổi; trích dẫn `data-fold` ngắn hơn ⇒ chỉ cắt ở cao gập, chưa mờ, chưa vẽ hàng — đo ra dài thì thêm hàng
+///   (cao thêm một hàng), ngắn thì giữ nguyên; không co lại sau `onAppear`.
 struct RichQuoteBlockView<Content: View>: View {
     let style: RichContentStyle
     let foldable: Bool
+    /// Chữ của trích dẫn quá `RichContentParser.foldLength` ⇒ chắc chắn dài hơn 3 dòng, vẽ đủ kiểu gập từ khung đầu.
+    var assumesLong = true
     @ViewBuilder let content: () -> Content
 
     @State private var isExpanded = false
-    /// Cao tự nhiên của nội dung (đo trước khi cắt); `nil` = chưa đo ⇒ coi như dài.
+    /// Cao tự nhiên của nội dung (đo trước khi cắt); `nil` = chưa đo.
     @State private var naturalHeight: CGFloat?
     @Environment(\.richQuoteReveal) private var reveal
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let metrics = Metrics(style: style)
-        let showsToggle = foldable && (naturalHeight.map { $0 > metrics.foldHeight + metrics.lineStep * 0.5 } ?? true)
-        let folded = showsToggle && !isExpanded
+        let measuredLong = naturalHeight.map { $0 > metrics.foldHeight + metrics.lineStep * 0.5 }
+        let showsToggle = foldable && (measuredLong ?? assumesLong)
+        // Chưa đo vẫn cắt sẵn ở cao gập (khối ngắn thì không cắt gì) — mờ chỉ khi chắc dài, kẻo khối ngắn mờ một nhịp.
+        let folded = foldable && (measuredLong ?? true) && !isExpanded
+        let fades = folded && showsToggle
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 10) {
                 Rectangle()
@@ -40,7 +48,7 @@ struct RichQuoteBlockView<Content: View>: View {
                     }
                     .frame(maxHeight: folded ? metrics.foldHeight : nil, alignment: .top)
                     .clipped()
-                    .mask(alignment: .top) { fadeMask(folded: folded, height: metrics.fadeHeight) }
+                    .mask(alignment: .top) { fadeMask(folded: fades, height: metrics.fadeHeight) }
             }
             if showsToggle {
                 toggleRow

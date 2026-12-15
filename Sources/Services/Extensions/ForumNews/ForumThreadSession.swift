@@ -266,10 +266,13 @@ final class ForumThreadSession {
                 let parsed = try await self.fetch(index: index, token: token)
                 guard !Task.isCancelled, generation == self.pageGeneration else { return }
                 // Chèn trang trước: không `scrollTarget` (cuộn bù trễ = giật) — màn bù offset theo `prependToken`.
+                let rowsBefore = self.rows.count
                 let added = self.accept(parsed, at: append ? .append : .prepend)
                 if append, added == 0 { self.stalled = true }
                 if append { self.noteScanned(page: index) }
-                if !append, added > 0 { self.prependToken += 1 }
+                // Chỉ khi thật sự có hàng mới hiện ra phía trên: trang trước toàn bài bị ẩn (chỉ xem chủ thớt) mà vẫn tăng
+                // token thì `ForumPrependScrollKeeper` bật 0,8 s và cộng nhầm một lần đổi cao khác (ảnh dưới màn về) vào offset.
+                if !append, added > 0, self.rows.count > rowsBefore { self.prependToken += 1 }
                 self.setEdge(.idle, append: append)
             } catch is CancellationError {
                 guard generation == self.pageGeneration else { return }

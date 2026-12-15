@@ -40,8 +40,11 @@ struct RichRemoteImage: View {
         self.cornerRadius = cornerRadius
         self.limitsToNaturalSize = limitsToNaturalSize
         self.maxPixelWidth = maxPixelWidth
-        _image = State(initialValue: RichImageLoader.shared.cachedImage(url: url, maxPixelWidth: maxPixelWidth))
-        _frameSize = State(initialValue: Self.usable(declaredSize) ?? RichImageSizeStore.shared.naturalSize(for: url))
+        let cached = RichImageLoader.shared.cachedImage(url: url, maxPixelWidth: maxPixelWidth)
+        _image = State(initialValue: cached)
+        // Ảnh đã trong bộ nhớ mà kho cỡ chưa có (cỡ không đọc được từ đầu tệp) ⇒ lấy tỉ lệ của chính ảnh, không mở ô chờ.
+        _frameSize = State(initialValue: Self.usable(declaredSize) ?? RichImageSizeStore.shared.naturalSize(for: url)
+            ?? cached.map(Self.pixelSize(of:)))
     }
 
     var body: some View {
@@ -95,7 +98,9 @@ struct RichRemoteImage: View {
     @MainActor
     private func load() async {
         guard image == nil else {
-            if frameSize == nil { frameSize = RichImageSizeStore.shared.naturalSize(for: url) }
+            if frameSize == nil {
+                frameSize = RichImageSizeStore.shared.naturalSize(for: url) ?? image.map(Self.pixelSize(of:))
+            }
             return
         }
         let hadFrame = frameSize != nil

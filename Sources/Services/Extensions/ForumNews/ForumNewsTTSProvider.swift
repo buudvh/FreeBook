@@ -34,13 +34,18 @@ final class ForumNewsTTSProvider: TTSExternalChapterProvider {
         self.onlyOP = onlyOP
     }
 
-    /// Chữ TTS của một trang diễn đàn (`items` theo thứ tự trong trang); `onlyOP` ⇒ chỉ bài chủ thớt, trang không có bài nào
-    /// ⇒ một dòng thông báo thay vì chương rỗng.
+    /// Chữ TTS của một trang diễn đàn (`items` theo thứ tự trong trang); `onlyOP` ⇒ chỉ bài chủ thớt. Không có câu nào để đọc
+    /// ⇒ một dòng thông báo thay vì chương rỗng (TTS bỏ chương rỗng kèm toast lỗi): trang không có bài chủ thớt, hoặc bài chủ
+    /// thớt chỉ có ảnh / video.
     static func forumScript(_ items: [ForumThreadSession.PostItem], page: Int, onlyOP: Bool) -> ForumNewsTTSScript {
         guard onlyOP else { return .forumPage(items) }
-        let script = ForumNewsTTSScript.forumPage(items.filter { $0.post.isOP })
+        let opItems = items.filter { $0.post.isOP }
+        let script = ForumNewsTTSScript.forumPage(opItems)
         guard script.lines.isEmpty else { return script }
-        return .notice("Trang \(page + 1): không có bài chủ thớt.", itemIndex: items.last?.indexInPage ?? 0)
+        guard let firstOP = opItems.first else {
+            return .notice("Trang \(page + 1): không có bài chủ thớt.", itemIndex: items.last?.indexInPage ?? 0)
+        }
+        return .notice("Trang \(page + 1): bài chủ thớt không có chữ để đọc.", itemIndex: firstOP.indexInPage)
     }
 
     /// Bài của màn cho trang `page` (diễn đàn) / khối của bài báo (`page` = 0).

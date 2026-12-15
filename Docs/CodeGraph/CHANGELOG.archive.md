@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1314] - 2026-12-15
+
+### fix: màn khoá / Trung tâm điều khiển khi nghe truyện bỏ chữ "(Đoạn x/x)"
+
+- Anh Bửu: "bỏ chữ (đoạn x/x) của phần nghe ở màn hình khóa và trung tâm điều khiển".
+- `TTSManager.publishNowPlayingInfo`: dòng dưới tên truyện (`MPMediaItemPropertyArtist`) chỉ còn tên chương đã dịch ("Chương 12: …"), trước là "Tên chương (Đoạn 5/42)". Tên chương rỗng vẫn là "Chương hiện tại" như cũ (đặt lúc chuẩn bị metadata). Chỉ TTS ghi chữ này; nhạc và phim không đổi.
+- Thanh tiến độ ở màn khoá giữ nguyên (thời lượng vẫn đếm theo số đoạn của chương).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1313] - 2026-12-15
 
 ### fix: tên truyện / phim / nhạc còn sót viết hoa chữ đầu mỗi từ — layout Khám phá, màn nghe, màn xem phim, TTS

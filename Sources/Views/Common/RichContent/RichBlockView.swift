@@ -163,7 +163,8 @@ struct RichBlockView: View {
 
     /// Vạch trái + nền thẻ, dài thì gập 3 dòng mờ dần + hàng "Xem thêm" riêng (`RichQuoteBlockView`).
     private func quoteBlock(_ blocks: [RichBlock], foldable: Bool) -> some View {
-        RichQuoteBlockView(style: style, foldable: foldable) {
+        RichQuoteBlockView(style: style, foldable: foldable,
+                           assumesLong: blocks.reduce(0) { $0 + $1.plainText.count } > RichContentParser.foldLength) {
             VStack(alignment: .leading, spacing: style.fontSize * 0.5) {
                 ForEach(Array(blocks.enumerated()), id: \.offset) { index, inner in nested(inner, key: "\(index)") }
             }
