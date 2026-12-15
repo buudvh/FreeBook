@@ -19,7 +19,7 @@ import Observation
 /// Khuôn `NsfwBookMarkStore`: đọc được từ thread bất kỳ (`ShelfBookPartition` chạy trong `body`), mảng sau `NSLock`,
 /// `revision` là phần `@Observable` ⇒ Kệ đọc `orderedIds` trong `body` thì kéo thả xong vẽ lại ngay (thứ tự không nằm trong
 /// SwiftData nên `@Query` không báo). **Ghi chỉ trên main** — tầng nền gọi qua `MainActor.run` / `Task { @MainActor }`.
-/// Chỉ đọc khoá lúc khởi tạo: khôi phục sao lưu ghi thẳng `UserDefaults` ⇒ thứ tự mới có hiệu lực sau khi mở lại app.
+/// Đọc khoá lúc khởi tạo và sau khi khôi phục sao lưu (`reloadFromDefaults` — bước khôi phục cài đặt ghi thẳng `UserDefaults`).
 @Observable
 final class PinnedBookOrderStore: @unchecked Sendable {
     static let shared = PinnedBookOrderStore()
@@ -44,6 +44,18 @@ final class PinnedBookOrderStore: @unchecked Sendable {
     }
 
     // MARK: - Ghi (main)
+
+    /// Khôi phục sao lưu vừa ghi khoá `shelfPinnedOrder` (bước khôi phục cài đặt, cuối `BackupRestoreWorker.run`) ⇒ đọc lại
+    /// vào RAM. Không vậy thì lần ghim / bỏ ghim / xếp / xoá kế tiếp trước khi mở lại app ghi thứ tự cũ trong RAM đè lên bản
+    /// vừa khôi phục (mất hẳn) — kể cả thứ tự mà đường dự phòng `BackupLibraryWriter` (`setPinned`) ghi trước bước đó.
+    func reloadFromDefaults() {
+        let stored = UserDefaults.standard.stringArray(forKey: Self.defaultsKey) ?? []
+        lock.lock()
+        let changed = stored != order
+        if changed { order = stored }
+        lock.unlock()
+        if changed { revision &+= 1 }
+    }
 
     /// Vừa ghim ⇒ lên đầu nhóm ghim.
     func moveToFront(bookId: String) {

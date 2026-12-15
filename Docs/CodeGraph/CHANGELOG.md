@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1342] - 2026-12-15
+
+### fix: khôi phục sao lưu xong, thứ tự nhóm ghim trên Kệ có hiệu lực ngay
+
+- Lỗi agent soát mã tìm ra (việc "Kệ sách — kéo thả tự xếp nhóm truyện đã ghim", commit cdfc5cea): `PinnedBookOrderStore` chỉ đọc `UserDefaults` lúc khởi tạo; khôi phục sao lưu ghi khoá `shelfPinnedOrder` ở bước khôi phục cài đặt cuối ⇒ người dùng ghim / bỏ ghim / xếp / xoá truyện trước khi mở lại app thì `update()` ghi thứ tự cũ trong RAM đè lên bản vừa khôi phục (mất hẳn). Đường dự phòng `BackupLibraryWriter` (`setPinned`) cũng ghi thứ tự cũ trước bước khôi phục cài đặt.
+- `PinnedBookOrderStore.reloadFromDefaults()` (mới): đọc lại khoá vào RAM, đổi thì tăng `revision` ⇒ Kệ vẽ lại theo thứ tự vừa khôi phục.
+- `BackupRestoreWorker.run`: gọi nó trong khối `MainActor.run` có sẵn sau bước khôi phục cài đặt + cấu hình (cạnh lệnh báo `extensionDidUpdate`) — thêm đúng một dòng, file chạm trần 400 dòng.
+- Như các khoá cài đặt khác, bản trong sao lưu ghi đè thứ tự ghim của máy đang khôi phục; truyện đang ghim mà không có trong bản đó đứng sau các truyện có thứ tự (theo đọc gần nhất).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1341] - 2026-12-15
 
 ### fix: Đổi nguồn truyện đang ghim thì truyện mới cũng ghim, đứng đúng chỗ cũ
@@ -345,16 +355,4 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Màn xem phim: `displayBookTitle` ⇒ thanh trên, phần chi tiết, dòng Video của hub, màn khoá. Playlist video: dòng phụ tên phim qua `PlaylistItem.displaySubtitle(kind:)` (nghệ sĩ của nhạc giữ nguyên). Tên tập giữ nguyên văn.
 - TTS: tên truyện ở đĩa nghe / sheet nghe / mục lục sheet nghe (`TTSManager.displayedBookTitle`) và ở màn khoá / Trung tâm điều khiển (tên chuẩn bị cho `NowPlayingStaticMetadata`). Hub › Tác vụ AI: tên truyện của từng tác vụ.
 - Không đổi luật của `titleCase` (từ ≤ 3 chữ viết hoa như "MV", "AI" giữ nguyên; từ dài hơn thành hoa đầu) và không đổi dữ liệu lưu (`Book`, playlist vẫn ghi tên gốc). Ghi luật vào `ui-conventions.md`.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1312] - 2026-12-15
-
-### feat: sao lưu — gửi Telegram xong thì xoá bản vừa tạo, sao lưu tự động chỉ giữ 1 bản trong máy
-
-- Anh Bửu: "sau khi sao lưu thành công lên google drive hoặc telegram hãy xóa bản sau lưu vừa tạo trên máy", "tự động sao lưu google drive tôi thấy chưa tự dọn file backup trên máy", "chỉ giữ 1 bản ở máy thôi" — duyệt bảng 12 trường hợp qua /restate, chọn chỉ đếm bản tự động.
-- Nút "Tạo và gửi qua Telegram" (`createAndSendToTelegram`): Telegram nhận xong ⇒ xoá file vừa tạo khỏi máy qua `removeLocalCopyAfterUpload` (toast "… và xoá bản trong máy"; xoá hỏng ⇒ "(chưa xoá được bản trong máy)"). Gửi lỗi ⇒ giữ file. Hai nút "Tải lên Drive" / "Gửi Telegram" trong danh sách bản trong máy đã xoá sẵn từ trước — không đổi.
-- Sao lưu tự động (theo lịch và "Chạy ngay"): máy chỉ giữ **1** bản `freebook-auto-*` mới nhất — bản vừa tạo, gửi được hay lỗi đều giữ (lỗi thì còn bản để gửi tay lại). Hằng mới `DriveAutoBackupPolicy.maxLocalVersions = 1`, tách khỏi `maxVersions = 5` (Drive vẫn giữ 5). Trước đó máy giữ tới 5 bản ⇒ anh thấy "chưa tự dọn".
-- Kỳ theo lịch mà dữ liệu không đổi (cổng "không có gì đổi") giờ cũng dọn bản tự động trong máy về 1 — máy đang có 5 bản cũ thì không phải chờ tới lần dữ liệu đổi. Cổng giữ nguyên luật cũ (cần archive của lượt thành công gần nhất còn trong máy): giữ 1 bản chứ không xoá hết là vì vậy.
-- Bản anh tự tạo, tự đổi tên, nhập từ Files không bao giờ bị lượt tự động xoá (chỉ file tên `freebook-auto-*`). Bản tự động tải về từ Drive vẫn mang tên đó nên vẫn bị tính và dọn khi quá 1 bản.
-- Giải thích của mục "Đích sao lưu" (`DriveAutoBackupSettingsView`) thêm câu "trong máy chỉ giữ 1 bản tự động mới nhất".
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

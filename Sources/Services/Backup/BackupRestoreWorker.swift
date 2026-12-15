@@ -176,6 +176,7 @@ public actor BackupRestoreWorker {
 
         await MainActor.run {
             NotificationCenter.default.post(name: Notification.Name("extensionDidUpdate"), object: nil)
+            PinnedBookOrderStore.shared.reloadFromDefaults() // thứ tự nhóm ghim vừa khôi phục ⇒ RAM theo bản mới
         }
 
         AppLogger.shared.log(
