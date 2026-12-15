@@ -24,7 +24,7 @@ struct ExtensionEncryptedDNSToggle: View {
             get: { isOn },
             set: { value in
                 guard value != isOn else { return }
-                MainActor.assumeIsolated { Self.save(packageId: id, name: name, value) }
+                MainActor.assumeIsolated { _ = Self.save(packageId: id, name: name, value) }
             }
         )) {
             if showsIcon {

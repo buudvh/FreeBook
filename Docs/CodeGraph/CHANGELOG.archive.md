@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1313] - 2026-12-15
+
+### fix: tên truyện / phim / nhạc còn sót viết hoa chữ đầu mỗi từ — layout Khám phá, màn nghe, màn xem phim, TTS
+
+- Anh Bửu: "tôi thấy tên truyện/phim/nhạc trong layout không theo titlecase, fix lại cho đúng, xem còn chỗ nào không?" — duyệt qua /restate, chọn viết hoa cả tên bài hát. Kệ, Tìm kiếm, Khám phá kiểu danh sách / lưới, Chi tiết, Reader vốn đã viết hoa; các chỗ dưới còn để nguyên văn nguồn trả về ("đấu phá thương khung" ⇒ "Đấu Phá Thương Khung").
+- Layout trang chủ Khám phá (section theo `layout` của tiện ích): tên item ở thẻ lưới / hàng ngang (`ExploreItemCard`, trừ thẻ tròn — thường là nghệ sĩ / danh mục), hàng danh sách + bảng xếp hạng (`ExploreListRow`), banner (`ExploreBannerView`) đi `ExploreRenderContext.displayTitle` = `display` (phồn → giản, dịch) rồi `DisplayTextFormatter.titleCase`. Mô tả, nhãn bìa, tiêu đề section, chip danh mục, chủ đề diễn đàn / bài báo giữ nguyên.
+- Màn nghe: tên album (`displayAlbumTitle`) và tên bài (`Track.displayTitle`) viết hoa ở thuộc tính hiển thị của phiên ⇒ header, trang đĩa, trang lời, danh sách bài, sheet điều khiển nhanh, ngăn kéo "…", đĩa nghe, màn khoá cùng đổi. Gợi ý bài (`AudioSuggestionRow`) và mục playlist nhạc (`PlaylistItem.displayTitle(kind: .audio)`) cũng vậy.
+- Màn xem phim: `displayBookTitle` ⇒ thanh trên, phần chi tiết, dòng Video của hub, màn khoá. Playlist video: dòng phụ tên phim qua `PlaylistItem.displaySubtitle(kind:)` (nghệ sĩ của nhạc giữ nguyên). Tên tập giữ nguyên văn.
+- TTS: tên truyện ở đĩa nghe / sheet nghe / mục lục sheet nghe (`TTSManager.displayedBookTitle`) và ở màn khoá / Trung tâm điều khiển (tên chuẩn bị cho `NowPlayingStaticMetadata`). Hub › Tác vụ AI: tên truyện của từng tác vụ.
+- Không đổi luật của `titleCase` (từ ≤ 3 chữ viết hoa như "MV", "AI" giữ nguyên; từ dài hơn thành hoa đầu) và không đổi dữ liệu lưu (`Book`, playlist vẫn ghi tên gốc). Ghi luật vào `ui-conventions.md`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1312] - 2026-12-15
 
 ### feat: sao lưu — gửi Telegram xong thì xoá bản vừa tạo, sao lưu tự động chỉ giữ 1 bản trong máy
