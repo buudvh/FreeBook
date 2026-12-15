@@ -24,7 +24,11 @@ extension BookTransactionCoordinator {
             book.collections = []
             book.isPinned = false
         }
-        return saveBatch(context, count: books.count)
+        let result = saveBatch(context, count: books.count)
+        if case .success = result {
+            PinnedBookOrderStore.shared.remove(bookIds: books.map(\.bookId))
+        }
+        return result
     }
 
     /// Đặt cờ Lịch sử cho nhiều truyện — như `setHistory(bookId:isHistory:in:)` (chỉ đổi cờ, không đụng kệ). Trả số

@@ -1,0 +1,123 @@
+import Foundation
+import Observation
+
+/// Thứ tự **tự xếp** của nhóm "Đang ghim" trên Kệ sách (kéo thả ở sheet "Sắp xếp lại" — `PinnedBooksReorderSheet`).
+///
+/// `Book` không có trường thứ tự và repo không có migration plan ⇒ **không** đổi `@Model`: thứ tự là một mảng `bookId`
+/// trong `UserDefaults` khoá `shelfPinnedOrder` (chữ đầu thường, không dấu chấm ⇒ Sao lưu tự gói như `nsfwMarkedBookIds`).
+///
+/// Luật:
+/// - Ghim mới (`BookTransactionCoordinator.setPinned(true)` với truyện chưa ghim) ⇒ lên **đầu** nhóm ghim.
+/// - Bỏ ghim / rời kệ (mọi chỗ coordinator hạ `isPinned`) / xoá truyện (`BookStorageManager.deleteBookSideData`) ⇒ bỏ
+///   khỏi danh sách.
+/// - Truyện đang ghim mà chưa có trong danh sách (ghim từ bản cũ, khôi phục sao lưu) ⇒ đứng **sau** các truyện đã có thứ
+///   tự, giữ thứ tự đọc gần nhất của `@Query` (`sorted` xếp ổn định theo cặp hạng + vị trí cũ).
+/// - Đổi nguồn ⇒ truyện mới chen ngay sau truyện cũ (chỉ chép — lùi lại được), truyện cũ bỏ sau mốc chốt
+///   (`BookSourceMigrator`).
+///
+/// Khuôn `NsfwBookMarkStore`: đọc được từ thread bất kỳ (`ShelfBookPartition` chạy trong `body`), mảng sau `NSLock`,
+/// `revision` là phần `@Observable` ⇒ Kệ đọc `orderedIds` trong `body` thì kéo thả xong vẽ lại ngay (thứ tự không nằm trong
+/// SwiftData nên `@Query` không báo). **Ghi chỉ trên main** — tầng nền gọi qua `MainActor.run` / `Task { @MainActor }`.
+/// Chỉ đọc khoá lúc khởi tạo: khôi phục sao lưu ghi thẳng `UserDefaults` ⇒ thứ tự mới có hiệu lực sau khi mở lại app.
+@Observable
+final class PinnedBookOrderStore: @unchecked Sendable {
+    static let shared = PinnedBookOrderStore()
+
+    static let defaultsKey = "shelfPinnedOrder"
+
+    private let lock = NSLock()
+    @ObservationIgnored private var order: [String]
+    /// Tăng mỗi lần đổi thứ tự — chỉ để Observation báo View vẽ lại.
+    private var revision = 0
+
+    private init() {
+        order = UserDefaults.standard.stringArray(forKey: Self.defaultsKey) ?? []
+    }
+
+    /// Bản chụp thứ tự (đầu mảng = đầu nhóm ghim) — đọc **một lần** trước khi xếp.
+    var orderedIds: [String] {
+        _ = revision
+        lock.lock()
+        defer { lock.unlock() }
+        return order
+    }
+
+    // MARK: - Ghi (main)
+
+    /// Vừa ghim ⇒ lên đầu nhóm ghim.
+    func moveToFront(bookId: String) {
+        guard !bookId.isEmpty else { return }
+        update { ids in
+            ids.removeAll { $0 == bookId }
+            ids.insert(bookId, at: 0)
+        }
+    }
+
+    /// Bỏ ghim / rời kệ / xoá truyện.
+    func remove(bookIds: [String]) {
+        let removed = Set(bookIds)
+        guard !removed.isEmpty else { return }
+        update { ids in ids.removeAll { removed.contains($0) } }
+    }
+
+    func remove(bookId: String) {
+        remove(bookIds: [bookId])
+    }
+
+    /// Kéo thả xong ở sheet "Sắp xếp lại": `previousVisible` = các truyện ghim sheet đang hiện (đã qua lọc NSFW + lọc loại)
+    /// theo thứ tự cũ, `newVisible` = cùng các truyện đó theo thứ tự mới. Truyện ghim đang ẩn **giữ nguyên chỗ**: thứ tự
+    /// mới chỉ lấp lại đúng các ô mà truyện đang hiện từng đứng — ghi mỗi phần đang hiện thì truyện ẩn mất thứ tự.
+    func applyVisibleOrder(previousVisible: [String], newVisible: [String]) {
+        guard previousVisible.count == newVisible.count, Set(previousVisible) == Set(newVisible) else { return }
+        let visible = Set(newVisible)
+        update { ids in
+            // Truyện đang hiện mà chưa có thứ tự đứng sau mọi truyện đã có (đúng chỗ của chúng trên Kệ) ⇒ nối đuôi theo
+            // thứ tự đang hiện; khi đó các ô của phần đang hiện trong `ids` xếp đúng như `previousVisible`.
+            for id in previousVisible where !ids.contains(id) {
+                ids.append(id)
+            }
+            var next = newVisible.makeIterator()
+            for index in ids.indices where visible.contains(ids[index]) {
+                if let id = next.next() { ids[index] = id }
+            }
+        }
+    }
+
+    /// Đổi nguồn: truyện mới chen ngay sau truyện cũ (truyện cũ bỏ sau mốc chốt ⇒ truyện mới đứng đúng chỗ cũ). Truyện mới
+    /// đã có thứ tự (dùng lại truyện có sẵn) ⇒ giữ của nó.
+    func copyPosition(from oldBookId: String, to newBookId: String) {
+        guard !oldBookId.isEmpty, !newBookId.isEmpty, oldBookId != newBookId else { return }
+        update { ids in
+            guard !ids.contains(newBookId), let index = ids.firstIndex(of: oldBookId) else { return }
+            ids.insert(newBookId, at: index + 1)
+        }
+    }
+
+    private func update(_ change: (inout [String]) -> Void) {
+        lock.lock()
+        var ids = order
+        change(&ids)
+        let changed = ids != order
+        if changed { order = ids }
+        lock.unlock()
+        guard changed else { return }
+        UserDefaults.standard.set(ids, forKey: Self.defaultsKey)
+        revision &+= 1
+    }
+
+    // MARK: - Xếp
+
+    /// Xếp `items` theo `order`: truyện có thứ tự lên trước theo hạng, truyện chưa có giữ thứ tự cũ (đọc gần nhất). Ổn định
+    /// (khoá phụ = vị trí cũ) vì `sorted(by:)` của Swift không ổn định.
+    static func sorted<Item>(_ items: [Item], order: [String], id: (Item) -> String) -> [Item] {
+        guard items.count > 1, !order.isEmpty else { return items }
+        var rank: [String: Int] = [:]
+        for (index, bookId) in order.enumerated() where rank[bookId] == nil {
+            rank[bookId] = index
+        }
+        return items.enumerated()
+            .map { (rank: rank[id($0.element)] ?? Int.max, offset: $0.offset, item: $0.element) }
+            .sorted { ($0.rank, $0.offset) < ($1.rank, $1.offset) }
+            .map(\.item)
+    }
+}

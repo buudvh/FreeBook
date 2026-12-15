@@ -32,6 +32,8 @@ struct ShelfBooksLayoutView: View {
         let icon: String
         let color: Color
         let count: Int
+        /// Nút "Sắp xếp lại" cuối tiêu đề (nhóm "Đang ghim" của Kệ sách). `nil` ⇒ không có nút.
+        var onReorder: (() -> Void)? = nil
     }
 
     /// Một nhóm truyện. `header == nil` ⇒ dựng thẳng các hàng, không bọc `Section` (kệ chưa ghim truyện nào, kết
@@ -277,7 +279,13 @@ struct ShelfBooksLayoutView: View {
     // MARK: - Dùng chung
 
     private func headerView(_ header: Header) -> ShelfSectionHeaderView {
-        ShelfSectionHeaderView(title: header.title, icon: header.icon, color: header.color, count: header.count)
+        ShelfSectionHeaderView(
+            title: header.title,
+            icon: header.icon,
+            color: header.color,
+            count: header.count,
+            onReorder: header.onReorder
+        )
     }
 
     /// Nạp trên máy nên không có trạng thái lỗi: còn truyện ⇒ vòng xoay, hết ⇒ "Đã hết · …" khi nơi dùng đưa chữ.

@@ -2,6 +2,20 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1321] - 2026-12-15
+
+### feat: Kệ sách — kéo thả tự xếp nhóm truyện đã ghim, app nhớ thứ tự
+
+- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 12): nhóm "Đang ghim" trên Kệ tự xếp được bằng kéo thả, app nhớ thứ tự; nhóm chưa ghim giữ thứ tự đọc gần nhất; lối vào chép khuôn "Sắp xếp lại" của Bộ sưu tập, áp cho mọi kiểu hiển thị Kệ.
+- `PinnedBookOrderStore` (mới, `Services/Books/`): thứ tự là mảng `bookId` trong `UserDefaults` khoá `shelfPinnedOrder` (không đổi `@Model`; khoá chữ thường không dấu chấm ⇒ Sao lưu tự gói). Khuôn `NsfwBookMarkStore`: `@Observable` + `revision`, mảng sau `NSLock`, ghi trên main. Xếp ổn định theo cặp (hạng, vị trí cũ).
+- Luật: ghim mới ⇒ lên đầu nhóm (`BookTransactionCoordinator.setPinned`, chỉ khi trước đó chưa ghim — khôi phục sao lưu gọi lại không xáo thứ tự); bỏ ghim / rời kệ (`setOnShelf`, `removeFromShelf`, upsert `addBookToShelf` khi rời kệ, `removeFromShelf(bookIds:)` theo lô) / xoá truyện (`BookStorageManager+SideData.deleteBookSideData`) ⇒ bỏ khỏi danh sách; truyện ghim chưa có trong danh sách (ghim từ bản cũ, khôi phục sao lưu) đứng sau, theo thứ tự đọc gần nhất.
+- Đổi nguồn: `BookSourceMigrator.copyBookScopedSettings` chép chỗ (truyện mới chen ngay sau truyện cũ), `removeBookScopedSettings` bỏ id.
+- `ShelfBookPartition`: nhóm ghim xếp theo store (đọc `orderedIds` trong `body` ⇒ kéo xong Kệ vẽ lại ngay). `ShelfKindFilter` giữ thứ tự khi lọc.
+- Lối vào: nút chữ "Sắp xếp lại" cuối tiêu đề nhóm "Đang ghim" (`ShelfSectionHeaderView.onReorder`, `ShelfBooksLayoutView.Header.onReorder`, nối ở `ShelfView+Layout.shelfGroups`) khi có từ 2 truyện ghim và không ở chế độ chọn nhiều — tiêu đề nhóm dùng chung cho danh sách lẫn lưới / chỉ bìa.
+- `PinnedBooksReorderSheet` (mới): chép `CollectionsReorderSheet` (`List` + `.onMove`, luôn chế độ sửa, `.pageTitle("Sắp xếp lại")`, nền kính ở chỗ trình bày), hàng = bìa nhỏ + tên đã dịch. Đang lọc loại / NSFW chỉ xếp truyện đang hiện; truyện ghim đang ẩn giữ nguyên chỗ (`applyVisibleOrder`). `ShelfView` chỉ thêm một `@State` + một dòng `.pinnedBooksReorderSheet`.
+- Rủi ro: đổi nguồn **không** mang `isPinned` sang truyện mới (`BookSourceChangeCoordinator` không đặt) ⇒ thứ tự chép sang chưa có tác dụng thấy được cho tới khi ghim lại; khôi phục sao lưu ghi thẳng `UserDefaults` ⇒ thứ tự khôi phục có hiệu lực sau khi mở lại app; Bộ sưu tập vẫn xếp nhóm ghim theo thứ tự đọc.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1320] - 2026-12-15
 
 ### perf: Name từ tiện ích — tra từ điển một lượt cho mọi gói, log đo thời gian từng bước
@@ -361,15 +375,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `startSpeaking` nhận `translationEnabled` của màn (`translator.contentOptions.translates`, có gợi ý "nguồn tiếng Trung") — TTS tự tra thiếu gợi ý ⇒ màn hiện bản dịch mà TTS đọc chữ Trung.
 - `TTSExternalChapterSource.progressIndex`: truyện có nguồn mà dòng chưa rõ ⇒ 0 (không ghi -1 làm chỉ số bài).
 - Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1291] - 2026-12-11
-
-### feat: diễn đàn & tin tức — Nghe (TTS tự sang trang, tô câu), Phiên âm và Thay thế ở bong bóng bôi đen
-
-- Anh Bửu: "thêm chức năng nghe cho tin tức và diễn đàn đi, thêm thay thế tts và phiên âm nữa"; chốt qua AskUserQuestion: hết trang **tự sang trang sau**, mỗi bài đọc **tên người viết rồi nội dung**, màn **tô câu như Reader**, **có** nút tai nghe nổi. Plan `Docs/Plans/2026-12-11-plan-forum-news-tts.md`.
-- Bong bóng bôi đen một hàng **Nghe | Phiên âm · Copy · Dịch · Thay thế · Tìm** (≈317pt). Phiên âm / Thay thế mở đúng `AddWordSheet` / `AddTTSReplacementSheet` của Reader (chữ đang bôi đen, thay thế riêng theo `bookId` của chủ đề / bài).
-- TTS — **nguồn chương ngoài** `TTSExternalChapterSource` (`TTSExternalChapterProvider`): 7 chỗ TTS tải chữ chương (nạp trước, chuyển chương, nhảy chương ở Mục lục, đọc lại khi dịch lại / đổi bộ dịch / phồn → giản) gọi `TTSExternalChapterSource.load` thay `ChapterContentRepository.shared.load`; truyện có nguồn ngoài lấy chữ từ nguồn. `progressSnapshot` quy ID dòng về chỉ số bài / khối (`progressIndex`) ⇒ tiến độ diễn đàn / tin tức vẫn đúng nghĩa cũ.
-- `ForumNewsTTSProvider`: chương = trang ("Trang i/N"), trang màn đã tải dựng chữ sẵn, trang chưa có tải bằng `posts.js` (token ở `ForumThreadPageStore`, ghi token trang sau, nối chương vào hàng đợi `updateChaptersQueue`); tin tức một chương. `ForumNewsTTSScript` dựng mỗi dòng một mục ("Tên:" + chữ khối đoạn / tiêu đề / trích dẫn / danh sách; bỏ ảnh, bảng, mã, media), kèm khoá khối + dòng con. Hai hàm token / ghi nhớ trang dời vào `ForumThreadPageStore.Pages` (`token(for:)`, `remembering`) cho phiên đọc và nguồn TTS dùng chung; `ForumThreadSession.parse` mở cho nguồn TTS.
-- Lối vào: ô Nghe (đọc từ dòng chứa chỗ bôi đen — khoá khối truyền `RichContentView.blockKeyPrefix` ⇒ `RichBlockView.blockKey` ⇒ `RichSelectableText`) + nút tai nghe nổi 52pt kính góc dưới phải (`.mediaDiscAnchor(.button)`; đang phát chủ đề / bài này ⇒ tạm dừng / phát tiếp; không ⇒ đọc từ bài / khối đầu màn hình). Không đọc tên chương: `showChapterTitle_<bookId>` = `false`.
-- Tô câu: `ForumNewsTTSFollower` nghe `TTSManager.playbackSnapshot` (chỉ khi màn mở) ⇒ dòng ⇒ khoá khối + dòng con ⇒ `RichTTSHighlightCenter` tô thẳng `textStorage` của khối (màu `ReaderTheme.highlightUIColor` như Reader; chữ TTS khác chữ hiện / chưa có vùng câu ⇒ tô nhạt cả dòng con; gỡ vệt trả lại nền gốc — chữ mã có nền riêng). Bài / khối đang đọc đổi ⇒ cuộn tới (`ForumThreadSession.follow(itemId:)`, `NewsArticleSession.follow(block:)`; TTS sang trang chưa tải ⇒ màn `loadNext`); người đọc tự kéo ⇒ thôi cuộn theo tới lần bấm Nghe / tai nghe sau.
-- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Giới hạn: đoạn có ảnh cỡ chữ đọc nhưng không tô; bản dịch tiện ích của màn khác bản TTS dịch ⇒ tô cả dòng.

@@ -84,6 +84,8 @@ struct ShelfView: View {
     @State internal var isProcessingDeletion = false // Trạng thái đang xóa sách bất đồng bộ (tránh bấm lặp)
     /// Chế độ chọn nhiều của Kệ Sách / Lịch Sử (nhấn giữ) — `ShelfView+Selection.swift`.
     @State internal var bookSelection: ShelfBookSelection? = nil
+    /// Sheet kéo thả nhóm "Đang ghim" (nút "Sắp xếp lại" ở tiêu đề nhóm — `ShelfView+Layout`).
+    @State internal var showingPinnedReorder = false
 
     // Chỉ đọc snapshot TTS khi nhận sự kiện mở Reader; không redraw toàn bộ Shelf theo từng đoạn.
     private let ttsManager = TTSManager.shared
@@ -342,6 +344,7 @@ struct ShelfView: View {
                 }
                 .appGlassSheet()
             }
+            .pinnedBooksReorderSheet(isPresented: $showingPinnedReorder, books: kindFilter.pinned)
             .glassPremeasuredSheet(item: $actionTarget, key: "Tuỳ chọn truyện", onDismiss: {
                 if let book = queuedBrowserBook {
                     queuedBrowserBook = nil

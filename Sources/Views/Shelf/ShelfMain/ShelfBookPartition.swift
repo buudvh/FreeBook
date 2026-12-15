@@ -2,7 +2,8 @@ import Foundation
 
 /// Chia `allBooks` của `ShelfView` thành ba nhóm (ghim / chưa ghim / lịch sử) trong MỘT lượt duyệt,
 /// thay cho ba lượt `filter` lặp lại nhiều lần mỗi body. Giữ nguyên thứ tự `lastReadDate` của `@Query`
-/// (không `sorted` lại vì `sorted(by:)` của Swift **không ổn định**).
+/// (không `sorted` lại vì `sorted(by:)` của Swift **không ổn định**) — trừ nhóm ghim: xếp theo thứ tự tự xếp
+/// (`PinnedBookOrderStore`, xếp ổn định theo cặp hạng + vị trí cũ).
 struct ShelfBookPartition {
     private(set) var pinned: [Book] = []
     private(set) var unpinned: [Book] = []
@@ -44,6 +45,11 @@ struct ShelfBookPartition {
             } else {
                 history.append(book)
             }
+        }
+        // Nhóm ghim theo thứ tự tự xếp (kéo thả ở "Sắp xếp lại"); truyện chưa có thứ tự giữ thứ tự đọc gần nhất, đứng sau.
+        // Đọc `orderedIds` ở đây cũng là lượt đăng ký Observation: kéo thả xong Kệ vẽ lại ngay.
+        if pinned.count > 1 {
+            pinned = PinnedBookOrderStore.sorted(pinned, order: PinnedBookOrderStore.shared.orderedIds) { $0.bookId }
         }
     }
 }

@@ -120,7 +120,9 @@ extension ShelfView {
                     title: "Đang ghim",
                     icon: "pin.fill",
                     color: .orange,
-                    count: filter.pinned.count
+                    count: filter.pinned.count,
+                    // Kéo thả tự xếp nhóm ghim (`PinnedBooksReorderSheet`); ẩn khi đang chọn nhiều.
+                    onReorder: filter.pinned.count > 1 && bookSelection == nil ? { showingPinnedReorder = true } : nil
                 ),
                 books: filter.pinned
             ),

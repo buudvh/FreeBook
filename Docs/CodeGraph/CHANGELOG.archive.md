@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1291] - 2026-12-11
+
+### feat: diễn đàn & tin tức — Nghe (TTS tự sang trang, tô câu), Phiên âm và Thay thế ở bong bóng bôi đen
+
+- Anh Bửu: "thêm chức năng nghe cho tin tức và diễn đàn đi, thêm thay thế tts và phiên âm nữa"; chốt qua AskUserQuestion: hết trang **tự sang trang sau**, mỗi bài đọc **tên người viết rồi nội dung**, màn **tô câu như Reader**, **có** nút tai nghe nổi. Plan `Docs/Plans/2026-12-11-plan-forum-news-tts.md`.
+- Bong bóng bôi đen một hàng **Nghe | Phiên âm · Copy · Dịch · Thay thế · Tìm** (≈317pt). Phiên âm / Thay thế mở đúng `AddWordSheet` / `AddTTSReplacementSheet` của Reader (chữ đang bôi đen, thay thế riêng theo `bookId` của chủ đề / bài).
+- TTS — **nguồn chương ngoài** `TTSExternalChapterSource` (`TTSExternalChapterProvider`): 7 chỗ TTS tải chữ chương (nạp trước, chuyển chương, nhảy chương ở Mục lục, đọc lại khi dịch lại / đổi bộ dịch / phồn → giản) gọi `TTSExternalChapterSource.load` thay `ChapterContentRepository.shared.load`; truyện có nguồn ngoài lấy chữ từ nguồn. `progressSnapshot` quy ID dòng về chỉ số bài / khối (`progressIndex`) ⇒ tiến độ diễn đàn / tin tức vẫn đúng nghĩa cũ.
+- `ForumNewsTTSProvider`: chương = trang ("Trang i/N"), trang màn đã tải dựng chữ sẵn, trang chưa có tải bằng `posts.js` (token ở `ForumThreadPageStore`, ghi token trang sau, nối chương vào hàng đợi `updateChaptersQueue`); tin tức một chương. `ForumNewsTTSScript` dựng mỗi dòng một mục ("Tên:" + chữ khối đoạn / tiêu đề / trích dẫn / danh sách; bỏ ảnh, bảng, mã, media), kèm khoá khối + dòng con. Hai hàm token / ghi nhớ trang dời vào `ForumThreadPageStore.Pages` (`token(for:)`, `remembering`) cho phiên đọc và nguồn TTS dùng chung; `ForumThreadSession.parse` mở cho nguồn TTS.
+- Lối vào: ô Nghe (đọc từ dòng chứa chỗ bôi đen — khoá khối truyền `RichContentView.blockKeyPrefix` ⇒ `RichBlockView.blockKey` ⇒ `RichSelectableText`) + nút tai nghe nổi 52pt kính góc dưới phải (`.mediaDiscAnchor(.button)`; đang phát chủ đề / bài này ⇒ tạm dừng / phát tiếp; không ⇒ đọc từ bài / khối đầu màn hình). Không đọc tên chương: `showChapterTitle_<bookId>` = `false`.
+- Tô câu: `ForumNewsTTSFollower` nghe `TTSManager.playbackSnapshot` (chỉ khi màn mở) ⇒ dòng ⇒ khoá khối + dòng con ⇒ `RichTTSHighlightCenter` tô thẳng `textStorage` của khối (màu `ReaderTheme.highlightUIColor` như Reader; chữ TTS khác chữ hiện / chưa có vùng câu ⇒ tô nhạt cả dòng con; gỡ vệt trả lại nền gốc — chữ mã có nền riêng). Bài / khối đang đọc đổi ⇒ cuộn tới (`ForumThreadSession.follow(itemId:)`, `NewsArticleSession.follow(block:)`; TTS sang trang chưa tải ⇒ màn `loadNext`); người đọc tự kéo ⇒ thôi cuộn theo tới lần bấm Nghe / tai nghe sau.
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Giới hạn: đoạn có ảnh cỡ chữ đọc nhưng không tô; bản dịch tiện ích của màn khác bản TTS dịch ⇒ tô cả dòng.
+
 ## [1.3.1290] - 2026-12-11
 
 ### feat: diễn đàn — tên chủ đề đầy đủ ở đầu nội dung

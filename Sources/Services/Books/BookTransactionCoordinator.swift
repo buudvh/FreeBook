@@ -57,6 +57,8 @@ public final class BookTransactionCoordinator {
 
         do {
             try context.save()
+            // Tụt khỏi kệ ⇒ không còn ghim (khối trên) ⇒ bỏ khỏi thứ tự tự xếp của nhóm ghim.
+            if !command.isOnShelf { PinnedBookOrderStore.shared.remove(bookId: bookId) }
             return .success(book)
         } catch {
             return .failure(BookTransactionError.saveFailed(error.localizedDescription))
@@ -160,6 +162,7 @@ public final class BookTransactionCoordinator {
         }
         do {
             try context.save()
+            if !isOnShelf { PinnedBookOrderStore.shared.remove(bookId: bookId) }
             return .success(())
         } catch {
             return .failure(BookTransactionError.saveFailed(error.localizedDescription))
@@ -185,6 +188,7 @@ public final class BookTransactionCoordinator {
         book.isPinned = false
         do {
             try context.save()
+            PinnedBookOrderStore.shared.remove(bookId: bookId)
             return .success(())
         } catch {
             return .failure(BookTransactionError.saveFailed(error.localizedDescription))
@@ -199,9 +203,16 @@ public final class BookTransactionCoordinator {
         guard let book = try? context.fetch(descriptor).first else {
             return .failure(BookTransactionError.bookNotFound(bookId))
         }
+        let wasPinned = book.isPinned
         book.isPinned = isPinned
         do {
             try context.save()
+            // Thứ tự tự xếp của nhóm ghim: ghim mới lên đầu, bỏ ghim thì bỏ khỏi danh sách.
+            if !isPinned {
+                PinnedBookOrderStore.shared.remove(bookId: bookId)
+            } else if !wasPinned {
+                PinnedBookOrderStore.shared.moveToFront(bookId: bookId)
+            }
             return .success(())
         } catch {
             return .failure(BookTransactionError.saveFailed(error.localizedDescription))
