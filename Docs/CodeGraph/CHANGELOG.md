@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1322] - 2026-12-15
+
+### feat: Tìm kiếm — tìm tất cả nguồn báo nguồn lỗi, xem lý do và thử lại từng nguồn
+
+- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 10): tìm trên tất cả nguồn phải phân biệt nguồn lỗi với nguồn không có kết quả; cuối danh sách có hàng "N nguồn lỗi ›" mở danh sách lý do từng nguồn, "Mở link lỗi" và "Thử lại" riêng; nguồn lỗi không chèn vào giữa danh sách để danh sách không nhảy.
+- `LegadoSearchScheduler`: thay `[ExtensionItemResult]?` bằng `Outcome` (`.found` / `.failed(Error)` / `.skipped`) — trước đây mọi lỗi bị nuốt thành `nil` như "không có kết quả". Nguồn bị bỏ qua vì `shouldStart` (vừa tắt NSFW) và lượt bị huỷ là `.skipped`, không phải lỗi. Thêm `searchOne(_:query:)` dùng chung cho lượt tìm và nút "Thử lại". Đường tiện ích JS vốn ném lỗi (`ExtensionManager.searchPage` bọc `ExtensionLoadError` mang URL `fetch` lỗi) nên giờ đi thẳng tới màn hình.
+- `SearchView`: `SourceSearchState.failed(reason:link:)` (link qua `SourceErrorLink.resolve`, dự phòng `sourceUrl` của nguồn); nguồn lỗi vẽ `EmptyView` trong danh sách, hàng "N nguồn lỗi ›" ở cuối `LazyVStack` và dưới câu "Không tìm thấy truyện nào trên các nguồn"; thêm một `@State failedSources` (từ khoá + số lượt + cờ mở trang) và `navigationDestination`.
+- `SearchView+FailedSources` (mới): đổi `Outcome` → trạng thái, hàng "N nguồn lỗi ›", "Thử lại" một nguồn (tìm lại trang 1 với từ khoá của lượt đang hiện, bản ghi tiện ích mới nhất; kết quả về muộn của lượt cũ bị bỏ theo số lượt).
+- `SearchFailedSourcesView` (mới, trang đẩy vào "Nguồn lỗi"): mỗi nguồn một hàng — tên, lý do (đỏ, giữ chỗ 2 dòng), "Thử lại", "Mở link lỗi" (`.errorLinkBrowser` riêng của trang, nhớ nguồn của hàng đang mở ⇒ đóng trình duyệt chép cookie rồi thử lại đúng nguồn đó). Hàng đổi trạng thái tại chỗ (đang thử lại / tìm thấy N kết quả / không có kết quả / lỗi lại), không biến mất khi thử lại thành công; nguồn lỗi về muộn nối cuối.
+- Rủi ro: nguồn lỗi lặp lại nhiều (hàng trăm nguồn Legado chết) làm hàng đếm lớn nhưng không còn lẫn vào kết quả; lý do là `localizedDescription` của lỗi (có thể dài / tiếng Anh, cắt 2 dòng).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1321] - 2026-12-15
 
 ### feat: Kệ sách — kéo thả tự xếp nhóm truyện đã ghim, app nhớ thứ tự
@@ -364,14 +376,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Sửa: `PresentationEventChannel` (mới, `Common/Utils/`) — `events()` cấp mỗi vòng nghe một stream riêng, vòng nghe kết thúc thì tự gỡ; mỗi event chỉ tới người đăng ký **sau cùng** còn sống (hai màn gốc không làm toast hiện hai lần); chưa ai nghe thì giữ tối đa 20 event cho người nghe kế. Ba event center dùng kênh này (`stream` ⇒ `events()`), `AppLaunchRootView` đổi ba chỗ `for await`.
 - Log `📣 [PresentationEvents] <kênh>: người nghe mới …` khi có người đăng ký lần thứ hai trở đi (theo công tắc log) — thấy dòng này là màn gốc đã bị dựng lại, đúng tình huống từng làm mất toast.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1292] - 2026-12-11
-
-### fix: Nghe diễn đàn / tin tức — chạm đĩa mở đúng màn, giữ token trang, cờ dịch khớp màn
-
-- Review mức cao (anh Bửu: "Review kỹ rồi push") commit 1.3.1291 trước khi push.
-- Chạm bìa / tên ở đĩa nghe (`openCurrentlyPlayingReader` ⇒ `ShelfView`): route dựng tiện ích từ `extensionInfo` — TTS diễn đàn / tin tức không có ⇒ mở màn với tiện ích rỗng (lỗi "chưa cài" hoặc thành Reader chữ), còn vị trí là ID dòng TTS. Nay truyện có nguồn chương ngoài lấy tiện ích của phiên (`sessionTranslationPackageId` — chỉ khi có nguồn ngoài, truyện TXT tự nhập giữ như cũ) và vị trí qua `TTSExternalChapterSource.progressIndex`.
-- `ForumThreadSession.remember` gộp với `ForumThreadPageStore` trước khi ghi — trước đó ghi đè bản trong RAM, làm mất token các trang phía sau mà nguồn TTS vừa biết (TTS đọc trước màn, màn nối trang theo ⇒ TTS không mở được trang sau).
-- `startSpeaking` nhận `translationEnabled` của màn (`translator.contentOptions.translates`, có gợi ý "nguồn tiếng Trung") — TTS tự tra thiếu gợi ý ⇒ màn hiện bản dịch mà TTS đọc chữ Trung.
-- `TTSExternalChapterSource.progressIndex`: truyện có nguồn mà dòng chưa rõ ⇒ 0 (không ghi -1 làm chỉ số bài).
-- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

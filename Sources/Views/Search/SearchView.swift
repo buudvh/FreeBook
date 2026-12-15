@@ -93,9 +93,13 @@ struct SearchView: View {
         case searching
         case found(results: [ExtensionItemResult])
         case noResults
+        /// Nguồn lỗi (khác "không có kết quả") — không vẽ giữa danh sách, gom ở hàng "N nguồn lỗi ›" (`+FailedSources`).
+        case failed(reason: String, link: SourceErrorLink?)
     }
     
     @State var sourceStates: [String: SourceSearchState] = [:]
+    /// Từ khoá / lượt / trang của phần nguồn lỗi khi tìm mọi nguồn (`SearchView+FailedSources`).
+    @State var failedSources = FailedSourcesState()
     
     private var hasAnyResults: Bool {
         sourceStates.values.contains { state in
@@ -170,6 +174,7 @@ struct SearchView: View {
                 .appGlassSheet()
             }
             .errorLinkBrowser(link: $openingErrorLink, packageId: statusErrorLink?.packageId) { retryStatusError() }
+            .navigationDestination(isPresented: $failedSources.isShowingPage) { failedSourcesPage }
             .onAppear {
                 if !initialSearchQuery.isEmpty && searchQuery.isEmpty {
                     searchQuery = initialSearchQuery
@@ -266,6 +271,7 @@ struct SearchView: View {
         resetSearchPaging()
         searchResults.removeAll()
         sourceStates.removeAll()
+        failedSources.reset()
         searchStatusMessage = ""
     }
     
@@ -301,6 +307,7 @@ struct SearchView: View {
                 Text("Không tìm thấy truyện nào trên các nguồn")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
+                failedSourcesRow
                 Spacer()
             }
             .frame(maxHeight: .infinity)
@@ -443,12 +450,13 @@ struct SearchView: View {
                                         }
                                     }
                                     
-                                case .noResults:
+                                case .noResults, .failed:
                                     EmptyView()
                                 }
                             }
                         }
                     }
+                    failedSourcesRow // cuối danh sách: nguồn lỗi về muộn không chèn vào giữa
                 }
                 .padding(.vertical)
             }
@@ -611,7 +619,7 @@ struct SearchView: View {
         return str
     }
 
-    private var foundCountMessage: String {
+    var foundCountMessage: String {
         let foundCount = sourceStates.values.reduce(0) { count, state in
             if case .found(let results) = state {
                 return count + results.count
@@ -644,6 +652,7 @@ struct SearchView: View {
         isSearching = true
         searchResults.removeAll()
         sourceStates.removeAll()
+        failedSources.begin(query: trimmedQuery)
         
         if searchAllSources {
             let extensionsToSearch = searchableExtensions
@@ -671,14 +680,13 @@ struct SearchView: View {
                     || !RepositoryFilterPolicy.isNsfwSource(packageId: packageId)
             }
             searchTask = Task {
-                await LegadoSearchScheduler.searchAll(targets, query: trimmedQuery, shouldStart: shouldStart) { packageId, results in
+                await LegadoSearchScheduler.searchAll(targets, query: trimmedQuery, shouldStart: shouldStart) { packageId, outcome in
                     await MainActor.run {
                         guard !Task.isCancelled else { return } // lượt cũ không ghi đè trạng thái lượt mới
                         // Khoá đã bị gỡ (vừa tắt NSFW — `dropHiddenNsfwSources`) ⇒ bỏ kết quả về muộn.
                         guard self.sourceStates[packageId] != nil else { return }
-                        let cleanResults = results.map { filterAndDeduplicate($0) } ?? []
-                        let state: SourceSearchState = cleanResults.isEmpty ? .noResults : .found(results: cleanResults)
-                        self.sourceStates[packageId] = state
+                        // Lỗi ⇒ `.failed` (lý do + link lỗi), không còn lẫn vào "không có kết quả".
+                        self.sourceStates[packageId] = self.sourceState(for: outcome, packageId: packageId)
                     }
                 }
 

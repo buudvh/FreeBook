@@ -30,20 +30,30 @@ enum LegadoSearchScheduler {
         }
     }
 
-    /// Tìm `query` trên mọi `targets`. `onResult(packageId, results)` chạy trên task của caller mỗi khi một nguồn
-    /// xong, theo thứ tự hoàn thành; `results == nil` = nguồn đó lỗi.
+    /// Kết quả tìm của một nguồn.
+    enum Outcome {
+        case found([ExtensionItemResult])
+        /// Nguồn lỗi — giữ nguyên lỗi để màn Tìm kiếm hiện lý do + "Mở link lỗi" (`SourceErrorLink.resolve`). Lỗi của
+        /// tiện ích JS đã được `ExtensionManager` bọc `ExtensionLoadError` (mang URL `fetch` lỗi).
+        case failed(Error)
+        /// Không chạy: `shouldStart` trả `false` (vd vừa tắt NSFW) hoặc lượt đã bị huỷ — **không** phải lỗi.
+        case skipped
+    }
+
+    /// Tìm `query` trên mọi `targets`. `onResult(packageId, outcome)` chạy trên task của caller mỗi khi một nguồn
+    /// xong, theo thứ tự hoàn thành.
     ///
     /// `shouldStart` xét lại **lúc tới lượt** của nguồn đang xếp hàng (vd người dùng vừa tắt NSFW giữa lượt tìm):
-    /// `false` ⇒ không chạy, báo `nil` như lỗi. Nguồn JS chỉ xếp hàng khi TTS đang phát; lúc khác chạy hết ngay từ đầu.
+    /// `false` ⇒ không chạy, báo `.skipped`. Nguồn JS chỉ xếp hàng khi TTS đang phát; lúc khác chạy hết ngay từ đầu.
     static func searchAll(
         _ targets: [Target],
         query: String,
         shouldStart: @escaping @Sendable (String) -> Bool = { _ in true },
-        onResult: @escaping (String, [ExtensionItemResult]?) async -> Void
+        onResult: @escaping (String, Outcome) async -> Void
     ) async {
         let limit = maxConcurrentLegadoSearches
         let startedAt = ProcessInfo.processInfo.systemUptime
-        await withTaskGroup(of: (String, [ExtensionItemResult]?).self) { group in
+        await withTaskGroup(of: (String, Outcome).self) { group in
             var pendingJS = targets.filter { !$0.isLegado }[...]
             var pendingLegado = targets.filter { $0.isLegado }[...]
             let jsCount = pendingJS.count
@@ -99,10 +109,10 @@ enum LegadoSearchScheduler {
                     }
                 }
                 await onResult(outcome.0, outcome.1)
-                for packageId in skipped { await onResult(packageId, nil) }
+                for packageId in skipped { await onResult(packageId, .skipped) }
                 skipped.removeAll()
             }
-            for packageId in skipped { await onResult(packageId, nil) }
+            for packageId in skipped { await onResult(packageId, .skipped) }
             if jsCapped {
                 let elapsedMs = (ProcessInfo.processInfo.systemUptime - startedAt) * 1000
                 AppLogger.shared.log(String(
@@ -126,7 +136,12 @@ enum LegadoSearchScheduler {
         ))
     }
 
-    private static func search(_ target: Target, query: String) async -> (String, [ExtensionItemResult]?) {
+    private static func search(_ target: Target, query: String) async -> (String, Outcome) {
+        (target.packageId, await searchOne(target, query: query))
+    }
+
+    /// Tìm trang 1 trên **một** nguồn — dùng cho cả lượt tìm mọi nguồn lẫn nút "Thử lại" từng nguồn của màn Tìm kiếm.
+    static func searchOne(_ target: Target, query: String) async -> Outcome {
         do {
             let results = try await SourceRuntime.shared.search(
                 localPath: target.localPath,
@@ -135,9 +150,11 @@ enum LegadoSearchScheduler {
                 page: 1,
                 configJson: target.configJson
             )
-            return (target.packageId, results)
+            return .found(results)
         } catch {
-            return (target.packageId, nil)
+            // Huỷ (tìm lại / rời màn) không phải lỗi của nguồn.
+            if error is CancellationError || Task.isCancelled { return .skipped }
+            return .failed(error)
         }
     }
 }

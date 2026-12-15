@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1292] - 2026-12-11
+
+### fix: Nghe diễn đàn / tin tức — chạm đĩa mở đúng màn, giữ token trang, cờ dịch khớp màn
+
+- Review mức cao (anh Bửu: "Review kỹ rồi push") commit 1.3.1291 trước khi push.
+- Chạm bìa / tên ở đĩa nghe (`openCurrentlyPlayingReader` ⇒ `ShelfView`): route dựng tiện ích từ `extensionInfo` — TTS diễn đàn / tin tức không có ⇒ mở màn với tiện ích rỗng (lỗi "chưa cài" hoặc thành Reader chữ), còn vị trí là ID dòng TTS. Nay truyện có nguồn chương ngoài lấy tiện ích của phiên (`sessionTranslationPackageId` — chỉ khi có nguồn ngoài, truyện TXT tự nhập giữ như cũ) và vị trí qua `TTSExternalChapterSource.progressIndex`.
+- `ForumThreadSession.remember` gộp với `ForumThreadPageStore` trước khi ghi — trước đó ghi đè bản trong RAM, làm mất token các trang phía sau mà nguồn TTS vừa biết (TTS đọc trước màn, màn nối trang theo ⇒ TTS không mở được trang sau).
+- `startSpeaking` nhận `translationEnabled` của màn (`translator.contentOptions.translates`, có gợi ý "nguồn tiếng Trung") — TTS tự tra thiếu gợi ý ⇒ màn hiện bản dịch mà TTS đọc chữ Trung.
+- `TTSExternalChapterSource.progressIndex`: truyện có nguồn mà dòng chưa rõ ⇒ 0 (không ghi -1 làm chỉ số bài).
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1291] - 2026-12-11
 
 ### feat: diễn đàn & tin tức — Nghe (TTS tự sang trang, tô câu), Phiên âm và Thay thế ở bong bóng bôi đen
