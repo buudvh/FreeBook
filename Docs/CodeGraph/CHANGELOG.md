@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1346] - 2026-12-15
+
+### fix: lọc name local — tên kiểu Latin chỉ bỏ tiền tố / hậu tố dài nhất, không cắt đôi danh xưng (梅婶婶 ra "Mem thẩm")
+
+- Anh Bửu gửi ảnh màn Sửa từ: 梅婶婶 ra "Mem thẩm" (nhãn "đoán") trong khi hàng Hậu báo ● 婶婶 · thẩm thẩm đang dùng; 贝集团 phía sau ra "Beset Đoàn".
+- Nguyên nhân: bước tên kiểu Latin (`LocalNameFilterProperNames.latinAffixed`) chạy trước bước danh xưng và đòi lõi ≥ 2 chữ nên chỉ thử hậu tố dài tới `số chữ − 2`. Name 3 chữ không bao giờ thử 婶婶, lùi về 婶 nằm trong nó ⇒ lõi 梅婶; bật "Nới" (½ số chữ là chữ phiên âm — 梅 có trong bảng) ⇒ mô hình đoán "Mem".
+- Sửa: mỗi phía chỉ thử mục **dài nhất** khớp (`longestMatchingLength`), không lùi về mục ngắn nằm trong nó; mục dài nhất để lõi < 2 chữ ⇒ phía đó coi như không có, name đi tiếp đường danh xưng / đuôi thường ⇒ "Mai thẩm thẩm".
+- `rulesVersion` 7 ⇒ 8: mọi gói name tạm ghép lại nghĩa một lần (nghĩa đã sửa tay giữ).
+- Bản Python tham chiếu (`name_meaning.py`, `latin_affixed`, bản cũ `name_meaning_before_longest_affix.py` — thư mục chỉ ở máy) sửa trước: 10 truyện × (Latin, Latin + Nới) — 1.887 hàng, 0 hàng đổi nghĩa; thử riêng 梅婶婶 / 贝集团 ⇒ không còn cắt đôi, 古赫密斯语 vẫn "cổ Hermes ngữ".
+- Chưa build tại chỗ (Windows), chưa thử trên máy.
+
 ## [1.3.1345] - 2026-12-15
 
 ### fix: trình duyệt — hỏi trước khi cài tiện ích / nhập giọng vtts từ file tải về, khung con không tự tải file
@@ -348,20 +359,4 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Giờ hiện theo định dạng của từng màn: phim `12:34` / `1:02:03` (`VideoTimelineRow.format`), nhạc `03:25` (`AudioPlayerFormat.time`). Log `⏪ [VideoPlayer|AudioPlayer] Chip «Xem từ đầu»`.
 - Phụ thuộc commit "tự bỏ qua mở đầu / kết thúc" (dùng chung `MediaSeekChip`, `MediaSeekChipState`, `MediaSeekChipView`).
 - Rủi ro: tự bỏ qua mở đầu và chip "Tiếp tục từ" cùng lúc (giây đã lưu rơi đúng đầu đoạn mở đầu) ⇒ chip mới nhất thắng.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1316] - 2026-12-15
-
-### feat: trình phát phim — tự bỏ qua mở đầu / kết thúc theo tiện ích
-
-- Anh Bửu duyệt mục 6 của plan cải tiến 15/12: "Tự bỏ qua mở đầu / kết thúc" — công tắc theo tiện ích, tới đoạn mở đầu thì tự tua và hiện "Đã bỏ qua mở đầu · Xem lại".
-- Công tắc "Tự bỏ qua mở đầu / kết thúc" ở ngăn kéo ⋯ của màn xem phim, ngay sau "Tự sang phim đề xuất" (`VideoAutoSkipDrawerRow`); nhớ theo tiện ích (`VideoAutoSkipPreferenceStore`, khoá `videoAutoSkipSegmentsByPackage`, khuôn `VideoHardSubtitlePreferenceStore`), mặc định tắt; ẩn khi đang nhúng trang.
-- Dùng `timeSkips` sẵn có của track (bản phim đã tải lấy từ manifest). Hợp đồng tiện ích chỉ có `{fromTime, toTime}`, không nói đoạn là mở đầu hay kết thúc ⇒ suy theo vị trí trong tập (`VideoSkipSegmentKind`): đoạn kết thúc trước mốc 1/3 tập = mở đầu; đoạn bắt đầu từ mốc 2/3 tập = kết thúc; chưa biết độ dài tập hoặc đoạn nằm giữa tập = không rõ ⇒ không tự bỏ, giữ nút "Bỏ qua" như cũ. Ngưỡng là giá trị khởi điểm.
-- Tick 0,5 giây (`VideoPlaybackSession+AutoSkip.autoSkipIfNeeded`, gọi trước `updateSkipTarget` ở `+Playback.handleTick`) chỉ tự bỏ khi phim native đang phát, đầu phát vừa đi vào đoạn (cách đầu đoạn ≤ 3 giây — tự kéo vào giữa đoạn thì để yên), công tắc của tiện ích đang bật, và đoạn chưa xử lý trong tập này.
-- Mở đầu ⇒ tua tới cuối đoạn + chip "Đã bỏ qua mở đầu · Xem lại" góc dưới trái khung phim (nút "Bỏ qua" vẫn ở góc dưới phải); chip tự ẩn sau 5 giây. Bấm "Xem lại" ⇒ tua về đầu đoạn, đoạn đó không tự bỏ lại trong tập này (nút "Bỏ qua" hiện như thường).
-- Kết thúc ⇒ hết tập app sẽ tự sang tập kế / mục kế của playlist (`canPlayNext`, không hẹn giờ "Hết tập") thì sang luôn bằng đúng nhánh hết tập `advanceAfterEpisodeEnded`, tập mới phát thì báo "Đã bỏ qua kết thúc tập trước"; không thì tua tới cuối đoạn + chip "Đã bỏ qua kết thúc · Xem lại" (đoạn sát cuối tập ⇒ hết tập tự nhiên, chuỗi hẹn giờ / tự sang phim đề xuất chạy như cũ). App không có công tắc "tự sang tập" riêng — tập kế luôn tự phát khi hết tập, trừ hẹn giờ "Hết tập".
-- "Một lần mỗi tập": `VideoAutoSkipMemory` nhớ đoạn đã xử lý theo lượt mở phim + chỉ số tập ⇒ đổi tập / đóng rồi mở lại thì làm mới; nạp lại cùng tập (đổi server, thử lại, bản tải ↔ trực tuyến, dự phòng mất tiếng) vẫn giữ.
-- Chip dùng chung cho mục 7 (chip "Tiếp tục từ … · Xem từ đầu"): model `MediaSeekChip` + trạng thái `MediaSeekChipState` (`Services/Media/`, khuôn `playbackNotice`: chip mới thay chip cũ, xoá ở mỗi lượt nạp và `stop()` qua `resetPlaybackSource`), view `MediaSeekChipView` (`Views/Common/`). Cửa sổ phim nhỏ hiện chữ của chip (không nút) khi không có dòng báo khác (`VideoMiniPlayerNotice`).
-- Log `⏭️ [VideoPlayer] Tự bỏ qua mở đầu / kết thúc (từ–đến / độ dài)`, `⏪ [VideoPlayer] Chip «Xem lại»`.
-- Rủi ro: đoạn mở đầu của tiện ích dài quá 1/3 tập (phim rất ngắn) hoặc kết thúc bắt đầu trước 2/3 tập sẽ bị coi là không rõ; sang tập kế ngay ở đoạn kết thúc nghĩa là bỏ luôn phần sau đoạn đó (đoạn xem trước tập sau).
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

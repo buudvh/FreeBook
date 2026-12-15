@@ -17,10 +17,13 @@ extension LocalNameFilterProperNames {
         let prefixes = self.prefixes[kind] ?? [:]
         let affixes = self.affixes[kind] ?? [:]
         guard !prefixes.isEmpty || !affixes.isEmpty else { return nil }
-        let prefixLengths = Self.matchingLengths(max: min(prefixMaxLength, word.count - 2)) {
+        // Mỗi phía chỉ thử mục **dài nhất** khớp (2026-12-15, anh Bửu gửi ảnh 梅婶婶 ⇒ "Mem thẩm"): mục ngắn hơn nằm trong
+        // nó (婶 trong 婶婶) mà thử tiếp là cắt đôi một tiền tố / hậu tố — lõi 梅婶 bị mô hình đoán thành "Mem". Mục dài nhất
+        // để lõi < 2 chữ ⇒ phía đó coi như không có; name đi tiếp đường danh xưng / đuôi thường ("Mai thẩm thẩm").
+        let prefixLengths = Self.longestMatchingLength(max: min(prefixMaxLength, word.count - 1)) {
             prefixes[word.slice(0, $0)] != nil
         }
-        let affixLengths = Self.matchingLengths(max: min(affixMaxLength, word.count - 2)) {
+        let affixLengths = Self.longestMatchingLength(max: min(affixMaxLength, word.count - 1)) {
             affixes[word.suffix($0)] != nil
         }
         for prefixLength in prefixLengths {
@@ -92,13 +95,12 @@ extension LocalNameFilterProperNames {
         return false
     }
 
-    /// Các độ dài `max … 1` thoả `matches`, rồi 0 (không bỏ gì ở phía đó) — thứ tự thử của `latin_affixed`.
-    private static func matchingLengths(max longest: Int, _ matches: (Int) -> Bool) -> [Int] {
-        var lengths: [Int] = []
-        if longest >= 1 {
-            for length in stride(from: longest, through: 1, by: -1) where matches(length) { lengths.append(length) }
+    /// Độ dài lớn nhất trong `max … 1` thoả `matches` (nếu có), rồi 0 (không bỏ gì ở phía đó) — thứ tự thử của
+    /// `latin_affixed`. Không lùi về mục ngắn hơn: nó nằm trong mục dài nhất, bỏ nó là cắt đôi mục đó.
+    private static func longestMatchingLength(max longest: Int, _ matches: (Int) -> Bool) -> [Int] {
+        if longest >= 1, let length = stride(from: longest, through: 1, by: -1).first(where: matches) {
+            return [length, 0]
         }
-        lengths.append(0)
-        return lengths
+        return [0]
     }
 }
