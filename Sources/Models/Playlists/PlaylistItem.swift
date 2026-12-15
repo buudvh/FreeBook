@@ -62,11 +62,17 @@ struct PlaylistItem: Codable, Identifiable, Equatable, Hashable, Sendable {
         return "\(packageId)|detail|\(detailUrl.trimmingCharacters(in: .whitespacesAndNewlines))|\(index)"
     }
 
-    /// Tên hiện trên hàng: tên bài/tập, rỗng thì "Bài N" / "Tập N" như trình nghe / màn xem.
+    /// Tên hiện trên hàng: tên bài/tập, rỗng thì "Bài N" / "Tập N" như trình nghe / màn xem. Tên bài viết hoa chữ đầu mỗi
+    /// từ như trình nghe (`Track.displayTitle`); tên tập phim giữ nguyên văn.
     func displayTitle(kind: PlaylistKind) -> String {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.isEmpty else { return trimmed }
+        guard trimmed.isEmpty else { return kind == .audio ? DisplayTextFormatter.titleCase(trimmed) : trimmed }
         return kind == .audio ? "Bài \(index + 1)" : "Tập \(index + 1)"
+    }
+
+    /// Dòng phụ để vẽ: tên phim (video) viết hoa chữ đầu mỗi từ như tên trên Kệ; nghệ sĩ (nhạc) giữ nguyên văn.
+    func displaySubtitle(kind: PlaylistKind) -> String {
+        kind == .video ? DisplayTextFormatter.titleCase(subtitle) : subtitle
     }
 
     /// `Referer` khi tải bìa: host của album, không có thì link album (loader tự chuẩn hoá về origin).

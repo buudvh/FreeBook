@@ -48,7 +48,7 @@ struct PlaylistItemRow: View {
                     .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                     .lineLimit(rowSize.titleLineLimit)
                 if !item.subtitle.isEmpty {
-                    Text(item.subtitle)
+                    Text(item.displaySubtitle(kind: kind))
                         .font(rowSize.font(.subheadline, base: 15))
                         .foregroundColor(.secondary)
                         .lineLimit(1)

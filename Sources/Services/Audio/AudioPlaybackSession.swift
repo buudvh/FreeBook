@@ -37,7 +37,7 @@ final class AudioPlaybackSession {
         var shownTitle: String?
         var id: Int { index }
 
-        var displayTitle: String { shownTitle ?? (title.isEmpty ? "Bài \(index + 1)" : title) }
+        var displayTitle: String { DisplayTextFormatter.titleCase(shownTitle ?? (title.isEmpty ? "Bài \(index + 1)" : title)) }
     }
 
     enum Phase: Equatable {

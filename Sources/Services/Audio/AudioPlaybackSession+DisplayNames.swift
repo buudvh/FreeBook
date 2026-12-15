@@ -9,8 +9,8 @@ import Foundation
 /// Tính ngoài main khi bắt đầu phát (`beginPlayback`), khi chi tiết về (đổi tên album / tác giả), khi làm mới mục lục ở nền
 /// và khi cấu hình dịch đổi từ sheet "Dịch lời" (`retranslateLyrics`).
 extension AudioPlaybackSession {
-    /// Tên album để vẽ (đầu màn nghe, ngăn kéo, đĩa góc dưới, màn khoá).
-    var displayAlbumTitle: String { displayNames.title(albumTitle) }
+    /// Tên album để vẽ (đầu màn nghe, ngăn kéo, đĩa góc dưới, màn khoá), viết hoa chữ đầu mỗi từ như tên trên Kệ.
+    var displayAlbumTitle: String { DisplayTextFormatter.titleCase(displayNames.title(albumTitle)) }
     /// Tác giả album để vẽ (ngăn kéo `…`, dòng nghệ sĩ khi bài không có nghệ sĩ riêng).
     var displayAlbumAuthor: String { displayNames.author(albumAuthor) }
 

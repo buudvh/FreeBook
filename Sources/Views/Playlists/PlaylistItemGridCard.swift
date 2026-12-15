@@ -34,7 +34,7 @@ struct PlaylistItemGridCard: View {
                         .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                         .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
-                    Text(item.subtitle.isEmpty ? "\(position)" : "\(position) · \(item.subtitle)")
+                    Text(item.subtitle.isEmpty ? "\(position)" : "\(position) · \(item.displaySubtitle(kind: kind))")
                         .font(.caption2)
                         .foregroundColor(.secondary)
                         .lineLimit(1)
@@ -77,7 +77,7 @@ struct PlaylistItemGridCard: View {
         let isLandscape = aspectRatio > 1
         return CoverCaptionStrip(
             title: title,
-            subtitle: item.subtitle,
+            subtitle: item.displaySubtitle(kind: kind),
             titleLineLimit: isLandscape ? 1 : 2,
             fadeHeight: isLandscape ? CoverCaptionStrip.compactFadeHeight : CoverCaptionStrip.regularFadeHeight
         )

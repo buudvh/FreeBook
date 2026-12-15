@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1283] - 2026-12-10
+
+### fix: video tại chỗ — cờ đang cuộn không làm khung video vẽ lại, log khi bài tự nhảy cỡ / vị trí
+
+- Tiếp 1.3.1282 (giật cuộn khi phát video tại chỗ trong diễn đàn). `RichInlinePlaybackCenter.isHostScrolling` thôi là trạng thái quan sát: center đẩy thẳng vào bản phát (`RichVideoPlayback.setHostScrolling`), khung tại chỗ đẩy trạng thái hiện / ẩn điều khiển (`setInlineControlsVisible`), bản phát tự tính có đóng băng số thời gian không ⇒ bắt đầu / thôi cuộn không còn làm hàng video (và lớp điều khiển) vẽ lại.
+- Chẩn đoán thêm (iOS 18+, theo công tắc log, gộp tối đa một dòng / giây): chiều cao nội dung bài đổi > 2 pt, hoặc vị trí cuộn nhảy > 20 pt lúc không ai cuộn, trong khi video tại chỗ đang phát ⇒ `🎞️ [RichVideo] Video tại chỗ đang phát: cao nội dung đổi N lần (… pt), vị trí nhảy lúc không cuộn M lần (… pt)`. Bắt được cả kiểu giật trong cùng một bài dài (dòng "đầu màn hình nhảy ngược" của 1.3.1282 chỉ bắt khi bài đầu màn hình đổi).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1282] - 2026-12-10
 
 ### fix: diễn đàn & tin tức — phát video tại chỗ không làm giật cuộn bài

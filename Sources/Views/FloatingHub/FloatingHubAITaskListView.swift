@@ -48,7 +48,7 @@ struct FloatingHubAITaskListView: View {
                     .frame(width: 28, height: 28)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(task.bookTitle.isEmpty ? "Truyện không tên" : task.bookTitle)
+                    Text(task.bookTitle.isEmpty ? "Truyện không tên" : DisplayTextFormatter.titleCase(task.bookTitle))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Color.primary)
                         .lineLimit(1)

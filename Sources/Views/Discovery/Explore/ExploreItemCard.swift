@@ -63,7 +63,8 @@ struct ExploreItemCard: View {
 
     private var texts: some View {
         VStack(alignment: isCircle ? .center : .leading, spacing: 5) {
-            Text(context.display(item.name))
+            // Thẻ tròn thường là nghệ sĩ / danh mục ⇒ giữ nguyên văn; thẻ khác là tên truyện / phim / album.
+            Text(isCircle ? context.display(item.name) : context.displayTitle(item.name))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(.primary)
                 .lineLimit(2)

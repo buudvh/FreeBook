@@ -31,6 +31,13 @@ struct ExploreRenderContext {
         textStore.text(text, kind: .meta)
     }
 
+    /// Tên truyện / phim / album của item: như `display` rồi viết hoa chữ đầu mỗi từ — cùng kiểu Kệ, Tìm kiếm, Khám phá
+    /// dạng danh sách. Mô tả, nhãn, tên section, chip danh mục, tên chủ đề diễn đàn / bài báo vẫn dùng `display`.
+    @MainActor
+    func displayTitle(_ text: String) -> String {
+        DisplayTextFormatter.titleCase(display(text))
+    }
+
     /// Item cho ⋮ "Thêm vào playlist": chỉ khi nguồn có playlist và item mở chi tiết được (không action / action
     /// `detail`) — item action `list` là danh mục, không phải album / phim.
     func playlistItem(for item: ExploreItem) -> ExtensionItemResult? {

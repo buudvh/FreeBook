@@ -62,7 +62,7 @@ struct ExploreBannerView: View {
                     }
                     // Banner chỉ có ảnh (parser giữ item không tên) ⇒ không vẽ dòng tên rỗng.
                     if !item.name.isEmpty {
-                        Text(context.display(item.name))
+                        Text(context.displayTitle(item.name))
                             .font(.system(size: 17, weight: .bold))
                             .foregroundColor(.white)
                             .lineLimit(2)

@@ -9,8 +9,8 @@ import Foundation
 /// dịch / từ điển đổi từ sheet "Dịch phụ đề" / "Từ điển truyện" (`retranslateSubtitles`). Thay `translateSectionTitles` cũ
 /// (chỉ dịch tên nhóm tập khi bật dịch, ghi đè `title`).
 extension VideoPlaybackSession {
-    /// Tên phim để vẽ (thanh trên, chi tiết, hub, màn khoá).
-    var displayBookTitle: String { displayNames.title(bookTitle) }
+    /// Tên phim để vẽ (thanh trên, chi tiết, hub, màn khoá), viết hoa chữ đầu mỗi từ như tên trên Kệ. Tên tập giữ nguyên.
+    var displayBookTitle: String { DisplayTextFormatter.titleCase(displayNames.title(bookTitle)) }
 
     func refreshDisplayNames() {
         displayNamesTask?.cancel()

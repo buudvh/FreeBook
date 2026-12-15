@@ -50,7 +50,7 @@ struct ExploreListRow: View {
             .frame(width: shape.scaledThumbnailWidth(size))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(context.display(item.name))
+                Text(context.displayTitle(item.name))
                     .font(size.font(.system(size: 14.5, weight: .semibold), base: 14.5, weight: .semibold))
                     .foregroundColor(.primary)
                     .lineLimit(2)

@@ -3179,7 +3179,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
                 // Phồn → giản chạy cả khi tắt dịch (1.3.846), cùng cờ phiên với widget (`sessionTextOptions`).
                 let options = ChineseTextPipeline.Options(converts: key.shouldConvertTraditionalToSimplified,
                                                           translates: key.isTranslationEnabled, dictionaryBookId: key.bookId)
-                let displayBookTitle = ChineseTextPipeline.meta(key.bookTitle, options)
+                let displayBookTitle = DisplayTextFormatter.titleCase(ChineseTextPipeline.meta(key.bookTitle, options))
                 let displayChapterTitle = ChineseTextPipeline.chapterTitle(key.chapterTitle.isEmpty ? "Chương hiện tại" : key.chapterTitle, options)
                 let image = ImageCacheManager.shared.loadLocalCover(for: key.bookId)
                 return (displayBookTitle, displayChapterTitle, image)

@@ -126,7 +126,7 @@ extension TTSManager {
     }
 
     public var displayedBookTitle: String {
-        ChineseTextPipeline.meta(bookTitle.isEmpty ? "Tàng Công Các" : bookTitle, sessionTextOptions)
+        DisplayTextFormatter.titleCase(ChineseTextPipeline.meta(bookTitle.isEmpty ? "Tàng Công Các" : bookTitle, sessionTextOptions))
     }
 
     public var displayedAuthor: String {

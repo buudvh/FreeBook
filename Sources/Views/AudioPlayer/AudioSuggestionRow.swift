@@ -17,7 +17,7 @@ struct AudioSuggestionRow: View {
     var makeAlbum: (() -> PlaylistAlbumInfo?)? = nil
 
     private var title: String {
-        ChineseTextPipeline.meta(item.name, nameOptions)
+        DisplayTextFormatter.titleCase(ChineseTextPipeline.meta(item.name, nameOptions))
     }
 
     private var subtitle: String {

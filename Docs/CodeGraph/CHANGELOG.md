@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1313] - 2026-12-15
+
+### fix: tên truyện / phim / nhạc còn sót viết hoa chữ đầu mỗi từ — layout Khám phá, màn nghe, màn xem phim, TTS
+
+- Anh Bửu: "tôi thấy tên truyện/phim/nhạc trong layout không theo titlecase, fix lại cho đúng, xem còn chỗ nào không?" — duyệt qua /restate, chọn viết hoa cả tên bài hát. Kệ, Tìm kiếm, Khám phá kiểu danh sách / lưới, Chi tiết, Reader vốn đã viết hoa; các chỗ dưới còn để nguyên văn nguồn trả về ("đấu phá thương khung" ⇒ "Đấu Phá Thương Khung").
+- Layout trang chủ Khám phá (section theo `layout` của tiện ích): tên item ở thẻ lưới / hàng ngang (`ExploreItemCard`, trừ thẻ tròn — thường là nghệ sĩ / danh mục), hàng danh sách + bảng xếp hạng (`ExploreListRow`), banner (`ExploreBannerView`) đi `ExploreRenderContext.displayTitle` = `display` (phồn → giản, dịch) rồi `DisplayTextFormatter.titleCase`. Mô tả, nhãn bìa, tiêu đề section, chip danh mục, chủ đề diễn đàn / bài báo giữ nguyên.
+- Màn nghe: tên album (`displayAlbumTitle`) và tên bài (`Track.displayTitle`) viết hoa ở thuộc tính hiển thị của phiên ⇒ header, trang đĩa, trang lời, danh sách bài, sheet điều khiển nhanh, ngăn kéo "…", đĩa nghe, màn khoá cùng đổi. Gợi ý bài (`AudioSuggestionRow`) và mục playlist nhạc (`PlaylistItem.displayTitle(kind: .audio)`) cũng vậy.
+- Màn xem phim: `displayBookTitle` ⇒ thanh trên, phần chi tiết, dòng Video của hub, màn khoá. Playlist video: dòng phụ tên phim qua `PlaylistItem.displaySubtitle(kind:)` (nghệ sĩ của nhạc giữ nguyên). Tên tập giữ nguyên văn.
+- TTS: tên truyện ở đĩa nghe / sheet nghe / mục lục sheet nghe (`TTSManager.displayedBookTitle`) và ở màn khoá / Trung tâm điều khiển (tên chuẩn bị cho `NowPlayingStaticMetadata`). Hub › Tác vụ AI: tên truyện của từng tác vụ.
+- Không đổi luật của `titleCase` (từ ≤ 3 chữ viết hoa như "MV", "AI" giữ nguyên; từ dài hơn thành hoa đầu) và không đổi dữ liệu lưu (`Book`, playlist vẫn ghi tên gốc). Ghi luật vào `ui-conventions.md`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1312] - 2026-12-15
 
 ### feat: sao lưu — gửi Telegram xong thì xoá bản vừa tạo, sao lưu tự động chỉ giữ 1 bản trong máy
@@ -343,11 +355,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Nguyên nhân: `NameSourceSession.markSaved` viết `run?.reviews[packId]?.savedCount = (run?.reviews[packId]?.savedCount ?? 0) + saved`. Gán qua chuỗi `?.` mở quyền **ghi** `run` trước khi tính vế phải, vế phải lại **đọc** `run` ⇒ đọc trong lúc đang ghi một thuộc tính của class (`@Observable`) ⇒ `fatalError`. Mọi lần lưu thành công (VP riêng lẫn Name riêng) đều tới dòng này trong `await MainActor.run` của `NameSourceScreen.save` ⇒ văng sau khi đã ghi file (dữ liệu lưu được, chỉ dấu "✓ Đã lưu N" của bộ chưa kịp nhớ).
 - Sửa: chép `PackReview` ra biến riêng, cộng `savedCount`, gán lại. Quét toàn `Sources/`: không còn chỗ nào gán qua `?.` mà vế phải đọc cùng biến gốc.
 - Log app không có dòng nào vì công tắc log tắt và crash không qua `AppLogger`. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1283] - 2026-12-10
-
-### fix: video tại chỗ — cờ đang cuộn không làm khung video vẽ lại, log khi bài tự nhảy cỡ / vị trí
-
-- Tiếp 1.3.1282 (giật cuộn khi phát video tại chỗ trong diễn đàn). `RichInlinePlaybackCenter.isHostScrolling` thôi là trạng thái quan sát: center đẩy thẳng vào bản phát (`RichVideoPlayback.setHostScrolling`), khung tại chỗ đẩy trạng thái hiện / ẩn điều khiển (`setInlineControlsVisible`), bản phát tự tính có đóng băng số thời gian không ⇒ bắt đầu / thôi cuộn không còn làm hàng video (và lớp điều khiển) vẽ lại.
-- Chẩn đoán thêm (iOS 18+, theo công tắc log, gộp tối đa một dòng / giây): chiều cao nội dung bài đổi > 2 pt, hoặc vị trí cuộn nhảy > 20 pt lúc không ai cuộn, trong khi video tại chỗ đang phát ⇒ `🎞️ [RichVideo] Video tại chỗ đang phát: cao nội dung đổi N lần (… pt), vị trí nhảy lúc không cuộn M lần (… pt)`. Bắt được cả kiểu giật trong cùng một bài dài (dòng "đầu màn hình nhảy ngược" của 1.3.1282 chỉ bắt khi bài đầu màn hình đổi).
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
