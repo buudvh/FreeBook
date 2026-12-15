@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1305] - 2026-12-14
+
+### fix: mục lục Reader — viên "về chương đang đọc" cuộn đúng chương khi xếp giảm dần
+
+- Anh Bửu: "fix lỗi đảo thứ tự chương, bấm nhảy về chương không đúng" — chốt lại: bấm viên "về chương đang đọc" ở mục lục Reader khi danh sách đang đảo thứ tự thì nhảy sai chương.
+- Nguyên nhân (`ReaderChapterListView+List`): `ForEach(0..<total, id: \.self)` lấy **vị trí hiển thị** làm id hàng, còn `scrollToCurrentChapter` gọi `proxy.scrollTo(chỉ số chương)` (hàng có thêm `.id(chỉ số chương)`). `scrollTo` của `List` tra theo id của `ForEach` ⇒ xếp tăng dần hai số trùng nên đúng, xếp giảm dần thì rơi vào hàng đối xứng (đang đọc chương 10/500 ⇒ cuộn tới hàng thứ 10 = chương 491). Cú tự cuộn lúc mở mục lục (store nhớ thứ tự giữa các lần mở) dùng cùng hàm nên cũng sai theo.
+- Sửa: cuộn tới `ChapterRowItem.id` (vị trí hiển thị); bỏ `.id(chỉ số chương)` ở hàng của danh sách đủ và kết quả tìm ⇒ mỗi hàng một danh tính. Không đổi id của `ForEach` sang chỉ số chương — mỗi lần ↓↑ `List` sẽ phải so lệch cả nghìn id trên main.
+- Viên hiện / ẩn (`ChapterTOCVisibleRows`) đếm hàng theo **vị trí** thay chỉ số chương (`currentDisplayPosition`): bỏ `.id` thì ↓↑ không dựng lại hàng, các ô đang hiện không báo lại; kiểm lại khi `store.isAscending` / `store.totalCount` đổi. Sheet nghe giữ đếm theo chỉ số chương (id `ForEach` của nó là `\.index`, vốn đúng).
+- Log `📑 [ReaderTOC] Cuộn tới chương đang đọc (<lý do>): chương N · vị trí i/tổng · tăng|giảm dần · đích M` (lý do: mở / mở lại / đổi chương / viên / viên, xoá tìm).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — nếu xếp tăng dần mà vẫn lệch thì là nguyên nhân khác (`List` ước lượng chiều cao hàng), xem dòng log trên.
+
 ## [1.3.1304] - 2026-12-13
 
 ### feat: giọng vtts tải thêm (nu-en, nam-1, Ngọc Huyền) từ kho dữ liệu — app chỉ đóng sẵn nu-10

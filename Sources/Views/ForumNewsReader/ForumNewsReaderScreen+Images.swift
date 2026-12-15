@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// Chạm ảnh trong bài ⇒ trình xem ảnh vuốt ngang (`RichImageViewer`) với mọi ảnh của chủ đề / bài báo (kế hoạch
 /// 2026-12-15 mục 21, anh Bửu).

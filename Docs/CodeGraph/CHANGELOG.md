@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1335] - 2026-12-15
+
+### fix: diễn đàn — Danh sách trang chạm trang đã tải không bỏ các trang khác khi đang chỉ xem chủ thớt
+
+- Lỗi do commit "Chỉ xem chủ thớt" gây ra (tự rà lại diff): lọc chủ thớt bật, chạm ở "Danh sách trang" một trang đã nằm trong dãy mà trang đó không có bài chủ thớt ⇒ rơi xuống `open(pageIndex:)`, bỏ mọi trang đã tải và tải lại từ trang đó.
+- `ForumThreadSession+Pages.jump(toPage:)`: trang trong `firstLoadedPage...lastLoadedPage` ⇒ chỉ cuộn tới bài đang hiện đầu tiên từ trang đó trở đi (không có ⇒ bài hiện cuối cùng); trang ngoài dãy mới dựng lại dãy.
+- `ForumNewsReaderScreen+Images`: `import SwiftUI` (file gán `@State` của màn).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1334] - 2026-12-15
 
 ### feat: diễn đàn & tin tức — trình xem ảnh vuốt ngang qua mọi ảnh, đếm "3/12", lưu vào Ảnh, chia sẻ
@@ -346,14 +355,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Bản tham chiếu + công cụ sinh bảng: `Tools/lac-export/jp_phonetic_button.py` (`--swift` sinh hai chuỗi của `CharForms`, `--eval=<Names.txt>` đo cũ / mới, `--try=`) — **đổi bảng tên Nhật thì sinh lại**.
 - Đo (3.940 mục Hepburn của Names.txt): tên đầy đủ chưa có trong bảng đúng 65,8 % ⇒ 67,9 %, không phiên được 170 ⇒ 111; một từ chưa có trong bảng (phần lớn tên Tây) đúng 0,8 % ⇒ 16,2 %, không phiên được 332 ⇒ 73; mục đã có trong bảng giữ 97,7 %; **0 mục đang đúng thành sai**. Danh sách anime: 80,9 % ⇒ 82,9 %. Phần còn sai chủ yếu do bảng: thiếu cách đọc chữ và cặp họ tên nhiều cách đọc (我妻 Azuma / Agatsuma).
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1305] - 2026-12-14
-
-### fix: mục lục Reader — viên "về chương đang đọc" cuộn đúng chương khi xếp giảm dần
-
-- Anh Bửu: "fix lỗi đảo thứ tự chương, bấm nhảy về chương không đúng" — chốt lại: bấm viên "về chương đang đọc" ở mục lục Reader khi danh sách đang đảo thứ tự thì nhảy sai chương.
-- Nguyên nhân (`ReaderChapterListView+List`): `ForEach(0..<total, id: \.self)` lấy **vị trí hiển thị** làm id hàng, còn `scrollToCurrentChapter` gọi `proxy.scrollTo(chỉ số chương)` (hàng có thêm `.id(chỉ số chương)`). `scrollTo` của `List` tra theo id của `ForEach` ⇒ xếp tăng dần hai số trùng nên đúng, xếp giảm dần thì rơi vào hàng đối xứng (đang đọc chương 10/500 ⇒ cuộn tới hàng thứ 10 = chương 491). Cú tự cuộn lúc mở mục lục (store nhớ thứ tự giữa các lần mở) dùng cùng hàm nên cũng sai theo.
-- Sửa: cuộn tới `ChapterRowItem.id` (vị trí hiển thị); bỏ `.id(chỉ số chương)` ở hàng của danh sách đủ và kết quả tìm ⇒ mỗi hàng một danh tính. Không đổi id của `ForEach` sang chỉ số chương — mỗi lần ↓↑ `List` sẽ phải so lệch cả nghìn id trên main.
-- Viên hiện / ẩn (`ChapterTOCVisibleRows`) đếm hàng theo **vị trí** thay chỉ số chương (`currentDisplayPosition`): bỏ `.id` thì ↓↑ không dựng lại hàng, các ô đang hiện không báo lại; kiểm lại khi `store.isAscending` / `store.totalCount` đổi. Sheet nghe giữ đếm theo chỉ số chương (id `ForEach` của nó là `\.index`, vốn đúng).
-- Log `📑 [ReaderTOC] Cuộn tới chương đang đọc (<lý do>): chương N · vị trí i/tổng · tăng|giảm dần · đích M` (lý do: mở / mở lại / đổi chương / viên / viên, xoá tìm).
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — nếu xếp tăng dần mà vẫn lệch thì là nguyên nhân khác (`List` ước lượng chiều cao hàng), xem dòng log trên.

@@ -9,13 +9,16 @@ extension ForumThreadSession {
     /// Số trang hiện được trong sheet danh sách trang: có tổng ⇒ tổng; không ⇒ các trang đã biết.
     var listedPageCount: Int { pages.totalPages ?? pages.tokens.count }
 
-    /// Chạm một trang ở sheet danh sách trang: trang đã nằm trong dãy và có bài đang hiện (chỉ xem chủ thớt thì bài chủ thớt)
-    /// ⇒ chỉ cuộn tới bài đầu của nó; không ⇒ dựng lại dãy từ trang đó.
+    /// Chạm một trang ở sheet danh sách trang: trang đã nằm trong dãy ⇒ chỉ cuộn tới bài **đang hiện** đầu tiên từ trang đó
+    /// trở đi (chỉ xem chủ thớt mà trang không có bài chủ thớt ⇒ bài chủ thớt kế tiếp; không có ⇒ bài hiện cuối cùng) — không
+    /// bỏ các trang đã tải; trang ngoài dãy ⇒ dựng lại dãy từ trang đó.
     func jump(toPage index: Int) {
-        if phase == .loaded, let first = visibleItems.first(where: { $0.pageIndex == index }) {
-            follow(itemId: first.id)
-        } else {
+        guard phase == .loaded, (firstLoadedPage...lastLoadedPage).contains(index) else {
             open(pageIndex: index)
+            return
+        }
+        if let target = visibleItems.first(where: { $0.pageIndex >= index }) ?? visibleItems.last {
+            follow(itemId: target.id)
         }
     }
 
