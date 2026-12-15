@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1347] - 2026-12-15
+
+### fix: rule dịch chỉ có token được áp dụng, lưu rule không hợp lệ báo lỗi thay vì "Đã lưu"
+
+- Anh Bửu: "Tôi muốn rule dịch chỉ có token không có ký tự cố định cũng được áp dụng. Ngoài ra có lỗi rule không hợp lệ không được lưu nhưng lại báo lưu thành công".
+- Rule chỉ có token (`<ho><vp> = {1} {0}`, `<START><n> = …`): `NO_LITERAL_ANCHOR` hạ từ lỗi nặng xuống cảnh báo ⇒ rule được nạp và áp. Engine vốn có danh sách "luôn thử" (`QuickTranslationLiteralIndex.alwaysTry`) cho rule không có chữ cố định nên không thêm cơ chế mới; rule kiểu này thử ở mọi vị trí ⇒ nhiều rule thì dịch chậm hơn (chưa đo trên máy).
+- Mẫu khớp được chuỗi rỗng (`<START>` đứng một mình, `(<n>)?`, mọi phần có `?`) thành lỗi nặng mới `ZERO_WIDTH_PATTERN`: matcher trả match dài 0 ⇒ nếu cho chạy, engine chèn bản dịch trước mọi chữ. Trước đây các mẫu này bị chặn nhờ `NO_LITERAL_ANCHOR`.
+- Rule chỉ có `<any>` vẫn bị chặn (`ANY_WITHOUT_LITERAL`, không đổi).
+- Lưu rule báo thành công dù rule bị bỏ: đường ghi file (`QuickTranslationRuleRecordStore.validRecords`) lặng lẽ bỏ dòng lỗi nặng (cần cho nhập file) rồi trả thành công. Nay `QuickTranslationRuleMutation` `.upsert` (lối lưu duy nhất của màn Sửa rule ở danh sách rule, panel Dịch Reader, truyện tranh) biên dịch riêng rule đó trước (`hardIssues`) ⇒ có lỗi nặng thì trả `.rejected`, không ghi. Màn Sửa rule giữ nguyên + dòng đỏ "Lưu thất bại: rule có lỗi …", toast "Rule không hợp lệ, chưa lưu — MÃ: lời" (bỏ "dòng 1" vì số dòng của bản biên dịch riêng không phải dòng file).
+- Trang Hướng dẫn viết rule (`QuickTranslationRuleGuide`) + `translation.md` sửa theo. Rule chỉ có token đã bị bỏ khỏi file ở lần lưu trước không tự hiện lại.
+- Chỉ đọc code, chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1346] - 2026-12-15
 
 ### fix: lọc name local — tên kiểu Latin chỉ bỏ tiền tố / hậu tố dài nhất, không cắt đôi danh xưng (梅婶婶 ra "Mem thẩm")
@@ -346,17 +358,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - `MediaSleepTimer` (phim / nhạc): 20 giây cuối của mốc phút báo hệ số qua `onFadeVolume`, nhịp 0,25 s trong vùng này (không đổi mốc hết giờ); hết giờ tạm dừng rồi trả 1, đổi / huỷ / reset cũng trả 1. `VideoPlaybackSession+SleepTimer` / `AudioPlaybackSession+SleepTimer` gán `player.volume`. Trang nhúng không đếm nên không nhỏ dần.
 - Rủi ro: ước thời lượng đoạn cuối sai thì còn chút tiếng lúc dừng hoặc im vài giây trước khi dừng; `player.volume` của phim / nhạc trước đây không ai đặt — nếu sau này có chỗ chỉnh âm lượng riêng thì phải nhân với hệ số này.
 - Chưa build (Windows), chưa thử máy.
-
-## [1.3.1317] - 2026-12-15
-
-### feat: màn xem phim + màn nghe — chip "Tiếp tục từ 12:34 · Xem từ đầu" khi mở lại
-
-- Anh Bửu duyệt mục 7 của plan cải tiến 15/12, chỉ phần chip: mở lại phim mà app tự tua tới chỗ cũ thì hiện "Tiếp tục từ 12:34 · Xem từ đầu". Không làm phần nhớ tốc độ theo tiện ích (anh không chọn) — tốc độ vẫn về 1× mỗi phim như cũ.
-- Màn xem phim: lượt mở phim tự tua tới giây đã lưu (`VideoPlaybackSession+Playback.handleItemStatusChange`, giây > 5 — kể cả mở lại lúc khởi động đang dừng sẵn) ⇒ chip góc dưới trái khung phim, tự ẩn sau 5 giây; bấm "Xem từ đầu" ⇒ tua về 0 (đang dừng thì vẫn dừng). Công tắc "Tự bỏ qua mở đầu / kết thúc" đang bật thì đoạn mở đầu sát giây 0 lại được tự bỏ như lần xem đầu, kèm "Xem lại".
-- Màn nghe: kiểm code thấy cũng tự tua tới giây nghe dở khi mở album / bài (`AudioPlaybackSession+Loading.startPoint` → `+Player`, giây > 2) ⇒ làm y vậy: chip dưới dải báo ở đầu vùng trang (`AudioSeekChipBanner` trong `AudioPlayerScreen`), "Xem từ đầu" ⇒ tua về 0. Chỉ màn nghe vẽ chip, ngoài màn nghe không thành toast (khác `AudioPlaybackNotice`).
-- Chỉ lượt **mở** mới hiện chip: `MediaSeekChipState.armResume` ghi `loadGeneration` ngay sau lượt nạp đầu của lần mở (`VideoPlaybackSession+Loading.start`, `AudioPlaybackSession+Loading.beginPlayback`), `resumeDidApply` so generation lúc tua ⇒ đổi server, thử lại, bản tải ↔ trực tuyến, dự phòng mất tiếng (cũng tua tới giây đang xem) không hiện chip. Mở lại phim đang phát (không tự tua) cũng không hiện.
-- Dùng lại chip của việc "Tự bỏ qua mở đầu / kết thúc" (commit trước): thêm loại `MediaSeekChip.Kind.resumed(seconds:)`. Phiên nghe giữ chip ở thuộc tính tĩnh `AudioPlaybackSession.seekChip` (`AudioPlaybackSession+SeekChip`, vì `AudioPlaybackSession.swift` đã 397 dòng; phiên là singleton nên vẫn một bản), xoá ở `detachCurrentItem` (lượt nạp mới, `stopSession`).
-- Giờ hiện theo định dạng của từng màn: phim `12:34` / `1:02:03` (`VideoTimelineRow.format`), nhạc `03:25` (`AudioPlayerFormat.time`). Log `⏪ [VideoPlayer|AudioPlayer] Chip «Xem từ đầu»`.
-- Phụ thuộc commit "tự bỏ qua mở đầu / kết thúc" (dùng chung `MediaSeekChip`, `MediaSeekChipState`, `MediaSeekChipView`).
-- Rủi ro: tự bỏ qua mở đầu và chip "Tiếp tục từ" cùng lúc (giây đã lưu rơi đúng đầu đoạn mở đầu) ⇒ chip mới nhất thắng.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

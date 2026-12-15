@@ -33,11 +33,14 @@ public struct QuickTranslationRuleIssue: Identifiable, Hashable, Sendable {
         /// Rule có `<any>` mà không có chữ cố định nào (`literalLength == 0`): `<any>` nuốt gần như mọi
         /// cụm nên rule như vậy khớp bừa khắp nơi (1.3.682).
         case anyWithoutLiteral = "ANY_WITHOUT_LITERAL"
+        /// Mẫu khớp được chuỗi rỗng (chỉ có neo dòng / phần tuỳ chọn): engine sẽ chèn bản dịch ở mọi vị trí
+        /// mà không nuốt chữ nào (2026-12-15 — tách khỏi `NO_LITERAL_ANCHOR` khi mẫu chỉ có token được chạy).
+        case zeroWidthPattern = "ZERO_WIDTH_PATTERN"
 
         public var severity: Severity {
             switch self {
             case .unparseableRuleLine, .emptyPattern, .unknownTokenName,
-                 .unbalancedParens, .invalidRefIndex, .noLiteralAnchor, .anyWithoutLiteral:
+                 .unbalancedParens, .invalidRefIndex, .anyWithoutLiteral, .zeroWidthPattern:
                 return .hard
             case .dictTokenWithoutDictionary:
                 return .disabling
@@ -45,8 +48,12 @@ public struct QuickTranslationRuleIssue: Identifiable, Hashable, Sendable {
             // tham chiếu vẫn **khớp và nuốt** ký tự ở vế trái, chỉ là không xuất ra bản dịch. Đó chính
             // là cách viết `第<n><L> = Chương {0}` để ăn luôn chữ `章`. Coi nó là lỗi nặng nghĩa là bỏ
             // âm thầm cả dòng rule hợp lệ.
+            // `noLiteralAnchor` là **warning** từ 2026-12-15 (anh Bửu: "rule dịch chỉ có token không có ký tự
+            // cố định cũng được áp dụng"): rule không có chữ cố định vào danh sách "luôn thử" của
+            // `QuickTranslationLiteralIndex` — đúng, chỉ chậm hơn. Mẫu khớp được chuỗi rỗng vẫn là lỗi nặng
+            // (`zeroWidthPattern`).
             case .literalSpaceInPattern, .multipleConsecutiveWildcards,
-                 .duplicatePattern, .weakAnchor, .ruleTooComplex, .unusedCapture:
+                 .duplicatePattern, .weakAnchor, .ruleTooComplex, .unusedCapture, .noLiteralAnchor:
                 return .warning
             }
         }

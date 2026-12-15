@@ -350,11 +350,8 @@ struct QuickTranslationRuleEditorSheet: View {
                 dismiss()
             }
         case .rejected(let issues):
-            if let first = issues.first {
-                errorText = "Dòng \(first.sourceLine) — \(first.code.rawValue): \(first.message)"
-            } else {
-                errorText = "Rule không hợp lệ"
-            }
+            // Lời đầy đủ của lỗi đã có ở dòng phân tích bản nháp ngay dưới — ở đây chỉ nói rule chưa được lưu.
+            errorText = issues.first.map { "rule có lỗi \($0.code.rawValue)" } ?? "rule không hợp lệ"
         case .failure(let message):
             errorText = message
         }

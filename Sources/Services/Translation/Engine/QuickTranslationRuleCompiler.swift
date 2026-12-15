@@ -54,13 +54,17 @@ public enum QuickTranslationRuleCompiler {
             }
 
             // `literalLength == 0` luôn kéo theo "không có neo", nên rule có `<any>` mà thiếu chữ cố định
-            // báo lỗi riêng **thay cho** `NO_LITERAL_ANCHOR` — màn sửa rule nói đúng nguyên nhân, không
-            // hiện hai lỗi nặng cho cùng một chỗ. Token ngoặc `<[>`/`<]>` (1.3.692, không optional) tính như
-            // một chữ cố định ở cả hai kiểm tra: `<[><any><]><END> =` hợp lệ.
+            // báo lỗi riêng **thay cho** hai kiểm tra sau — màn sửa rule nói đúng nguyên nhân, không hiện hai
+            // lỗi cho cùng một chỗ. Token ngoặc `<[>`/`<]>` (1.3.692, không optional) tính như một chữ cố định
+            // ở mọi kiểm tra: `<[><any><]><END> =` hợp lệ. Mẫu chỉ có token (`<ho><vp>`, `<START><n>`) chạy
+            // được từ 2026-12-15 (chỉ cảnh báo); mẫu khớp được chuỗi rỗng (`<START>`, `(<n>)?`) thì không —
+            // engine sẽ chèn bản dịch ở mọi vị trí mà không nuốt chữ nào.
             if collectTokenKinds(rule.elements).contains(.any), literalLength(of: rule.elements) == 0 {
                 note(.anyWithoutLiteral, "Rule có <any> phải có ít nhất một chữ cố định hoặc token ngoặc <[> <]>")
+            } else if rule.elements.reduce(0, { $0 + $1.minimumWidth }) == 0 {
+                note(.zeroWidthPattern, "Mẫu khớp được chuỗi rỗng (chỉ có neo hoặc phần tuỳ chọn), sẽ chèn bản dịch khắp nơi")
             } else if !hasAnchor(rule.elements) {
-                note(.noLiteralAnchor, "Mẫu không có ký tự thường hay token ngoặc nào làm neo")
+                note(.noLiteralAnchor, "Mẫu chỉ có token: rule thử ở mọi vị trí, nhiều rule kiểu này làm dịch chậm hơn")
             }
 
             if let previous = seenPatterns[rule.pattern] {
@@ -224,8 +228,8 @@ public enum QuickTranslationRuleCompiler {
             // thì vào danh sách "luôn thử" của `QuickTranslationLiteralIndex`, như rule chỉ có nhóm).
             case .openBracket, .closeBracket:
                 if !element.isOptional { return true }
-            // Neo dòng `<START>`/`<END>` không chiếm ký tự nên không làm neo prefilter: `<START><n>` vẫn là
-            // `NO_LITERAL_ANCHOR`.
+            // Neo dòng `<START>`/`<END>` không chiếm ký tự nên không làm neo prefilter: `<START><n>` vẫn báo
+            // `NO_LITERAL_ANCHOR` (cảnh báo từ 2026-12-15, rule vẫn chạy).
             case .numeral, .chapterLabel, .dictionary, .anyRun, .lineStart, .lineEnd:
                 continue
             }

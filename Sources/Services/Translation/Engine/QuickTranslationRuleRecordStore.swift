@@ -166,6 +166,19 @@ public enum QuickTranslationRuleRecordStore {
         return (valid, finalCompiled)
     }
 
+    /// Lỗi nặng của **một** rule sắp lưu từ màn Sửa rule (biên dịch riêng dòng đó theo `scopeRank` của bộ đích).
+    ///
+    /// Ghi file đi qua `validRecords`, vốn **lặng lẽ bỏ** dòng lỗi nặng (cần cho nhập file / khôi phục: một dòng hỏng
+    /// không được chặn cả file). Lưu một rule mà không kiểm trước thì rule bị bỏ nhưng bộ vẫn ghi được ⇒ báo
+    /// "Đã lưu" (anh Bửu 2026-12-15: "rule không hợp lệ không được lưu nhưng lại báo lưu thành công").
+    /// `sourceLine` của lỗi luôn là 1 (dòng của bản biên dịch riêng) — đừng hiện nó như số dòng trong file.
+    public static func hardIssues(pattern: String, replacement: String, scopeRank: Int) -> [QuickTranslationRuleIssue] {
+        let text = serialize([Record(pattern: pattern, replacement: replacement)])
+        guard !text.isEmpty else { return [] }
+        return QuickTranslationRuleCompiler.compile(QuickTranslationRuleParser.parse(text), scopeRank: scopeRank)
+            .issues.filter { $0.severity == .hard }
+    }
+
     private static func canonicalRecords(_ records: [Record]) -> [Record] {
         var result: [Record] = []
         var seenPatterns = Set<String>()

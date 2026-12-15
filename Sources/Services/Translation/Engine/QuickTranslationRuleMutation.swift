@@ -14,6 +14,11 @@ actor QuickTranslationRuleMutation {
     func perform(_ command: Command) -> QuickTranslationRuleStore.LoadOutcome {
         switch command {
         case .upsert(let oldPattern, let pattern, let replacement, let scope):
+            // Kiểm riêng rule đang lưu trước khi ghi: store bỏ dòng lỗi nặng mà vẫn trả thành công
+            // (`QuickTranslationRuleRecordStore.hardIssues`). `.move` chỉ chuyển rule đã hợp lệ nên không kiểm.
+            let issues = QuickTranslationRuleRecordStore.hardIssues(
+                pattern: pattern, replacement: replacement, scopeRank: scope.rank)
+            guard issues.isEmpty else { return .rejected(issues: issues) }
             guard let oldPattern else {
                 return QuickTranslationRuleTransfer.copy(pattern: pattern, replacement: replacement, to: scope)
             }

@@ -381,8 +381,9 @@ struct QuickTranslationRuleListView: View {
         case .success:
             ToastManager.shared.show(message: successMessage, type: .success)
         case .rejected(let issues):
-            let detail = issues.first.map { "dòng \($0.sourceLine) — \($0.code.rawValue)" } ?? "\(issues.count) dòng"
-            ToastManager.shared.show(message: "Bị từ chối vì lỗi nặng (\(detail)).", type: .error)
+            // Chỉ lưu một rule mới trả `.rejected` (`QuickTranslationRuleMutation`) — số dòng của lỗi không phải dòng file.
+            let detail = issues.first.map { "\($0.code.rawValue): \($0.message)" } ?? "lỗi nặng"
+            ToastManager.shared.show(message: "Rule không hợp lệ, chưa lưu — \(detail)", type: .error)
         case .failure(let message):
             ToastManager.shared.show(message: message, type: .error)
         }

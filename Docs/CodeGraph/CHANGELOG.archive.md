@@ -2,6 +2,20 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1317] - 2026-12-15
+
+### feat: màn xem phim + màn nghe — chip "Tiếp tục từ 12:34 · Xem từ đầu" khi mở lại
+
+- Anh Bửu duyệt mục 7 của plan cải tiến 15/12, chỉ phần chip: mở lại phim mà app tự tua tới chỗ cũ thì hiện "Tiếp tục từ 12:34 · Xem từ đầu". Không làm phần nhớ tốc độ theo tiện ích (anh không chọn) — tốc độ vẫn về 1× mỗi phim như cũ.
+- Màn xem phim: lượt mở phim tự tua tới giây đã lưu (`VideoPlaybackSession+Playback.handleItemStatusChange`, giây > 5 — kể cả mở lại lúc khởi động đang dừng sẵn) ⇒ chip góc dưới trái khung phim, tự ẩn sau 5 giây; bấm "Xem từ đầu" ⇒ tua về 0 (đang dừng thì vẫn dừng). Công tắc "Tự bỏ qua mở đầu / kết thúc" đang bật thì đoạn mở đầu sát giây 0 lại được tự bỏ như lần xem đầu, kèm "Xem lại".
+- Màn nghe: kiểm code thấy cũng tự tua tới giây nghe dở khi mở album / bài (`AudioPlaybackSession+Loading.startPoint` → `+Player`, giây > 2) ⇒ làm y vậy: chip dưới dải báo ở đầu vùng trang (`AudioSeekChipBanner` trong `AudioPlayerScreen`), "Xem từ đầu" ⇒ tua về 0. Chỉ màn nghe vẽ chip, ngoài màn nghe không thành toast (khác `AudioPlaybackNotice`).
+- Chỉ lượt **mở** mới hiện chip: `MediaSeekChipState.armResume` ghi `loadGeneration` ngay sau lượt nạp đầu của lần mở (`VideoPlaybackSession+Loading.start`, `AudioPlaybackSession+Loading.beginPlayback`), `resumeDidApply` so generation lúc tua ⇒ đổi server, thử lại, bản tải ↔ trực tuyến, dự phòng mất tiếng (cũng tua tới giây đang xem) không hiện chip. Mở lại phim đang phát (không tự tua) cũng không hiện.
+- Dùng lại chip của việc "Tự bỏ qua mở đầu / kết thúc" (commit trước): thêm loại `MediaSeekChip.Kind.resumed(seconds:)`. Phiên nghe giữ chip ở thuộc tính tĩnh `AudioPlaybackSession.seekChip` (`AudioPlaybackSession+SeekChip`, vì `AudioPlaybackSession.swift` đã 397 dòng; phiên là singleton nên vẫn một bản), xoá ở `detachCurrentItem` (lượt nạp mới, `stopSession`).
+- Giờ hiện theo định dạng của từng màn: phim `12:34` / `1:02:03` (`VideoTimelineRow.format`), nhạc `03:25` (`AudioPlayerFormat.time`). Log `⏪ [VideoPlayer|AudioPlayer] Chip «Xem từ đầu»`.
+- Phụ thuộc commit "tự bỏ qua mở đầu / kết thúc" (dùng chung `MediaSeekChip`, `MediaSeekChipState`, `MediaSeekChipView`).
+- Rủi ro: tự bỏ qua mở đầu và chip "Tiếp tục từ" cùng lúc (giây đã lưu rơi đúng đầu đoạn mở đầu) ⇒ chip mới nhất thắng.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1316] - 2026-12-15
 
 ### feat: trình phát phim — tự bỏ qua mở đầu / kết thúc theo tiện ích
