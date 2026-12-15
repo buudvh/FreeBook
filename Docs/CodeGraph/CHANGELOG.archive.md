@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1311] - 2026-12-14
+
+### feat: Kệ sách — lọc loại bằng nút trên header, chủ đề và bài báo vẽ như Khám phá
+
+- Anh Bửu: "Đổi chip tất cả/truyện chữ/truyện tranh/... ở kệ sách thu vào nút lọc", "Kiểu hiển thị của tin tức và diễn đàn ở kệ sách làm cho giống ở khám phá" — duyệt bản Đề xuất của mockup https://claude.ai/artifact/UnujFWxQJqWoxesaPnLM2J.
+- Bỏ hàng chip loại (`ExtensionKindFilterBar`) ở đầu trang Kệ sách và Lịch sử. Thay bằng nút lọc `ShelfKindFilterMenuButton` trên header, giữa 🔍 và "…" (cùng cụm, khung `pairIconWidth`, icon `line.3.horizontal.decrease.circle`, tô đặc khi đang lọc). Chỉ hiện ở hai tab đó và khi kệ ∪ lịch sử có từ 2 loại trở lên (như thanh chip cũ). Hàng chip vẫn dùng ở Tìm kiếm.
+- Chạm nút ⇒ menu chọn một: "Tất cả" + chỉ các loại đang có trên kệ ∪ lịch sử (trước là đủ 6 chip), mỗi dòng có dòng phụ số mục của trang đang xem ("4 truyện", "2 chủ đề", "1 bài báo", "Tất cả" = "N mục" — sau lọc NSFW) và icon loại; loại đang chọn có ✓ (`Picker` inline trong `Menu`). Lựa chọn vẫn là `@AppStorage("shelfKindFilter")`.
+- `ShelfKindFilter`: loại của từng sách xét `ForumNewsBookKindStore` trước (chủ đề / bài báo mở từ item `type: forum|news` của tiện ích khác loại — trước bị đếm theo loại tiện ích), thêm `menuKinds`, số mục theo loại, `forcesList`; `showsFilterBar` đổi tên `showsFilterMenu`.
+- Chủ đề diễn đàn / bài báo trên Kệ / Lịch sử kiểu danh sách vẽ bằng `ShelfForumNewsRowView` (dáng `ForumNewsListRow` của Khám phá): chủ đề = avatar tròn 30 · tên đậm 2 dòng · "tác giả · nguồn" · "Đang đọc: Trang i/N"; bài báo = tên 3 dòng · "tác giả · nguồn" · ảnh 84×60 bên phải. Không có số trả lời / lượt xem / giờ (sách không lưu), không mờ "đã đọc"; ghim ⇒ 📌 cam đầu tên. Opt-in `forumNewsRows` của `ShelfBooksLayoutView` — Bộ sưu tập, Tìm trên kệ giữ hàng truyện.
+- Đang lọc Diễn đàn / Tin tức ⇒ luôn kiểu danh sách như Khám phá (`forcesList`), dù kiểu hiển thị đang là lưới. "Tất cả" kiểu lưới: chủ đề / bài báo giữ thẻ lưới như cũ.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Menu có dòng phụ + ✓ chưa thử trên máy.
+
 ## [1.3.1310] - 2026-12-14
 
 ### docs: ghi bản LiveContainer đã sửa gốc lỗi cạn fd và vì sao bộ dọn cũ ít tác dụng

@@ -68,9 +68,6 @@ public actor BookSourceMigrator {
         LocalNameFilterBookBlocklistStore.shared.copy(from: oldBookId, to: newBookId)
         // Giọng riêng của TTS (trình đọc + giọng + tốc độ): truyện đích đã có bản riêng thì giữ.
         TTSBookVoiceStore.shared.copy(from: oldBookId, to: newBookId)
-        // Thứ tự tự xếp của nhóm ghim trên Kệ: truyện mới chen ngay sau truyện cũ (đích đã có thứ tự thì giữ); truyện cũ bỏ
-        // ở `removeBookScopedSettings` ⇒ truyện mới đứng đúng chỗ. Ghi trên main (`PinnedBookOrderStore`).
-        await MainActor.run { PinnedBookOrderStore.shared.copyPosition(from: oldBookId, to: newBookId) }
 
         let oldOverride = TranslationConfigStore.shared.getBookOverride(bookId: oldBookId)
         if oldOverride != .inherited, TranslationConfigStore.shared.getBookOverride(bookId: newBookId) == .inherited {

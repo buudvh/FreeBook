@@ -12,8 +12,9 @@ import Observation
 ///   khỏi danh sách.
 /// - Truyện đang ghim mà chưa có trong danh sách (ghim từ bản cũ, khôi phục sao lưu) ⇒ đứng **sau** các truyện đã có thứ
 ///   tự, giữ thứ tự đọc gần nhất của `@Query` (`sorted` xếp ổn định theo cặp hạng + vị trí cũ).
-/// - Đổi nguồn ⇒ truyện mới chen ngay sau truyện cũ (chỉ chép — lùi lại được), truyện cũ bỏ sau mốc chốt
-///   (`BookSourceMigrator`).
+/// - Đổi nguồn ⇒ truyện cũ đang ghim thì truyện mới cũng ghim và chen ngay sau truyện cũ
+///   (`BookTransactionCoordinator.inheritPinnedState`, sau mốc chốt); truyện cũ bỏ ở lượt dọn
+///   (`BookSourceMigrator.removeBookScopedSettings`) ⇒ truyện mới đứng đúng chỗ cũ.
 ///
 /// Khuôn `NsfwBookMarkStore`: đọc được từ thread bất kỳ (`ShelfBookPartition` chạy trong `body`), mảng sau `NSLock`,
 /// `revision` là phần `@Observable` ⇒ Kệ đọc `orderedIds` trong `body` thì kéo thả xong vẽ lại ngay (thứ tự không nằm trong
@@ -83,12 +84,14 @@ final class PinnedBookOrderStore: @unchecked Sendable {
         }
     }
 
-    /// Đổi nguồn: truyện mới chen ngay sau truyện cũ (truyện cũ bỏ sau mốc chốt ⇒ truyện mới đứng đúng chỗ cũ). Truyện mới
-    /// đã có thứ tự (dùng lại truyện có sẵn) ⇒ giữ của nó.
+    /// Đổi nguồn, truyện mới vừa được ghim theo truyện cũ (`BookTransactionCoordinator.inheritPinnedState`): chen ngay sau
+    /// truyện cũ (truyện cũ bỏ ở lượt dọn ⇒ truyện mới đứng đúng chỗ cũ). Truyện cũ chưa có thứ tự ⇒ truyện mới cũng không
+    /// (cùng xếp theo đọc gần nhất như truyện cũ); mục cũ còn sót của truyện mới bị thay.
     func copyPosition(from oldBookId: String, to newBookId: String) {
         guard !oldBookId.isEmpty, !newBookId.isEmpty, oldBookId != newBookId else { return }
         update { ids in
-            guard !ids.contains(newBookId), let index = ids.firstIndex(of: oldBookId) else { return }
+            ids.removeAll { $0 == newBookId }
+            guard let index = ids.firstIndex(of: oldBookId) else { return }
             ids.insert(newBookId, at: index + 1)
         }
     }

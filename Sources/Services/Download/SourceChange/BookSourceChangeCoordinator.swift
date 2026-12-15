@@ -197,6 +197,12 @@ final class BookSourceChangeCoordinator {
             return Outcome(newBookId: newBookId, reusedExistingBook: existing != nil, keptOldBook: true,
                            isOnShelf: outcome.isOnShelf, copyReport: report, source: source)
         }
+        // Truyện cũ đang ghim ⇒ truyện đích cũng ghim, đứng đúng chỗ truyện cũ trong nhóm ghim. Sau mốc chốt ⇒ không phải lùi.
+        if case .failure(let error) = BookTransactionCoordinator.shared.inheritPinnedState(
+            from: request.oldBookId, to: newBookId, in: ModelContext(container)
+        ) {
+            AppLogger.shared.log("❌ [SourceChange] Không ghim được truyện mới theo truyện cũ: \(error.localizedDescription)")
+        }
         // Đang nghe TTS truyện cũ (1.3.946) ⇒ phiên nghe sang truyện mới **trước** khi dọn truyện cũ — trước đây giữ cả hai
         // truyện để khỏi ngắt quãng, nên VP / Name riêng lưu lúc nghe tiếp rơi vào truyện cũ rồi mất cùng nó. Từ 1.3.1063
         // phiên chuyển tại chỗ, không ngắt tiếng; lượt dọn chờ nó chuyển xong.

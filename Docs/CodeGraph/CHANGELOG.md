@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1341] - 2026-12-15
+
+### fix: Đổi nguồn truyện đang ghim thì truyện mới cũng ghim, đứng đúng chỗ cũ
+
+- Lỗi agent soát mã tìm ra (việc "Kệ sách — kéo thả tự xếp nhóm truyện đã ghim", commit cdfc5cea): `BookSourceMigrator.copyBookScopedSettings` chép vị trí thứ tự (`PinnedBookOrderStore.copyPosition`) nhưng truyện mới tạo do Đổi nguồn không bao giờ được ghim (không chỗ nào trong `Services/Download/SourceChange/` đặt `isPinned`); ghim lại thì `setPinned` thấy `wasPinned == false` ⇒ `moveToFront`, vị trí đã chép mất tác dụng. Thân commit cũ hứa "ghim lại thì đứng đúng chỗ" là sai.
+- `BookTransactionCoordinator.inheritPinnedState(from:to:in:)` (file mới `+SourceChangePin`): truyện cũ đang ghim ⇒ truyện đích đang ở kệ mà chưa ghim được ghim, rồi `copyPosition` chen nó ngay sau truyện cũ (truyện cũ bỏ khỏi thứ tự ở lượt dọn ⇒ truyện mới đứng đúng chỗ cũ). Truyện đích đã ghim sẵn (dùng lại truyện có sẵn) ⇒ giữ ghim và chỗ của nó.
+- `BookSourceChangeCoordinator.run` gọi nó ngay sau khi ghi mốc `.committed` (sau mốc chốt nên không phải lùi; truyện cũ còn trong CSDL tới lượt dọn ~1,2 s sau); lỗi ⇒ log ❌. Bỏ lời gọi `copyPosition` ở `BookSourceMigrator.copyBookScopedSettings` (lúc đó truyện mới chưa ghim; `removeBookScopedSettings` vẫn bỏ thứ tự của truyện bị xoá).
+- `PinnedBookOrderStore.copyPosition`: bỏ mục cũ còn sót của truyện mới trước khi chen; truyện cũ chưa có thứ tự ⇒ truyện mới cũng không (cùng xếp theo đọc gần nhất như truyện cũ).
+- Rủi ro: nhánh không ghi được mốc chốt (giữ cả hai truyện) không ghim truyện mới — như trước.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1340] - 2026-12-15
 
 ### fix: tốc độ tải vẫn hiện ước tính khi tải chậm hơn một chương mỗi 90 giây
@@ -347,15 +358,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Bản anh tự tạo, tự đổi tên, nhập từ Files không bao giờ bị lượt tự động xoá (chỉ file tên `freebook-auto-*`). Bản tự động tải về từ Drive vẫn mang tên đó nên vẫn bị tính và dọn khi quá 1 bản.
 - Giải thích của mục "Đích sao lưu" (`DriveAutoBackupSettingsView`) thêm câu "trong máy chỉ giữ 1 bản tự động mới nhất".
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1311] - 2026-12-14
-
-### feat: Kệ sách — lọc loại bằng nút trên header, chủ đề và bài báo vẽ như Khám phá
-
-- Anh Bửu: "Đổi chip tất cả/truyện chữ/truyện tranh/... ở kệ sách thu vào nút lọc", "Kiểu hiển thị của tin tức và diễn đàn ở kệ sách làm cho giống ở khám phá" — duyệt bản Đề xuất của mockup https://claude.ai/artifact/UnujFWxQJqWoxesaPnLM2J.
-- Bỏ hàng chip loại (`ExtensionKindFilterBar`) ở đầu trang Kệ sách và Lịch sử. Thay bằng nút lọc `ShelfKindFilterMenuButton` trên header, giữa 🔍 và "…" (cùng cụm, khung `pairIconWidth`, icon `line.3.horizontal.decrease.circle`, tô đặc khi đang lọc). Chỉ hiện ở hai tab đó và khi kệ ∪ lịch sử có từ 2 loại trở lên (như thanh chip cũ). Hàng chip vẫn dùng ở Tìm kiếm.
-- Chạm nút ⇒ menu chọn một: "Tất cả" + chỉ các loại đang có trên kệ ∪ lịch sử (trước là đủ 6 chip), mỗi dòng có dòng phụ số mục của trang đang xem ("4 truyện", "2 chủ đề", "1 bài báo", "Tất cả" = "N mục" — sau lọc NSFW) và icon loại; loại đang chọn có ✓ (`Picker` inline trong `Menu`). Lựa chọn vẫn là `@AppStorage("shelfKindFilter")`.
-- `ShelfKindFilter`: loại của từng sách xét `ForumNewsBookKindStore` trước (chủ đề / bài báo mở từ item `type: forum|news` của tiện ích khác loại — trước bị đếm theo loại tiện ích), thêm `menuKinds`, số mục theo loại, `forcesList`; `showsFilterBar` đổi tên `showsFilterMenu`.
-- Chủ đề diễn đàn / bài báo trên Kệ / Lịch sử kiểu danh sách vẽ bằng `ShelfForumNewsRowView` (dáng `ForumNewsListRow` của Khám phá): chủ đề = avatar tròn 30 · tên đậm 2 dòng · "tác giả · nguồn" · "Đang đọc: Trang i/N"; bài báo = tên 3 dòng · "tác giả · nguồn" · ảnh 84×60 bên phải. Không có số trả lời / lượt xem / giờ (sách không lưu), không mờ "đã đọc"; ghim ⇒ 📌 cam đầu tên. Opt-in `forumNewsRows` của `ShelfBooksLayoutView` — Bộ sưu tập, Tìm trên kệ giữ hàng truyện.
-- Đang lọc Diễn đàn / Tin tức ⇒ luôn kiểu danh sách như Khám phá (`forcesList`), dù kiểu hiển thị đang là lưới. "Tất cả" kiểu lưới: chủ đề / bài báo giữ thẻ lưới như cũ.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Menu có dòng phụ + ✓ chưa thử trên máy.
