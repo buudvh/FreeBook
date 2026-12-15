@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1309] - 2026-12-14
+
+### fix: dọn fd lúc mở lại app giữ điều kiện tuổi, dọn khẩn chỉ khi hết fd
+
+- 1.3.1308 dọn khẩn (đóng ngay đống ≥ 50 fd, không chờ 45 giây) cả lúc app quay lại màn hình với ≥ 1.000 fd. Lúc đó app còn chạy được và sắp đọc chương: một fd `.bin` vừa mở hợp lệ (chỉ-đọc, chưa đọc byte nào) nằm trong đống fd rò của cùng file có thể bị đóng trước khi đọc ⇒ lỗi đọc thoáng qua.
+- Nay `record(event: "active")` chạy một lượt dọn **thường** (`sweepIfNeeded`, giữ điều kiện thấy từ ≥ 45 giây) rồi báo số đã dọn; dọn khẩn chỉ còn ở `noteOpenFailure` (đã hết fd thật). Bỏ hằng `urgentActiveThreshold`.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1308] - 2026-12-14
 
 ### fix: chạy Shared App trong LiveContainer không còn cạn fd khi phát âm thanh lâu ở nền

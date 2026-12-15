@@ -49,6 +49,11 @@ enum VieNeuCustomVoiceActions {
         case .turbo:
             let id = entry.selection.voiceId
             try VieNeuTurboCustomVoiceRepository.shared.delete(id: id)
+            // Giọng riêng theo truyện còn trỏ giọng vừa xoá ⇒ giọng mặc định của manifest (như lựa chọn đang lưu bên dưới).
+            TTSBookVoiceStore.shared.retargetVieNeuVoice(
+                from: VieNeuVoiceSelection(model: .turbo, voiceId: id),
+                to: VieNeuVoiceSelection(model: .turbo, voiceId: "")
+            )
             let stored = VieNeuVoiceSelection.stored
             if stored.model == .turbo, stored.voiceId == id {
                 // Rỗng ⇒ `TTSManager.effectiveVieNeuVoice` lấy giọng mặc định của manifest.
@@ -70,9 +75,14 @@ enum VieNeuCustomVoiceActions {
     ///   ghi lựa chọn);
     /// - lựa chọn đã lưu là **Turbo** mà trình đọc đang lùi về Nano bằng giọng đó ⇒ **không** chọn lại (sẽ ghi đè mất lựa
     ///   chọn Turbo), chỉ đổi giọng đang đọc — `persistVoice` khi đó chỉ ghi "giọng Nano dùng gần nhất";
-    /// - "giọng Nano dùng gần nhất" là giọng đó ⇒ cập nhật.
+    /// - "giọng Nano dùng gần nhất" là giọng đó ⇒ cập nhật;
+    /// - giọng riêng theo truyện (bản riêng + bản dự phòng khoá chung khi đang áp) trỏ giọng đó ⇒ cập nhật (`TTSBookVoiceStore`).
     private static func retargetNanoVoice(from oldName: String, to newName: String) {
         guard !oldName.isEmpty, oldName != newName else { return }
+        TTSBookVoiceStore.shared.retargetVieNeuVoice(
+            from: VieNeuVoiceSelection(model: .nano, voiceId: oldName),
+            to: VieNeuVoiceSelection(model: .nano, voiceId: newName)
+        )
         if VieNeuVoiceSelection.lastNanoVoice == oldName {
             UserDefaults.standard.set(newName, forKey: VieNeuVoiceSelection.lastNanoVoiceKey)
         }

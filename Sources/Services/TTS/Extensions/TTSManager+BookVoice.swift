@@ -82,7 +82,8 @@ extension TTSManager {
     func leaveBookVoiceScope(reason: String) {
         guard let bookId = TTSBookVoiceStore.shared.endOverride() else { return }
         AppLogger.shared.log("🎙️ [TTSBookVoice] Rời giọng riêng của bookId=\(bookId) (\(reason)) ⇒ về cài đặt chung")
-        reloadReaderParamsFromDefaults()
+        // Không phát gì (có khi ở nền) ⇒ không nạp sẵn model offline (Nano ~63 MB, Turbo ~188 MB); lần bấm nghe sau tự nạp.
+        reloadReaderParamsFromDefaults(warmsUpEngine: false)
     }
 
     /// `handOffSession` (đổi nguồn lúc đang nghe), **trước** khi `playingBookId` đổi.
@@ -103,8 +104,9 @@ extension TTSManager {
 
     /// Khoá chung vừa đổi (áp / trả) ⇒ nạp lại trình đọc + giọng + tốc độ vào bộ nhớ. Trình đọc đổi ⇒ như đổi ở menu "Trình
     /// đọc" (`tool.didSet` + đường dẫn / cấu hình tiện ích như `TTSSettingsView`); không đổi ⇒ nạp lại tham số, giọng engine
-    /// offline đổi (VieNeu có thể đổi Nano ↔ Turbo) ⇒ nạp sẵn engine như `selectVieNeuVoice`.
-    private func reloadReaderParamsFromDefaults() {
+    /// offline đổi (VieNeu có thể đổi Nano ↔ Turbo) ⇒ nạp sẵn engine như `selectVieNeuVoice`. `warmsUpEngine == false` (rời
+    /// truyện vì dừng hẳn) ⇒ huỷ lượt nạp sẵn mà `tool.didSet` vừa hẹn (debounce 500 ms) và không hẹn thêm.
+    private func reloadReaderParamsFromDefaults(warmsUpEngine: Bool = true) {
         let defaults = UserDefaults.standard
         let storedTool = defaults.string(forKey: "ttsTool").flatMap { $0.isEmpty ? nil : $0 } ?? VttsSettings.tool
         if storedTool != tool {
@@ -119,10 +121,14 @@ extension TTSManager {
             } else if TTSManager.isExtensionTool(storedTool) {
                 loadParamsForCurrentTool() // `tool.didSet` vừa nạp với đường dẫn cũ
             }
+            if !warmsUpEngine {
+                nghiWarmUpTask?.cancel()
+                nghiWarmUpTask = nil
+            }
         } else {
             let voiceBefore = selectedVoice
             loadParamsForCurrentTool()
-            if selectedVoice != voiceBefore, TTSManager.isLocalEngine(tool) {
+            if warmsUpEngine, selectedVoice != voiceBefore, TTSManager.isLocalEngine(tool) {
                 scheduleNghiWarmUp()
             }
         }

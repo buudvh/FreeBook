@@ -18,7 +18,8 @@ final class TTSSleepTimerState {
     var fadeWindowSeconds: Double?
     /// Lượt nhỏ dần đang chạy (phiên + chương với hẹn theo chương, "phút" với hẹn theo phút) — đổi lượt ⇒ tính lại từ 1.
     var fadeEpisodeKey: String?
-    /// Chunk đọc ở lần tính gần nhất — lùi về chunk trước (tua lùi) ⇒ tính lại từ 1 thay vì giữ mức đã hạ.
+    /// Chunk đọc ở lần tính gần nhất — hẹn theo chương lùi về chunk trước (tua lùi) ⇒ tính lại từ 1 thay vì giữ mức đã hạ.
+    /// Hẹn theo phút không xét (sang chương kế chỉ số về 0 mà thời gian vẫn chạy).
     var fadeLastChunkIndex = -1
     /// Nhịp 0,25 s chỉ chạy trong vùng nhỏ dần.
     var fadeTicker: Timer?

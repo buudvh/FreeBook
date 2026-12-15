@@ -34,6 +34,11 @@ extension TTSManager {
     /// `resumeAfterSettings` dựng lại đoạn bằng giọng mới.
     func selectVieNeuVoice(_ selection: VieNeuVoiceSelection) {
         let wasVieNeu = tool == "vieneu"
+        if !wasVieNeu {
+            // Đang áp giọng riêng theo truyện mà trình đọc chưa là VieNeu: sao khoá VieNeu (giá trị chung) **trước** khi ghi lựa
+            // chọn — để `tool.didSet` sao thì đã muộn, rời truyện sẽ trả giọng vừa chọn làm giọng chung (`+BookVoice`).
+            TTSBookVoiceStore.shared.backUpKeysIfNeeded(forTool: "vieneu")
+        }
         let previousModel = VieNeuModelChoice.current
         VieNeuVoiceSelection.store(selection)
         let newModel = VieNeuModelChoice.current

@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1339] - 2026-12-15
+
+### fix: giọng riêng theo truyện không ghi đè giọng VieNeu chung, theo giọng nhân bản đổi tên / xoá; hẹn phút không to lại khi sang chương
+
+- Session điều phối nhờ sửa 3 lỗi + 2 điểm nhỏ do agent soát mã tìm ra trên hai commit hẹn giờ / giọng riêng theo truyện.
+- B1 `TTSManager+VieNeuVoice.selectVieNeuVoice`: trình đọc chưa là VieNeu thì sao khoá VieNeu (giá trị chung) vào bản dự phòng **trước** khi ghi lựa chọn. Trước đó bản sao chạy trong `tool.didSet`, sau khi lựa chọn mới đã ghi ⇒ đang nghe truyện có giọng riêng (trình đọc vtts) mà chọn giọng VieNeu / lưu giọng nhân bản thì rời truyện giọng VieNeu chung thành giọng vừa chọn.
+- B2 `TTSBookVoiceStore.retargetVieNeuVoice` (mới), gọi từ `VieNeuCustomVoiceActions`: đổi tên / xoá giọng Nano tự tạo ⇒ mọi bản riêng `nano:<tên cũ>` và bản dự phòng khoá chung (`vieneuSelectedVoice`, `vieneuVoice`) chuyển sang tên mới / giọng mặc định; xoá giọng Turbo tự tạo ⇒ `turbo:` (giọng mặc định của manifest) như lựa chọn đang lưu. Trước đó nghe truyện có bản riêng ghi lại tên cũ vào khoá chung (engine xin giọng không còn), hoặc rời truyện trả tên cũ.
+- B3 `TTSManager+SleepFade`: hẹn theo phút không làm lại vệt nhỏ dần khi chỉ số chunk lùi (sang chương kế phát từ chunk 0) và vùng luôn 20 s theo thời gian. Trước đó sang chương khi còn 8 s ⇒ âm lượng nhảy từ ~0,16 về 1 rồi nhỏ lại. Hẹn theo chương giữ luật tua lùi ⇒ làm lại.
+- `TTSBookVoiceStore.setProfile`: literal từ điển nhiều kiểu thêm `as [String: Any]` (gán vào `Any?`).
+- `TTSManager+BookVoice`: rời giọng riêng vì dừng hẳn (1,5 s sau khi dừng) không nạp sẵn engine offline — huỷ lượt nạp sẵn `tool.didSet` vừa hẹn, không hẹn thêm khi giọng đổi (trước đó có thể nạp Nano ~63 MB / Turbo ~188 MB lúc không phát gì, có khi ở nền). Tắt công tắc / bấm nghe vẫn nạp sẵn như cũ.
+- Rủi ro: lần bấm nghe đầu sau khi rời truyện vì dừng hẳn mà trình đọc chung là offline sẽ nạp engine lúc đó (chậm hơn một nhịp); hẹn phút bắt đầu nhỏ dần muộn (phát tiếp khi còn < 20 s) thì âm lượng hạ ngay xuống mức của thời gian còn lại.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1338] - 2026-12-15
 
 ### fix: phim — tự bỏ qua kết thúc rồi sang tập kế thì báo ngay khi tập mới phát
@@ -344,11 +357,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 
 - Đọc mã `Dead10ccFix.m` của LiveContainer: lỗi mở file không đóng đã được sửa ở commit `bdc07ed9` (2026-10-17, "Fix mem leak in Dead10ccFix #1653", thêm `close(fd)` sau `fcntl(F_GETLKPID)`). Bản nightly 2026-12-05 (commit `5e25b290`) có bản sửa; bản ổn định mới nhất 3.8.0 (2026-07-17) chưa có ⇒ máy anh Bửu đang chạy bản còn lỗi. Ghi vào ghi chú "Cạn fd khi chạy Shared App" ở `AGENTS.md`.
 - Lý do anh thấy bật "Tự dọn file mở thừa" ít tác dụng: trước 1.3.1308 bộ dọn chỉ được kích ở `playAudioData` (TTS tiện ích online và giọng dự phòng); vtts, VieNeu, NghiTTS phát qua `NghiAudioPlayerQueue` nên không bao giờ kích ⇒ nghe bằng trình đọc local (vtts là mặc định), nhạc, phim thì bộ dọn không chạy. Đồng hồ 60 giây của 1.3.1308 chữa đúng chỗ này. Không đổi code.
-
-## [1.3.1309] - 2026-12-14
-
-### fix: dọn fd lúc mở lại app giữ điều kiện tuổi, dọn khẩn chỉ khi hết fd
-
-- 1.3.1308 dọn khẩn (đóng ngay đống ≥ 50 fd, không chờ 45 giây) cả lúc app quay lại màn hình với ≥ 1.000 fd. Lúc đó app còn chạy được và sắp đọc chương: một fd `.bin` vừa mở hợp lệ (chỉ-đọc, chưa đọc byte nào) nằm trong đống fd rò của cùng file có thể bị đóng trước khi đọc ⇒ lỗi đọc thoáng qua.
-- Nay `record(event: "active")` chạy một lượt dọn **thường** (`sweepIfNeeded`, giữ điều kiện thấy từ ≥ 45 giây) rồi báo số đã dọn; dọn khẩn chỉ còn ở `noteOpenFailure` (đã hết fd thật). Bỏ hằng `urgentActiveThreshold`.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

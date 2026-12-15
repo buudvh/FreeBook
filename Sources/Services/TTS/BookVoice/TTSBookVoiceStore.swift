@@ -100,7 +100,7 @@ final class TTSBookVoiceStore: @unchecked Sendable {
 
     func setProfile(_ profile: Profile, bookId: String) {
         guard !bookId.isEmpty else { return }
-        updateProfiles { $0[bookId] = ["tool": profile.tool, "voice": profile.voice, "speed": profile.speed] }
+        updateProfiles { $0[bookId] = ["tool": profile.tool, "voice": profile.voice, "speed": profile.speed] as [String: Any] }
     }
 
     /// Chép bản riêng của truyện cũ sang truyện đích nếu đích chưa có. Không xoá gì.
@@ -115,6 +115,47 @@ final class TTSBookVoiceStore: @unchecked Sendable {
     func remove(bookId: String) {
         guard !bookId.isEmpty else { return }
         updateProfiles { $0[bookId] = nil }
+    }
+
+    /// Giọng VieNeu nhân bản vừa đổi tên / bị xoá (`VieNeuCustomVoiceActions`) ⇒ bản riêng và bản dự phòng khoá chung còn trỏ
+    /// giọng cũ chuyển sang `new`. Không thì nghe truyện có bản riêng ghi lại giọng không còn vào khoá chung (engine Nano tra
+    /// giọng theo **tên**), hoặc rời truyện trả tên cũ về khoá chung. Khoá chung đang dùng do `VieNeuCustomVoiceActions` tự sửa.
+    func retargetVieNeuVoice(from old: VieNeuVoiceSelection, to new: VieNeuVoiceSelection) {
+        let oldValue = old.storageValue
+        let newValue = new.storageValue
+        guard oldValue != newValue else { return }
+        var books: [String] = []
+        updateProfiles { table in
+            for (bookId, raw) in table {
+                guard var entry = raw as? [String: Any], entry["tool"] as? String == "vieneu",
+                      entry["voice"] as? String == oldValue else { continue }
+                entry["voice"] = newValue
+                table[bookId] = entry
+                books.append(bookId)
+            }
+        }
+        var backupChanged = false
+        lock.lock()
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: Self.appliedBookKey)?.isEmpty == false,
+           var values = defaults.dictionary(forKey: Self.backupValuesKey) {
+            if values[VieNeuVoiceSelection.defaultsKey] as? String == oldValue {
+                values[VieNeuVoiceSelection.defaultsKey] = newValue
+                backupChanged = true
+            }
+            if old.model == .nano, new.model == .nano, !new.voiceId.isEmpty,
+               values[VieNeuVoiceSelection.lastNanoVoiceKey] as? String == old.voiceId {
+                values[VieNeuVoiceSelection.lastNanoVoiceKey] = new.voiceId
+                backupChanged = true
+            }
+            if backupChanged { defaults.set(values, forKey: Self.backupValuesKey) }
+        }
+        lock.unlock()
+        guard !books.isEmpty || backupChanged else { return }
+        AppLogger.shared.log(
+            "🎙️ [TTSBookVoice] Giọng VieNeu \(oldValue) → \(newValue): sửa \(books.count) bản riêng"
+                + (backupChanged ? " + bản dự phòng khoá chung" : "")
+        )
     }
 
     private func updateProfiles(_ change: (inout [String: Any]) -> Void) {

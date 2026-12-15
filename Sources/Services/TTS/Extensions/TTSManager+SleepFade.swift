@@ -11,7 +11,8 @@ import Foundation
 ///   hàng đợi offline) + ước theo số chữ cho chunk chưa tổng hợp (`estimatedCharactersPerSecond`), chia tốc độ phát. Ước
 ///   sai thì hoặc còn chút tiếng lúc dừng, hoặc im vài giây trước khi dừng.
 /// - Hệ số = (giây còn lại / vùng)² — tai nghe nhỏ đều hơn hạ tuyến tính; trong một lượt chỉ giảm (ước lại không làm to
-///   lên). Lùi về chunk trước / sang lượt khác ⇒ tính lại từ 1.
+///   lên). Sang lượt khác ⇒ tính lại từ 1; hẹn theo chương còn tính lại khi lùi về chunk trước (tua lùi). Hẹn theo phút
+///   chỉ theo thời gian: sang chương (chỉ số chunk về 0) giữa 20 giây cuối không làm to lại.
 /// - Áp bằng `AVAudioPlayer.volume` (≤ 1) cho trình phát offline (`NghiAudioPlayerQueue`, cả player đang phát lẫn player kế)
 ///   và online (`audioPlayer`): đây là **giảm thêm** trên tiếng đã qua `TTSPlaybackVolumeStage` (bước đó nhân mẫu để to quá
 ///   100 % — `volume` của iOS không làm được), không thay nó. Trình phát tạo mới giữa lúc nhỏ dần nhận hệ số hiện tại
@@ -26,6 +27,8 @@ import Foundation
 /// đứng yên), phát tiếp thì hạ tiếp từ đó.
 extension TTSManager {
     static let sleepFadeWindowSeconds: Double = 20
+    /// Khoá lượt nhỏ dần của hẹn theo phút.
+    private static let minuteFadeEpisode = "phút"
     /// Ước thời lượng chunk chưa tổng hợp: ~16 ký tự / giây ở tốc độ 1× (≈ 4–5 âm tiết tiếng Việt).
     static let estimatedCharactersPerSecond: Double = 16
     private static let sleepFadeTickInterval: TimeInterval = 0.25
@@ -67,9 +70,14 @@ extension TTSManager {
             stopSleepFadeTicker()
         case .active(let episode, let secondsLeft, let laterSeconds):
             let state = sleepTimerState
-            if state.fadeEpisodeKey != episode || currentParagraphIndex < state.fadeLastChunkIndex {
+            let isMinuteFade = episode == Self.minuteFadeEpisode
+            let rewound = !isMinuteFade && currentParagraphIndex < state.fadeLastChunkIndex
+            if state.fadeEpisodeKey != episode || rewound {
                 state.fadeEpisodeKey = episode
-                state.fadeWindowSeconds = max(0.5, min(Self.sleepFadeWindowSeconds, secondsLeft))
+                // Phút: vùng luôn 20 s (mức = thời gian còn lại); chương: chốt theo thời lượng ước còn lại.
+                state.fadeWindowSeconds = isMinuteFade
+                    ? Self.sleepFadeWindowSeconds
+                    : max(0.5, min(Self.sleepFadeWindowSeconds, secondsLeft))
                 state.fadeGain = 1
                 AppLogger.shared.log(
                     "⏱️ [TTSSleepFade] Bắt đầu nhỏ dần: còn \(String(format: "%.1f", secondsLeft)) s, vùng "
@@ -116,7 +124,7 @@ extension TTSManager {
             // Số giây lẻ giữa hai nhịp 1 s ⇒ nhịp 0,25 s hạ mượt thay vì bậc 1 s.
             let sinceTick = ProcessInfo.processInfo.systemUptime - sleepTimerState.lastMinuteTickUptime
             let left = max(0, Double(remaining) - min(1, max(0, sinceTick)))
-            return .active(episode: "phút", secondsLeft: left, laterSeconds: left)
+            return .active(episode: Self.minuteFadeEpisode, secondsLeft: left, laterSeconds: left)
         case .endOfChapter:
             return chapterSleepFadeTarget()
         case .chapters(_, let remaining):
