@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1331] - 2026-12-15
+
+### refactor: diễn đàn & tin tức — video tại chỗ khung cỡ cố định, gỡ bộ neo khung video cũ
+
+- Anh Bửu (kế hoạch 2026-12-15 mục 8, phần A bước 3): video phát tại chỗ làm bài tự trôi / khung nhảy; anh duyệt gỡ các vá cũ không còn cần sau tái cấu trúc.
+- `RichInlineVideoView`: thân là `RichMediaFrame` (khung tỉ lệ đã chốt theo `src` ở bước 1 — `Color.clear.aspectRatio` + lớp phủ) ⇒ poster tải về, bấm ▶ (mặt phát + điều khiển), "Đang phát toàn màn" đều nằm trong lớp phủ, không đổi được cỡ khung. Vẫn mỗi lúc một video (`RichInlinePlaybackCenter`), toàn màn chỉ qua `RichFullscreenVideoPresenter`; log "Bấm ▶ phát tại chỗ" ghi tỉ lệ khung thay cờ neo.
+- Gỡ `RichInlineVideoAnchor` (1.3.1296–1297: đo khung đang phát và bù `contentOffset` khi ảnh phía trên video **trong cùng bài** tải xong, vì `scrollPosition` chỉ giữ đầu bài) cùng `richInlineVideoContent()` (diễn đàn, bài báo), `richInlineVideoAnchored`, khoá môi trường `richInlineVideoAnchoring`. Vì sao an toàn: chủ đề đã dàn phẳng theo khối (bước 2) ⇒ `scrollPosition` giữ đúng khối đầu màn hình (khung video đang ở đầu màn thì chính nó là mốc); ảnh có khung cố định từ cỡ khai / cỡ đầu tệp (bước 1) ⇒ ảnh phía trên không còn đổi từ 180 pt sang cỡ thật lúc ảnh về. Bài báo vốn dàn phẳng từ trước. Bộ neo còn là thứ thứ hai giành `contentOffset` với `scrollPosition` / `ForumPrependScrollKeeper`.
+- `RichScrollJitterLog` giữ (đổi cao lúc đứng yên / cuộn, ảnh đổi khung sau ô chờ, vị trí nhảy) — bỏ đếm lần neo / bỏ qua và phần trừ lần bù của bộ neo.
+- Giữ nguyên các vá vẫn cần: đóng băng số thời gian khi điều khiển ẩn / bài đang cuộn, thanh tua `yieldsVerticalDrag`, `trackingRichInlineVideoScroll()`, đọc bộ nhớ ngay lúc dựng hàng, `ForumPrependScrollKeeper`.
+- Rủi ro: ảnh **không** có cỡ khai mà nằm giữa đầu màn hình và video đang phát (cùng màn) vẫn đổi khung một lần khi đọc được cỡ ⇒ video dưới nó dịch một lần (như trình duyệt); log `🎞️ [RichVideo]` vẫn đếm để đối chiếu.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1330] - 2026-12-15
 
 ### refactor: diễn đàn — dàn phẳng chủ đề thành hàng lười theo khối (đầu bài · từng khối · cuối bài)
@@ -340,13 +352,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Lượt chạy đầu của `siri-shortcut.yml` (1.3.1301, run 49074317182): file sinh đúng (`plutil -lint` OK, 14 hành động) nhưng `shortcuts sign` lỗi ở cả hai chế độ — `anyone`: "In order to do this, you must be signed into iCloud"; `people-who-know-me`: "Shortcuts are shared using iCloud. To share this shortcut, sign in to iCloud first". Runner GitHub không đăng nhập Apple ID được.
 - Anh Bửu chọn tự dựng tay theo hướng dẫn trong app (không gửi file lên dịch vụ ký bên thứ ba HubSign) ⇒ xoá `.github/workflows/siri-shortcut.yml`. Giữ `Tools/siri-shortcut/build_shortcut.py` cho khi có Mac đăng nhập iCloud.
 - `.claude/rules/ci-release.md`: ghi lỗi ký trên CI để đừng thử lại.
-
-## [1.3.1301] - 2026-12-13
-
-### feat: file phím tắt Tàng Công Các Siri dựng sẵn — script sinh file, CI ký trên Mac rồi gửi Telegram
-
-- Anh Bửu: "tạo phím tắt rồi chia sẻ cho tôi đi" (không có Mac). iOS 15+ chỉ nhập file phím tắt đã ký, và chỉ ký được trên macOS (`shortcuts sign`).
-- `Tools/siri-shortcut/build_shortcut.py`: sinh file `.shortcut` chưa ký (plist nhị phân) đúng vòng lặp của trình đọc "Siri giọng hay (Phím tắt)" — Chờ 2 s → Lặp lại 9999 { Lấy nội dung URL hỏi việc → lấy `text` → Nếu có giá trị { Tạo âm thanh nói từ văn bản → lấy `id` → Thay thế `/siri/next` bằng `/siri/audio` → POST file tiếng tới `…&id=<id>` } } → tự chạy lại chính nó. URL hỏi việc (chứa mã bí mật của máy) là **câu hỏi khi thêm**: iOS hỏi dán URL lúc thêm phím tắt. Có bước tự kiểm biến / khối Lặp – Nếu trước khi ghi.
-- `.github/workflows/siri-shortcut.yml` (chạy khi đổi script / workflow trên `main`, hoặc chạy tay): sinh file → `plutil -lint` → `shortcuts sign` chế độ `anyone`, lỗi thì `people-who-know-me` (mỗi lượt cắt sau 180 s) → artifact `siri-shortcut` + gửi file đã ký qua Telegram kèm 3 bước cài; ký lỗi ⇒ tin báo kèm log, lượt chạy đỏ.
-- Không có trong file: tự động hoá "Khi mở LiveContainer" (iOS không cho chia sẻ — anh tạo tay), giọng Siri (chọn sau khi thêm).
-- Chưa kiểm: máy Mac của CI không đăng nhập Apple ID nên `shortcuts sign` có thể lỗi; khoá trong file theo trình biên dịch Cherri + tài liệu định dạng, chưa đối chiếu với file xuất từ máy thật — sai thì iOS báo lỗi lúc mở file hoặc hành động hiện ô trống.

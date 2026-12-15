@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1301] - 2026-12-13
+
+### feat: file phím tắt Tàng Công Các Siri dựng sẵn — script sinh file, CI ký trên Mac rồi gửi Telegram
+
+- Anh Bửu: "tạo phím tắt rồi chia sẻ cho tôi đi" (không có Mac). iOS 15+ chỉ nhập file phím tắt đã ký, và chỉ ký được trên macOS (`shortcuts sign`).
+- `Tools/siri-shortcut/build_shortcut.py`: sinh file `.shortcut` chưa ký (plist nhị phân) đúng vòng lặp của trình đọc "Siri giọng hay (Phím tắt)" — Chờ 2 s → Lặp lại 9999 { Lấy nội dung URL hỏi việc → lấy `text` → Nếu có giá trị { Tạo âm thanh nói từ văn bản → lấy `id` → Thay thế `/siri/next` bằng `/siri/audio` → POST file tiếng tới `…&id=<id>` } } → tự chạy lại chính nó. URL hỏi việc (chứa mã bí mật của máy) là **câu hỏi khi thêm**: iOS hỏi dán URL lúc thêm phím tắt. Có bước tự kiểm biến / khối Lặp – Nếu trước khi ghi.
+- `.github/workflows/siri-shortcut.yml` (chạy khi đổi script / workflow trên `main`, hoặc chạy tay): sinh file → `plutil -lint` → `shortcuts sign` chế độ `anyone`, lỗi thì `people-who-know-me` (mỗi lượt cắt sau 180 s) → artifact `siri-shortcut` + gửi file đã ký qua Telegram kèm 3 bước cài; ký lỗi ⇒ tin báo kèm log, lượt chạy đỏ.
+- Không có trong file: tự động hoá "Khi mở LiveContainer" (iOS không cho chia sẻ — anh tạo tay), giọng Siri (chọn sau khi thêm).
+- Chưa kiểm: máy Mac của CI không đăng nhập Apple ID nên `shortcuts sign` có thể lỗi; khoá trong file theo trình biên dịch Cherri + tài liệu định dạng, chưa đối chiếu với file xuất từ máy thật — sai thì iOS báo lỗi lúc mở file hoặc hành động hiện ô trống.
+
 ## [1.3.1300] - 2026-12-13
 
 ### docs: ghi chú tts.md cho trình đọc Siri giọng hay (Phím tắt)

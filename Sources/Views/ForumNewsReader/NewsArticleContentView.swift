@@ -60,7 +60,6 @@ struct NewsArticleContentView: View {
                 }
                 .scrollTargetLayout()
                 .padding(.horizontal, HeaderMetrics.horizontalMargin)
-                .richInlineVideoContent()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onToggleChrome)
             }

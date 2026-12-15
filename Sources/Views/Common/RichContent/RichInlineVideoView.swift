@@ -23,12 +23,9 @@ struct RichInlineVideoView: View {
     private let aspectRatio: CGFloat
     @State private var posterImage: UIImage?
     @State private var chrome = RichVideoChromeState()
-    /// Giữ khung đang phát đứng yên khi nội dung phía trên đổi cỡ (1.3.1296) — chỉ khi màn khai `richInlineVideoContent()`.
-    @State private var anchor = RichInlineVideoAnchor()
-    @Environment(\.richInlineVideoAnchoring) private var anchoring
 
-    /// Poster đã có trong bộ nhớ đệm ⇒ dựng ngay với đúng tỉ lệ (1.3.1282): `LazyVStack` gỡ rồi dựng lại hàng khi cuộn,
-    /// trước đây hàng mở ở 16:9 rồi mới nhảy sang tỉ lệ poster ⇒ bài giật giữa lúc cuộn.
+    /// Tỉ lệ đọc / chốt ngay lúc dựng, poster đã có trong bộ nhớ thì vẽ ngay (1.3.1282): `LazyVStack` gỡ rồi dựng lại hàng
+    /// khi cuộn — hàng dựng lại phải mở đúng cỡ từ khung đầu.
     init(src: String, poster: String, headers: [String: String], declaredSize: CGSize? = nil) {
         self.src = src
         self.poster = poster
@@ -45,43 +42,49 @@ struct RichInlineVideoView: View {
     }
 
     var body: some View {
-        ZStack {
-            Color.black
-            if let playback {
-                if playback.isFullscreen {
-                    posterLayer
-                    Label("Đang phát toàn màn", systemImage: "arrow.up.left.and.arrow.down.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(Color.black.opacity(0.55)))
-                } else {
-                    player(playback)
-                }
-            } else {
-                Button(action: start) {
-                    ZStack {
-                        posterLayer
-                        Image(systemName: "play.circle.fill")
-                            .font(.system(size: 48))
-                            .foregroundColor(.white.opacity(0.9))
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Phát video")
+        // Khung cỡ cố định: poster, mặt phát, điều khiển nằm trong lớp phủ — không đổi được cỡ khung.
+        RichMediaFrame(aspectRatio: aspectRatio) {
+            ZStack {
+                Color.black
+                content
             }
         }
-        .aspectRatio(aspectRatio, contentMode: .fit)
-        .frame(maxWidth: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
         .task(id: poster) { await loadPoster() }
         .onAppear { RichInlinePlaybackCenter.shared.noteInlineAppeared(src: src) }
         .onDisappear {
             chrome.cancelTimers()
             RichInlinePlaybackCenter.shared.noteInlineDisappeared(src: src)
+        }
+    }
+
+    @MainActor
+    @ViewBuilder
+    private var content: some View {
+        if let playback {
+            if playback.isFullscreen {
+                posterLayer
+                Label("Đang phát toàn màn", systemImage: "arrow.up.left.and.arrow.down.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(Color.black.opacity(0.55)))
+            } else {
+                player(playback)
+            }
+        } else {
+            Button(action: start) {
+                ZStack {
+                    posterLayer
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 48))
+                        .foregroundColor(.white.opacity(0.9))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Phát video")
         }
     }
 
@@ -112,7 +115,6 @@ struct RichInlineVideoView: View {
                 onRotate: nil
             )
         }
-        .richInlineVideoAnchored(anchor, enabled: anchoring)
         .onChange(of: playback.isPlaying) { _, playing in
             if playing { chrome.scheduleAutoHide(playback) } else { chrome.showControls(playback) }
         }
@@ -124,7 +126,7 @@ struct RichInlineVideoView: View {
     private func start() {
         guard playback == nil, let created = RichVideoPlayback(src: src, headers: headers) else { return }
         // Mốc cho log `🎞️ [RichVideo]` (1.3.1297): bài nhảy ngay lúc bấm hay về sau.
-        AppLogger.shared.log("🎞️ [RichVideo] Bấm ▶ phát tại chỗ (\(URL(string: src)?.host ?? "?"), khung giữ đứng yên: \(anchoring))")
+        AppLogger.shared.log("🎞️ [RichVideo] Bấm ▶ phát tại chỗ (\(URL(string: src)?.host ?? "?"), tỉ lệ khung \(String(format: "%.2f", aspectRatio)))")
         RichInlinePlaybackCenter.shared.activate(created)
         created.play()
         chrome.showControls(created)
