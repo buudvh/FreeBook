@@ -22,6 +22,9 @@ struct ExtensionLoadError: LocalizedError, CustomNSError, CustomStringConvertibl
     let failedFetchURL: String?
     /// URL request của `fetch` gần nhất (mọi status) trong lượt chạy.
     let lastFetchURL: String?
+    /// Mã lỗi `NSURLErrorDomain` của `fetch` lỗi (`failedFetchURL`), nếu lỗi do URLSession — vd -1003 không tìm thấy
+    /// máy chủ ⇒ màn lỗi gợi ý bật DNS mã hoá cho nguồn (`SourceErrorLink.isHostLookupFailure`).
+    var failedFetchErrorCode: Int? = nil
 
     var errorDescription: String? { underlying.localizedDescription }
     var failureReason: String? { (underlying as? LocalizedError)?.failureReason }
@@ -46,7 +49,12 @@ struct ExtensionLoadError: LocalizedError, CustomNSError, CustomStringConvertibl
         let failed = executor.lastFailedFetchURL
         let last = executor.lastFetchURL
         guard failed != nil || last != nil else { return error }
-        return ExtensionLoadError(underlying: error, failedFetchURL: failed, lastFetchURL: last)
+        return ExtensionLoadError(
+            underlying: error,
+            failedFetchURL: failed,
+            lastFetchURL: last,
+            failedFetchErrorCode: failed == nil ? nil : executor.lastFailedFetchErrorCode
+        )
     }
 
     /// Lỗi gốc nếu `error` là lớp bọc này, ngược lại chính `error`.

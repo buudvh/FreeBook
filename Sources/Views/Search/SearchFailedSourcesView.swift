@@ -67,6 +67,11 @@ struct SearchFailedSourcesView: View {
             }
             // Nút có kiểu riêng (`.bordered`) ⇒ `List` không kích hoạt mọi nút khi chạm thân hàng.
             .font(.subheadline)
+            if case .failed(_, let link) = state {
+                // Lỗi tra tên miền ⇒ bật DNS mã hoá riêng cho nguồn rồi thử lại riêng nguồn này (tự ẩn khi không hợp).
+                EncryptedDNSRetryButton(link: link, packageId: ext.packageId) { onRetry(ext.packageId) }
+                    .font(.subheadline)
+            }
         }
         .padding(.vertical, 4)
     }

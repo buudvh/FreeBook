@@ -22,6 +22,11 @@ import Foundation
 /// dạng bắt đầu bằng `/` (ghép theo `host`) — chữ trần như từ khoá thể loại không bao giờ thành URL.
 ///
 /// URL có thể mang query chứa token: hiển thị chỉ dùng `displayText` (host + path), **không** log `url`.
+///
+/// `isHostLookupFailure`: lỗi gốc là "không tìm thấy máy chủ" (`NSURLErrorCannotFindHost` -1003) / "tra DNS lỗi"
+/// (`NSURLErrorDNSLookupFailed` -1006) — kể cả khi script tự bắt `fetch` lỗi rồi ném lỗi riêng (mã lấy từ dấu vết fetch,
+/// `ExtensionLoadError.failedFetchErrorCode`). Màn lỗi dùng cờ này để gợi ý "Bật DNS mã hoá cho nguồn này rồi thử lại"
+/// (`EncryptedDNSRetryButton`). Lỗi mạng của engine Legado (`LegadoEngineError.network`) không giữ mã lỗi ⇒ chưa nhận ra.
 struct SourceErrorLink: Equatable, Hashable, Identifiable, Sendable {
     enum Origin: String, Sendable {
         /// `fetch` lỗi thật của lượt chạy script, hoặc URL request lỗi của engine Legado.
@@ -35,6 +40,8 @@ struct SourceErrorLink: Equatable, Hashable, Identifiable, Sendable {
     /// URL tuyệt đối đã kiểm (`http(s)`, có host, đã percent-encode) — mở nguyên văn trong trình duyệt.
     let url: String
     let origin: Origin
+    /// Lỗi gốc là lỗi tra tên miền (xem doc của type). Chỉ `resolve(from:…)` đặt.
+    private(set) var isHostLookupFailure = false
 
     /// Cho `fullScreenCover(item:)`.
     var id: String { url }
@@ -65,6 +72,31 @@ struct SourceErrorLink: Equatable, Hashable, Identifiable, Sendable {
 
     /// Như `resolve(from:fallback:host:)` nhưng thử lần lượt nhiều URL dự phòng (vd `category.input` rồi `sourceUrl`).
     static func resolve(from error: Error?, fallbacks: [String?], host: String? = nil) -> SourceErrorLink? {
+        guard var link = resolveURL(from: error, fallbacks: fallbacks, host: host) else { return nil }
+        link.isHostLookupFailure = error.map { Self.isHostLookupFailure($0) } ?? false
+        return link
+    }
+
+    /// Mã `NSURLErrorDomain` của lỗi tra tên miền.
+    private static let hostLookupErrorCodes: Set<Int> = [NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed]
+
+    /// `error` (hoặc fetch lỗi của lượt chạy script, hoặc một lỗi lồng trong `NSUnderlyingErrorKey`) là lỗi tra tên miền.
+    static func isHostLookupFailure(_ error: Error) -> Bool {
+        if let wrapped = error as? ExtensionLoadError, let code = wrapped.failedFetchErrorCode,
+           hostLookupErrorCodes.contains(code) {
+            return true
+        }
+        var current: NSError? = ExtensionLoadError.unwrapped(error) as NSError
+        var depth = 0
+        while let nsError = current, depth < 6 {
+            if nsError.domain == NSURLErrorDomain, hostLookupErrorCodes.contains(nsError.code) { return true }
+            current = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
+            depth += 1
+        }
+        return false
+    }
+
+    private static func resolveURL(from error: Error?, fallbacks: [String?], host: String?) -> SourceErrorLink? {
         if let error {
             if let wrapped = error as? ExtensionLoadError {
                 if let link = SourceErrorLink(url: wrapped.failedFetchURL, origin: .failedFetch) { return link }

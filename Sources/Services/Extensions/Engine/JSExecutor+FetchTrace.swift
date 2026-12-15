@@ -12,10 +12,15 @@ import Foundation
 ///   chuyển hướng / trang thử thách.
 /// - Xoá ở `beginExecution()` để executor dùng lại (tải truyện, TTS, ảnh comic) không rò URL của lượt trước.
 ///
+/// - Kèm **mã lỗi `NSURLErrorDomain`** của fetch lỗi đó (nếu lỗi do URLSession, vd -1003 không tìm thấy máy chủ): script
+///   thường tự bắt fetch lỗi rồi ném lỗi của nó ⇒ chỉ ở đây còn biết lỗi gốc là lỗi tra tên miền (màn lỗi gợi ý bật DNS
+///   mã hoá cho nguồn — `SourceErrorLink.isHostLookupFailure`).
+///
 /// URL có thể mang query chứa token ⇒ **không** log giá trị ở đây.
 final class JSFetchTrace: @unchecked Sendable {
     private let lock = NSLock()
     private var failedURL: String?
+    private var failedErrorCode: Int?
     private var lastURL: String?
 
     /// URL request của `fetch` lỗi gần nhất trong lượt chạy hiện tại; `nil` ⇒ chưa có fetch lỗi.
@@ -25,6 +30,13 @@ final class JSFetchTrace: @unchecked Sendable {
         return failedURL
     }
 
+    /// Mã lỗi `NSURLErrorDomain` của `fetch` lỗi gần nhất (`lastFailedFetchURL`); `nil` ⇒ lỗi HTTP / không do URLSession.
+    var lastFailedFetchErrorCode: Int? {
+        lock.lock()
+        defer { lock.unlock() }
+        return failedErrorCode
+    }
+
     /// URL request của `fetch` gần nhất (mọi status) trong lượt chạy hiện tại; `nil` ⇒ chưa fetch lần nào.
     var lastFetchURL: String? {
         lock.lock()
@@ -32,14 +44,15 @@ final class JSFetchTrace: @unchecked Sendable {
         return lastURL
     }
 
-    /// Ghi một fetch đã có kết quả cuối. URL rỗng ⇒ bỏ qua.
-    func record(url: String, status: Int) {
+    /// Ghi một fetch đã có kết quả cuối. URL rỗng ⇒ bỏ qua. `urlErrorCode` = mã `NSURLErrorDomain` của lỗi URLSession.
+    func record(url: String, status: Int, urlErrorCode: Int? = nil) {
         let trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         lock.lock()
         lastURL = trimmed
         if !(200...299).contains(status) {
             failedURL = trimmed
+            failedErrorCode = urlErrorCode
         }
         lock.unlock()
     }
@@ -48,6 +61,7 @@ final class JSFetchTrace: @unchecked Sendable {
     func reset() {
         lock.lock()
         failedURL = nil
+        failedErrorCode = nil
         lastURL = nil
         lock.unlock()
     }
@@ -60,10 +74,15 @@ extension JSExecutor {
     /// URL request của `fetch` gần nhất (mọi status) trong lượt chạy hiện tại (xem `JSFetchTrace`).
     public var lastFetchURL: String? { fetchTrace.lastFetchURL }
 
-    /// Hook cuối `_nativeSyncFetch`: ghi theo `status` của response **cuối cùng** script nhận. Trả lại `response` để
-    /// call site chỉ cần một dòng.
-    internal func tracingFetch(_ response: [String: Any], requestURL: String) -> [String: Any] {
-        fetchTrace.record(url: requestURL, status: response["status"] as? Int ?? 0)
+    /// Mã lỗi `NSURLErrorDomain` của `fetch` lỗi gần nhất trong lượt chạy hiện tại (xem `JSFetchTrace`).
+    public var lastFailedFetchErrorCode: Int? { fetchTrace.lastFailedFetchErrorCode }
+
+    /// Hook cuối `_nativeSyncFetch`: ghi theo `status` của response **cuối cùng** script nhận (+ mã lỗi URLSession nếu
+    /// có). Trả lại `response` để call site chỉ cần một dòng.
+    internal func tracingFetch(_ response: [String: Any], requestURL: String, error: Error? = nil) -> [String: Any] {
+        let nsError = error.map { $0 as NSError }
+        let urlErrorCode = nsError?.domain == NSURLErrorDomain ? nsError?.code : nil
+        fetchTrace.record(url: requestURL, status: response["status"] as? Int ?? 0, urlErrorCode: urlErrorCode)
         return response
     }
 }

@@ -36,15 +36,21 @@ struct ExtensionEncryptedDNSToggle: View {
         .disabled(globalEnabled || ext == nil)
     }
 
+    /// Ghi cờ DNS mã hoá riêng của một nguồn rồi báo `EncryptedDNSRepository` (bật / tắt proxy nội bộ + dò máy chủ). Dùng
+    /// chung cho công tắc này và nút "Bật DNS mã hoá cho nguồn này rồi thử lại" của màn lỗi (`EncryptedDNSRetryButton`).
+    /// Lỗi ⇒ log ❌ + toast, trả `false`.
     @MainActor
-    private static func save(packageId: String, name: String, _ value: Bool) {
+    @discardableResult
+    static func save(packageId: String, name: String, _ value: Bool) -> Bool {
         switch ExtensionTransactionCoordinator.shared.setEncryptedDNSEnabled(packageId: packageId, value ? true : nil) {
         case .success:
             AppLogger.shared.log("[ExtConfig] \(name): \(value ? "bật" : "tắt") DNS mã hoá riêng")
             EncryptedDNSRepository.shared.sourcesDidChange()
+            return true
         case .failure(let err):
             AppLogger.shared.log("❌ [ExtConfig] Lỗi lưu công tắc DNS mã hoá của \(name): \(err.localizedDescription)")
             ToastManager.shared.show(message: "Không lưu được công tắc DNS mã hoá: \(err.localizedDescription)", type: .error)
+            return false
         }
     }
 

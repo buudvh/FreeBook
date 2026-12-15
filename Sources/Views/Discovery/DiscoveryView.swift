@@ -287,6 +287,7 @@ struct DiscoveryView: View {
                                     message: discoveryError,
                                     link: discoveryErrorLink,
                                     openingLink: $openingErrorLink,
+                                    packageId: selectedExtension?.packageId,
                                     onRetry: { loadDiscoveryData() }
                                 )
                             } else {

@@ -38,6 +38,15 @@ extension ReaderView {
                 HStack(spacing: 10) { chapterErrorActions(failure: failure, viewModel: vm) }
                 VStack(spacing: 10) { chapterErrorActions(failure: failure, viewModel: vm) }
             }
+
+            // Lỗi tra tên miền ⇒ gợi ý bật DNS mã hoá riêng cho nguồn rồi tải lại (tự ẩn khi không hợp).
+            EncryptedDNSRetryButton(
+                link: failure.errorLink,
+                packageId: localBook?.extensionPackageId ?? extensionPackageId
+            ) {
+                vm.retryPendingNavigation()
+            }
+            .disabled(vm.isRetryingNavigation)
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

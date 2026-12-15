@@ -193,6 +193,10 @@ struct ComicReaderView: View {
                     actionButton("Thử lại", systemImage: "arrow.clockwise") { viewModel.retry() }
                     ErrorLinkButton(link: link, presenting: $openingErrorLink, style: .capsule)
                 }
+                EncryptedDNSRetryButton(link: link, packageId: launch.extensionPackageId, style: .capsule) {
+                    viewModel.retry()
+                }
+                .padding(.horizontal, 24)
             }
         case .empty:
             statusView {

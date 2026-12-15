@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1323] - 2026-12-15
+
+### feat: màn lỗi của nguồn gợi ý bật DNS mã hoá cho nguồn rồi thử lại khi không tìm thấy máy chủ
+
+- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 11): ở khối lỗi có "Thử lại" + "Mở link lỗi" (tải danh sách, trang chi tiết, chương), lỗi là không tìm thấy máy chủ (-1003) / tra DNS lỗi (-1006) — kể cả lỗi đi qua `fetch` của JS — thì có nút "Bật DNS mã hoá cho nguồn này rồi thử lại": bật cờ riêng của nguồn rồi thử lại; nguồn đã bật cờ thì ẩn.
+- Trả lời câu hỏi "cờ riêng có phụ thuộc công tắc chung không" (đọc `EncryptedDNSRepository`): **không**. `isNeeded` = công tắc chung **hoặc** có nguồn bật cờ; `sourcesDidChange()` làm mới không phải lúc mở app nên định tuyến máy chủ ngay (`route(resolver)`) và bật proxy nội bộ 127.0.0.1; `fetch` của JS chạy ngoài main chờ proxy sẵn cổng. Ngoại lệ: lần dò máy chủ trước lỗi (đang lùi về DNS thường, `activeResolver == nil`) thì cờ chưa có tác dụng tới khi dò lại thành công.
+- Mã lỗi đi qua JS: `JSFetchTrace` ghi thêm mã `NSURLErrorDomain` của fetch lỗi (`JSExecutor.tracingFetch(_:requestURL:error:)`, truyền `fetchError` ở `_nativeSyncFetch`); `ExtensionLoadError.failedFetchErrorCode` mang mã đó ra ngoài (script tự bắt fetch lỗi rồi ném lỗi riêng vẫn nhận ra).
+- `SourceErrorLink.isHostLookupFailure` (đặt trong `resolve(from:…)`): xét mã fetch của lớp bọc, rồi chuỗi `NSUnderlyingErrorKey` của lỗi gốc (tối đa 6 tầng) — mọi màn đã dựng link bằng `resolve` tự có cờ.
+- `EncryptedDNSRetryButton` (mới, `Views/Common/ErrorLink/`): chỉ hiện khi lỗi tra tên miền + biết nguồn + nguồn còn cài + chưa bật cờ + công tắc chung tắt; bấm ⇒ `ExtensionEncryptedDNSToggle.save` (đổi từ `private` thành helper dùng chung, trả `Bool`) ⇒ toast "Đã bật DNS mã hoá cho … — đang thử lại…" ⇒ đúng hành động "Thử lại" của màn. Kiểu `.bordered`, nền tối dùng `.capsule`.
+- Gắn ở: lỗi tải chương Reader (`ReaderView+Controls`), truyện tranh (`ComicReaderView`), Chi tiết truyện (`BookDetailView.errorView`), Mục lục (`BookDetailTOCErrorBlock`, thêm `packageId` qua `BookDetailTOCView`), danh mục Khám phá (`DiscoveryCatalogErrorView`), tab Trang chủ dạng section (`ExploreSectionsView`), tab thể loại (`DiscoveryCategoryTabView`), danh sách Thể loại / Xem thêm (`CategoryNovelsListView`), và trang "Nguồn lỗi" của tìm mọi nguồn (`SearchFailedSourcesView`).
+- Chưa phủ: nguồn Legado (`LegadoEngineSession+Fetch.engineError` đổi URLError thành `LegadoEngineError.network(url:message:)`, bỏ mã lỗi — đổi case này đụng 9 chỗ so khớp nên để sau), chân tải thêm `LoadMoreFooter`, khối lỗi trình phát phim / âm thanh (khung chật).
+- Chưa build (Windows), chưa thử máy (cần một nguồn bị nhà mạng chặn DNS để thấy nút).
+
 ## [1.3.1322] - 2026-12-15
 
 ### feat: Tìm kiếm — tìm tất cả nguồn báo nguồn lỗi, xem lý do và thử lại từng nguồn
@@ -366,13 +379,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Log `🔊 [TTSVolume] Đoạn N trình đọc|dự phòng <tool> ×hệ số ghìm=… mẫu=… ms` (theo công tắc log) — bước nhân chạy trên main lúc đưa đoạn vào trình phát, dòng này cho biết tốn bao nhiêu.
 - `TTSSettingsSliderRow` thêm tham số `valueText` (thẻ Âm lượng hiện "100%" thay kiểu "1,0×"). Ghi chú: `.claude/rules/tts.md` (đoạn Âm lượng mới), `AGENTS.md` (event center nghe qua `events()` — `PresentationEventChannel` của 1.3.1293).
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa nghe thử trên máy.
-
-## [1.3.1293] - 2026-12-12
-
-### fix: toast tải xong không hiện — kênh báo của phần tải, TTS, phim / nhạc không còn chết khi màn gốc bị dựng lại
-
-- Anh Bửu: "Xem lý do vì sao tải truyện xong ko có toast". Trung tâm thông báo ghi **mọi** toast mà không có dòng "Đã xong" (cũng không có dòng "Lỗi" / "Đã hủy" nào của phần tải) ⇒ event chưa bao giờ tới `ToastManager.show`; `markCompleted` vẫn phát event như cũ.
-- Nguyên nhân (đọc code, chưa xác nhận trên máy): `DownloadPresentationEventCenter` / `TTSPresentationEventCenter` / `MediaPresentationEventCenter` mỗi cái giữ **một** `AsyncStream` tạo lúc khởi động, `AppLaunchRootView` lặp `for await` trong `.task`. Task đang chờ `next()` bị huỷ (màn gốc bị dựng lại — iOS ngắt rồi nối lại scene khi app nằm nền lâu, scene phụ của Hình trong hình…) ⇒ `AsyncStream` tự `finish()` vĩnh viễn, vòng nghe mới nhận `nil` ngay ⇒ mọi toast của kênh đó mất tới khi mở lại app.
-- Sửa: `PresentationEventChannel` (mới, `Common/Utils/`) — `events()` cấp mỗi vòng nghe một stream riêng, vòng nghe kết thúc thì tự gỡ; mỗi event chỉ tới người đăng ký **sau cùng** còn sống (hai màn gốc không làm toast hiện hai lần); chưa ai nghe thì giữ tối đa 20 event cho người nghe kế. Ba event center dùng kênh này (`stream` ⇒ `events()`), `AppLaunchRootView` đổi ba chỗ `for await`.
-- Log `📣 [PresentationEvents] <kênh>: người nghe mới …` khi có người đăng ký lần thứ hai trở đi (theo công tắc log) — thấy dòng này là màn gốc đã bị dựng lại, đúng tình huống từng làm mất toast.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

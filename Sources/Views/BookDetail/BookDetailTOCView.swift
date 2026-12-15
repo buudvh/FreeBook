@@ -9,6 +9,8 @@ struct BookDetailTOCView: View {
     /// Link "Mở link lỗi" của `tocErrorMessage`; `BookDetailView` gắn `.errorLinkBrowser` cho `openingErrorLink`.
     let tocErrorLink: SourceErrorLink?
     @Binding var openingErrorLink: SourceErrorLink?
+    /// Nguồn của truyện — nút "Bật DNS mã hoá cho nguồn này rồi thử lại" của khối lỗi mục lục.
+    let extensionPackageId: String
     let isLoadingTOC: Bool
     let localBook: Book?
     let filteredLocalChapters: [Chapter]
@@ -141,6 +143,7 @@ struct BookDetailTOCView: View {
                         message: tocErrorMessage,
                         link: tocErrorLink,
                         openingLink: $openingErrorLink,
+                        packageId: extensionPackageId,
                         onReload: onLoadTOCDataOnly
                     )
                 } else {

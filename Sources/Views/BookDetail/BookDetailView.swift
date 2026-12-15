@@ -420,6 +420,11 @@ struct BookDetailView: View {
                 .buttonStyle(.bordered)
                 ErrorLinkButton(link: detailErrorLink, presenting: $openingDetailErrorLink, style: .bordered)
             }
+            // Lỗi tra tên miền ⇒ bật DNS mã hoá riêng cho nguồn rồi thử lại như "Thử lại" (kèm mục lục nếu cũng lỗi).
+            EncryptedDNSRetryButton(link: detailErrorLink, packageId: extensionPackageId) {
+                loadBookDetailOnly()
+                if !tocErrorMessage.isEmpty { loadTOCDataOnly() }
+            }
         }
         .padding()
         .frame(maxHeight: .infinity)
@@ -577,6 +582,7 @@ struct BookDetailView: View {
                     tocErrorMessage: tocErrorMessage,
                     tocErrorLink: tocErrorLink,
                     openingErrorLink: $openingTOCErrorLink,
+                    extensionPackageId: extensionPackageId,
                     isLoadingTOC: isLoadingTOC,
                     localBook: localBook,
                     filteredLocalChapters: filteredLocalChapters,

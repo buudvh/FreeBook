@@ -399,7 +399,7 @@ public final class JSExecutor: @unchecked Sendable {
             let finalResponse = self.applyingFetchBrowserFallback(to: response, request: request, error: fetchError, timedOut: waitResult == .timedOut && statusCode == 408)
             self.fetchTiming?.recordFetch(url: resolvedUrlString, original: response, delivered: finalResponse,
                                           bytes: responseByteCount, startedAt: fetchStartedAt)
-            return self.tracingFetch(finalResponse, requestURL: resolvedUrlString)
+            return self.tracingFetch(finalResponse, requestURL: resolvedUrlString, error: fetchError)
         }
         context.setObject(syncFetchBlock, forKeyedSubscript: "_nativeSyncFetch" as NSCopying & NSObjectProtocol)
 

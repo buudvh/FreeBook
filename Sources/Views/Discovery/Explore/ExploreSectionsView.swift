@@ -116,6 +116,12 @@ struct ExploreSectionsView: View {
                     ErrorLinkButton(link: errorLink, presenting: $openingErrorLink, style: .bordered)
                 }
             }
+            if isError {
+                EncryptedDNSRetryButton(link: errorLink, packageId: ext.packageId) {
+                    Task { await load() }
+                }
+                .padding(.horizontal, 24)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 80)

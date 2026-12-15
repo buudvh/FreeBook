@@ -7,6 +7,8 @@ struct DiscoveryCatalogErrorView: View {
     let message: String
     let link: SourceErrorLink?
     @Binding var openingLink: SourceErrorLink?
+    /// Nguồn đang xem — nút "Bật DNS mã hoá cho nguồn này rồi thử lại" (`EncryptedDNSRetryButton`).
+    var packageId: String? = nil
     /// Tải lại danh mục (`DiscoveryView.loadDiscoveryData`).
     let onRetry: () -> Void
 
@@ -30,6 +32,8 @@ struct DiscoveryCatalogErrorView: View {
                 .buttonStyle(.bordered)
                 ErrorLinkButton(link: link, presenting: $openingLink, style: .bordered)
             }
+            EncryptedDNSRetryButton(link: link, packageId: packageId, onRetry: onRetry)
+                .padding(.horizontal)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.vertical, 80)

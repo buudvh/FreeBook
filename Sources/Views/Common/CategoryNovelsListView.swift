@@ -109,6 +109,10 @@ struct CategoryNovelsListView: View {
                         .buttonStyle(.bordered)
                         ErrorLinkButton(link: loader.errorLink, presenting: $openingErrorLink, style: .bordered)
                     }
+                    EncryptedDNSRetryButton(link: loader.errorLink, packageId: extensionPackageId) {
+                        Task { await loader.loadInitial() }
+                    }
+                    .padding(.horizontal)
                 }
                 .frame(maxHeight: .infinity)
             } else {

@@ -99,6 +99,10 @@ struct DiscoveryCategoryTabView: View {
                         .buttonStyle(.bordered)
                         ErrorLinkButton(link: loader.errorLink, presenting: $openingErrorLink, style: .bordered)
                     }
+                    EncryptedDNSRetryButton(link: loader.errorLink, packageId: packageId) {
+                        Task { await loader.loadInitial() }
+                    }
+                    .padding(.horizontal)
                     Spacer()
                 }
                 .frame(maxHeight: .infinity)

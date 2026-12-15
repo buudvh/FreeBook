@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1293] - 2026-12-12
+
+### fix: toast tải xong không hiện — kênh báo của phần tải, TTS, phim / nhạc không còn chết khi màn gốc bị dựng lại
+
+- Anh Bửu: "Xem lý do vì sao tải truyện xong ko có toast". Trung tâm thông báo ghi **mọi** toast mà không có dòng "Đã xong" (cũng không có dòng "Lỗi" / "Đã hủy" nào của phần tải) ⇒ event chưa bao giờ tới `ToastManager.show`; `markCompleted` vẫn phát event như cũ.
+- Nguyên nhân (đọc code, chưa xác nhận trên máy): `DownloadPresentationEventCenter` / `TTSPresentationEventCenter` / `MediaPresentationEventCenter` mỗi cái giữ **một** `AsyncStream` tạo lúc khởi động, `AppLaunchRootView` lặp `for await` trong `.task`. Task đang chờ `next()` bị huỷ (màn gốc bị dựng lại — iOS ngắt rồi nối lại scene khi app nằm nền lâu, scene phụ của Hình trong hình…) ⇒ `AsyncStream` tự `finish()` vĩnh viễn, vòng nghe mới nhận `nil` ngay ⇒ mọi toast của kênh đó mất tới khi mở lại app.
+- Sửa: `PresentationEventChannel` (mới, `Common/Utils/`) — `events()` cấp mỗi vòng nghe một stream riêng, vòng nghe kết thúc thì tự gỡ; mỗi event chỉ tới người đăng ký **sau cùng** còn sống (hai màn gốc không làm toast hiện hai lần); chưa ai nghe thì giữ tối đa 20 event cho người nghe kế. Ba event center dùng kênh này (`stream` ⇒ `events()`), `AppLaunchRootView` đổi ba chỗ `for await`.
+- Log `📣 [PresentationEvents] <kênh>: người nghe mới …` khi có người đăng ký lần thứ hai trở đi (theo công tắc log) — thấy dòng này là màn gốc đã bị dựng lại, đúng tình huống từng làm mất toast.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1292] - 2026-12-11
 
 ### fix: Nghe diễn đàn / tin tức — chạm đĩa mở đúng màn, giữ token trang, cờ dịch khớp màn

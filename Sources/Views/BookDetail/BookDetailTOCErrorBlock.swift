@@ -7,6 +7,8 @@ struct BookDetailTOCErrorBlock: View {
     let message: String
     let link: SourceErrorLink?
     @Binding var openingLink: SourceErrorLink?
+    /// Nguồn của truyện — nút "Bật DNS mã hoá cho nguồn này rồi thử lại" (`EncryptedDNSRetryButton`).
+    var packageId: String? = nil
     let onReload: () -> Void
 
     var body: some View {
@@ -21,6 +23,7 @@ struct BookDetailTOCErrorBlock: View {
                     .buttonStyle(.bordered)
                 ErrorLinkButton(link: link, presenting: $openingLink, style: .bordered)
             }
+            EncryptedDNSRetryButton(link: link, packageId: packageId, onRetry: onReload)
         }
         .padding(.horizontal)
         .padding(.vertical, 20)
