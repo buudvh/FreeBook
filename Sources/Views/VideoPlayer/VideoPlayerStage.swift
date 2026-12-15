@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Khung phim (dọc 16:9 hoặc toàn màn), xếp lớp từ dưới lên:
 /// hình (`VideoPlayerSurfaceView`) hoặc trang nhúng → phụ đề (mềm, hoặc bản dịch phụ đề cứng `VideoHardSubtitleOverlay`) → cử chỉ → trạng thái nạp/lỗi → điều khiển → nút
-/// "Bỏ qua" → HUD cử chỉ → thông báo tự đổi link (`playbackNotice`) → bảng danh sách tập (toàn màn).
+/// "Bỏ qua" + chip một nút (`seekChip`) → HUD cử chỉ → thông báo tự đổi link (`playbackNotice`) → bảng danh sách tập (toàn màn).
 ///
 /// Trang nhúng cần chạm trực tiếp nên khi nhúng không có lớp cử chỉ, chỉ còn thanh trên.
 /// Toàn màn: hình, nền và lớp cử chỉ tràn qua vùng an toàn (tai thỏ, home indicator); điều khiển vẫn nằm trong vùng an
@@ -66,6 +66,9 @@ struct VideoPlayerStage: View {
 
             if !controller.isTouchLocked {
                 VideoSkipSegmentButton(session: session, isFullscreen: isFullscreen)
+                if let chip = session.seekChip.chip {
+                    seekChip(chip)
+                }
             }
 
             VideoPlayerGestureHUD(feedback: controller.feedback)
@@ -83,9 +86,27 @@ struct VideoPlayerStage: View {
         }
         .animation(.easeInOut(duration: 0.25), value: controller.showsEpisodePanel)
         .animation(.easeInOut(duration: 0.25), value: session.playbackNotice)
+        .animation(.easeInOut(duration: 0.25), value: session.seekChip.chip)
     }
 
     private var bleedEdges: Edge.Set { isFullscreen ? .all : [] }
+
+    /// Chip "Đã bỏ qua mở đầu · Xem lại" (`session.seekChip`): góc dưới **trái**, cùng độ cao với nút "Bỏ qua" (góc dưới
+    /// phải) để không đè nhau và không che thanh tua. Chỉ viên chip nhận chạm.
+    private func seekChip(_ chip: MediaSeekChip) -> some View {
+        VStack {
+            Spacer(minLength: 0)
+            HStack {
+                MediaSeekChipView(chip: chip, timeText: VideoTimelineRow.format) {
+                    session.performSeekChipAction(chip.id)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(.leading, 12)
+        .padding(.bottom, isFullscreen ? 96 : 84)
+        .transition(.opacity)
+    }
 
     /// Nằm dưới thanh trên, không nhận chạm (cả khi đang nhúng trang).
     private func noticeBanner(_ text: String) -> some View {

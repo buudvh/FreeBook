@@ -99,6 +99,8 @@ final class VideoPlaybackSession {
     var embedPauseRequest = 0
     /// Thông báo ngắn trên khung phim khi tự đổi link vì mất tiếng; `nil` = không hiện. Tự ẩn sau vài giây.
     var playbackNotice: String?
+    /// Chip một nút trên khung phim ("Đã bỏ qua mở đầu · Xem lại" — `+AutoSkip`); xoá ở mỗi lượt nạp và `stop()`.
+    let seekChip = MediaSeekChipState()
     /// Mức chất lượng của item đang phát (HLS ≥ 2 mức, cao → thấp); rỗng ⇒ menu không có mục Chất lượng (`+Quality`).
     var qualityOptions: [VideoQualityOption] = []
     /// Lựa chọn của người dùng, nhớ theo tiện ích (`VideoQualityPreferenceStore`); `nil` = Tự động.
@@ -159,6 +161,8 @@ final class VideoPlaybackSession {
     @ObservationIgnored var lifecycleTokens: [NSObjectProtocol] = []
     @ObservationIgnored var cues: [VideoSubtitleCue] = []
     @ObservationIgnored var timeSkips: [VideoTimeSkip] = []
+    /// Đoạn `timeSkip` đã tự bỏ trong tập đang xem — một lần mỗi tập (`+AutoSkip`).
+    @ObservationIgnored var autoSkipMemory = VideoAutoSkipMemory()
     /// Giây cần tua tới khi item sẵn sàng (chỉ khi > 5 giây); dùng xong thì về `nil`.
     @ObservationIgnored var pendingResumeSeconds: Int?
     @ObservationIgnored var wasPlaying = false

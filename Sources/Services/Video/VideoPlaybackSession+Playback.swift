@@ -312,6 +312,7 @@ extension VideoPlaybackSession {
         guard launch != nil, embedContent == nil, seconds.isFinite else { return }
         if abs(currentSeconds - seconds) >= 0.2 { currentSeconds = max(0, seconds) }
         refreshTimeline()
+        guard !autoSkipIfNeeded(at: seconds) else { return } // đã tua / sang tập ⇒ giây của tick này đã cũ
         updateSkipTarget(at: seconds)
         updateCue(at: seconds)
         if player.timeControlStatus == .playing,

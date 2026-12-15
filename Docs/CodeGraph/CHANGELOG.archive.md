@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1286] - 2026-12-11
+
+### feat: diễn đàn & tin tức — bôi đen chữ trong bài, bong bóng một hàng Copy · Dịch · Tìm
+
+- Anh Bửu (duyệt mockup qua /restate): "thêm các option bôi đen của reader cho tin tức/diễn đàn. Trừ ghi chú và dấu trang/phiên âm", "tái cấu trúc thành 1 hàng"; màn chưa có TTS và chữ bài chưa qua lọc rác nên anh chọn bỏ thêm Nghe, Thay thế, Xoá ⇒ còn **Copy · Dịch · Tìm**. Menu hai hàng của Reader giữ nguyên.
+- Đoạn / tiêu đề của bài (kể cả trong trích dẫn, danh sách) vẽ bằng `RichSelectableText` khi màn đọc gắn `RichTextSelectionController` vào môi trường: khuôn text view của Reader (`AutoSizingTextView` TextKit 1, chặn menu hệ thống, báo vùng chọn sau 0,12 s, bong bóng đi theo khi cuộn), link vẫn mở trình duyệt trong app. Chữ đổi (dịch xong, đổi gốc / dịch) ⇒ bỏ vùng chọn. Chưa bôi đen được: đoạn có ảnh cỡ chữ, ô bảng, chú thích ảnh, tên chủ đề / người, bình luận.
+- `ForumNewsSelectionMenu`: một hàng 3 ô, ô / nền / chỗ đặt tách ra dùng chung với Reader (`SelectionMenuItemLabel`, `.selectionMenuBubble()`, `SelectionMenuPlacement` — `FloatingSelectionMenu` gọi lại các mảnh này, hình không đổi). Copy chép chữ đang bôi đen; Tìm tra Google trong trình duyệt của màn; Dịch mở panel Dịch của truyện tranh (`ComicDefinitionSheet`, thêm `Request.initialSelection`): câu gốc = chữ khối sau phồn → giản, vùng chọn ánh xạ về câu gốc (`ForumNewsTextTranslator.definitionRequest` — bản QT dựng lại span bằng `contentWithMapping`, bản dịch tiện ích ⇒ chọn cả câu), khối không có chữ Hán ⇒ toast.
+- Xem chữ gốc của một khối đổi từ nhấn giữ sang **chạm đúp** (`RichContentView.OriginalToggle`) vì nhấn giữ nay để bôi đen.
+- Sửa kèm: `ForumNewsTextTranslator.sync` bỏ bản QT đã nhớ khi `TranslationDisplayRevision` đổi — trước đó sửa từ điển / rule (Từ điển truyện, nay cả panel Dịch) xong bài vẫn hiện bản dịch cũ.
+- Chưa build được (Windows), chưa thử trên máy: cử chỉ chạm đúp / chạm ẩn header trên text view UIKit, link, vị trí bong bóng. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1285] - 2026-12-11
 
 ### fix: mục lục — viên "về chương đang đọc" hiện / ẩn tức thì, không làm giật danh sách

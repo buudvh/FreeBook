@@ -2,6 +2,22 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1316] - 2026-12-15
+
+### feat: trình phát phim — tự bỏ qua mở đầu / kết thúc theo tiện ích
+
+- Anh Bửu duyệt mục 6 của plan cải tiến 15/12: "Tự bỏ qua mở đầu / kết thúc" — công tắc theo tiện ích, tới đoạn mở đầu thì tự tua và hiện "Đã bỏ qua mở đầu · Xem lại".
+- Công tắc "Tự bỏ qua mở đầu / kết thúc" ở ngăn kéo ⋯ của màn xem phim, ngay sau "Tự sang phim đề xuất" (`VideoAutoSkipDrawerRow`); nhớ theo tiện ích (`VideoAutoSkipPreferenceStore`, khoá `videoAutoSkipSegmentsByPackage`, khuôn `VideoHardSubtitlePreferenceStore`), mặc định tắt; ẩn khi đang nhúng trang.
+- Dùng `timeSkips` sẵn có của track (bản phim đã tải lấy từ manifest). Hợp đồng tiện ích chỉ có `{fromTime, toTime}`, không nói đoạn là mở đầu hay kết thúc ⇒ suy theo vị trí trong tập (`VideoSkipSegmentKind`): đoạn kết thúc trước mốc 1/3 tập = mở đầu; đoạn bắt đầu từ mốc 2/3 tập = kết thúc; chưa biết độ dài tập hoặc đoạn nằm giữa tập = không rõ ⇒ không tự bỏ, giữ nút "Bỏ qua" như cũ. Ngưỡng là giá trị khởi điểm.
+- Tick 0,5 giây (`VideoPlaybackSession+AutoSkip.autoSkipIfNeeded`, gọi trước `updateSkipTarget` ở `+Playback.handleTick`) chỉ tự bỏ khi phim native đang phát, đầu phát vừa đi vào đoạn (cách đầu đoạn ≤ 3 giây — tự kéo vào giữa đoạn thì để yên), công tắc của tiện ích đang bật, và đoạn chưa xử lý trong tập này.
+- Mở đầu ⇒ tua tới cuối đoạn + chip "Đã bỏ qua mở đầu · Xem lại" góc dưới trái khung phim (nút "Bỏ qua" vẫn ở góc dưới phải); chip tự ẩn sau 5 giây. Bấm "Xem lại" ⇒ tua về đầu đoạn, đoạn đó không tự bỏ lại trong tập này (nút "Bỏ qua" hiện như thường).
+- Kết thúc ⇒ hết tập app sẽ tự sang tập kế / mục kế của playlist (`canPlayNext`, không hẹn giờ "Hết tập") thì sang luôn bằng đúng nhánh hết tập `advanceAfterEpisodeEnded`, tập mới phát thì báo "Đã bỏ qua kết thúc tập trước"; không thì tua tới cuối đoạn + chip "Đã bỏ qua kết thúc · Xem lại" (đoạn sát cuối tập ⇒ hết tập tự nhiên, chuỗi hẹn giờ / tự sang phim đề xuất chạy như cũ). App không có công tắc "tự sang tập" riêng — tập kế luôn tự phát khi hết tập, trừ hẹn giờ "Hết tập".
+- "Một lần mỗi tập": `VideoAutoSkipMemory` nhớ đoạn đã xử lý theo lượt mở phim + chỉ số tập ⇒ đổi tập / đóng rồi mở lại thì làm mới; nạp lại cùng tập (đổi server, thử lại, bản tải ↔ trực tuyến, dự phòng mất tiếng) vẫn giữ.
+- Chip dùng chung cho mục 7 (chip "Tiếp tục từ … · Xem từ đầu"): model `MediaSeekChip` + trạng thái `MediaSeekChipState` (`Services/Media/`, khuôn `playbackNotice`: chip mới thay chip cũ, xoá ở mỗi lượt nạp và `stop()` qua `resetPlaybackSource`), view `MediaSeekChipView` (`Views/Common/`). Cửa sổ phim nhỏ hiện chữ của chip (không nút) khi không có dòng báo khác (`VideoMiniPlayerNotice`).
+- Log `⏭️ [VideoPlayer] Tự bỏ qua mở đầu / kết thúc (từ–đến / độ dài)`, `⏪ [VideoPlayer] Chip «Xem lại»`.
+- Rủi ro: đoạn mở đầu của tiện ích dài quá 1/3 tập (phim rất ngắn) hoặc kết thúc bắt đầu trước 2/3 tập sẽ bị coi là không rõ; sang tập kế ngay ở đoạn kết thúc nghĩa là bỏ luôn phần sau đoạn đó (đoạn xem trước tập sau).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1315] - 2026-12-15
 
 ### feat: Name từ tiện ích — nút "Tìm" cạnh ô tên truyện
@@ -343,14 +359,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Danh sách trang diễn đàn: viên "về trang đang đọc" bỏ lề phải / dưới cộng thêm lần hai (viên đã tự đệm `trailingInset` / `bottomInset`) ⇒ cùng chỗ với mục lục Reader / sheet nghe.
 - Chưa sửa, cần thử trên máy: chạm đúp xem gốc có kèm bôi đen một từ không; chạm chữ có còn ẩn / hiện header không (và trễ ~0,3 s do chờ chạm đúp); lớp bắt chạm ra ngoài chặn kéo tay nắm vùng chọn (giống Reader).
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1286] - 2026-12-11
-
-### feat: diễn đàn & tin tức — bôi đen chữ trong bài, bong bóng một hàng Copy · Dịch · Tìm
-
-- Anh Bửu (duyệt mockup qua /restate): "thêm các option bôi đen của reader cho tin tức/diễn đàn. Trừ ghi chú và dấu trang/phiên âm", "tái cấu trúc thành 1 hàng"; màn chưa có TTS và chữ bài chưa qua lọc rác nên anh chọn bỏ thêm Nghe, Thay thế, Xoá ⇒ còn **Copy · Dịch · Tìm**. Menu hai hàng của Reader giữ nguyên.
-- Đoạn / tiêu đề của bài (kể cả trong trích dẫn, danh sách) vẽ bằng `RichSelectableText` khi màn đọc gắn `RichTextSelectionController` vào môi trường: khuôn text view của Reader (`AutoSizingTextView` TextKit 1, chặn menu hệ thống, báo vùng chọn sau 0,12 s, bong bóng đi theo khi cuộn), link vẫn mở trình duyệt trong app. Chữ đổi (dịch xong, đổi gốc / dịch) ⇒ bỏ vùng chọn. Chưa bôi đen được: đoạn có ảnh cỡ chữ, ô bảng, chú thích ảnh, tên chủ đề / người, bình luận.
-- `ForumNewsSelectionMenu`: một hàng 3 ô, ô / nền / chỗ đặt tách ra dùng chung với Reader (`SelectionMenuItemLabel`, `.selectionMenuBubble()`, `SelectionMenuPlacement` — `FloatingSelectionMenu` gọi lại các mảnh này, hình không đổi). Copy chép chữ đang bôi đen; Tìm tra Google trong trình duyệt của màn; Dịch mở panel Dịch của truyện tranh (`ComicDefinitionSheet`, thêm `Request.initialSelection`): câu gốc = chữ khối sau phồn → giản, vùng chọn ánh xạ về câu gốc (`ForumNewsTextTranslator.definitionRequest` — bản QT dựng lại span bằng `contentWithMapping`, bản dịch tiện ích ⇒ chọn cả câu), khối không có chữ Hán ⇒ toast.
-- Xem chữ gốc của một khối đổi từ nhấn giữ sang **chạm đúp** (`RichContentView.OriginalToggle`) vì nhấn giữ nay để bôi đen.
-- Sửa kèm: `ForumNewsTextTranslator.sync` bỏ bản QT đã nhớ khi `TranslationDisplayRevision` đổi — trước đó sửa từ điển / rule (Từ điển truyện, nay cả panel Dịch) xong bài vẫn hiện bản dịch cũ.
-- Chưa build được (Windows), chưa thử trên máy: cử chỉ chạm đúp / chạm ẩn header trên text view UIKit, link, vị trí bong bóng. `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

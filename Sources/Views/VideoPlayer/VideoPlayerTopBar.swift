@@ -235,7 +235,8 @@ struct VideoPlayerTopBar: View {
         .accessibilityLabel("Thêm")
     }
 
-    /// Đầu ngăn kéo: công tắc "Tự phát khi mở phim" và "Tự sang phim đề xuất" (lưới chỉ dành cho chọn một-trong-nhiều),
+    /// Đầu ngăn kéo: công tắc "Tự phát khi mở phim", "Tự sang phim đề xuất" và "Tự bỏ qua mở đầu / kết thúc" (theo tiện
+    /// ích — `VideoAutoSkipDrawerRow`; lưới chỉ dành cho chọn một-trong-nhiều),
     /// rồi "Hẹn giờ tắt" (mở sheet; ẩn khi đang nhúng trang mà chưa hẹn — trang nhúng không đếm được giờ phát).
     /// Sau đó ba menu con cũ (Khung hình / Server / Chất lượng) ⇒ ba lưới
     /// chọn 3 cột (`VideoPlayerOptionGrid`): bấm là áp dụng ngay, ngăn kéo vẫn mở.
@@ -248,6 +249,7 @@ struct VideoPlayerTopBar: View {
         let showsQuality = session.embedContent == nil && session.hasPlayableItem && !session.qualityOptions.isEmpty
         SideDrawerToggleRow("Tự phát khi mở phim", systemImage: "play.circle", isOn: $autoplayOnOpen)
         SideDrawerToggleRow("Tự sang phim đề xuất", systemImage: "forward.end.circle", isOn: $autoNextSuggest)
+        VideoAutoSkipDrawerRow(packageId: session.launch?.extensionPackageId, isAvailable: session.embedContent == nil && session.launch != nil)
         if session.embedContent == nil || session.sleepTimer.isActive {
             SideDrawerActionRow("Hẹn giờ tắt", systemImage: "timer", detail: session.sleepTimer.modeSummary ?? "Tắt") {
                 controller.showsSleepTimerSheet = true

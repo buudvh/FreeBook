@@ -60,6 +60,7 @@ extension VideoPlaybackSession {
         noticeTask?.cancel()
         noticeTask = nil
         if playbackNotice != nil { playbackNotice = nil }
+        seekChip.clear()
     }
 
     /// Dòng báo chờ của `open(startNotice:)` (tự sang phim đề xuất) — hiện khi phim mới bắt đầu phát.
