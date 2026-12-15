@@ -105,7 +105,7 @@ enum RichMarkdownParser {
         let ns = line as NSString
         guard let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)),
               let url = RichContentParser.absolute(ns.substring(with: match.range(at: 2)), baseURL: baseURL) else { return nil }
-        return .image(url: url, caption: ns.substring(with: match.range(at: 1)))
+        return .image(url: url, caption: ns.substring(with: match.range(at: 1)), size: nil)
     }
 
     /// Chữ trong dòng: link `[chữ](url)`, `**đậm**`, `*nghiêng*` / `_nghiêng_`, `` `mã` ``.

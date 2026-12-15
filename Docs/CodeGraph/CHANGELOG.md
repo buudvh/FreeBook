@@ -2,6 +2,21 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1329] - 2026-12-15
+
+### refactor: diễn đàn & tin tức — ảnh giảm cỡ ngoài main, khung ảnh / video cỡ cố định từ cỡ khai hoặc đầu tệp ảnh
+
+- Anh Bửu (kế hoạch 2026-12-15 mục 8, phần A): ảnh / video trong diễn đàn làm khung nhảy, bài tự trôi, ảnh tràn đè chữ; duyệt tái cấu trúc thay vì vá thêm. Đây là bước 1: tải ảnh + khung cỡ cố định.
+- `RichImageLoader` (mới, `Services/RichContent/`, actor theo khuôn `ComicImageLoader` / `CoverImageLoader`): tải dạng dòng byte, đọc cỡ gốc từ thuộc tính `CGImageSource` khi mới về vài KB (trước khi giải mã), giảm cỡ bằng ImageIO ngoài main (cột 1320 px, ô lưới 600 px, ảnh cỡ chữ 160 px, trình xem ảnh bản đủ cỡ có trần điểm ảnh), `NSCache` theo dung lượng (64 MB, khoá = URL + bề ngang), gộp request trùng (huỷ một người chờ chỉ người đó nhận `CancellationError`, lượt tải dừng khi người chờ cuối rời đi), trần 4 request đồng thời, log lỗi `❌ [RichImage]` gộp theo host + lý do.
+- `RichImageSizeStore` (mới): cỡ gốc ảnh theo URL (không nhả) + tỉ lệ khung video chốt một lần theo `src`.
+- `RichBlock.image` / `.media` thêm `size: MediaSize?` — cỡ khai trong HTML (`width` / `height`, `data-width` / `data-height`, `style` px) đọc ở `RichContentParser.declaredSize`; Markdown không có cỡ.
+- `RichMediaFrame` (mới): khung tỉ lệ cố định `Color.clear.aspectRatio + overlay` — nội dung bên trong không đổi được cỡ khung; luôn kẹp theo bề ngang cột.
+- `RichRemoteImage` viết lại: chốt khung lúc dựng theo cỡ khai → cỡ gốc đã biết → ô chờ, đổi một lần khi loader đọc được cỡ đầu tệp; ảnh về vẽ `.fit` trong khung đã chốt. Giữ luật 1.3.1279 (không phóng quá cỡ thật, cạnh ≤ 120 px là icon đứng đầu dòng) — tính theo cỡ gốc.
+- `RichInlineVideoView`: tỉ lệ khung chốt một lần (cỡ khai → cỡ gốc poster đã biết → 16:9, kẹp 4:5 … 2:1), poster tải về sau / bấm ▶ không đổi tỉ lệ; poster qua loader mới.
+- `RichInlineParagraphView` (ảnh cỡ chữ, luật ảnh to theo cỡ gốc), `RichImageGridView` (ô lưới), `RichImageViewer` (bản đủ cỡ) chuyển sang loader mới; xoá `RichImageCache` (giải mã nguyên cỡ bằng `UIImage(data:)`, không gộp request, không trần).
+- Rủi ro: ảnh không có cỡ khai mà host trả chậm vẫn đổi khung một lần (ô chờ 180 pt → cỡ thật) — nay sớm hơn (đầu tệp, không chờ cả ảnh); video khai cỡ dọc bị kẹp 4:5 như cũ. Vá neo khung video (`RichInlineVideoAnchor`) còn nguyên, gỡ ở bước sau.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1328] - 2026-12-15
 
 ### feat: trình duyệt — tải file về, loại app dùng được thì nhập luôn (Kệ, tiện ích, giọng vtts, sao lưu)
@@ -330,20 +345,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - `.claude/rules/tts.md`: đoạn mới "Siri giọng hay (Phím tắt)" ngay sau đoạn "Google Cloud TTS đã gỡ" — giao thức 127.0.0.1, hàng việc, đường phát remote, quyết định ở từng chỗ phân loại trình đọc (`isExtensionTool` / `isRemoteEngine` / `remoteEngineIsOffline`), phát âm dùng của Siri, thẻ Cài đặt TTS, các điểm chưa thử máy + rủi ro đã biết (timeout 7 s + hedge 3 s khi Siri chậm).
 - Câu cuối đoạn Google ghi thêm: đường remote nay có cả trình đọc này.
 - Session con của 1.3.1299 không sửa được `.claude/` nên session chính dán. Không đổi code.
-
-## [1.3.1299] - 2026-12-13
-
-### feat: trình đọc Siri giọng hay (Phím tắt) — phím tắt tạo tiếng Siri, app phát qua máy chủ 127.0.0.1
-
-- Anh Bửu duyệt thiết kế 13/12: trình đọc **mới** "Siri giọng hay (Phím tắt)" (không phải công tắc dưới Siri), "Gắn luôn" (không màn thử), "Chỉ kiểu B" (phím tắt chỉ tạo tiếng). `AVSpeechSynthesizer` không có giọng Siri — chỉ app Phím tắt có, qua hành động "Tạo âm thanh nói từ văn bản".
-- Giao thức (`Services/TTS/SiriShortcut/`):
-  - `SiriShortcutHTTPServer`: máy chủ chỉ nghe 127.0.0.1, cổng cố định 41873 (sửa được ở Cài đặt TTS; dưới dải cổng tạm của iOS), mã bí mật sinh một lần, sai mã ⇒ 403. Bật khi chọn trình đọc này, tắt khi đổi trình đọc khác; lỗi ⇒ bật lại có giãn nhịp, về tiền cảnh ⇒ bật lại.
-  - `GET /siri/next?token=…` long-poll ≤ 20 s ⇒ `{"id","text"}` / `{"idle":true}`; `POST /siri/audio?token=…&id=…` thân = file tiếng (m4a; nhận cả chunked / multipart) ⇒ luôn 200, `id` cũ thì bỏ.
-  - `SiriShortcutJobHub`: hàng việc + người chờ; phím tắt không hỏi việc trong 8 s ⇒ báo "Phím tắt chưa chạy" **ngay** (không thử lại) để giọng dự phòng đọc; việc phím tắt đã nhận thì giữ 30 s cho lượt thử lại cùng chữ gộp vào.
-  - `SiriShortcutTTSService`: áp từ điển phiên âm + "Phiên âm tiếng Nhật" **của Siri**, chữ toàn dấu ⇒ WAV im lặng.
-- Phát qua **đường của TTS tiện ích** (tô đoạn, tạm dừng, tua, tốc độ, màn khoá, nạp trước 3 đoạn, hẹn giờ, sang chương, giọng dự phòng). Tổng hợp rẽ ở `ExtTTSService.synthesizeData(tool:…)`, sửa 5 chỗ gọi.
-- Rà mọi chỗ phân loại trình đọc: `isExtensionTool` loại trình đọc mới (không có gói tiện ích); thêm `isRemoteEngine`; `TTSOnlineFallbackSettings.isOnlineTool` = `isRemoteEngine`; 4 chỗ kiểm mạng của giọng dự phòng miễn trình đọc này (`remoteEngineIsOffline`); nhánh riêng ở `loadParamsForCurrentTool` / `persist*` / `resetPrefetchSettings`; `RemoteTTSAttemptPolicy` không thử lại `SiriShortcutTTSError`; tên trình đọc ở toast lỗi, log phiên, hub Cài đặt.
-- Cài đặt TTS: mục "Siri giọng hay (Phím tắt)" trong menu Trình đọc (sau Siri); hàng giọng mở phím tắt để đổi giọng; thẻ "Phím tắt" (trạng thái kết nối cao cố định, Chạy phím tắt, tên phím tắt, hai URL + mã bí mật có nút chép, cổng, "Hướng dẫn tạo phím tắt" từng bước + tự động hoá "Khi mở LiveContainer"); "Khi giọng online lỗi"; Phát âm dùng từ điển của Siri; bộ đệm chỉ độ dài đoạn (mặc định 300).
-- Log `🗣️ [SiriShortcut]` (kết nối / mất kết nối, lượt, số ký tự, số byte, độ trễ; lỗi có `❌`; không ghi chữ chương). Khoá mới `siriShortcut*` tự vào sao lưu.
-- Ghi chú phân hệ cho `.claude/rules/tts.md` để ở thư mục ghi chú chung (session con không sửa được `.claude/`). Chưa đẩy entry cũ nhất sang archive lần này (file chính 31 entry).
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. **Chưa thử trên máy** — ba điều chỉ máy thật trả lời: hành động tạo tiếng có chọn được giọng Siri không, phím tắt có chạy lâu ở nền / khi khoá màn hình không, app Phím tắt có gọi được `http://127.0.0.1` không.

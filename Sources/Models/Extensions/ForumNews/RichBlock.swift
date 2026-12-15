@@ -26,6 +26,13 @@ indirect enum RichBlock: Hashable, Sendable {
         case audio
     }
 
+    /// Cỡ khai trong HTML của ảnh / video (`width` / `height`, `data-width` / `data-height`, `style` px) — px của trang = pt
+    /// như trình duyệt. Có cỡ ⇒ khung ảnh / video đúng cỡ ngay từ lúc dựng, không chờ ảnh về.
+    struct MediaSize: Hashable, Sendable {
+        let width: Double
+        let height: Double
+    }
+
     /// Nội dung nhúng của site quen (YouTube, Vimeo, X…): thẻ xem trước, chạm phát tại chỗ (`playerURL`) / mở trang.
     struct Embed: Hashable, Sendable {
         let site: String
@@ -38,7 +45,7 @@ indirect enum RichBlock: Hashable, Sendable {
 
     case paragraph([Inline])
     case heading(level: Int, [Inline])
-    case image(url: String, caption: String)
+    case image(url: String, caption: String, size: MediaSize?)
     /// Lưới ảnh vuông (bảng chỉ chứa ảnh — Weibo xếp ảnh của bài nhiều ảnh vào `<table>`); chạm một ô mở trình xem ảnh.
     case gallery([String])
     /// Trích dẫn (lồng nhau được); `foldable` ⇒ dài, thu gọn mặc định (`data-fold` hoặc > `RichContentParser.foldLength`).
@@ -47,7 +54,7 @@ indirect enum RichBlock: Hashable, Sendable {
     case table([[String]])
     case code(String)
     case rule
-    case media(MediaKind, src: String, poster: String)
+    case media(MediaKind, src: String, poster: String, size: MediaSize?)
     case embed(Embed)
     /// Thẻ link đứng riêng (iframe lạ đã đổi thành link, "Mở nội dung nhúng"…).
     case linkCard(url: String, title: String)
@@ -57,7 +64,7 @@ indirect enum RichBlock: Hashable, Sendable {
         switch self {
         case .paragraph(let inlines), .heading(_, let inlines):
             return Self.plainText(inlines)
-        case .image(_, let caption):
+        case .image(_, let caption, _):
             return caption
         case .quote(let blocks, _):
             return blocks.map(\.plainText).filter { !$0.isEmpty }.joined(separator: "\n")

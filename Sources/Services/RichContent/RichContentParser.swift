@@ -150,7 +150,7 @@ enum RichContentParser {
                 line.append(.image(url: url))
             } else {
                 let caption = RichContentParser.attribute(element, "title") ?? ""
-                append(.image(url: url, caption: caption))
+                append(.image(url: url, caption: caption, size: RichContentParser.declaredSize(element)))
             }
         }
 
@@ -158,7 +158,7 @@ enum RichContentParser {
             let caption = RichContentParser.collapsed((try? element.select("figcaption").first()?.text()) ?? "")
                 .trimmingCharacters(in: .whitespaces)
             if let image = try? element.select("img").first(), let url = RichContentParser.imageURL(image, baseURL: baseURL) {
-                append(.image(url: url, caption: caption))
+                append(.image(url: url, caption: caption, size: RichContentParser.declaredSize(image)))
                 return
             }
             flush()
@@ -171,7 +171,7 @@ enum RichContentParser {
                 ?? (try? element.select("source[src]").first()).flatMap { RichContentParser.attribute($0, "src") }
             guard let src, let resolved = RichContentParser.absolute(src, baseURL: baseURL) else { return }
             let poster = RichContentParser.attribute(element, "poster").flatMap { RichContentParser.absolute($0, baseURL: baseURL) } ?? ""
-            append(.media(kind, src: resolved, poster: poster))
+            append(.media(kind, src: resolved, poster: poster, size: RichContentParser.declaredSize(element)))
         }
 
         mutating func visitLink(_ element: Element, style: RichBlock.Style) {

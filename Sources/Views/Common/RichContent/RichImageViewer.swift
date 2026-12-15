@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Trình xem ảnh toàn màn của bài báo / bài diễn đàn: chụm để phóng to (1×–5×), chạm đúp về 1× / 2,5×, nút ✕ đóng. Ảnh tải
-/// kèm header của bài (`RichImageCache`).
+/// kèm header của bài, bản **đủ cỡ** (`RichImageLoader.fullPixelWidth` — chỉ kẹp theo trần điểm ảnh / cạnh texture).
 struct RichImageViewer: View {
     let url: String
     let headers: [String: String]
@@ -15,7 +15,8 @@ struct RichImageViewer: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             Color.black.ignoresSafeArea()
-            RichRemoteImage(url: url, headers: headers, placeholderHeight: 240, cornerRadius: 0)
+            RichRemoteImage(url: url, headers: headers, placeholderHeight: 240, cornerRadius: 0,
+                            maxPixelWidth: RichImageLoader.fullPixelWidth)
                 .scaleEffect(scale)
                 .offset(offset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

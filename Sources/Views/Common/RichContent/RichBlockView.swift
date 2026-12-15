@@ -30,8 +30,8 @@ struct RichBlockView: View {
             textBlock(inlines, scale: 1, weight: .regular)
         case .heading(let level, let inlines):
             textBlock(inlines, scale: [1.5, 1.35, 1.2, 1.1, 1.05, 1.0][min(max(level, 1), 6) - 1], weight: .bold)
-        case .image(let url, let caption):
-            imageBlock(url: url, caption: caption)
+        case .image(let url, let caption, let size):
+            imageBlock(url: url, caption: caption, size: size)
         case .gallery(let urls):
             RichImageGridView(urls: urls, headers: headers, onOpenImage: onOpenImage)
         case .quote(let blocks, let foldable):
@@ -50,8 +50,8 @@ struct RichBlockView: View {
             .background(style.cardColor, in: RoundedRectangle(cornerRadius: 8))
         case .rule:
             Divider()
-        case .media(let kind, let src, let poster):
-            mediaBlock(kind: kind, src: src, poster: poster)
+        case .media(let kind, let src, let poster, let size):
+            mediaBlock(kind: kind, src: src, poster: poster, size: size)
         case .embed(let embed):
             RichEmbedCard(embed: embed, style: style, onOpenURL: onOpenURL)
         case .linkCard(let url, let title):
@@ -116,10 +116,10 @@ struct RichBlockView: View {
 
     // MARK: - Ảnh / media
 
-    private func imageBlock(url: String, caption: String) -> some View {
+    private func imageBlock(url: String, caption: String, size: RichBlock.MediaSize?) -> some View {
         VStack(spacing: 4) {
             Button { onOpenImage(url) } label: {
-                RichRemoteImage(url: url, headers: headers, limitsToNaturalSize: true)
+                RichRemoteImage(url: url, headers: headers, declaredSize: size.map { CGSize(width: $0.width, height: $0.height) }, limitsToNaturalSize: true)
             }
             .buttonStyle(.plain)
             if !caption.isEmpty {
@@ -133,9 +133,9 @@ struct RichBlockView: View {
 
     /// Video phát tại chỗ (`RichInlineVideoView`, 1.3.1275); âm thanh vẫn mở trình phát toàn màn qua `onPlayMedia`.
     @ViewBuilder
-    private func mediaBlock(kind: RichBlock.MediaKind, src: String, poster: String) -> some View {
+    private func mediaBlock(kind: RichBlock.MediaKind, src: String, poster: String, size: RichBlock.MediaSize?) -> some View {
         if kind == .video {
-            RichInlineVideoView(src: src, poster: poster, headers: headers)
+            RichInlineVideoView(src: src, poster: poster, headers: headers, declaredSize: size.map { CGSize(width: $0.width, height: $0.height) })
         } else {
             Button { onPlayMedia(src) } label: {
                 HStack(spacing: 8) {

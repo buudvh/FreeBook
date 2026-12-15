@@ -11,12 +11,16 @@ import UIKit
 /// - Bản phát chỉ tạo khi bấm (chủ đề dài nhiều video); mỗi lúc **một** video (`RichInlinePlaybackCenter`) — bấm video khác
 ///   thì video này dừng, về poster. Khung khuất (cuộn xa, rời bài) mà video không ở toàn màn ⇒ dừng hẳn.
 /// - Không PiP (đã bỏ từ 1.3.751), không giành màn khoá, không đi phiên phim của app (`VideoPlaybackSession`).
-/// - Khung theo tỉ lệ poster (kẹp 4:5 … 2:1; chưa có poster ⇒ 16:9) để bấm ▶ không đổi chiều cao bài.
+/// - Khung **cỡ cố định** (đợt tái cấu trúc ảnh / video): tỉ lệ chốt một lần theo `src` (`RichImageSizeStore.decideVideoAspect`)
+///   lúc dựng đầu tiên — cỡ khai trong HTML → cỡ gốc poster đã biết → 16:9 — kẹp 4:5 … 2:1. Poster tải về sau, bấm ▶, ra / vào
+///   toàn màn đều không đổi tỉ lệ đã chốt; poster vẽ `.fit` trong khung (dư thì nền đen).
 struct RichInlineVideoView: View {
     let src: String
     let poster: String
     let headers: [String: String]
 
+    /// Tỉ lệ khung đã chốt (rộng / cao).
+    private let aspectRatio: CGFloat
     @State private var posterImage: UIImage?
     @State private var chrome = RichVideoChromeState()
     /// Giữ khung đang phát đứng yên khi nội dung phía trên đổi cỡ (1.3.1296) — chỉ khi màn khai `richInlineVideoContent()`.
@@ -25,11 +29,14 @@ struct RichInlineVideoView: View {
 
     /// Poster đã có trong bộ nhớ đệm ⇒ dựng ngay với đúng tỉ lệ (1.3.1282): `LazyVStack` gỡ rồi dựng lại hàng khi cuộn,
     /// trước đây hàng mở ở 16:9 rồi mới nhảy sang tỉ lệ poster ⇒ bài giật giữa lúc cuộn.
-    init(src: String, poster: String, headers: [String: String]) {
+    init(src: String, poster: String, headers: [String: String], declaredSize: CGSize? = nil) {
         self.src = src
         self.poster = poster
         self.headers = headers
-        _posterImage = State(initialValue: poster.isEmpty ? nil : RichImageCache.shared.image(for: poster))
+        aspectRatio = RichImageSizeStore.shared.decideVideoAspect(
+            src: src, proposed: Self.proposedAspect(declaredSize: declaredSize, poster: poster))
+        _posterImage = State(initialValue: poster.isEmpty ? nil
+            : RichImageLoader.shared.cachedImage(url: poster, maxPixelWidth: RichImageLoader.columnPixelWidth))
     }
 
     @MainActor
@@ -67,7 +74,7 @@ struct RichInlineVideoView: View {
                 .accessibilityLabel("Phát video")
             }
         }
-        .aspectRatio(posterAspectRatio, contentMode: .fit)
+        .aspectRatio(aspectRatio, contentMode: .fit)
         .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .task(id: poster) { await loadPoster() }
@@ -125,19 +132,16 @@ struct RichInlineVideoView: View {
 
     @MainActor
     private func loadPoster() async {
-        guard !poster.isEmpty else { return }
-        if let cached = RichImageCache.shared.image(for: poster) {
-            if posterImage !== cached { posterImage = cached }
-            return
-        }
-        posterImage = await RichImageCache.shared.load(url: poster, headers: headers)
+        guard !poster.isEmpty, posterImage == nil else { return }
+        let loaded = await RichImageLoader.shared.image(url: poster, headers: headers,
+                                                        maxPixelWidth: RichImageLoader.columnPixelWidth)
+        guard !Task.isCancelled, let loaded else { return }
+        posterImage = loaded
     }
 
-    /// Tỉ lệ khung theo poster; poster bị bộ nhớ đệm nhả ⇒ theo cỡ đã nhớ (1.3.1296 — trước đó khung dựng lại ở 16:9 rồi mới
-    /// nhảy sang tỉ lệ poster).
-    private var posterAspectRatio: CGFloat {
-        let size = posterImage.map(RichImageCache.pixelSize(of:))
-            ?? (poster.isEmpty ? nil : RichImageCache.shared.pixelSize(for: poster))
+    /// Tỉ lệ đề xuất khi `src` chưa chốt: cỡ khai trong HTML → cỡ gốc poster đã biết → 16:9; kẹp 4:5 … 2:1.
+    private static func proposedAspect(declaredSize: CGSize?, poster: String) -> CGFloat {
+        let size = declaredSize ?? (poster.isEmpty ? nil : RichImageSizeStore.shared.naturalSize(for: poster))
         guard let size, size.width > 0, size.height > 0 else { return 16.0 / 9.0 }
         return min(max(size.width / size.height, 0.8), 2)
     }

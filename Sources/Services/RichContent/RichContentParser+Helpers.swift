@@ -203,15 +203,58 @@ extension RichContentParser {
     /// nhiều ảnh ⇒ lưới ảnh rồi bảng chữ nếu có. Ảnh cỡ chữ có dấu (`isMarkedInline`) không tính. Bảng không ảnh ⇒ như cũ.
     static func tableBlocks(_ table: Element, baseURL: String?) -> [RichBlock] {
         var urls: [String] = []
+        var firstSize: RichBlock.MediaSize?
         for image in (try? table.select("img").array()) ?? [] where !isMarkedInline(image) {
-            if let url = imageURL(image, baseURL: baseURL), !urls.contains(url) { urls.append(url) }
+            guard let url = imageURL(image, baseURL: baseURL), !urls.contains(url) else { continue }
+            if urls.isEmpty { firstSize = declaredSize(image) }
+            urls.append(url)
         }
         let rows = tableRows(table)
         let textBlocks: [RichBlock] = rows.isEmpty ? [] : [.table(rows)]
         guard let first = urls.first else { return textBlocks }
         guard urls.count == 1 else { return [.gallery(urls)] + textBlocks }
         let caption = rows.map { $0.filter { !$0.isEmpty }.joined(separator: " ") }.joined(separator: "\n")
-        return caption.count <= 200 ? [.image(url: first, caption: caption)] : [.image(url: first, caption: "")] + textBlocks
+        return caption.count <= 200
+            ? [.image(url: first, caption: caption, size: firstSize)]
+            : [.image(url: first, caption: "", size: firstSize)] + textBlocks
+    }
+
+    // MARK: - Cỡ khai
+
+    /// Cỡ khai của ảnh / video (px của trang = pt): `width` + `height`, rồi `data-width` + `data-height`, rồi `style`
+    /// "width: …px; height: …px". Giá trị không phải số px (`100%`, `auto`) hoặc quá nhỏ (ảnh 1 × 1 giữ chỗ) ⇒ bỏ; thiếu
+    /// một chiều ⇒ `nil` (khung chờ cỡ thật đọc từ đầu tệp ảnh — `RichImageLoader`).
+    static func declaredSize(_ element: Element) -> RichBlock.MediaSize? {
+        for (widthKey, heightKey) in [("width", "height"), ("data-width", "data-height")] {
+            if let width = pixelValue(attribute(element, widthKey)), let height = pixelValue(attribute(element, heightKey)) {
+                return RichBlock.MediaSize(width: width, height: height)
+            }
+        }
+        guard let style = attribute(element, "style")?.lowercased(),
+              let width = cssPixels(style, property: "width"), let height = cssPixels(style, property: "height") else {
+            return nil
+        }
+        return RichBlock.MediaSize(width: width, height: height)
+    }
+
+    private static let minimumDeclaredSide: Double = 4
+
+    /// "640" / "640px" ⇒ 640; chữ khác ⇒ `nil`.
+    private static func pixelValue(_ raw: String?) -> Double? {
+        guard var value = raw?.lowercased().trimmingCharacters(in: .whitespaces) else { return nil }
+        if value.hasSuffix("px") { value.removeLast(2) }
+        guard let number = Double(value), number.isFinite, number >= minimumDeclaredSide else { return nil }
+        return number
+    }
+
+    /// Số px của `property` trong `style` (đứng riêng — không ăn `max-width` / `line-height`).
+    private static func cssPixels(_ style: String, property: String) -> Double? {
+        let pattern = "(?:^|[;\\s])" + property + "\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)px"
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: style, range: NSRange(style.startIndex..., in: style)),
+              let range = Range(match.range(at: 1), in: style),
+              let number = Double(style[range]), number >= minimumDeclaredSide else { return nil }
+        return number
     }
 
     /// Hàng của bảng (ô `th` / `td`, chữ đã gộp khoảng trắng); hàng rỗng bỏ.

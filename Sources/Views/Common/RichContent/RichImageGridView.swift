@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Lưới ảnh vuông của `RichBlock.gallery` (1.3.1275 — bài Weibo nhiều ảnh xếp ảnh trong `<table>`, trước bị bỏ mất): 2 cột với
-/// 2 / 4 ảnh, còn lại 3 cột (như lưới của Weibo); ảnh lấp đầy ô (cắt mép), chạm ⇒ trình xem ảnh đủ khung. Tải kèm header của
-/// bài qua `RichImageCache` như `RichRemoteImage`.
+/// 2 / 4 ảnh, còn lại 3 cột (như lưới của Weibo); ảnh lấp đầy ô (cắt mép), chạm ⇒ trình xem ảnh. Ô vuông cỡ cố định — ảnh
+/// về không đổi cỡ lưới. Ảnh giảm cỡ cỡ ô (`RichImageLoader.thumbnailPixelWidth`), tải kèm header của bài.
 struct RichImageGridView: View {
     let urls: [String]
     let headers: [String: String]
@@ -33,6 +33,13 @@ struct RichImageGridView: View {
         @State private var image: UIImage?
         @State private var failed = false
 
+        init(url: String, headers: [String: String]) {
+            self.url = url
+            self.headers = headers
+            _image = State(initialValue: RichImageLoader.shared.cachedImage(url: url,
+                                                                            maxPixelWidth: RichImageLoader.thumbnailPixelWidth))
+        }
+
         var body: some View {
             Group {
                 if let image {
@@ -51,15 +58,11 @@ struct RichImageGridView: View {
 
         @MainActor
         private func load() async {
-            if let cached = RichImageCache.shared.image(for: url) {
-                image = cached
-                return
-            }
-            guard let loaded = await RichImageCache.shared.load(url: url, headers: headers) else {
-                failed = true
-                return
-            }
-            image = loaded
+            guard image == nil else { return }
+            let loaded = await RichImageLoader.shared.image(url: url, headers: headers,
+                                                            maxPixelWidth: RichImageLoader.thumbnailPixelWidth)
+            guard !Task.isCancelled else { return }
+            if let loaded { image = loaded } else { failed = true }
         }
     }
 }

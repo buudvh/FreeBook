@@ -4,13 +4,14 @@ import UIKit
 /// Đoạn chữ có **ảnh cỡ chữ** (`RichBlock.Inline.image` — smilie, icon 📹 / biểu cảm Weibo; 1.3.1275, ảnh chụp của anh Bửu:
 /// icon video vẽ to cả bề ngang). Trước 1.3.1275 ảnh cỡ chữ chỉ hiện ký hiệu "☺︎".
 ///
-/// - Ảnh tải kèm header của bài (`RichImageCache`), vẽ lại cao một dòng rồi ghép vào `Text` — `Text(Image(uiImage:))` vẽ đúng cỡ
+/// - Ảnh tải kèm header của bài (`RichImageLoader`, giảm cỡ ngoài main), vẽ lại cao một dòng rồi ghép vào `Text` — `Text(Image(uiImage:))` vẽ đúng cỡ
 ///   gốc của ảnh, không co theo chữ; `renderingMode(.original)` để ảnh không bị nhuộm màu chữ. Chưa tải xong ⇒ ký hiệu ảnh mờ
 ///   cùng cỡ chữ; tải lỗi ⇒ bỏ.
 /// - Bản dịch (chữ dịch khác gốc): ảnh đứng trước chữ đầu tiên giữ ở đầu dòng, ảnh khác dồn về cuối — bản dịch là chữ trơn của
 ///   cả khối, không biết ảnh nằm ở đâu trong câu dịch.
-/// - Ảnh tải về mà to (≥ 240 × 160 px — ảnh thật lỡ nằm cạnh chữ trong `<p>`; `RichContentParser.isInTextLine` chỉ đoán theo
-///   HTML) ⇒ không ghép vào dòng, vẽ đủ khung dưới đoạn, chạm mở trình xem.
+/// - Ảnh tải về mà to (cỡ **gốc** ≥ 240 × 160 px — ảnh thật lỡ nằm cạnh chữ trong `<p>`; `RichContentParser.isInTextLine` chỉ
+///   đoán theo HTML) ⇒ không ghép vào dòng, vẽ khung cỡ cố định dưới đoạn (`RichRemoteImage`), chạm mở trình xem. Cỡ gốc đọc
+///   ở `RichImageSizeStore` (ảnh trong bộ nhớ đã giảm cỡ).
 ///
 /// Đoạn không có ảnh vẫn đi `Text(AttributedString)` của `RichBlockView` (giữ nguyên cách bấm link).
 struct RichInlineParagraphView: View {
@@ -44,7 +45,7 @@ struct RichInlineParagraphView: View {
         self.onOpenImage = onOpenImage
         var known: [String] = []
         for case .image(let url) in inlines where !known.contains(url) {
-            if let size = RichImageCache.shared.pixelSize(for: url), Self.isLarge(size) { known.append(url) }
+            if let size = RichImageSizeStore.shared.naturalSize(for: url), Self.isLarge(size) { known.append(url) }
         }
         _largeURLs = State(initialValue: known)
     }
@@ -167,18 +168,16 @@ struct RichInlineParagraphView: View {
     private func loadImages() async {
         let height = glyphHeight
         for url in imageURLs {
-            let image: UIImage?
-            if let cached = RichImageCache.shared.image(for: url) {
-                image = cached
-            } else {
-                image = await RichImageCache.shared.load(url: url, headers: headers)
-            }
+            // Bản cột (ảnh nhỏ giữ nguyên cỡ) — ảnh hoá ra to thì `RichRemoteImage` dưới đoạn dùng lại đúng bản này.
+            let image = await RichImageLoader.shared.image(url: url, headers: headers,
+                                                           maxPixelWidth: RichImageLoader.columnPixelWidth)
             guard !Task.isCancelled else { return }
             guard let image else {
                 failedURLs.insert(url)
                 continue
             }
-            if Self.isLarge(RichImageCache.pixelSize(of: image)) {
+            let natural = RichImageSizeStore.shared.naturalSize(for: url) ?? RichRemoteImage.pixelSize(of: image)
+            if Self.isLarge(natural) {
                 if !largeURLs.contains(url) { largeURLs.append(url) }
             } else {
                 glyphs[url] = Self.glyph(from: image, height: height)
