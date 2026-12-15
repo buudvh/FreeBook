@@ -61,6 +61,7 @@ struct ForumThreadContentView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(session.rows) { row in
                             rowView(row)
+                                .environment(\.richQuoteReveal, RichQuoteRevealAction { revealRowTop(row.id, proxy: proxy) })
                                 .padding(.bottom, row.closesPost ? 14 : 0)
                                 .id(row.id)
                                 .onAppear { session.rowAppeared(row.id) }
@@ -104,6 +105,15 @@ struct ForumThreadContentView: View {
                 session.consumeScrollTarget()
             }
         }
+    }
+
+    /// Thu gọn trích dẫn dài (`RichQuoteBlockView`) mà hàng chứa nó là hàng đầu màn hình — đầu hàng đã trôi lên khỏi vùng
+    /// đọc ⇒ cuộn đầu hàng về dưới header trước khi gập (không thì phần co lại nằm trên màn, mất chỗ đọc). Hàng khác đầu nó
+    /// đang trên màn ⇒ không cuộn.
+    private func revealRowTop(_ rowId: String, proxy: ScrollViewProxy) {
+        guard visibleId == rowId else { return }
+        AppLogger.shared.log("📜 [ForumScroll] Thu gọn trích dẫn ⇒ cuộn về đầu hàng \(rowId)")
+        proxy.scrollTo(rowId, anchor: .top)
     }
 
     /// Tên chủ đề đầy đủ (nhiều dòng, bỏ thẻ `<tag>`, dịch như tên trên header) + "nguồn · N trang" — như đầu bài báo

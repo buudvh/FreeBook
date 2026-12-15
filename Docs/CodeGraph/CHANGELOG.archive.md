@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1307] - 2026-12-14
+
+### fix: nút Nhật — bỏ tách họ tên khi cả từ không đọc được
+
+- 1.3.1306 thêm một bước cuối cho `LocalNameFilterJapaneseGuess`: không chỗ tách nào qua luật, cả từ không đọc được ⇒ lấy chỗ tách điểm cao nhất mà hai nửa đọc được. Đo lại trên Names.txt: bước này **không thêm mục đúng nào** (tên đầy đủ 1.280 ⇒ 1.280, một từ 107 ⇒ 107), chỉ biến 57 mục "không phiên được" thành romaji sai (sai 486 ⇒ 493, 432 ⇒ 482). Ô nghĩa bị điền sai khó thấy hơn toast "không phiên được" ⇒ bỏ (Swift + bản tham chiếu `jp_phonetic_button.py`).
+- Số đo sau khi bỏ: tên đầy đủ chưa có trong bảng đúng 65,8 % ⇒ 67,9 %, không phiên được 170 ⇒ 118; một từ chưa có 0,8 % ⇒ 16,2 %, không phiên được 332 ⇒ 123 (đúng +102, sai +107 — phần lớn tên Tây đọc bằng chữ phiên âm); mục đã có giữ 97,7 %; 0 mục đang đúng thành sai. Số đo trên cùng file đã dùng để chỉnh bảng chữ phiên âm (không có tập giữ riêng).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1306] - 2026-12-14
 
 ### fix: nút Nhật đoán tên đúng hơn — chữ phồn thể / chữ Nhật, tách họ tên, chữ phiên âm kana

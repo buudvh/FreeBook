@@ -54,6 +54,7 @@ struct NewsArticleContentView: View {
                         .modifier(RichContentView.OriginalToggle(isEnabled: !block.plainText.isEmpty) {
                             toggleOriginal(index, block: block)
                         })
+                        .environment(\.richQuoteReveal, RichQuoteRevealAction { revealBlockTop(index, proxy: proxy) })
                         .id(index)
                     }
                     footer(article)
@@ -77,6 +78,15 @@ struct NewsArticleContentView: View {
                 session.consumeScrollTarget()
             }
         }
+    }
+
+    /// Thu gọn trích dẫn dài (`RichQuoteBlockView`) khi khối của nó là khối đầu màn hình (đầu khối đã trôi lên trên) ⇒ cuộn
+    /// đầu khối về đầu màn trước khi gập. Màn bài báo chừa chỗ header bằng hàng trống đầu danh sách (không `contentMargins`)
+    /// nên đầu khối nằm sát mép trên — như mọi lần cuộn tới khối của màn này.
+    private func revealBlockTop(_ index: Int, proxy: ScrollViewProxy) {
+        guard visibleId == index else { return }
+        AppLogger.shared.log("📜 [ForumScroll] Thu gọn trích dẫn ⇒ cuộn về đầu khối \(index)")
+        proxy.scrollTo(index, anchor: .top)
     }
 
     // MARK: - Đầu / cuối bài

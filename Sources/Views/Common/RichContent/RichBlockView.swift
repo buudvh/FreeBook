@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Vẽ một `RichBlock` (đợt C plan 2026-12-10): đoạn / tiêu đề (dịch cả khối một lượt — chữ không đổi thì giữ đậm / nghiêng /
 /// link; đoạn có ảnh cỡ chữ ⇒ `RichInlineParagraphView`; môi trường có `RichTextSelectionController` ⇒ bôi đen được qua
-/// `RichSelectableText`, 1.3.1286 — kể cả đoạn trong trích dẫn / danh sách), ảnh (chạm mở trình xem), lưới ảnh, trích dẫn (dài thì thu gọn
-/// "Xem thêm ⌄"), danh sách, bảng (cuộn ngang), mã, kẻ ngang, video (phát tại chỗ — `RichInlineVideoView`) / âm thanh (mở
+/// `RichSelectableText`, 1.3.1286 — kể cả đoạn trong trích dẫn / danh sách), ảnh (chạm mở trình xem), lưới ảnh, trích dẫn (dài thì gập 3
+/// dòng — `RichQuoteBlockView`), danh sách, bảng (cuộn ngang), mã, kẻ ngang, video (phát tại chỗ — `RichInlineVideoView`) / âm thanh (mở
 /// trình phát toàn màn), embed, thẻ link. Khối lồng (trích dẫn, danh sách) dựng lại chính view này qua `AnyView`
 /// (kiểu `some View` không tự tham chiếu được).
 struct RichBlockView: View {
@@ -20,7 +20,6 @@ struct RichBlockView: View {
     let onOpenImage: (String) -> Void
     let onPlayMedia: (String) -> Void
 
-    @State private var isExpanded = false
     /// Màn đọc diễn đàn / tin tức gắn ⇒ đoạn / tiêu đề bôi đen được (`RichSelectableText`, 1.3.1286); không có ⇒ `Text`.
     @Environment(RichTextSelectionController.self) private var textSelection: RichTextSelectionController?
 
@@ -162,33 +161,13 @@ struct RichBlockView: View {
                               onOpenURL: onOpenURL, onOpenImage: onOpenImage, onPlayMedia: onPlayMedia))
     }
 
+    /// Vạch trái + nền thẻ, dài thì gập 3 dòng mờ dần + hàng "Xem thêm" riêng (`RichQuoteBlockView`).
     private func quoteBlock(_ blocks: [RichBlock], foldable: Bool) -> some View {
-        let folded = foldable && !isExpanded
-        return HStack(alignment: .top, spacing: 10) {
-            Rectangle()
-                .fill(style.secondaryColor.opacity(0.5))
-                .frame(width: 3)
+        RichQuoteBlockView(style: style, foldable: foldable) {
             VStack(alignment: .leading, spacing: style.fontSize * 0.5) {
                 ForEach(Array(blocks.enumerated()), id: \.offset) { index, inner in nested(inner, key: "\(index)") }
             }
-            .frame(maxHeight: folded ? style.fontSize * 6 : nil, alignment: .top)
-            .clipped()
-            .overlay(alignment: .bottomLeading) {
-                if foldable {
-                    Button(isExpanded ? "Thu gọn ⌃" : "Xem thêm ⌄") {
-                        withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() }
-                    }
-                    .font(style.font(scale: 0.8, weight: .semibold))
-                    .foregroundColor(style.linkColor)
-                    .padding(.horizontal, 6)
-                    .background(style.cardColor)
-                    .offset(y: isExpanded ? 22 : 0)
-                }
-            }
-            .padding(.bottom, foldable && isExpanded ? 22 : 0)
         }
-        .padding(8)
-        .background(style.cardColor.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func listBlock(ordered: Bool, items: [[RichBlock]]) -> some View {
