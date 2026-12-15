@@ -2,6 +2,19 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1306] - 2026-12-14
+
+### fix: nút Nhật đoán tên đúng hơn — chữ phồn thể / chữ Nhật, tách họ tên, chữ phiên âm kana
+
+- Anh Bửu: "Đoán nghĩa nhật còn nhiều từ đoán ko đúng ko đc" (tự sửa tự duyệt). Đo nút [Nhật] (panel Dịch / màn Sửa từ) trên Names.txt của anh (mục `chữ Hán = Romaji` âm tiết Hepburn) + danh sách tên anime ⇒ bốn nhóm lỗi: (1) bảng tên Nhật lưu khoá theo `to_simplified` của `export_jp_names.py` ⇒ phần chọn viết phồn thể / chữ Nhật (愛 塚 宮 沢…) không tra được, còn chữ Nhật không có giản thể riêng được giữ dạng Nhật (徳 恵 黒 歩 蔵 穂…) nên truyện Trung viết 德 惠 黑 步 藏 穗 cũng hụt; (2) tên không ghép được họ + tên ra một từ dính (佐天泪子 ⇒ "Satenruiko"); (3) chữ phiên âm kana / tên ngoại (卡 玛 娜 斯…) không có cách đọc ⇒ "không phiên được"; (4) bảng `chars` chỉ có 2.068 chữ (冥 昴 牙 狼… thiếu) — cần dữ liệu mới, chưa làm.
+- Chỉ đổi **đường nút** (`LocalNameFilterPhonetic.japaneseCore` ⇒ `LocalNameFilterJapaneseGuess`); phép ghép của bộ lọc (`compose` / `guess`, `jp_compose`, `SPEC`) và bảng tên Nhật đang ghim giữ nguyên — đường "Ưu tiên tên Nhật" của Lọc name local không đổi.
+- `LocalNameFilterJapaneseCharForms`: tra theo nguyên chữ ⇒ đã **gấp** (1.178 cặp phồn thể / chữ Nhật ⇒ dạng khoá, OpenCC) ⇒ thêm **bí danh** (46 cặp chữ Trung ⇒ dạng Nhật bảng giữ: cặp OpenCC JPShinjitai mà chữ Trung gặp nhiều hơn trong VietPhrase, cộng 户戸 姬姫 渊渕 龙竜 岛嶋 富冨 岚嵐); chỉ giữ cặp có đích là chữ có trong bảng.
+- `LocalNameFilterJapaneseKanaChars`: bảng tay chữ phiên âm ⇒ âm tiết (89 âm, ~170 chữ), chỉ dùng khi đoán theo chữ Hán hỏng: 卡卡西 ⇒ Kakashi, 阿斯玛 ⇒ Asuma.
+- `LocalNameFilterJapaneseGuess`: ghép theo bảng trên từng dạng chữ; không ghép được ⇒ thử mọi chỗ tách họ | tên, nửa có trong bảng thì lấy, không thì đoán theo chữ Hán / chữ phiên âm; nhận chỗ tách khi có nửa ≥ 2 chữ trong bảng hoặc tên ≥ 4 chữ đọc trọn bằng chữ Hán, tên 3 chữ chỉ khi họ 2 chữ có trong bảng (美智子 không thành "Mi Tomoko"), cả từ đọc trọn bằng chữ phiên âm thì chỉ khi cả hai nửa có trong bảng; điểm: số nửa ≥ 2 chữ trong bảng, họ 2 > 3 > 1 chữ, số nửa trong bảng. Không chỗ tách nào qua ⇒ đoán cả từ; cả từ không đọc được ⇒ chỗ tách điểm cao nhất mà hai nửa đọc được.
+- Bản tham chiếu + công cụ sinh bảng: `Tools/lac-export/jp_phonetic_button.py` (`--swift` sinh hai chuỗi của `CharForms`, `--eval=<Names.txt>` đo cũ / mới, `--try=`) — **đổi bảng tên Nhật thì sinh lại**.
+- Đo (3.940 mục Hepburn của Names.txt): tên đầy đủ chưa có trong bảng đúng 65,8 % ⇒ 67,9 %, không phiên được 170 ⇒ 111; một từ chưa có trong bảng (phần lớn tên Tây) đúng 0,8 % ⇒ 16,2 %, không phiên được 332 ⇒ 73; mục đã có trong bảng giữ 97,7 %; **0 mục đang đúng thành sai**. Danh sách anime: 80,9 % ⇒ 82,9 %. Phần còn sai chủ yếu do bảng: thiếu cách đọc chữ và cặp họ tên nhiều cách đọc (我妻 Azuma / Agatsuma).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1305] - 2026-12-14
 
 ### fix: mục lục Reader — viên "về chương đang đọc" cuộn đúng chương khi xếp giảm dần
