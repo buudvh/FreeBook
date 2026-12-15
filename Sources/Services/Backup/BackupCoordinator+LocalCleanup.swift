@@ -25,7 +25,9 @@ extension BackupCoordinator {
         }
     }
 
-    /// Xoá bản trong máy **sau khi** upload đã thành công.
+    /// Xoá bản trong máy **sau khi** upload đã thành công — dùng cho các đường bấm tay: "Tải lên Drive" /
+    /// "Gửi Telegram" ở danh sách bản trong máy và "Tạo và gửi qua Telegram" (1.3.1312). Lượt tự động không
+    /// dùng hàm này mà giữ đúng một bản mới nhất (`pruneLocalAutoBackups` ở `+AutoDrive`).
     ///
     /// Chỉ được gọi ở nhánh thành công — upload lỗi mà xoá local là mất luôn bản duy nhất. "Thành công"
     /// là do đích tự xác nhận: `GoogleDriveUploader` ném lỗi nếu hết byte mà Drive chưa đóng phiên, còn

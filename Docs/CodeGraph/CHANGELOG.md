@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1312] - 2026-12-15
+
+### feat: sao lưu — gửi Telegram xong thì xoá bản vừa tạo, sao lưu tự động chỉ giữ 1 bản trong máy
+
+- Anh Bửu: "sau khi sao lưu thành công lên google drive hoặc telegram hãy xóa bản sau lưu vừa tạo trên máy", "tự động sao lưu google drive tôi thấy chưa tự dọn file backup trên máy", "chỉ giữ 1 bản ở máy thôi" — duyệt bảng 12 trường hợp qua /restate, chọn chỉ đếm bản tự động.
+- Nút "Tạo và gửi qua Telegram" (`createAndSendToTelegram`): Telegram nhận xong ⇒ xoá file vừa tạo khỏi máy qua `removeLocalCopyAfterUpload` (toast "… và xoá bản trong máy"; xoá hỏng ⇒ "(chưa xoá được bản trong máy)"). Gửi lỗi ⇒ giữ file. Hai nút "Tải lên Drive" / "Gửi Telegram" trong danh sách bản trong máy đã xoá sẵn từ trước — không đổi.
+- Sao lưu tự động (theo lịch và "Chạy ngay"): máy chỉ giữ **1** bản `freebook-auto-*` mới nhất — bản vừa tạo, gửi được hay lỗi đều giữ (lỗi thì còn bản để gửi tay lại). Hằng mới `DriveAutoBackupPolicy.maxLocalVersions = 1`, tách khỏi `maxVersions = 5` (Drive vẫn giữ 5). Trước đó máy giữ tới 5 bản ⇒ anh thấy "chưa tự dọn".
+- Kỳ theo lịch mà dữ liệu không đổi (cổng "không có gì đổi") giờ cũng dọn bản tự động trong máy về 1 — máy đang có 5 bản cũ thì không phải chờ tới lần dữ liệu đổi. Cổng giữ nguyên luật cũ (cần archive của lượt thành công gần nhất còn trong máy): giữ 1 bản chứ không xoá hết là vì vậy.
+- Bản anh tự tạo, tự đổi tên, nhập từ Files không bao giờ bị lượt tự động xoá (chỉ file tên `freebook-auto-*`). Bản tự động tải về từ Drive vẫn mang tên đó nên vẫn bị tính và dọn khi quá 1 bản.
+- Giải thích của mục "Đích sao lưu" (`DriveAutoBackupSettingsView`) thêm câu "trong máy chỉ giữ 1 bản tự động mới nhất".
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1311] - 2026-12-14
 
 ### feat: Kệ sách — lọc loại bằng nút trên header, chủ đề và bài báo vẽ như Khám phá
@@ -338,16 +350,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 
 - Tiếp 1.3.1282 (giật cuộn khi phát video tại chỗ trong diễn đàn). `RichInlinePlaybackCenter.isHostScrolling` thôi là trạng thái quan sát: center đẩy thẳng vào bản phát (`RichVideoPlayback.setHostScrolling`), khung tại chỗ đẩy trạng thái hiện / ẩn điều khiển (`setInlineControlsVisible`), bản phát tự tính có đóng băng số thời gian không ⇒ bắt đầu / thôi cuộn không còn làm hàng video (và lớp điều khiển) vẽ lại.
 - Chẩn đoán thêm (iOS 18+, theo công tắc log, gộp tối đa một dòng / giây): chiều cao nội dung bài đổi > 2 pt, hoặc vị trí cuộn nhảy > 20 pt lúc không ai cuộn, trong khi video tại chỗ đang phát ⇒ `🎞️ [RichVideo] Video tại chỗ đang phát: cao nội dung đổi N lần (… pt), vị trí nhảy lúc không cuộn M lần (… pt)`. Bắt được cả kiểu giật trong cùng một bài dài (dòng "đầu màn hình nhảy ngược" của 1.3.1282 chỉ bắt khi bài đầu màn hình đổi).
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1282] - 2026-12-10
-
-### fix: diễn đàn & tin tức — phát video tại chỗ không làm giật cuộn bài
-
-- Anh Bửu: "Fix lỗi phát video tại chỗ trong diễn đàn thì bị giật scroll loạn". Chưa có log; sửa mọi cơ chế chỉ có khi video tại chỗ đang phát (1.3.1275–1276).
-- Nhịp 0,5 giây của `RichVideoPlayback` đổi số giây đang xem / đã đệm ⇒ hàng thời gian vẽ lại hai lần mỗi giây ngay trong `LazyVStack` của bài (có `scrollPosition(id:)`), kể cả khi điều khiển đã tự ẩn. Nay khung tại chỗ **đóng băng** số hiển thị khi điều khiển ẩn hoặc bài đang cuộn (`setInlineTimeFrozen`, cuộn báo qua `onScrollPhaseChange` — iOS 18+, iOS 17 chỉ đóng băng khi ẩn); hiện điều khiển lại ⇒ số mới ngay. Toàn màn chạy số như cũ. Tua / kéo dùng vị trí thật (`playheadSeconds`). Gán trạng thái phát / đệm chỉ khi khác (`@Observable` báo đổi cả khi gán cùng giá trị).
-- Thanh tua của khung tại chỗ (dải 28pt ngang khung) giành mọi cú kéo (`DragGesture` khoảng 0) ⇒ đặt tay lên đó vuốt cuộn thì video bị tua, bài đứng. `VideoSeekBar(yieldsVerticalDrag:)`: kéo song song với cuộn, chỉ tua khi kéo ngang, chạm vẫn nhảy tới chỗ chạm. Trình phát phim / màn nghe giữ kiểu cũ (mặc định).
-- Hàng bị `LazyVStack` gỡ rồi dựng lại khi cuộn mở bằng cỡ tạm rồi mới nhảy: video 16:9 rồi sang tỉ lệ poster (poster 4:5 ⇒ lệch ~250pt), ảnh khối ô chờ 180pt rồi co / giãn theo ảnh — kể cả ảnh đã có trong bộ nhớ đệm (đọc đệm nằm trong `.task`, sau khung đầu). Nay `RichInlineVideoView` / `RichRemoteImage` đọc bộ nhớ đệm ngay lúc dựng ⇒ đúng cỡ từ khung đầu.
-- Chẩn đoán: bài / khối đầu màn hình đổi rồi quay về cái cũ trong 1 giây lúc video tại chỗ đang phát ⇒ dòng `🎞️ [RichVideo] Đầu màn hình nhảy ngược …` (theo công tắc log). Còn giật thì anh bật log, gửi lại để xem dòng này.
-- Còn lại: ảnh **chưa** có trong bộ nhớ đệm (lần đầu tải, hoặc bị `NSCache` nhả) vẫn ô chờ 180pt rồi co / giãn khi ảnh về.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.

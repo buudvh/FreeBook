@@ -35,9 +35,14 @@ enum DriveAutoBackupPolicy {
     /// Khoảng cách tối thiểu giữa hai lời nhắc "đang bật tự động mà chưa đăng nhập Drive" (cả "chưa cấu hình Telegram").
     private static let linkWarningCooldown: TimeInterval = 24 * 3600
 
-    /// Số bản `freebook-auto-*.fbbackup` được giữ lại trên Drive **và** trong máy. Bản thứ 6 trở đi
-    /// (cũ nhất trước) bị xoá ngay sau khi bản mới tải lên xong.
+    /// Số bản `freebook-auto-*.fbbackup` được giữ lại trên Drive. Bản thứ 6 trở đi (cũ nhất trước)
+    /// bị xoá ngay sau khi bản mới tải lên xong.
     static let maxVersions = 5
+
+    /// Số bản `freebook-auto-*.fbbackup` được giữ lại **trong máy** (anh Bửu: "chỉ giữ 1 bản ở máy thôi").
+    /// Không hạ về 0: cổng "không có gì đổi" (`isUnchanged`) cần archive của lượt thành công gần nhất còn
+    /// trong `backups/`, và bản này là thứ để gửi tay lại khi một đích lỗi.
+    static let maxLocalVersions = 1
 
     /// Hoãn trước khi chạy lượt đầu sau khi mở app: nén archive + upload là việc nặng, để nó đấu
     /// với lúc khởi động (nạp từ điển, kiểm tra chương mới) là làm app giật ngay khi vừa mở.

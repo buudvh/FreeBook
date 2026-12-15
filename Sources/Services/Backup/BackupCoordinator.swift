@@ -71,9 +71,14 @@ public final class BackupCoordinator: ObservableObject {
                 fileURL: archive.fileURL,
                 report: makeReporter()
             )
-            lastMessage = outcome.wasSplit
+            let created = LocalBackupStore.Item(
+                url: archive.fileURL,
+                createdAt: Date(),
+                byteCount: BackupPaths.fileSize(at: archive.fileURL)
+            )
+            lastMessage = (outcome.wasSplit
                 ? "Đã tạo backup và gửi \(outcome.documentCount) file qua Telegram"
-                : "Đã tạo và gửi backup qua Telegram"
+                : "Đã tạo và gửi backup qua Telegram") + removeLocalCopyAfterUpload(created)
         } catch {
             progress = BackupProgress(phase: .failed, detail: error.localizedDescription)
             lastError = "Tạo hoặc gửi backup thất bại: \(error.localizedDescription)"

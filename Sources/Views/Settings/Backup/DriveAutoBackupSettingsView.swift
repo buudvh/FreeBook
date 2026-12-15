@@ -51,7 +51,7 @@ struct DriveAutoBackupSettingsView: View {
             Toggle("Tự động gửi qua Telegram", isOn: $isTelegramEnabled)
                 .disabled(!TelegramConfiguration.isConfigured)
         } header: {
-            SectionHelpHeader("Đích sao lưu", paragraphs: ["Hai đích dùng chung lịch và nhóm nội dung, nhưng chạy độc lập. Mỗi kỳ chỉ tạo một archive. Telegram cần cấu hình Bot trước; Drive giữ tối đa \(DriveAutoBackupPolicy.maxVersions) bản tự động gần nhất."])
+            SectionHelpHeader("Đích sao lưu", paragraphs: ["Hai đích dùng chung lịch và nhóm nội dung, nhưng chạy độc lập. Mỗi kỳ chỉ tạo một archive. Telegram cần cấu hình Bot trước; Drive giữ tối đa \(DriveAutoBackupPolicy.maxVersions) bản tự động gần nhất; trong máy chỉ giữ \(DriveAutoBackupPolicy.maxLocalVersions) bản tự động mới nhất."])
         }
     }
 

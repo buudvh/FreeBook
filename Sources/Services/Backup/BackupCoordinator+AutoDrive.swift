@@ -8,7 +8,8 @@ import SwiftData
 /// View tự hiện toast (`Sources/Services/**` không được gọi `ToastManager`).
 ///
 /// Việc dọn chỉ chạm file tên `freebook-auto-*` — bản người dùng tự tạo, tự đổi tên hoặc tải lên
-/// bằng tay không bao giờ bị xoá hộ, dù nằm cùng thư mục trên Drive.
+/// bằng tay không bao giờ bị xoá hộ, dù nằm cùng thư mục trên Drive. Drive giữ `maxVersions` bản,
+/// máy giữ `maxLocalVersions` bản (1.3.1312: một bản, là bản mới nhất).
 ///
 /// Lượt **theo lịch** còn qua cổng "không có gì đổi" ([`BackupLibraryFingerprint`](BackupLibraryFingerprint.swift)):
 /// archive sẽ y hệt bản thành công gần nhất thì không nén, không gửi — nếu không, các bản trùng nhau sẽ
@@ -118,9 +119,16 @@ extension BackupCoordinator {
             telegramEnabled: wantsTelegram
         )
         if !force, let fingerprint, DriveAutoBackupPolicy.isUnchanged(fingerprint: fingerprint.digest) {
+            // Kỳ không đổi gì vẫn dọn bản tự động trong máy về `maxLocalVersions`: máy còn đống bản cũ từ thời
+            // giữ 5 bản thì không phải chờ tới lần dữ liệu đổi mới gọn lại.
+            let prunedLocal = pruneLocalAutoBackups()
+            if prunedLocal.removed > 0 { refreshLocal() }
             setProgress(.idle)
             let elapsedMs = Int(Date().timeIntervalSince(fingerprintStart) * 1000)
-            AppLogger.shared.log("☁️ [Backup] Tự động sao lưu bỏ qua: không có thay đổi (so trong \(elapsedMs) ms)")
+            AppLogger.shared.log(
+                "☁️ [Backup] Tự động sao lưu bỏ qua: không có thay đổi (so trong \(elapsedMs) ms)"
+                + (prunedLocal.removed > 0 ? "; dọn \(prunedLocal.removed) bản tự động cũ trong máy" : "")
+            )
             return .unchanged
         }
 
@@ -279,11 +287,13 @@ extension BackupCoordinator {
         return (removed, incomplete)
     }
 
-    /// `LocalBackupStore.list()` đã sắp mới nhất lên đầu nên chỉ cần bỏ phần đầu danh sách.
+    /// Giữ `maxLocalVersions` bản tự động mới nhất trong máy — sau một lượt chạy thật, đó là archive vừa tạo
+    /// (gửi được hay lỗi đều giữ: lỗi thì anh còn bản để gửi tay lại). `LocalBackupStore.list()` đã sắp mới
+    /// nhất lên đầu nên chỉ cần bỏ phần đầu danh sách. Bản không mang tên `freebook-auto-*` không bị đụng.
     private func pruneLocalAutoBackups() -> (removed: Int, incomplete: Bool) {
         let stale = LocalBackupStore.list()
             .filter { BackupPaths.isAutoBackupFileName($0.name) }
-            .dropFirst(DriveAutoBackupPolicy.maxVersions)
+            .dropFirst(DriveAutoBackupPolicy.maxLocalVersions)
 
         var removed = 0
         var incomplete = false

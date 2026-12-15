@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1282] - 2026-12-10
+
+### fix: diễn đàn & tin tức — phát video tại chỗ không làm giật cuộn bài
+
+- Anh Bửu: "Fix lỗi phát video tại chỗ trong diễn đàn thì bị giật scroll loạn". Chưa có log; sửa mọi cơ chế chỉ có khi video tại chỗ đang phát (1.3.1275–1276).
+- Nhịp 0,5 giây của `RichVideoPlayback` đổi số giây đang xem / đã đệm ⇒ hàng thời gian vẽ lại hai lần mỗi giây ngay trong `LazyVStack` của bài (có `scrollPosition(id:)`), kể cả khi điều khiển đã tự ẩn. Nay khung tại chỗ **đóng băng** số hiển thị khi điều khiển ẩn hoặc bài đang cuộn (`setInlineTimeFrozen`, cuộn báo qua `onScrollPhaseChange` — iOS 18+, iOS 17 chỉ đóng băng khi ẩn); hiện điều khiển lại ⇒ số mới ngay. Toàn màn chạy số như cũ. Tua / kéo dùng vị trí thật (`playheadSeconds`). Gán trạng thái phát / đệm chỉ khi khác (`@Observable` báo đổi cả khi gán cùng giá trị).
+- Thanh tua của khung tại chỗ (dải 28pt ngang khung) giành mọi cú kéo (`DragGesture` khoảng 0) ⇒ đặt tay lên đó vuốt cuộn thì video bị tua, bài đứng. `VideoSeekBar(yieldsVerticalDrag:)`: kéo song song với cuộn, chỉ tua khi kéo ngang, chạm vẫn nhảy tới chỗ chạm. Trình phát phim / màn nghe giữ kiểu cũ (mặc định).
+- Hàng bị `LazyVStack` gỡ rồi dựng lại khi cuộn mở bằng cỡ tạm rồi mới nhảy: video 16:9 rồi sang tỉ lệ poster (poster 4:5 ⇒ lệch ~250pt), ảnh khối ô chờ 180pt rồi co / giãn theo ảnh — kể cả ảnh đã có trong bộ nhớ đệm (đọc đệm nằm trong `.task`, sau khung đầu). Nay `RichInlineVideoView` / `RichRemoteImage` đọc bộ nhớ đệm ngay lúc dựng ⇒ đúng cỡ từ khung đầu.
+- Chẩn đoán: bài / khối đầu màn hình đổi rồi quay về cái cũ trong 1 giây lúc video tại chỗ đang phát ⇒ dòng `🎞️ [RichVideo] Đầu màn hình nhảy ngược …` (theo công tắc log). Còn giật thì anh bật log, gửi lại để xem dòng này.
+- Còn lại: ảnh **chưa** có trong bộ nhớ đệm (lần đầu tải, hoặc bị `NSCache` nhả) vẫn ô chờ 180pt rồi co / giãn khi ảnh về.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1281] - 2026-12-10
 
 ### fix: nhãn góc icon tiện ích NSFW ghi "18+", cỡ co theo icon, icon nhỏ chỉ chấm đỏ
