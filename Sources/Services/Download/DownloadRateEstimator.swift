@@ -5,9 +5,10 @@ import Foundation
 ///
 /// - Mẫu = `(thời điểm, progressCount)` ghi ở **mọi** lần `DownloadManager.updateProgress` (trước nhịp phát ~10 lần/giây
 ///   của `@Published tasks`), chỉ khi tiến độ đổi.
-/// - Tốc độ = trung bình trượt trên các mẫu trong `window` gần nhất: (tiến độ mới nhất − cũ nhất) / (bây giờ − mốc cũ
-///   nhất) — tính tới **bây giờ** nên tải đứng lâu thì tốc độ tụt dần. Màn hình chỉ vẽ lại khi `tasks` phát (tiến độ đổi)
-///   ⇒ lúc tải đứng, dòng chữ giữ số cũ tới bước kế.
+/// - Tốc độ = trung bình trượt trên các mẫu trong `window` gần nhất — nhưng **luôn giữ** `minimumSamples` mẫu mới nhất
+///   (`windowed`), nên tác vụ chậm (vd truyện tranh ~100 s / chương, chưa tới 3 mẫu trong 180 s) vẫn có ước tính:
+///   (tiến độ mới nhất − cũ nhất) / (bây giờ − mốc cũ nhất) — tính tới **bây giờ** nên tải đứng lâu thì tốc độ tụt dần.
+///   Màn hình chỉ vẽ lại khi `tasks` phát (tiến độ đổi) ⇒ lúc tải đứng, dòng chữ giữ số cũ tới bước kế.
 /// - Bước tới sát bước trước (< `instantStepGap`) = chương đã có sẵn trong kho đi qua gần như tức thì (tải tiếp sau khi
 ///   tắt app, chương đã đọc) ⇒ **không** tính là đã tải: dời mọi mẫu lên đúng phần tiến độ đó, mốc cuối lấy thời điểm
 ///   này. Không vậy thì tải tiếp 150 chương có sẵn trong 2 s rồi tải thật 4 chương/phút sẽ báo "~300 chương/phút" suốt
@@ -70,7 +71,7 @@ final class DownloadRateEstimator: @unchecked Sendable {
             }
         }
         list.append(Sample(time: now, progress: progress))
-        list.removeAll { now - $0.time > Self.window }
+        list = Self.windowed(list, now: now)
         if list.count > Self.maxSamples { list.removeFirst(list.count - Self.maxSamples) }
         samples[taskId] = list
     }
@@ -80,7 +81,7 @@ final class DownloadRateEstimator: @unchecked Sendable {
                   now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Estimate? {
         guard total > 0, progress < total else { return nil }
         lock.lock()
-        let list = (samples[taskId] ?? []).filter { now - $0.time <= Self.window }
+        let list = Self.windowed(samples[taskId] ?? [], now: now)
         lock.unlock()
         guard list.count >= Self.minimumSamples, let first = list.first, let last = list.last else { return nil }
         let span = max(now, last.time) - first.time
@@ -91,6 +92,16 @@ final class DownloadRateEstimator: @unchecked Sendable {
             itemsPerMinute: perSecond * 60,
             remainingSeconds: Double(total - max(progress, last.progress)) / perSecond
         )
+    }
+
+    /// Mẫu trong `window` gần nhất, nhưng luôn giữ `minimumSamples` mẫu mới nhất (cắt cứng theo cửa sổ thì tác vụ chậm
+    /// hơn ~1 chương / 90 s không bao giờ đủ mẫu ⇒ không bao giờ hiện ước tính).
+    private static func windowed(_ list: [Sample], now: TimeInterval) -> [Sample] {
+        let keepFrom = max(0, list.count - minimumSamples)
+        guard let firstInWindow = list.firstIndex(where: { now - $0.time <= window }) else {
+            return Array(list.suffix(minimumSamples))
+        }
+        return Array(list[min(firstInWindow, keepFrom)...])
     }
 
     /// "~4 chương/phút · còn ~1 giờ 10 phút".

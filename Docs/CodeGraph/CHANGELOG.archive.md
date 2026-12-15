@@ -2,6 +2,13 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1310] - 2026-12-14
+
+### docs: ghi bản LiveContainer đã sửa gốc lỗi cạn fd và vì sao bộ dọn cũ ít tác dụng
+
+- Đọc mã `Dead10ccFix.m` của LiveContainer: lỗi mở file không đóng đã được sửa ở commit `bdc07ed9` (2026-10-17, "Fix mem leak in Dead10ccFix #1653", thêm `close(fd)` sau `fcntl(F_GETLKPID)`). Bản nightly 2026-12-05 (commit `5e25b290`) có bản sửa; bản ổn định mới nhất 3.8.0 (2026-07-17) chưa có ⇒ máy anh Bửu đang chạy bản còn lỗi. Ghi vào ghi chú "Cạn fd khi chạy Shared App" ở `AGENTS.md`.
+- Lý do anh thấy bật "Tự dọn file mở thừa" ít tác dụng: trước 1.3.1308 bộ dọn chỉ được kích ở `playAudioData` (TTS tiện ích online và giọng dự phòng); vtts, VieNeu, NghiTTS phát qua `NghiAudioPlayerQueue` nên không bao giờ kích ⇒ nghe bằng trình đọc local (vtts là mặc định), nhạc, phim thì bộ dọn không chạy. Đồng hồ 60 giây của 1.3.1308 chữa đúng chỗ này. Không đổi code.
+
 ## [1.3.1309] - 2026-12-14
 
 ### fix: dọn fd lúc mở lại app giữ điều kiện tuổi, dọn khẩn chỉ khi hết fd

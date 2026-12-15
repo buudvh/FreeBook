@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1340] - 2026-12-15
+
+### fix: tốc độ tải vẫn hiện ước tính khi tải chậm hơn một chương mỗi 90 giây
+
+- Lỗi agent soát mã tìm ra (việc "tab Tải hiện tốc độ tải và thời gian còn lại", commit 3d507ce0 + e7e68ce3): cửa sổ 180 s cắt cứng cả lúc ghi lẫn lúc đọc mà cần ≥ 3 mẫu ⇒ tác vụ chậm hơn ~1 chương / 90 s (vd truyện tranh ~100 s / chương) không bao giờ đủ 3 mẫu trong cửa sổ ⇒ không hiện ước tính suốt lượt tải; nhánh "~N chương/giờ" chỉ còn xuất hiện ở ~0,67–1 chương/phút.
+- `DownloadRateEstimator.windowed` (mới, dùng ở cả `record` lẫn `estimate`): bỏ mẫu cũ hơn 180 s nhưng **luôn giữ** 3 mẫu mới nhất. Tác vụ nhanh vẫn trung bình trên 3 phút gần nhất; tác vụ chậm trung bình trên 3 mẫu cuối (mô phỏng 100 s / chương: từ chương thứ 2 hiện "~36 chương/giờ").
+- Rủi ro: tác vụ chậm dùng mẫu cũ hơn 3 phút ⇒ tốc độ đổi chậm hơn khi nguồn nhanh / chậm lại.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1339] - 2026-12-15
 
 ### fix: giọng riêng theo truyện không ghi đè giọng VieNeu chung, theo giọng nhân bản đổi tên / xoá; hẹn phút không to lại khi sang chương
@@ -350,10 +359,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Chủ đề diễn đàn / bài báo trên Kệ / Lịch sử kiểu danh sách vẽ bằng `ShelfForumNewsRowView` (dáng `ForumNewsListRow` của Khám phá): chủ đề = avatar tròn 30 · tên đậm 2 dòng · "tác giả · nguồn" · "Đang đọc: Trang i/N"; bài báo = tên 3 dòng · "tác giả · nguồn" · ảnh 84×60 bên phải. Không có số trả lời / lượt xem / giờ (sách không lưu), không mờ "đã đọc"; ghim ⇒ 📌 cam đầu tên. Opt-in `forumNewsRows` của `ShelfBooksLayoutView` — Bộ sưu tập, Tìm trên kệ giữ hàng truyện.
 - Đang lọc Diễn đàn / Tin tức ⇒ luôn kiểu danh sách như Khám phá (`forcesList`), dù kiểu hiển thị đang là lưới. "Tất cả" kiểu lưới: chủ đề / bài báo giữ thẻ lưới như cũ.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Menu có dòng phụ + ✓ chưa thử trên máy.
-
-## [1.3.1310] - 2026-12-14
-
-### docs: ghi bản LiveContainer đã sửa gốc lỗi cạn fd và vì sao bộ dọn cũ ít tác dụng
-
-- Đọc mã `Dead10ccFix.m` của LiveContainer: lỗi mở file không đóng đã được sửa ở commit `bdc07ed9` (2026-10-17, "Fix mem leak in Dead10ccFix #1653", thêm `close(fd)` sau `fcntl(F_GETLKPID)`). Bản nightly 2026-12-05 (commit `5e25b290`) có bản sửa; bản ổn định mới nhất 3.8.0 (2026-07-17) chưa có ⇒ máy anh Bửu đang chạy bản còn lỗi. Ghi vào ghi chú "Cạn fd khi chạy Shared App" ở `AGENTS.md`.
-- Lý do anh thấy bật "Tự dọn file mở thừa" ít tác dụng: trước 1.3.1308 bộ dọn chỉ được kích ở `playAudioData` (TTS tiện ích online và giọng dự phòng); vtts, VieNeu, NghiTTS phát qua `NghiAudioPlayerQueue` nên không bao giờ kích ⇒ nghe bằng trình đọc local (vtts là mặc định), nhạc, phim thì bộ dọn không chạy. Đồng hồ 60 giây của 1.3.1308 chữa đúng chỗ này. Không đổi code.
