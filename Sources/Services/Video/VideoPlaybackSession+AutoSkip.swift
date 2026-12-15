@@ -42,10 +42,16 @@ extension VideoPlaybackSession {
         case .ending where canPlayNext && !sleepTimer.stopsAtEndOfItem:
             let inPlaylist = isInPlaylistMode
             AppLogger.shared.log("⏭️ [VideoPlayer] Tự bỏ qua kết thúc (\(range)) tập \(currentEpisodeIndex) ⇒ sang \(inPlaylist ? "mục kế của playlist" : "tập kế")")
+            let generation = loadGeneration
             advanceAfterEpisodeEnded()
-            // `prepareForNewLoad` xoá dòng báo đang hiện ⇒ báo khi tập mới bắt đầu phát (`showPendingStartNotice`). Playlist
-            // tự đặt dòng báo của nó (mục kế có thể là phim khác).
-            if !inPlaylist { pendingStartNotice = "Đã bỏ qua kết thúc tập trước" }
+            // Đã nạp tập kế của chính phim này (thường hoặc playlist cùng phim) ⇒ item cũ bị thay khi còn phát nên AVPlayer
+            // không báo `.paused` (khác hết tập tự nhiên): hạ `wasPlaying` để lần `.playing` đầu của tập mới chạy khối bắt đầu
+            // phát (dòng báo, `videoItemDidStartPlaying` của playlist). `prepareForNewLoad` / `playPlaylistEpisode` đã xoá
+            // dòng báo ⇒ đặt sau. Playlist sang phim khác: `open` của phim đó tự dựng lại trạng thái, không báo.
+            if loadGeneration != generation {
+                wasPlaying = false
+                pendingStartNotice = "Đã bỏ qua kết thúc tập trước"
+            }
         case .ending:
             AppLogger.shared.log("⏭️ [VideoPlayer] Tự bỏ qua kết thúc (\(range)) tập \(currentEpisodeIndex), không có tập kế để sang ⇒ tua tới \(Int(toSeconds))s")
             seek(to: toSeconds)
