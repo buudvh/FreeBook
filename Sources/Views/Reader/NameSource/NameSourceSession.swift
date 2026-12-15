@@ -176,18 +176,22 @@ final class NameSourceSession {
         let rules = NameSourceFilterSettingsStore.enabledRules()
         let blocked = LocalNameFilterBookBlocklistStore.effectiveTerms(bookId: bid)
         AppLogger.shared.log("🧩 [NameSource] Lấy name bằng \(ext.name)")
+        let tappedAt = CFAbsoluteTimeGetCurrent()
         fetchTask = Task {
             do {
                 let batch = try await ExtensionManager.shared.namePacks(
-                    localPath: ext.localPath, downloadUrl: ext.downloadUrl, url: url, configJson: ext.configJson
+                    localPath: ext.localPath, downloadUrl: ext.downloadUrl, url: url, configJson: ext.configJson,
+                    requestedAt: tappedAt
                 )
                 let packageId = ext.packageId
                 let extensionName = ext.name
+                let buildStartedAt = CFAbsoluteTimeGetCurrent()
                 let built = await Task.detached(priority: .userInitiated) {
                     Self.buildRun(batch: batch, packageId: packageId, extensionName: extensionName, link: url,
                                   rules: rules, blocked: blocked, bookId: bid)
                 }.value
                 guard !Task.isCancelled else { return }
+                let buildAndHopMs = Self.elapsedMs(since: buildStartedAt)
                 run = built
                 savedRunDate = built.fetchedAt
                 fetchState = .idle
@@ -195,6 +199,10 @@ final class NameSourceSession {
                 persist()
                 let lines = built.reviews.values.reduce(0) { $0 + $1.totalLines }
                 AppLogger.shared.log("🧩 [NameSource] Lấy được \(built.packs.count) bộ, \(lines) dòng")
+                AppLogger.shared.log(String(
+                    format: "⏱️ [NameSource] Dựng bộ + về main %.0f ms · tổng từ lúc bấm tới danh sách bộ %.0f ms",
+                    buildAndHopMs, Self.elapsedMs(since: tappedAt)
+                ))
             } catch {
                 guard !(error is CancellationError), !Task.isCancelled else { return }
                 fetchState = .failed(error.localizedDescription)
@@ -236,12 +244,26 @@ final class NameSourceSession {
         blocked: Set<String>,
         bookId: String
     ) -> NameSourceRun {
+        // Một bộ tra từ điển cho mọi gói: Name / VP riêng của truyện đọc một lần (trước đây mỗi gói đọc lại cả hai file).
+        let startedAt = CFAbsoluteTimeGetCurrent()
+        let lookup = AIBookDataInspector.shared.nameLookupContext(bookId: bookId)
+        let lookupMs = Self.elapsedMs(since: startedAt)
+        var filterMs = 0.0
+        var decorateMs = 0.0
         var reviews: [String: NameSourceRun.PackReview] = [:]
         for pack in batch.packs where !pack.hasError {
+            let filterStartedAt = CFAbsoluteTimeGetCurrent()
             let built = NameSourceLineFilter.build(content: pack.content, rules: rules, blocked: blocked)
-            let decorated = AIBookDataInspector.shared.decorateExtractedNames(names: built.names, bookId: bookId)
+            let decorateStartedAt = CFAbsoluteTimeGetCurrent()
+            filterMs += (decorateStartedAt - filterStartedAt) * 1000
+            let decorated = AIBookDataInspector.shared.decorateExtractedNames(names: built.names, using: lookup)
+            decorateMs += Self.elapsedMs(since: decorateStartedAt)
             reviews[pack.id] = NameSourceRun.PackReview(names: decorated, droppedCount: built.droppedCount, savedCount: nil)
         }
+        AppLogger.shared.log(String(
+            format: "⏱️ [NameSource] Dựng %d bộ %.0f ms: đọc từ điển riêng %.0f · tách + lọc dòng %.0f · tra từ điển %.0f",
+            reviews.count, Self.elapsedMs(since: startedAt), lookupMs, filterMs, decorateMs
+        ))
         return NameSourceRun(
             packageId: packageId, extensionName: extensionName, link: link, bookTitle: batch.title,
             fetchedAt: Date(), packs: batch.packs, reviews: reviews
@@ -315,5 +337,10 @@ final class NameSourceSession {
     func cancel() {
         searchTask?.cancel()
         fetchTask?.cancel()
+    }
+
+    /// Mili giây từ mốc `CFAbsoluteTimeGetCurrent()` — cho các dòng `⏱️ [NameSource]`.
+    nonisolated private static func elapsedMs(since start: CFAbsoluteTime) -> Double {
+        (CFAbsoluteTimeGetCurrent() - start) * 1000
     }
 }

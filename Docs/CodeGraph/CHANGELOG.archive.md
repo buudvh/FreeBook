@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1290] - 2026-12-11
+
+### feat: diễn đàn — tên chủ đề đầy đủ ở đầu nội dung
+
+- Anh Bửu (bản 1.3.1289): "hết giật rồi, nhưng title của topic bạn để trên header không thấy được", "mockup lại đi". Tên chủ đề ở dòng 1 header chỉ một dòng, bị nút dịch / kệ / ⋯ chiếm chỗ ⇒ cắt còn vài chữ. Mockup 4 khung (hiện tại, A khối tên đầu nội dung, B tên 2 dòng trên header, C chạm tên xem đủ) — anh chọn **A**.
+- `ForumThreadContentView.titleBlock`: trên cùng phần đã tải, tên chủ đề đầy đủ nhiều dòng (bỏ thẻ `<tag>`, dịch như header — `translator.metaText`), cỡ / đậm như tên bài báo, dòng phụ "tên nguồn · N trang" (bỏ phần không có), vạch mảnh dưới. Nằm ngoài `scrollTargetLayout` (không làm lệch "bài đầu màn hình" / bù offset khi chèn trang trước); chèn trang trước thì khối vẫn ở trên cùng. Header giữ một dòng như cũ.
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1289] - 2026-12-11
 
 ### fix: diễn đàn — tự tải trang trước mỗi lần một trang, bù offset để không giật khi chèn

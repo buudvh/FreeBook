@@ -6,7 +6,9 @@ extension JSExecutor {
         try Task.checkCancellation()
         // Cookie WebKit của tên miền `source` (người dùng đăng nhập ở trình duyệt) → `fetch`/`localCookie`. Kho WebKit không
         // đổi kể từ lần chép trước ⇒ chỉ một lần khoá, không nhảy main (`JSExecutor+Cookie`, `ExtensionCookieSync`).
+        let cookieSyncStartedAt = CFAbsoluteTimeGetCurrent()
         await syncSourceCookiesBeforeRun()
+        fetchTiming?.recordCookieSync(since: cookieSyncStartedAt)
         try Task.checkCancellation()
         beginExecution()
 

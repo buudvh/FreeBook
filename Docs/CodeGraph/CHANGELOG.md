@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1320] - 2026-12-15
+
+### perf: Name từ tiện ích — tra từ điển một lượt cho mọi gói, log đo thời gian từng bước
+
+- Anh Bửu: "lấy name bằng ext bị chậm rất bất thường, tìm nguyên nhân chậm, tìm cách fix" — duyệt qua /restate: chậm ở bước bấm lấy name → hiện danh sách bộ, tiện ích STV.
+- Đã đo và loại: tải thử một truyện STV công khai từ máy Windows — trang truyện 66 KB, `namesys.php` 82 KB / 13 khối / không có `<br>`, mỗi lần ~0,1 s. Cỡ này thì SwiftSoup dựng HTML + lọc quảng cáo, `div.html()`, base64 thân `fetch` chỉ tốn vài chục ms ⇒ không sửa `JSExecutor` / `JSDom` / `fetch` dùng chung. ATS cho http đã mở (`NSAllowsArbitraryLoads`).
+- **Gốc chậm chưa xác định được từ code.** Dữ liệu nhỏ như vậy thì chỉ có *chờ* mới chậm bất thường: `fetch` lỗi / hết giờ (15 s) ⇒ browser ẩn chờ thêm tới 15 s mà script vẫn nhận 200; đồng bộ cookie WebKit lần đầu mỗi host (nhảy main, tới 2 s); pool concurrency bận (JS chạy đồng bộ, chặn thread). Cần log trên máy để chốt.
+- Log `⏱️ [NameSource]` (chỉ có khi bật "Ghi log hệ thống"): trễ từ lúc bấm tới lúc `name.js` chạy; đồng bộ cookie; từng `fetch` (host + path, status, KB, ms, có qua browser ẩn không); dòng tổng của `name.js` (dựng executor · nạp script · chạy = cookie + fetch + phần còn lại là dựng HTML + chạy JS · đọc kết quả); dựng bộ (đọc từ điển riêng · tách + lọc dòng · tra từ điển); tổng tới danh sách bộ. Đo qua `JSExecutor.fetchTiming` (`JSFetchTimingRecorder`, file mới `JSExecutor+FetchTiming.swift`) — executor khác để `nil`, không ghi gì thêm. Dòng `❌ name.js lỗi` ghi thêm thời gian đã chạy. `namePacks` gọi `prepareScript` + `callAsync` riêng (đúng như `runAsync`) để đo từng bước.
+- Bớt lãng phí ở bước dựng bộ (chắc chắn có, nhưng chỉ cỡ mili giây tới dưới một giây với truyện lớn — không phải gốc "bất thường"): `AIBookDataInspector.NameLookupContext` — Name / VP riêng của truyện đọc một lần, từ điển chung chụp một lần (trước đó mỗi name ~6 lần khoá + chép bản chụp), từ điển gốc chưa nạp thì đọc `.dat` một lần cho cả lượt (trước đó `existsInBaseDictionary` hỏi file — có file thì nạp lại cả `.dat` — cho từng name). `NameSourceSession.buildRun` dùng một bộ cho mọi gói (trước đó mỗi gói đọc lại hai file riêng truyện). `decorateExtractedNames(names:bookId:)` cho kết quả y như cũ ở Lọc name local và AI.
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — anh bật "Ghi log hệ thống", lấy name lại một lần rồi gửi các dòng `⏱️ [NameSource]` (kèm `🐢 [MainHang]` nếu có).
+
 ## [1.3.1319] - 2026-12-15
 
 ### feat: Cài đặt TTS thêm công tắc "Giọng riêng cho truyện này" — trình đọc, giọng, tốc độ theo từng truyện
@@ -362,11 +373,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Lối vào: ô Nghe (đọc từ dòng chứa chỗ bôi đen — khoá khối truyền `RichContentView.blockKeyPrefix` ⇒ `RichBlockView.blockKey` ⇒ `RichSelectableText`) + nút tai nghe nổi 52pt kính góc dưới phải (`.mediaDiscAnchor(.button)`; đang phát chủ đề / bài này ⇒ tạm dừng / phát tiếp; không ⇒ đọc từ bài / khối đầu màn hình). Không đọc tên chương: `showChapterTitle_<bookId>` = `false`.
 - Tô câu: `ForumNewsTTSFollower` nghe `TTSManager.playbackSnapshot` (chỉ khi màn mở) ⇒ dòng ⇒ khoá khối + dòng con ⇒ `RichTTSHighlightCenter` tô thẳng `textStorage` của khối (màu `ReaderTheme.highlightUIColor` như Reader; chữ TTS khác chữ hiện / chưa có vùng câu ⇒ tô nhạt cả dòng con; gỡ vệt trả lại nền gốc — chữ mã có nền riêng). Bài / khối đang đọc đổi ⇒ cuộn tới (`ForumThreadSession.follow(itemId:)`, `NewsArticleSession.follow(block:)`; TTS sang trang chưa tải ⇒ màn `loadNext`); người đọc tự kéo ⇒ thôi cuộn theo tới lần bấm Nghe / tai nghe sau.
 - Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Giới hạn: đoạn có ảnh cỡ chữ đọc nhưng không tô; bản dịch tiện ích của màn khác bản TTS dịch ⇒ tô cả dòng.
-
-## [1.3.1290] - 2026-12-11
-
-### feat: diễn đàn — tên chủ đề đầy đủ ở đầu nội dung
-
-- Anh Bửu (bản 1.3.1289): "hết giật rồi, nhưng title của topic bạn để trên header không thấy được", "mockup lại đi". Tên chủ đề ở dòng 1 header chỉ một dòng, bị nút dịch / kệ / ⋯ chiếm chỗ ⇒ cắt còn vài chữ. Mockup 4 khung (hiện tại, A khối tên đầu nội dung, B tên 2 dòng trên header, C chạm tên xem đủ) — anh chọn **A**.
-- `ForumThreadContentView.titleBlock`: trên cùng phần đã tải, tên chủ đề đầy đủ nhiều dòng (bỏ thẻ `<tag>`, dịch như header — `translator.metaText`), cỡ / đậm như tên bài báo, dòng phụ "tên nguồn · N trang" (bỏ phần không có), vạch mảnh dưới. Nằm ngoài `scrollTargetLayout` (không làm lệch "bài đầu màn hình" / bù offset khi chèn trang trước); chèn trang trước thì khối vẫn ở trên cùng. Header giữ một dòng như cũ.
-- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

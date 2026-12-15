@@ -167,35 +167,62 @@ final class AIBookDataInspector: Sendable {
         )
     }
 
-    /// Nghĩa thô của `word` (khớp trọn) ở lớp **Name** cao nhất có nó: riêng truyện › Chung › gốc (trừ từ đã xoá). `nil` =
-    /// không có trong Name; `""` = có trong Name gốc nhưng từ điển gốc chưa nạp (không đọc được nghĩa).
-    func nameMeaning(word: String, bookNames: [String: String]) -> String? {
-        if let value = bookNames[word] { return value }
-        if let value = Self.exactValue(TranslationManager.shared.customNamesDict, word) { return value }
-        guard !TranslationManager.shared.deletedNames.contains(word) else { return nil }
-        return baseMeaning(word: word, isName: true)
-    }
+    /// Từ điển cho **một lượt** tra nhiều name (`decorateExtractedNames`): Name / VP riêng của truyện đọc một lần, từ điển
+    /// chung chụp một lần (`TranslationDictionaryState.read()` — trước đây mỗi name ~6 lần khoá + chép bản chụp qua các
+    /// thuộc tính của `TranslationManager`), từ điển gốc chưa nạp vào RAM thì đọc `.dat` trên đĩa **một lần** khi cần
+    /// (trước đây `existsInBaseDictionary` hỏi file — và nạp lại cả `.dat` nếu có — cho **từng** name). "Name từ tiện ích"
+    /// tạo một bộ cho cả lần lấy (mọi gói) thay vì đọc lại file riêng truyện mỗi gói. Dùng trên **một** luồng, trong một lượt.
+    final class NameLookupContext {
+        private let bookNames: [String: String]
+        private let bookVPs: [String: String]
+        private let global: TranslationDictionaryState.Global
+        private lazy var diskBaseNames: TrieDictionary? = NameLookupContext.loadBaseFromDisk(fileName: "Names.dat")
+        private lazy var diskBaseVietPhrase: TrieDictionary? = NameLookupContext.loadBaseFromDisk(fileName: "VietPhrase.dat")
 
-    /// Như `nameMeaning`, cho lớp **VietPhrase**: riêng truyện › Chung › gốc (trừ từ đã xoá).
-    func vietPhraseMeaning(word: String, bookVPs: [String: String]) -> String? {
-        if let value = bookVPs[word] { return value }
-        if let value = Self.exactValue(TranslationManager.shared.customVietPhraseDict, word) { return value }
-        guard !TranslationManager.shared.deletedVietPhrase.contains(word) else { return nil }
-        return baseMeaning(word: word, isName: false)
-    }
-
-    /// Nghĩa ở từ điển gốc (`Names.dat` / `VietPhrase.dat`). Gốc chưa nạp ⇒ hỏi `existsInBaseDictionary` (đọc file) chỉ để
-    /// biết có hay không — có thì trả `""`.
-    private func baseMeaning(word: String, isName: Bool) -> String? {
-        let manager = TranslationManager.shared
-        if let loaded = isName ? manager.namesDict : manager.vietPhraseDict {
-            return Self.exactValue(loaded, word)
+        fileprivate init(bookNames: [String: String], bookVPs: [String: String], global: TranslationDictionaryState.Global) {
+            self.bookNames = bookNames
+            self.bookVPs = bookVPs
+            self.global = global
         }
-        return manager.existsInBaseDictionary(word: word, isName: isName) ? "" : nil
+
+        /// Nghĩa thô của `word` (khớp trọn) ở lớp **Name** cao nhất có nó: riêng truyện › Chung › gốc (trừ từ đã xoá).
+        /// `nil` = không có trong Name; `""` = có trong Name gốc nhưng từ điển gốc chưa nạp (không đọc được nghĩa).
+        func nameMeaning(_ word: String) -> String? {
+            if let value = bookNames[word] { return value }
+            if let value = AIBookDataInspector.exactValue(global.customNames, word) { return value }
+            guard !global.deletedNames.contains(word) else { return nil }
+            if let loaded = global.names { return AIBookDataInspector.exactValue(loaded, word) }
+            return AIBookDataInspector.exactValue(diskBaseNames, word) != nil ? "" : nil
+        }
+
+        /// Như `nameMeaning`, cho lớp **VietPhrase**: riêng truyện › Chung › gốc (trừ từ đã xoá).
+        func vietPhraseMeaning(_ word: String) -> String? {
+            if let value = bookVPs[word] { return value }
+            if let value = AIBookDataInspector.exactValue(global.customVietPhrase, word) { return value }
+            guard !global.deletedVietPhrase.contains(word) else { return nil }
+            if let loaded = global.vietPhrase { return AIBookDataInspector.exactValue(loaded, word) }
+            return AIBookDataInspector.exactValue(diskBaseVietPhrase, word) != nil ? "" : nil
+        }
+
+        /// Như nhánh "chưa nạp" của `TranslationManager.existsInBaseDictionary`, nhưng một lần cho cả lượt.
+        private static func loadBaseFromDisk(fileName: String) -> TrieDictionary? {
+            let url = TranslationManager.shared.translateDirectory.appendingPathComponent(fileName)
+            guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+            let dat = DoubleArrayTrie()
+            try? dat.load(from: url)
+            return dat.isLoaded ? dat : nil
+        }
+    }
+
+    /// Bộ tra cho một lượt — xem `NameLookupContext`. Chụp từ điển chung **lúc gọi**: tạo mới cho mỗi lượt tra, đừng giữ lâu.
+    func nameLookupContext(bookId: String) -> NameLookupContext {
+        let book = fetchBookDictionaryValues(bookId: bookId)
+        let global = TranslationReadContext.current?.dictionaries ?? TranslationManager.shared.dictionaryState.read()
+        return NameLookupContext(bookNames: book.names, bookVPs: book.vps, global: global)
     }
 
     /// Khớp **trọn** chuỗi: khớp dài nhất từ đầu dài đúng bằng chuỗi (đơn vị UTF-16, như `existsInBaseDictionary`).
-    private static func exactValue(_ dictionary: TrieDictionary?, _ word: String) -> String? {
+    fileprivate static func exactValue(_ dictionary: TrieDictionary?, _ word: String) -> String? {
         guard let dictionary, let match = dictionary.findLongestMatch(text: word, startIndex: 0),
               match.length == word.utf16.count else { return nil }
         return match.value
@@ -206,13 +233,17 @@ final class AIBookDataInspector: Sendable {
     /// thắng VP). Bỏ chọn **chỉ** name đã có mà trùng nghĩa (`AIExtractedName.isPreselectedForReview`, anh Bửu 2026-12-05:
     /// khác nghĩa thì "chọn luôn"); không tự tích — nơi gọi đặt ô tích ban đầu (thường tích hết).
     func decorateExtractedNames(names: [AIExtractedName], bookId: String) -> [AIExtractedName] {
-        let book = fetchBookDictionaryValues(bookId: bookId)
-        return names.map { item in
+        decorateExtractedNames(names: names, using: nameLookupContext(bookId: bookId))
+    }
+
+    /// Như trên với bộ tra có sẵn — nhiều danh sách cùng một lượt (các gói của "Name từ tiện ích") dùng chung một bộ.
+    func decorateExtractedNames(names: [AIExtractedName], using lookup: NameLookupContext) -> [AIExtractedName] {
+        names.map { item in
             var copy = item
             let orig = item.original.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !orig.isEmpty else { return copy }
-            let nameValue = nameMeaning(word: orig, bookNames: book.names)
-            let vpValue = vietPhraseMeaning(word: orig, bookVPs: book.vps)
+            let nameValue = lookup.nameMeaning(orig)
+            let vpValue = lookup.vietPhraseMeaning(orig)
             copy.hasInBookNames = nameValue != nil
             copy.hasInBookVP = vpValue != nil
             copy.appliedMeaning = (nameValue ?? vpValue).map { TranslateUtils.getFirstMeaning(of: $0) }

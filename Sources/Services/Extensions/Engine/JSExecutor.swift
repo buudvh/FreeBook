@@ -16,6 +16,8 @@ public final class JSExecutor: @unchecked Sendable {
     internal var allowsFetchBrowserFallback = true
     /// URL fetch gần nhất / fetch lỗi gần nhất của lượt chạy hiện tại (`+FetchTrace`); xoá ở `beginExecution()`.
     internal let fetchTrace = JSFetchTrace()
+    /// Đo từng `fetch` + bước đồng bộ cookie của lượt chạy (`JSExecutor+FetchTiming`); `nil` (mặc định) = không đo.
+    internal var fetchTiming: JSFetchTimingRecorder?
     internal var injectedConfigs: [String: Any] = [:]
     /// File đã `load` trong lúc chuẩn bị script chính (`prepareScript`); lời gọi `load` cùng tên sau đó là no-op (`+Load`).
     internal var preparedLibraries: Set<String> = []
@@ -395,6 +397,8 @@ public final class JSExecutor: @unchecked Sendable {
             )
             let response: [String: Any] = ["html": resultHtml, "status": statusCode, "statusText": statusText, "raw": resultRawBase64, "headers": responseHeaders, "url": finalUrl, "requestHeaders": sentHeaders]
             let finalResponse = self.applyingFetchBrowserFallback(to: response, request: request, error: fetchError, timedOut: waitResult == .timedOut && statusCode == 408)
+            self.fetchTiming?.recordFetch(url: resolvedUrlString, original: response, delivered: finalResponse,
+                                          bytes: responseByteCount, startedAt: fetchStartedAt)
             return self.tracingFetch(finalResponse, requestURL: resolvedUrlString)
         }
         context.setObject(syncFetchBlock, forKeyedSubscript: "_nativeSyncFetch" as NSCopying & NSObjectProtocol)
