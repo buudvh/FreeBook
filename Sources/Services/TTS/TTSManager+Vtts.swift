@@ -176,6 +176,7 @@ extension TTSManager {
     /// Chuyển **sang** vtts thì **không** nhả engine VieNeu / Piper: đường hiện có không nhả engine của nhau khi đổi trình đọc
     /// (NghiTTS ↔ VieNeu giữ nguyên; VieNeu chỉ nhả Nano ↔ Turbo trong `prepare` của model kia) — giữ cùng hành vi.
     func noteReaderToolChanged(from oldTool: String) {
+        noteBookVoiceToolChanged() // đang áp giọng riêng theo truyện ⇒ sao khoá của trình đọc mới trước khi nạp (`+BookVoice`)
         AppLogger.shared.log("[TTSRoute] doi engine=\(tool) local=\(TTSManager.isLocalEngine(tool)) extension=\(TTSManager.isExtensionTool(tool))")
         guard oldTool == VttsSettings.tool, tool != VttsSettings.tool else { return }
         releaseVttsRuntimeIfUnused(reason: "Trình đọc chuyển sang \(tool)")

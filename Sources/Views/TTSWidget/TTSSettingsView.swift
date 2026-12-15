@@ -4,7 +4,8 @@ import SwiftData
 /// Màn **Cài đặt TTS** — kiểu thẻ (2026-12-05, mockup anh Bửu duyệt): `Form` nhóm thẻ, tiêu đề mục chữ hoa 13 pt, giải thích
 /// sau nút "?" (`TTSSettingsSectionHeader`), hàng cao cố định (không hàng nào xổ ra / chèn thêm khi thao tác).
 ///
-/// Thứ tự thẻ: (1) giọng đọc + "Trình đọc" (`+Reader`) · (2) "Tốc độ" (`+Speed`) · "Âm lượng" (vtts / NghiTTS / VieNeu,
+/// Thứ tự thẻ: (1) giọng đọc + "Trình đọc" (`+Reader`) + "Giọng riêng cho truyện này" khi đang nghe một truyện
+/// (`TTSBookVoiceToggleRow`, 2026-12-15) · (2) "Tốc độ" (`+Speed`) · "Âm lượng" (vtts / NghiTTS / VieNeu,
 /// `TTSOfflineVolumeSection`, 1.3.1294) · "Đọc lai Nano · Turbo" (VieNeu) /
 /// "Khi giọng online lỗi" (TTS tiện ích) · "Phát âm" (`+Pronunciation`) · "Nâng cao" (`+Advanced`, bộ đệm ở trang con
 /// `TTSBufferSettingsView` khi trình đọc có từ hai thiết lập). Mọi cài đặt cũ còn lối vào; khoá / logic không đổi.
@@ -68,6 +69,10 @@ struct TTSSettingsView: View {
                     vieNeuVoicePicker
                 }
                 readerMenuRow
+                // Giọng riêng theo truyện (plan 2026-12-15 mục 16) — chỉ khi đang có phiên nghe một truyện.
+                if !ttsManager.playingBookId.isEmpty {
+                    TTSBookVoiceToggleRow(bookId: ttsManager.playingBookId)
+                }
             }
 
             speedSection

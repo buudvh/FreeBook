@@ -98,6 +98,7 @@ extension TTSManager {
         sessionShouldConvertTraditionalToSimplified = TranslationConfigStore.shared.convertsTraditionalToSimplified(
             bookId: newBookId, packageId: packageId
         )
+        moveBookVoiceScope(from: playingBookId, to: newBookId) // giọng riêng theo truyện đi theo (`+BookVoice`)
         playingBookId = newBookId
         chaptersQueue = queue
         self.extensionInfo = extensionInfo

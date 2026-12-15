@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1289] - 2026-12-11
+
+### fix: diễn đàn — tự tải trang trước mỗi lần một trang, bù offset để không giật khi chèn
+
+- Anh Bửu (bản 1.3.1288): "vẫn còn giật khi cuộn lên đầu", "tôi lướt lên nhưng load tận 4 5 chương".
+- Tải dây chuyền: hàng "Tải trang trước" có `onAppear` tự tải, mà hàng đổi vòng xoay ↔ nút mỗi lần tải xong ⇒ `onAppear` bắn lại ⇒ tải tiếp khi người đọc còn ở đầu; cộng thêm màn nhảy về đầu sau khi chèn làm bài đầu trang mới hiện ⇒ lại tải. Sửa: bỏ tự tải ở hàng đó; tự tải chỉ theo `previousLead` (3) bài đầu dãy và **mỗi lần một trang** — `ForumThreadSession.previousArmed` tắt khi bắt đầu tải, chỉ bật lại khi bài đầu màn hình cách đầu dãy ≥ 3 bài (người đọc cuộn qua trang vừa chèn).
+- Giật: `scrollPosition(id:)` không giữ được chỗ khi chèn lên trên (nhất là lướt mạnh chạm đầu). Thêm `ForumPrependScrollKeeper` (view UIKit trong suốt làm nền nội dung, tìm `UIScrollView` cha): `prependToken` tăng cùng lượt với `items` ⇒ chụp chiều cao + offset trước khi dàn; trong 0,8 s, mỗi lần chiều cao nội dung tăng (chèn bài, LazyVStack đo lại bài vừa chèn) ⇒ cộng đúng phần tăng vào offset ngay trong lượt dàn (KVO `contentSize`). Lần đổi đầu cho thấy SwiftUI đã tự giữ chỗ ⇒ không cộng lần hai.
+- Log chẩn đoán (theo công tắc log): `📜 [ForumScroll] Chèn trang trước: cao +N pt, bù offset a → b` hoặc `… SwiftUI đã tự giữ chỗ` — còn giật thì anh bật log, gửi lại.
+- Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1288] - 2026-12-11
 
 ### fix: diễn đàn — cuộn lên tới đầu dãy là tự tải trang trước, không phải bấm nút

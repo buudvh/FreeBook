@@ -5,7 +5,7 @@ import Foundation
 /// dịch riêng (`TranslationEngineStore`), dấu trang + ghi chú (`BookAnnotationStore`), gói name tạm của Lọc name local
 /// (`LocalNameFilterDraftStore`) + Lịch sử lọc (`LocalNameFilterHistoryStore`), công tắc "Ưu tiên tên Latin" / "Nới đoán tên Latin" (`LocalNameFilterLatinPreferenceStore`),
 /// tiền tố / hậu tố + "Không phải name" riêng truyện của Lọc name local (`LocalNameFilterBookAffixStore`,
-/// `LocalNameFilterBookBlocklistStore`). Thêm
+/// `LocalNameFilterBookBlocklistStore`), giọng riêng của TTS (`TTSBookVoiceStore`). Thêm
 /// kho mới khoá theo `bookId` ⇒ thêm vào **cả hai** hàm.
 ///
 /// Từ 1.3.689 tách hai bước: `copyBookScopedSettings` chỉ **chép** (không đụng bản cũ; truyện đích đã có bản riêng thì giữ
@@ -66,6 +66,8 @@ public actor BookSourceMigrator {
         LocalNameFilterBookAffixStore.prefixes.copy(from: oldBookId, to: newBookId)
         // "Không phải name" riêng truyện: gộp theo cụm, ngày thêm của truyện cũ thắng.
         LocalNameFilterBookBlocklistStore.shared.copy(from: oldBookId, to: newBookId)
+        // Giọng riêng của TTS (trình đọc + giọng + tốc độ): truyện đích đã có bản riêng thì giữ.
+        TTSBookVoiceStore.shared.copy(from: oldBookId, to: newBookId)
 
         let oldOverride = TranslationConfigStore.shared.getBookOverride(bookId: oldBookId)
         if oldOverride != .inherited, TranslationConfigStore.shared.getBookOverride(bookId: newBookId) == .inherited {
@@ -109,6 +111,7 @@ public actor BookSourceMigrator {
         LocalNameFilterBookAffixStore.suffixes.remove(bookId: bookId)
         LocalNameFilterBookAffixStore.prefixes.remove(bookId: bookId)
         LocalNameFilterBookBlocklistStore.shared.remove(bookId: bookId)
+        TTSBookVoiceStore.shared.remove(bookId: bookId)
         if TranslationConfigStore.shared.getBookOverride(bookId: bookId) != .inherited {
             TranslationConfigStore.shared.setBookOverride(bookId: bookId, mode: .inherited)
         }

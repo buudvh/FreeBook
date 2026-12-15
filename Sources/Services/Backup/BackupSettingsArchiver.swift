@@ -37,6 +37,7 @@ public enum BackupSettingsArchiver {
     /// - `GoogleTTSRetirement.legacySettingKeys` + `perToolSettingKeys`: khoá của trình đọc Google TTS đã gỡ (gồm ô API key
     ///   cá nhân — vốn đã chặn vì là bí mật).
     /// - `SiriShortcutTTSRetirement.legacySettingKeys`: khoá của trình đọc "Siri giọng hay (Phím tắt)" đã gỡ (1.3.1303).
+    /// - `TTSBookVoiceStore.transientKeys`: dấu đang áp giọng riêng theo truyện + bản dự phòng khoá chung của máy này.
     private static let deniedKeys: Set<String> = Set([
         "googleDriveClientId",
         "telegramBotToken",
@@ -52,6 +53,7 @@ public enum BackupSettingsArchiver {
         LuatNhanRetirement.legacySettingKey
     ]).union(GoogleTTSRetirement.legacySettingKeys).union(GoogleTTSRetirement.perToolSettingKeys)
         .union(SiriShortcutTTSRetirement.legacySettingKeys)
+        .union(TTSBookVoiceStore.transientKeys)
 
     /// Tiền tố bị loại:
     /// - `lastChapterIndex_` / `lastParagraphIndex_`: tiến độ đọc, do nhóm `.books` (bảng SwiftData)
@@ -98,6 +100,17 @@ public enum BackupSettingsArchiver {
             guard PropertyListSerialization.propertyList(["value": value], isValidFor: .binary) else { continue }
             snapshot[key] = value
         }
+        // Đang áp giọng riêng theo truyện: khoá chung của TTS mang giá trị của truyện ⇒ ghi giá trị chung thật (bản dự phòng).
+        if let backup = TTSBookVoiceStore.shared.globalBackup() {
+            for name in backup.names where isExportable(key: name) {
+                if let value = backup.values[name],
+                   PropertyListSerialization.propertyList(["value": value], isValidFor: .binary) {
+                    snapshot[name] = value
+                } else {
+                    snapshot.removeValue(forKey: name)
+                }
+            }
+        }
         return snapshot
     }
 
@@ -132,6 +145,11 @@ public enum BackupSettingsArchiver {
             return report
         }
 
+        // Đang áp giọng riêng theo truyện ⇒ rời truyện trước (khoá chung về như cũ) để khoá khôi phục là cài đặt chung, không
+        // bị lần rời truyện sau ghi đè bằng bản dự phòng cũ.
+        if let bookId = TTSBookVoiceStore.shared.endOverride() {
+            AppLogger.shared.log("♻️ [Restore] Rời giọng riêng của bookId=\(bookId) trước khi phục hồi cài đặt")
+        }
         let defaults = UserDefaults.standard
         // Lọc lại lần nữa ở chiều đọc: file có thể do bản app khác tạo, không tin danh sách của nó.
         for (key, value) in stored where isExportable(key: key) {

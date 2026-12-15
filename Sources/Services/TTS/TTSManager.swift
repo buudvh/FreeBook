@@ -535,6 +535,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
 
     private override init() {
         // Nạp cấu hình từ UserDefaults — Google TTS đã gỡ: dọn khoá sót, máy đang chọn Google ⇒ Siri (`GoogleTTSRetirement`).
+        TTSBookVoiceStore.shared.recoverStaleOverride() // giọng riêng theo truyện còn áp lúc app chết ⇒ trả khoá chung (`+BookVoice`)
         GoogleTTSRetirement.removeLeftovers()
         SiriShortcutTTSRetirement.removeLeftovers() // trình đọc "Siri giọng hay (Phím tắt)" gỡ ở 1.3.1303 ⇒ vtts
         // Chưa chọn trình đọc ⇒ vtts (1.3.1260, anh Bửu: "nếu là siri thì sửa thành vtts"; trước là Siri `system`). Giọng
@@ -587,7 +588,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         installTranslationChangeObservers()
     }
 
-    private func loadParamsForCurrentTool() {
+    func loadParamsForCurrentTool() { // `+BookVoice` gọi lại sau khi áp / trả giọng riêng theo truyện
         let defaultRate = UserDefaults.standard.object(forKey: "ttsRate") != nil ? UserDefaults.standard.double(forKey: "ttsRate") : 1.0
         let defaultPitch = UserDefaults.standard.object(forKey: "ttsPitch") != nil ? UserDefaults.standard.double(forKey: "ttsPitch") : 1.0
 
@@ -774,7 +775,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         translationEnabled: Bool? = nil
     ) {
         guard chapters.contains(where: { $0.index == currentIndex }) else { return }
-        if TTSManager.isLocalEngine(tool) { nghiEnergyTelemetry.markPlaybackRequested(engine: tool) } // P2c: "tiếng đầu"
         checkpointProgressAndRelease()
         prepareSpeakingTask?.cancel()
         prepareSpeakingTask = nil
@@ -789,6 +789,8 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         let currentGen = self.ttsProcessingGeneration
 
         self.stopCurrentPlayback()
+        self.applyBookVoiceScope(for: bookId) // giọng riêng theo truyện / về cài đặt chung (`+BookVoice`) — trước `chunkLength`
+        if TTSManager.isLocalEngine(tool) { nghiEnergyTelemetry.markPlaybackRequested(engine: tool) } // P2c: "tiếng đầu"
         self.wasPlayingBeforeInterruption = false
 
         self.configureAudioSession()
@@ -1085,6 +1087,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         nowPlayingCoverDownloadKey = nil
 
         if !keepWidget {
+            scheduleBookVoiceLeaveAfterStop() // giọng riêng theo truyện ⇒ cài đặt chung (`+BookVoice`)
             self.playingBookId = ""
             self.playingAuthor = ""
             self.currentParagraphIndex = -1

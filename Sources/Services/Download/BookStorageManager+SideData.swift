@@ -4,7 +4,8 @@ extension BookStorageManager {
     /// Dữ liệu nhỏ theo `bookId` ngoài file nội dung (gọi ở bước dọn file của hai lối xoá truyện, sau khi DB đã lưu):
     /// trạng thái nguồn Legado + dấu trang / ghi chú (1.3.1040, `BookAnnotationStore`) + gói name tạm của Lọc name local
     /// (`LocalNameFilterDraftStore`) + Lịch sử lọc (`LocalNameFilterHistoryStore`) + công tắc "Ưu tiên tên Latin" / "Nới" (`LocalNameFilterLatinPreferenceStore`) + tiền tố / hậu
-    /// tố + "Không phải name" riêng truyện (`LocalNameFilterBookAffixStore`, `LocalNameFilterBookBlocklistStore`) — mấy thứ
+    /// tố + "Không phải name" riêng truyện (`LocalNameFilterBookAffixStore`, `LocalNameFilterBookBlocklistStore`) + giọng riêng
+    /// của TTS (`TTSBookVoiceStore`) — mấy thứ
     /// sau chỉ là khoá `UserDefaults`. Xoá lỗi ⇒ vào hàng đợi xoá lại như file vật lý khác; Dọn rác cũng bắt file của truyện không còn
     /// trong thư viện.
     nonisolated static func deleteBookSideData(bookId: String) async {
@@ -45,6 +46,8 @@ extension BookStorageManager {
         ForumThreadPageStore.shared.remove(bookId: bookId)
         // "Không phải name" riêng truyện (UserDefaults).
         LocalNameFilterBookBlocklistStore.shared.remove(bookId: bookId)
+        // Giọng riêng của TTS (UserDefaults). Đang áp truyện này thì lần rời truyện chỉ trả khoá chung, không tạo lại.
+        TTSBookVoiceStore.shared.remove(bookId: bookId)
         await MainActor.run { BookAnnotationRepository.shared.invalidate(bookId: bookId) }
     }
 }
