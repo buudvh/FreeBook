@@ -6,6 +6,9 @@ public final class SiriTTSService: NSObject, AVSpeechSynthesizerDelegate {
     private var currentUtterance: AVSpeechUtterance?
     private var onStartCallback: (() -> Void)?
     private var onFinishCallback: (() -> Void)?
+    /// Âm lượng câu kế (`AVSpeechUtterance.volume`, 0–1) — hẹn giờ tắt nhỏ dần (`TTSManager+SleepFade`). Không đổi được giữa
+    /// câu nên chỉ áp từ câu `speak` sau.
+    var utteranceVolume: Float = 1
     
     public override init() {
         super.init()
@@ -30,6 +33,7 @@ public final class SiriTTSService: NSObject, AVSpeechSynthesizerDelegate {
         }
         utterance.rate = utteranceRate
         utterance.pitchMultiplier = Float(pitch)
+        utterance.volume = utteranceVolume
         
         if !voiceName.isEmpty, let voice = AVSpeechSynthesisVoice.speechVoices().first(where: { $0.identifier == voiceName || $0.name == voiceName }) {
             utterance.voice = voice

@@ -158,11 +158,13 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     internal var audibleHandoffGeneration: UInt64 = 0
     @Published public var showFloatingWidget: Bool = false
 
-    // Sleep Timer (Hẹn giờ tạm dừng đọc)
+    // Sleep Timer (Hẹn giờ tạm dừng đọc) — chọn mốc / đếm chương / lưu: `TTSManager+SleepTimer`; nhỏ dần: `+SleepFade`.
     public enum SleepTimerMode: Equatable {
         case off
         case minutes(Int)
         case endOfChapter
+        /// "Hết N chương" (N ≥ 2): `remaining` = số chương còn phải nghe hết, **tính cả chương đang nghe dở**.
+        case chapters(total: Int, remaining: Int)
     }
 
     @Published public var timerMode: SleepTimerMode = .off {
@@ -174,60 +176,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     @Published public var sleepTimerRemainingSeconds: Int = 0
     @Published public var isTimerRunning: Bool = false
     private var sleepTimerObj: Timer? = nil
-
-    public var sleepTimerBadgeText: String {
-        switch timerMode {
-        case .off:
-            return ""
-        case .minutes:
-            // Hiện cả khi bộ đếm đang tạm dừng: `pause()` giữ số giây còn lại, badge trống làm người
-            // dùng tưởng hẹn giờ đã bị huỷ. Chỉ có `cancelSleepTimer` mới đưa số này về 0.
-            guard sleepTimerRemainingSeconds > 0 else { return "" }
-            let mins = sleepTimerRemainingSeconds / 60
-            let secs = sleepTimerRemainingSeconds % 60
-            return String(format: "%d:%02d", mins, secs)
-        case .endOfChapter:
-            return "Hết bài"
-        }
-    }
-
-    public func startSleepTimer(minutes: Int) {
-        if minutes <= 0 {
-            cancelSleepTimer()
-            return
-        }
-        timerMode = .minutes(minutes)
-        if isPlaying {
-            startTimerCountdown(minutes: minutes)
-        } else {
-            stopTimerCountdown(keepMode: true)
-            sleepTimerRemainingSeconds = minutes * 60
-        }
-    }
-
-    public func setStopAtEndOfChapter() {
-        stopTimerCountdown(keepMode: false)
-        timerMode = .endOfChapter
-    }
-
-    public func cancelSleepTimer() {
-        stopTimerCountdown(keepMode: false)
-        timerMode = .off
-    }
-
-    private func persistSleepTimerMode() {
-        switch timerMode {
-        case .off:
-            UserDefaults.standard.set("off", forKey: "ttsSleepTimerMode")
-            UserDefaults.standard.removeObject(forKey: "ttsSleepTimerMinutes")
-        case .minutes(let mins):
-            UserDefaults.standard.set("minutes", forKey: "ttsSleepTimerMode")
-            UserDefaults.standard.set(mins, forKey: "ttsSleepTimerMinutes")
-        case .endOfChapter:
-            UserDefaults.standard.set("endOfChapter", forKey: "ttsSleepTimerMode")
-            UserDefaults.standard.removeObject(forKey: "ttsSleepTimerMinutes")
-        }
-    }
+    internal let sleepTimerState = TTSSleepTimerState() // nhỏ dần + dấu dừng cuối chương (`+SleepFade`, `+SleepTimer`)
 
     public func startTimerCountdown(minutes: Int) {
         stopTimerCountdown(keepMode: true)
@@ -252,6 +201,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
                 guard let self = self else { return }
                 if self.sleepTimerRemainingSeconds > 1 {
                     self.sleepTimerRemainingSeconds -= 1
+                    self.noteSleepTimerTick() // 20 giây cuối nhỏ dần (`+SleepFade`)
                 } else {
                     self.sleepTimerRemainingSeconds = 0
                     self.stopTimerCountdown(keepMode: true)
@@ -282,17 +232,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         } else {
             startTimerCountdown(minutes: mins)
         }
-    }
-
-    private func onSleepTimerExpired() {
-        pause()
-        let label: String
-        if case .minutes(let m) = timerMode {
-            label = " (\(m) phút)"
-        } else {
-            label = ""
-        }
-        TTSPresentationEventCenter.shared.send(.showToast(message: "⏱️ Hẹn giờ\(label): Đã tự động tạm dừng đọc.", type: .info))
     }
 
     // Thông tin phát nhạc độc lập toàn cục
@@ -436,7 +375,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     internal var normalizedChapterText = ChapterTextNormalizer.normalizeProcessedContent("")
 
     // Trình phát & Engine
-    private let siriService = SiriTTSService()
+    let siriService = SiriTTSService() // `+SleepFade` đặt âm lượng câu kế
     internal let extService = ExtTTSService()
     internal var nghiTTSService: PiperTTSService?
     @Published public var vieneuPrefetchCount: Int = 3 {
@@ -633,15 +572,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         self.extensionLocalPath = TTSManager.libraryExtensionLocalPath(tool: toolVal)
         self.extensionConfigJson = TTSManager.libraryExtensionConfigJson(tool: toolVal) ?? UserDefaults.standard.string(forKey: "ttsExtensionConfigJson") ?? "{}"
 
-        switch UserDefaults.standard.string(forKey: "ttsSleepTimerMode") {
-        case "minutes":
-            let savedMins = UserDefaults.standard.integer(forKey: "ttsSleepTimerMinutes")
-            self.timerMode = savedMins > 0 ? .minutes(savedMins) : .off
-        case "endOfChapter":
-            self.timerMode = .endOfChapter
-        default:
-            self.timerMode = .off
-        }
+        self.timerMode = TTSManager.restoredSleepTimerMode() // `+SleepTimer`
 
         super.init()
 
@@ -1145,6 +1076,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         // `Timer` vẫn tick tới 0 rồi bắn toast "đã tự động tạm dừng" trong lúc không có gì phát.
         // Giữ `timerMode` + số giây còn lại để lượt phát sau đếm tiếp — cùng luật với `pause()`.
         stopTimerCountdown(keepMode: true)
+        resetSleepFade(reason: "dừng hẳn")
         nowPlayingUpdateGeneration &+= 1
         nowPlayingMetadataTask?.cancel()
         nowPlayingMetadataTask = nil
@@ -1324,13 +1256,8 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             }
         } else {
             guard isPlaying else { return }
-            // Đã hết chương, kiểm tra hẹn giờ dừng khi hết chương
-            if timerMode == .endOfChapter {
-                stopCurrentPlayback()
-                pause()
-                TTSPresentationEventCenter.shared.send(.showToast(message: "📖 Hẹn giờ: Đã tự động tạm dừng khi đọc hết chương.", type: .info))
-                return
-            }
+            // Đã hết chương: hẹn giờ "Hết chương" / "Hết N chương" (`+SleepTimer`)
+            if stopsForSleepTimerAtChapterEnd() { return }
             stopCurrentPlayback()
             advanceOrFinishBook(after: playingChapterIndex)
         }
@@ -1387,13 +1314,8 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             currentParagraphIndex += 1
             speakCurrent()
         } else {
-            // Hết chương, kiểm tra hẹn giờ dừng khi hết chương
-            if timerMode == .endOfChapter {
-                stopCurrentPlayback()
-                pause()
-                TTSPresentationEventCenter.shared.send(.showToast(message: "📖 Hẹn giờ: Đã tự động tạm dừng khi đọc hết chương.", type: .info))
-                return
-            }
+            // Hết chương: hẹn giờ "Hết chương" / "Hết N chương" (`+SleepTimer`)
+            if stopsForSleepTimerAtChapterEnd() { return }
             stopCurrentPlayback()
             advanceOrFinishBook(after: playingChapterIndex)
         }
@@ -2672,6 +2594,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         guard index >= 0 && index < paragraphs.count else { return }
         currentParagraphIndex = index
         currentPlaybackId = playbackId
+        noteSleepFadeChunkAudible() // hẹn giờ tắt nhỏ dần ở đoạn cuối chương (`+SleepFade`)
 
         let paragraph = paragraphs[index]
         let newParentIndex = paragraph.paragraphIndex
@@ -2837,6 +2760,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             player.delegate = self
             player.enableRate = true
             player.rate = Float(remotePlaybackRate(for: context?.paragraphIndex ?? currentParagraphIndex))
+            player.volume = sleepFadeGain // đang nhỏ dần trước khi hẹn giờ tắt (`+SleepFade`)
 
             self.audioPlayer = player
 

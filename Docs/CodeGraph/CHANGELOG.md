@@ -2,6 +2,20 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1318] - 2026-12-15
+
+### feat: hẹn giờ TTS thêm "Hết N chương" và nhỏ dần trước khi dừng (cả phim / nhạc)
+
+- Anh Bửu yêu cầu (plan 2026-12-15 mục 3): hẹn giờ tắt TTS thêm "Hết 2 / 3 / 5 / 10 chương" (chương đang nghe dở là chương thứ nhất); sắp hết hẹn giờ thì âm lượng hạ dần rồi mới dừng, dừng xong trả âm lượng như cũ; áp cho mọi trình đọc và cho hẹn giờ phim / nhạc.
+- `TTSManager.SleepTimerMode` thêm `chapters(total:remaining:)`; `remaining` tính cả chương đang nghe, mỗi chương hết hẳn (`nextParagraph` / `skipForward` ở chunk cuối) giảm 1, hết chương lúc còn 1 ⇒ tạm dừng và về lại N. Nhảy chương tay và chương bỏ qua vì lỗi không đếm. Lưu N ở khoá `ttsSleepTimerChapters` (mở lại app là vòng mới).
+- Code hẹn giờ chuyển khỏi `TTSManager.swift` (3364 → 3288 dòng) sang `TTSManager+SleepTimer.swift` (chọn mốc, lưu / nạp, đếm chương, hết giờ) và `TTSManager+SleepFade.swift` (nhỏ dần); trạng thái phụ ở `SleepTimer/TTSSleepTimerState.swift`.
+- Nhỏ dần TTS: hẹn theo phút = 20 giây cuối; hẹn theo chương = đoạn (dòng cha) cuối của chương cuối, tối đa 20 s, thời lượng còn lại đọc từ trình phát + tiếng đã tổng hợp của chunk sau + ước theo số chữ. Hệ số (giây còn lại / vùng)², chỉ giảm trong một lượt. Áp bằng `AVAudioPlayer.volume` cho hàng đợi offline (`NghiAudioPlayerQueue.setFadeVolume`, player tạo mới nhận mức hiện tại) và trình phát online; Siri đặt `AVSpeechUtterance.volume` theo từng câu (`SiriTTSService.utteranceVolume`); hết giờ lúc câu Siri đang nhỏ thì bỏ câu đó (phát tiếp đọc lại đoạn ở âm lượng thường, không thì thì thầm hết câu). Hết giờ, dừng cuối chương, đổi / huỷ hẹn giờ, dừng hẳn ⇒ trả 1.
+- Sửa kèm: "Hết chương" trước đây phát tiếp sau khi tự dừng là đọc lại chunk cuối rồi dừng tiếp ngay; nay nhớ dấu dừng theo phiên + chương ⇒ phát tiếp là sang chương kế, không nhỏ dần lại.
+- Popup Hẹn giờ TTS (`TTSSleepTimerPopup`) thêm khối "Hết nhiều chương" (lưới 4 ô + chú thích "Tính cả chương đang nghe là chương thứ nhất") qua tham số tuỳ chọn mới của `SleepTimerOptionsView`; header "Dừng sau N chương · còn R"; badge "R chương". Sheet hẹn giờ phim / nhạc không đổi giao diện.
+- `MediaSleepTimer` (phim / nhạc): 20 giây cuối của mốc phút báo hệ số qua `onFadeVolume`, nhịp 0,25 s trong vùng này (không đổi mốc hết giờ); hết giờ tạm dừng rồi trả 1, đổi / huỷ / reset cũng trả 1. `VideoPlaybackSession+SleepTimer` / `AudioPlaybackSession+SleepTimer` gán `player.volume`. Trang nhúng không đếm nên không nhỏ dần.
+- Rủi ro: ước thời lượng đoạn cuối sai thì còn chút tiếng lúc dừng hoặc im vài giây trước khi dừng; `player.volume` của phim / nhạc trước đây không ai đặt — nếu sau này có chỗ chỉnh âm lượng riêng thì phải nhân với hệ số này.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1317] - 2026-12-15
 
 ### feat: màn xem phim + màn nghe — chip "Tiếp tục từ 12:34 · Xem từ đầu" khi mở lại
@@ -352,13 +366,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Giật: `scrollPosition(id:)` không giữ được chỗ khi chèn lên trên (nhất là lướt mạnh chạm đầu). Thêm `ForumPrependScrollKeeper` (view UIKit trong suốt làm nền nội dung, tìm `UIScrollView` cha): `prependToken` tăng cùng lượt với `items` ⇒ chụp chiều cao + offset trước khi dàn; trong 0,8 s, mỗi lần chiều cao nội dung tăng (chèn bài, LazyVStack đo lại bài vừa chèn) ⇒ cộng đúng phần tăng vào offset ngay trong lượt dàn (KVO `contentSize`). Lần đổi đầu cho thấy SwiftUI đã tự giữ chỗ ⇒ không cộng lần hai.
 - Log chẩn đoán (theo công tắc log): `📜 [ForumScroll] Chèn trang trước: cao +N pt, bù offset a → b` hoặc `… SwiftUI đã tự giữ chỗ` — còn giật thì anh bật log, gửi lại.
 - Chưa build được (Windows), chưa thử trên máy; `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
-
-## [1.3.1288] - 2026-12-11
-
-### fix: diễn đàn — cuộn lên tới đầu dãy là tự tải trang trước, không phải bấm nút
-
-- Anh Bửu: "tải trang trước của tin tức và diễn đàn phải bấm nút rất bất tiện". 1.3.1273–1287 hàng "Tải trang trước" ở đầu chủ đề chỉ tải khi bấm (cố ý, sợ chèn bài lên trên làm nội dung nhảy).
-- Anh dặn thêm "tránh giật nhảy nhé". Trang trước **tải sớm**: một trong 2 bài đầu dãy hiện (`ForumThreadSession.itemAppeared` ⇒ `preloadPrevious`; hàng đầu dãy hiện ra cũng gọi) ⇒ thường đã có sẵn trước khi cuộn tới đầu. Bỏ qua khi đang tải, lần trước lỗi (hàng thành nút "Thử lại", không tự thử lại) hoặc màn còn cuộn dở tới một bài (`scrollTarget` — mở lại từ Kệ đúng bài cũ).
-- Chèn lên trên **không cuộn bù** nữa (trước: đặt `scrollTarget` = bài đầu cũ, 0,15 s sau mới cuộn ⇒ nội dung nhảy rồi giật lại): `scrollPosition(id:)` của `ForumThreadContentView` giữ bài đầu màn hình đứng yên. Để nó luôn bám bài thật: hàng "Tải trang trước" đưa ra **ngoài** `scrollTargetLayout` (VStack bọc LazyVStack), lề dưới header thành `contentMargins` thay view đệm (view đệm là đích cuộn — ở sát đầu nó thành "bài đầu màn hình", chèn là bài thật bị đẩy xuống); bỏ cuộn về đầu theo `pageGeneration` (dựng lại dãy đã đưa màn về `.loading`, khung cuộn dựng mới).
-- Bài báo (`article.js`) chỉ một trang, không có hàng này.
-- Chưa build được (Windows), chưa thử trên máy (độ nhảy lúc chèn); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.

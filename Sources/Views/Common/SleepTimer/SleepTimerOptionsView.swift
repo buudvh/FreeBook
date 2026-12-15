@@ -7,6 +7,10 @@ import UIKit
 ///
 /// View chỉ vẽ + gọi closure (rung + hiệu ứng lò xo như bản cũ); chỗ gọi quyết định hẹn giờ của ai. `customMinutes` là
 /// binding để chỗ gọi tự giữ / tự gieo giá trị như trước.
+///
+/// Khối **"Hết nhiều chương"** (2026-12-15, plan mục 3) chỉ hiện khi chỗ gọi truyền `chapterCounts` (popup TTS: 2 / 3 / 5 /
+/// 10); phim / nhạc không truyền nên giữ nguyên hai khối. Chương đang nghe dở tính là chương thứ nhất — chú thích ngay dưới
+/// lưới.
 struct SleepTimerOptionsView: View {
     /// Mốc phút đang hẹn; `nil` khi không hẹn theo phút.
     let selectedMinutes: Int?
@@ -17,9 +21,14 @@ struct SleepTimerOptionsView: View {
     @Binding var customMinutes: Double
     let onSelectMinutes: (Int) -> Void
     let onSelectEndOfItem: () -> Void
-    /// `false` ⇒ chỉ hai khối, không `ScrollView` và không lề riêng: popup Hẹn giờ TTS tự đệm thẻ và cần chiều cao tự
+    /// `false` ⇒ chỉ các khối, không `ScrollView` và không lề riêng: popup Hẹn giờ TTS tự đệm thẻ và cần chiều cao tự
     /// nhiên của nội dung (`ScrollView` không có chiều cao tự nhiên ⇒ thẻ sẽ kéo dài hết màn).
     var scrolls = true
+    /// Mốc "Hết N chương"; rỗng ⇒ không có khối này.
+    var chapterCounts: [Int] = []
+    /// N đang hẹn; `nil` khi không hẹn theo nhiều chương.
+    var selectedChapterCount: Int? = nil
+    var onSelectChapterCount: ((Int) -> Void)? = nil
 
     static let presetMinutes = [15, 30, 45, 60, 90]
 
@@ -37,8 +46,52 @@ struct SleepTimerOptionsView: View {
     private var options: some View {
         VStack(spacing: 12) {
             presetGridSection
+            if !chapterCounts.isEmpty, onSelectChapterCount != nil {
+                chapterCountSection
+            }
             customDurationSection
         }
+    }
+
+    private var chapterCountSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Hết nhiều chương")
+                .font(.footnote).fontWeight(.semibold).foregroundStyle(.secondary)
+                .textCase(.uppercase).padding(.leading, 4)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: max(1, chapterCounts.count)), spacing: 10) {
+                ForEach(chapterCounts, id: \.self) { count in
+                    chapterCountButton(count: count, isSelected: selectedChapterCount == count)
+                }
+            }
+
+            Text("Tính cả chương đang nghe là chương thứ nhất.")
+                .font(.caption).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.85)
+                .padding(.leading, 4)
+        }
+    }
+
+    private func chapterCountButton(count: Int, isSelected: Bool) -> some View {
+        Button {
+            triggerHaptic()
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { onSelectChapterCount?(count) }
+        } label: {
+            VStack(spacing: 2) {
+                Text("\(count)")
+                    .font(.system(size: 20, weight: isSelected ? .bold : .semibold, design: .rounded))
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+                Text("chương")
+                    .font(.caption2).fontWeight(.medium)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(isSelected ? Color.accentColor.opacity(0.18) : Color(uiColor: .secondarySystemGroupedBackground)))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(isSelected ? Color.accentColor.opacity(0.6) : Color.clear, lineWidth: 1))
+            .shadow(color: isSelected ? Color.accentColor.opacity(0.1) : Color.black.opacity(0.04), radius: 5, x: 0, y: 2)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Dừng sau \(count) chương, tính cả chương đang nghe")
     }
 
     private var presetGridSection: some View {

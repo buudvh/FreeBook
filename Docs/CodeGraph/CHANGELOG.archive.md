@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1288] - 2026-12-11
+
+### fix: diễn đàn — cuộn lên tới đầu dãy là tự tải trang trước, không phải bấm nút
+
+- Anh Bửu: "tải trang trước của tin tức và diễn đàn phải bấm nút rất bất tiện". 1.3.1273–1287 hàng "Tải trang trước" ở đầu chủ đề chỉ tải khi bấm (cố ý, sợ chèn bài lên trên làm nội dung nhảy).
+- Anh dặn thêm "tránh giật nhảy nhé". Trang trước **tải sớm**: một trong 2 bài đầu dãy hiện (`ForumThreadSession.itemAppeared` ⇒ `preloadPrevious`; hàng đầu dãy hiện ra cũng gọi) ⇒ thường đã có sẵn trước khi cuộn tới đầu. Bỏ qua khi đang tải, lần trước lỗi (hàng thành nút "Thử lại", không tự thử lại) hoặc màn còn cuộn dở tới một bài (`scrollTarget` — mở lại từ Kệ đúng bài cũ).
+- Chèn lên trên **không cuộn bù** nữa (trước: đặt `scrollTarget` = bài đầu cũ, 0,15 s sau mới cuộn ⇒ nội dung nhảy rồi giật lại): `scrollPosition(id:)` của `ForumThreadContentView` giữ bài đầu màn hình đứng yên. Để nó luôn bám bài thật: hàng "Tải trang trước" đưa ra **ngoài** `scrollTargetLayout` (VStack bọc LazyVStack), lề dưới header thành `contentMargins` thay view đệm (view đệm là đích cuộn — ở sát đầu nó thành "bài đầu màn hình", chèn là bài thật bị đẩy xuống); bỏ cuộn về đầu theo `pageGeneration` (dựng lại dãy đã đưa màn về `.loading`, khung cuộn dựng mới).
+- Bài báo (`article.js`) chỉ một trang, không có hàng này.
+- Chưa build được (Windows), chưa thử trên máy (độ nhảy lúc chèn); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1287] - 2026-12-11
 
 ### fix: diễn đàn & tin tức — bôi đen lại đúng chỗ cũ vẫn hiện bong bóng, link trong bài mở chắc chắn

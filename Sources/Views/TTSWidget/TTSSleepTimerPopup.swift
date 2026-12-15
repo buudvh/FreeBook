@@ -11,8 +11,10 @@ import UIKit
 /// phóng lại ⇒ giật. Popup nằm trên `fullScreenCover` nền trong, không làm sheet dưới lùi.
 ///
 /// - Lớp tối 45% phủ cả màn, chạm ra ngoài thẻ ⇒ đóng (dáng `SaveChoicePopup`: thẻ kính bo 16, hiện mờ dần + phóng nhẹ).
-/// - Thẻ rộng tối đa 360: header nhỏ cao 32 (đồng hồ + "Hẹn giờ tắt" / "Còn m:ss" / "Dừng khi hết chương"; bên phải viên
-///   "Hủy" khi đang hẹn, chữ mờ "Chưa hẹn" khi chưa) + lưới mốc + khối tuỳ chỉnh (`SleepTimerOptionsView`, `scrolls: false`).
+/// - Thẻ rộng tối đa 360: header nhỏ cao 32 (đồng hồ + "Hẹn giờ tắt" / "Còn m:ss" / "Dừng khi hết chương" / "Dừng sau N
+///   chương · còn R"; bên phải viên "Hủy" khi đang hẹn, chữ mờ "Chưa hẹn" khi chưa) + lưới mốc + khối "Hết nhiều chương"
+///   (2 / 3 / 5 / 10, 2026-12-15 — chương đang nghe dở là chương thứ nhất) + khối tuỳ chỉnh (`SleepTimerOptionsView`,
+///   `scrolls: false`).
 /// - Chọn mốc / "Hẹn giờ N phút" ⇒ hẹn rồi đóng popup. "Hủy" ⇒ huỷ hẹn giờ, popup **vẫn mở** để chọn mốc khác.
 /// - Chữ header lấy theo `timerMode`, không theo `sleepTimerBadgeText` (badge ghi "Hết bài" cho kiểu hết chương).
 /// - Không observe `TTSManager`: hẹn giờ đọc qua `TTSWidgetStateReader` (đếm ngược từng giây chỉ vẽ lại popup).
@@ -86,7 +88,13 @@ struct TTSSleepTimerPopup: View {
                     TTSManager.shared.setStopAtEndOfChapter()
                     onClose()
                 },
-                scrolls: false
+                scrolls: false,
+                chapterCounts: TTSManager.sleepTimerChapterPresets,
+                selectedChapterCount: selectedChapterCount,
+                onSelectChapterCount: { count in
+                    TTSManager.shared.setStopAfterChapters(count)
+                    onClose()
+                }
             )
         }
         .padding(16)
@@ -126,6 +134,9 @@ struct TTSSleepTimerPopup: View {
             return "Hẹn giờ tắt"
         case .endOfChapter:
             return "Dừng khi hết chương"
+        case .chapters(let total, let remaining):
+            // `remaining` tính cả chương đang nghe.
+            return "Dừng sau \(total) chương · còn \(remaining)"
         case .minutes(let minutes):
             // Badge rỗng lúc bộ đếm chưa chạy (vừa hẹn, chưa tới nhịp đầu) ⇒ ghi tròn số phút đã hẹn.
             let badge = ttsState.snapshot.sleepTimerBadgeText
@@ -157,6 +168,11 @@ struct TTSSleepTimerPopup: View {
 
     private var selectedPresetMinutes: Int? {
         if case .minutes(let minutes) = ttsState.snapshot.timerMode { return minutes }
+        return nil
+    }
+
+    private var selectedChapterCount: Int? {
+        if case .chapters(let total, _) = ttsState.snapshot.timerMode { return total }
         return nil
     }
 }

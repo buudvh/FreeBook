@@ -9,10 +9,15 @@ import Foundation
 /// - "Hết tập" ⇒ `handlePlayedToEnd` (`+Playback`) dừng ở cuối tập: không sang tập kế, không sang phim đề xuất
 ///   (`VideoAutoNextCoordinator`).
 /// - `stop()` ⇒ `reset()`, trừ lượt tự sang phim đề xuất (`open(keepsSleepTimer: true)` giữ lại).
+/// - 20 giây cuối của mốc phút ⇒ `onFadeVolume` hạ `player.volume` (nhỏ dần), hết giờ / đổi / huỷ hẹn giờ trả 1. Trang
+///   nhúng không đếm nên không nhỏ dần.
 extension VideoPlaybackSession {
     func installSleepTimer() {
         sleepTimer.onExpire = { [weak self] in
             self?.pauseForSleepTimer()
+        }
+        sleepTimer.onFadeVolume = { [weak self] volume in
+            self?.player.volume = volume
         }
     }
 
