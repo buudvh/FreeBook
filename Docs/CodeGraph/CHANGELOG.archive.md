@@ -2,6 +2,20 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1294] - 2026-12-12
+
+### feat: TTS — thẻ Âm lượng cho vtts, NghiTTS, VieNeu: nhân mẫu tiếng lúc phát, áp cả giọng dự phòng và nút thử giọng
+
+- Anh Bửu: "thêm điều chỉnh âm lượng cho các tts offline" — giọng offline làm dự phòng cho giọng online to nhỏ không đều, anh tự kéo cho đều ("Anh tự kéo", không tự cân mức). Mockup đã duyệt: https://claude.ai/artifact/7ZzV3mCYhcTzJd5iFP432P.
+- Thẻ "Âm lượng" (`TTSOfflineVolumeSection`) ngay dưới thẻ Tốc độ của Cài đặt TTS (trình đọc là vtts / NghiTTS / VieNeu) và của màn Giọng dự phòng; hai màn chung một mức mỗi trình đọc. 10–150 %, bước 10, mặc định 100 %, ↺ về 100 %, giải thích sau "?". Siri / TTS tiện ích không có thẻ.
+- `TTSOfflineVolumeSettings`: khoá **mới** `ttsOfflineVolumePercentVtts` / `…Nghitts` / `…Vieneu` (VieNeu Nano, Turbo, đọc lai chung một mức); khoá sót `ttsVolumeOffsets` của 1.3.1047–1049 không dùng lại. Chữ đầu viết thường ⇒ sao lưu cài đặt tự mang theo.
+- `TTSPlaybackVolumeStage`: nhân **mọi** mẫu PCM16 của WAV ngay trước khi tạo `AVAudioPlayer` (không dùng `AVAudioPlayer.volume`), ở mọi mức kể cả dưới 100 %; trên 100 % ghìm đỉnh mềm về −1 dBFS (`TTSPeakLimiter` — cùng phép tính bước 3 của `VttsLoudness`, cực tiểu trượt O(n); đối chiếu bằng Python trên 200 mẫu ngẫu nhiên: trùng bản cũ). WAV không phải PCM16 ⇒ để nguyên. 100 % ⇒ không đụng gì.
+- Chỗ nhân (`TTSManager+OfflineVolume`, `TTSManager.swift` chỉ đổi biểu thức tại chỗ — số dòng không đổi): hàng đợi offline (`start` / `prepareNext`), trình phát online **chỉ** cho đoạn do giọng dự phòng đọc (kể cả đoạn dự phòng chèn giữa khi online chậm — tiếng online không đụng), nút ▶ thử giọng NghiTTS / vtts / VieNeu.
+- Không vào khoá tổng hợp / `TTSSettingsSnapshot` ⇒ đổi mức không tổng hợp lại, tiếng đã có trong bộ đệm giữ nguyên; mức mới áp từ đoạn đưa vào trình phát sau đó (đoạn kế đã nạp sẵn trong hàng đợi giữ mức cũ).
+- Log `🔊 [TTSVolume] Đoạn N trình đọc|dự phòng <tool> ×hệ số ghìm=… mẫu=… ms` (theo công tắc log) — bước nhân chạy trên main lúc đưa đoạn vào trình phát, dòng này cho biết tốn bao nhiêu.
+- `TTSSettingsSliderRow` thêm tham số `valueText` (thẻ Âm lượng hiện "100%" thay kiểu "1,0×"). Ghi chú: `.claude/rules/tts.md` (đoạn Âm lượng mới), `AGENTS.md` (event center nghe qua `events()` — `PresentationEventChannel` của 1.3.1293).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa nghe thử trên máy.
+
 ## [1.3.1293] - 2026-12-12
 
 ### fix: toast tải xong không hiện — kênh báo của phần tải, TTS, phim / nhạc không còn chết khi màn gốc bị dựng lại

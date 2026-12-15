@@ -218,11 +218,13 @@ struct DownloadTrackerView: View {
         task.smoothProgressCount
     }
 
-    /// "Tiến độ: 3/10 tập · 34%" với video; truyện giữ "Tiến độ: 3/10 chương".
+    /// "Tiến độ: 3/10 tập · 34%" với video; truyện "Tiến độ: 3/10 chương", đang tải đủ lâu thì nối tốc độ + thời gian
+    /// còn lại ("· ~4 chương/phút · còn ~1 giờ 10 phút" — `DownloadTask.rateEstimateText`, cùng câu với hub).
     private func progressText(_ task: DownloadTask) -> String {
         let base = "Tiến độ: \(task.progressCount)/\(task.totalCount) \(task.unitNoun)"
-        guard let percent = task.videoProgressPercent else { return base }
-        return "\(base) · \(percent)%"
+        if let percent = task.videoProgressPercent { return "\(base) · \(percent)%" }
+        guard let rate = task.rateEstimateText else { return base }
+        return "\(base) · \(rate)"
     }
 
     private func statusBadge(_ status: TaskStatus) -> some View {

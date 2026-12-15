@@ -261,6 +261,7 @@ extension DownloadManager {
     @MainActor
     internal func updateProgress(taskId: UUID, progress: Int, total: Int) {
         guard let index = tasks.firstIndex(where: { $0.id == taskId }) else { return }
+        DownloadRateEstimator.shared.record(taskId: taskId, progress: progress, total: total) // trước nhịp phát
 
         let isFinalStep = total > 0 && progress >= total
         let isStateChange = tasks[index].status != .running || tasks[index].totalCount != total
