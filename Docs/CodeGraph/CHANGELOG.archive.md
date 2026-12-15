@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1284] - 2026-12-11
+
+### fix: Name từ tiện ích — lưu gói name không còn làm app văng
+
+- Anh Bửu: "lỗi crash app khi nhấn lưu vào vp riêng ở gói name của name tiện ích" (duyệt qua /restate), kèm file crash LiveContainer 2026-12-11 09:27: `EXC_CRASH SIGABRT`, luồng chính, `swift_beginAccess` → `swift::fatalError` ngay khi một tác vụ `async` chạy xong — Swift chặn đọc / ghi chồng một biến.
+- Nguyên nhân: `NameSourceSession.markSaved` viết `run?.reviews[packId]?.savedCount = (run?.reviews[packId]?.savedCount ?? 0) + saved`. Gán qua chuỗi `?.` mở quyền **ghi** `run` trước khi tính vế phải, vế phải lại **đọc** `run` ⇒ đọc trong lúc đang ghi một thuộc tính của class (`@Observable`) ⇒ `fatalError`. Mọi lần lưu thành công (VP riêng lẫn Name riêng) đều tới dòng này trong `await MainActor.run` của `NameSourceScreen.save` ⇒ văng sau khi đã ghi file (dữ liệu lưu được, chỉ dấu "✓ Đã lưu N" của bộ chưa kịp nhớ).
+- Sửa: chép `PackReview` ra biến riêng, cộng `savedCount`, gán lại. Quét toàn `Sources/`: không còn chỗ nào gán qua `?.` mà vế phải đọc cùng biến gốc.
+- Log app không có dòng nào vì công tắc log tắt và crash không qua `AppLogger`. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
+
 ## [1.3.1283] - 2026-12-10
 
 ### fix: video tại chỗ — cờ đang cuộn không làm khung video vẽ lại, log khi bài tự nhảy cỡ / vị trí

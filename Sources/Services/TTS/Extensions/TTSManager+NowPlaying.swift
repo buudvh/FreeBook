@@ -96,8 +96,8 @@ extension TTSManager {
         var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
         info[MPMediaItemPropertyTitle] = metadata.displayBookTitle
 
-        let currentPart = paragraphCount == 0 ? "" : " (Đoạn \(paragraphIndex + 1)/\(paragraphCount))"
-        info[MPMediaItemPropertyArtist] = metadata.displayChapterTitle + currentPart
+        // Chỉ tên chương (rỗng ⇒ "Chương hiện tại" từ lúc chuẩn bị) — không kèm "(Đoạn N/M)" (anh Bửu, 1.3.1314).
+        info[MPMediaItemPropertyArtist] = metadata.displayChapterTitle
         info.removeValue(forKey: MPNowPlayingInfoPropertyIsLiveStream)
         info[MPNowPlayingInfoPropertyMediaType] = MPNowPlayingInfoMediaType.audio.rawValue
 

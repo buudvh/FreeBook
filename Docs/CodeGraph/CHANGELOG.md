@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1314] - 2026-12-15
+
+### fix: màn khoá / Trung tâm điều khiển khi nghe truyện bỏ chữ "(Đoạn x/x)"
+
+- Anh Bửu: "bỏ chữ (đoạn x/x) của phần nghe ở màn hình khóa và trung tâm điều khiển".
+- `TTSManager.publishNowPlayingInfo`: dòng dưới tên truyện (`MPMediaItemPropertyArtist`) chỉ còn tên chương đã dịch ("Chương 12: …"), trước là "Tên chương (Đoạn 5/42)". Tên chương rỗng vẫn là "Chương hiện tại" như cũ (đặt lúc chuẩn bị metadata). Chỉ TTS ghi chữ này; nhạc và phim không đổi.
+- Thanh tiến độ ở màn khoá giữ nguyên (thời lượng vẫn đếm theo số đoạn của chương).
+- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
+
 ## [1.3.1313] - 2026-12-15
 
 ### fix: tên truyện / phim / nhạc còn sót viết hoa chữ đầu mỗi từ — layout Khám phá, màn nghe, màn xem phim, TTS
@@ -346,12 +355,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Nguyên nhân (đọc code, chưa đo trên máy): cờ hiện / ẩn viên là `@State` của chính view chứa `List` (mục lục Reader, mục lục sheet nghe) ⇒ mỗi lần đổi, cả thân danh sách dựng lại trên main giữa lúc cuộn (sheet nghe còn dựng lại mảng mọi chương và so khoá từng chương); lần đổi nằm trong `withAnimation(.spring)` ⇒ `List` cập nhật kiểu có hiệu ứng; phóng / thu `.scale(0.01)` vẽ lại lớp kính nhoè (`FloatingGlassBackground`) mỗi khung hình.
 - Sửa: `ChapterTOCVisibleRows` thành `@Observable` (bộ đếm hàng `@ObservationIgnored`), kết quả kiểm ghi vào `isTargetRowVisible` (chỉ gán khi khác); view mới `ChapterTOCCurrentChapterPillSlot` là chỗ duy nhất đọc cờ ⇒ viên hiện / ẩn chỉ vẽ lại chỗ đặt viên. Bỏ `transition` / `animation` của `ChapterTOCCurrentChapterPill` và `withAnimation`; `.transition(.identity)` giữ hiện / ẩn tức thì. Áp cho mục lục Reader, mục lục sheet nghe, danh sách trang diễn đàn.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1284] - 2026-12-11
-
-### fix: Name từ tiện ích — lưu gói name không còn làm app văng
-
-- Anh Bửu: "lỗi crash app khi nhấn lưu vào vp riêng ở gói name của name tiện ích" (duyệt qua /restate), kèm file crash LiveContainer 2026-12-11 09:27: `EXC_CRASH SIGABRT`, luồng chính, `swift_beginAccess` → `swift::fatalError` ngay khi một tác vụ `async` chạy xong — Swift chặn đọc / ghi chồng một biến.
-- Nguyên nhân: `NameSourceSession.markSaved` viết `run?.reviews[packId]?.savedCount = (run?.reviews[packId]?.savedCount ?? 0) + saved`. Gán qua chuỗi `?.` mở quyền **ghi** `run` trước khi tính vế phải, vế phải lại **đọc** `run` ⇒ đọc trong lúc đang ghi một thuộc tính của class (`@Observable`) ⇒ `fatalError`. Mọi lần lưu thành công (VP riêng lẫn Name riêng) đều tới dòng này trong `await MainActor.run` của `NameSourceScreen.save` ⇒ văng sau khi đã ghi file (dữ liệu lưu được, chỉ dấu "✓ Đã lưu N" của bộ chưa kịp nhớ).
-- Sửa: chép `PackReview` ra biến riêng, cộng `savedCount`, gán lại. Quét toàn `Sources/`: không còn chỗ nào gán qua `?.` mà vế phải đọc cùng biến gốc.
-- Log app không có dòng nào vì công tắc log tắt và crash không qua `AppLogger`. Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`.
