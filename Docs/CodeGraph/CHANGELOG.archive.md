@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1300] - 2026-12-13
+
+### docs: ghi chú tts.md cho trình đọc Siri giọng hay (Phím tắt)
+
+- `.claude/rules/tts.md`: đoạn mới "Siri giọng hay (Phím tắt)" ngay sau đoạn "Google Cloud TTS đã gỡ" — giao thức 127.0.0.1, hàng việc, đường phát remote, quyết định ở từng chỗ phân loại trình đọc (`isExtensionTool` / `isRemoteEngine` / `remoteEngineIsOffline`), phát âm dùng của Siri, thẻ Cài đặt TTS, các điểm chưa thử máy + rủi ro đã biết (timeout 7 s + hedge 3 s khi Siri chậm).
+- Câu cuối đoạn Google ghi thêm: đường remote nay có cả trình đọc này.
+- Session con của 1.3.1299 không sửa được `.claude/` nên session chính dán. Không đổi code.
+
 ## [1.3.1299] - 2026-12-13
 
 ### feat: trình đọc Siri giọng hay (Phím tắt) — phím tắt tạo tiếng Siri, app phát qua máy chủ 127.0.0.1

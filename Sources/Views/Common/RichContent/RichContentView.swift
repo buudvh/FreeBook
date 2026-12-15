@@ -46,8 +46,8 @@ struct RichContentView: View {
         })
     }
 
-    /// Khối có chữ để đổi gốc / bản dịch.
-    private static func isTextBlock(_ block: RichBlock) -> Bool {
+    /// Khối có chữ để đổi gốc / bản dịch (cũng dùng ở hàng khối của chủ đề dàn phẳng — `ForumThreadContentView`).
+    static func isTextBlock(_ block: RichBlock) -> Bool {
         switch block {
         case .paragraph, .heading, .quote, .list, .table, .linkCard: return true
         case .image, .code, .rule, .media, .embed, .gallery: return false

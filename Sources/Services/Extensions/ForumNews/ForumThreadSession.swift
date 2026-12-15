@@ -52,6 +52,9 @@ final class ForumThreadSession {
     private(set) var pageIndex = 0
     private(set) var pages = ForumThreadPageStore.Pages.firstPage
     private(set) var items: [PostItem] = []
+    /// `items` dàn phẳng thành hàng (đầu bài / từng khối / cuối bài — `ForumThreadRow`), dựng lại **cùng lượt** mỗi khi
+    /// `items` đổi (`rebuildRows`) ⇒ màn không tự tính trong `body`, `prependToken` đổi cùng lượt với hàng mới.
+    private(set) var rows: [ForumThreadRow] = []
     private(set) var firstLoadedPage = 0
     private(set) var lastLoadedPage = 0
     private(set) var nextState: EdgeState = .idle
@@ -125,6 +128,7 @@ final class ForumThreadSession {
         lastLoadedPage = index
         phase = .loading
         items = []
+        rows = []
         loadedIds = []
         stalled = false
         nextState = .idle
@@ -303,7 +307,12 @@ final class ForumThreadSession {
             items = fresh + items
             firstLoadedPage = min(firstLoadedPage, parsed.index)
         }
+        rebuildRows()
         return fresh.count
+    }
+
+    private func rebuildRows() {
+        rows = ForumThreadRow.rows(for: items)
     }
 
     /// Cập nhật chuỗi token + tổng trang sau một trang tải xong, lưu lại.
@@ -311,22 +320,6 @@ final class ForumThreadSession {
         // Gộp với kho trước (nguồn TTS `ForumNewsTTSProvider` có thể đã biết thêm trang phía sau — đừng ghi đè mất).
         pages = (ForumThreadPageStore.shared.pages(bookId: bookId) ?? pages).remembering(page: page, index: index, token: token)
         ForumThreadPageStore.shared.save(pages, bookId: bookId)
-    }
-
-    /// Tách khối các bài của một trang (cũng dùng ở nguồn TTS `ForumNewsTTSProvider` — id bài phải trùng màn).
-    nonisolated static func parse(_ posts: [ForumPost], pageIndex: Int) -> [PostItem] {
-        posts.enumerated().map { offset, post in
-            PostItem(post: post, blocks: blocks(post.content, markdown: post.contentIsMarkdown, base: post.url),
-                     signature: blocks(post.signature, markdown: post.signatureIsMarkdown, base: post.url),
-                     id: post.id.hasPrefix("#") ? "p\(pageIndex)\(post.id)" : post.id,
-                     pageIndex: pageIndex, indexInPage: offset)
-        }
-    }
-
-    nonisolated private static func blocks(_ text: String, markdown: Bool, base: String) -> [RichBlock] {
-        guard !text.isEmpty else { return [] }
-        let baseURL = base.isEmpty ? nil : base
-        return markdown ? RichMarkdownParser.parse(text, baseURL: baseURL) : RichContentParser.parse(html: text, baseURL: baseURL)
     }
 
     // MARK: - Thư viện / tiến độ

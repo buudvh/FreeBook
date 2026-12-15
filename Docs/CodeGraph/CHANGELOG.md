@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1330] - 2026-12-15
+
+### refactor: diễn đàn — dàn phẳng chủ đề thành hàng lười theo khối (đầu bài · từng khối · cuối bài)
+
+- Anh Bửu (kế hoạch 2026-12-15 mục 8, phần A bước 2): khung ảnh / video nhảy, bài tự trôi. Gốc: cả bài là một hàng của `LazyVStack` (`ForumPostCard` → `RichContentView` = `VStack` mọi khối) ⇒ `scrollPosition` chỉ giữ đầu bài, ảnh / video trong bài đổi cỡ thì mọi thứ phía dưới trong bài trôi (lý do có vá neo video 1.3.1296); bài dài dựng / gỡ nguyên khối.
+- `ForumThreadRow` (mới, `Services/Extensions/ForumNews/`): hàng đầu bài (id = đúng `PostItem.id` — đích `scrollTo` khi mở lại / nhảy trang / theo câu TTS), hàng từng khối (`<id bài>\u{1F}<i>`), hàng cuối bài (`…\u{1F}f`, chỉ khi có phản ứng / đính kèm / chữ ký); vạch ngăn (mảnh / "Trang N") gắn vào hàng đầu bài. Không dùng vị trí làm id (chèn trang trước làm lệch).
+- `ForumThreadSession`: `rows` dựng lại cùng lượt mỗi khi `items` đổi (`accept`, `open`) ⇒ `prependToken` của `ForumPrependScrollKeeper` vẫn đổi cùng lượt với hàng mới. `ForumThreadSession+Rows` (mới): `parse` / tách khối chuyển sang đây (giữ file chính dưới 400 dòng), `rowAppeared` / `noteVisibleRow` đổi id hàng ⇒ id bài cho `itemAppeared` (tải trang trước / sau theo 3 bài đầu / cuối, mọi hàng của bài đều kích) và `noteVisibleItem` (trang đang đọc + tiến độ vẫn theo bài — nghĩa lưu không đổi).
+- `ForumThreadContentView`: `ForEach(session.rows)`; hàng khối là `RichBlockView` với khoá TTS giữ nguyên `"<id bài>#<i>"` (tô câu, bôi đen, Nghe từ chỗ bôi đen không đổi), chạm đúp đổi gốc / bản dịch theo hàng (`originalRows`, `RichContentView.isTextBlock` thôi `private`); `.environment(\.openURL, …)` của `RichContentView` đặt lại trên nội dung. Lề giữ như thẻ cũ (đầu bài 14, khối đầu 10, giữa khối 0,7 × cỡ chữ, cuối bài 14).
+- `ForumPostCard` tách thành `ForumPostHeaderRow` (vạch ngăn + avatar / tên / badge Chủ thớt / meta / "↪ trả lời") và `ForumPostFooterRow` (phản ứng, đính kèm, chữ ký — chữ ký vẫn `RichContentView` nhỏ, không khoá TTS); xoá `ForumPostCard.swift`.
+- Màn bài báo đã dàn phẳng từ trước (`NewsArticleContentView`) — không đổi.
+- Rủi ro: TTS theo câu vẫn cuộn tới **đầu bài** đang đọc (như cũ), chưa cuộn tới khối; vá neo video còn nguyên tới bước sau.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1329] - 2026-12-15
 
 ### refactor: diễn đàn & tin tức — ảnh giảm cỡ ngoài main, khung ảnh / video cỡ cố định từ cỡ khai hoặc đầu tệp ảnh
@@ -337,11 +350,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - `.github/workflows/siri-shortcut.yml` (chạy khi đổi script / workflow trên `main`, hoặc chạy tay): sinh file → `plutil -lint` → `shortcuts sign` chế độ `anyone`, lỗi thì `people-who-know-me` (mỗi lượt cắt sau 180 s) → artifact `siri-shortcut` + gửi file đã ký qua Telegram kèm 3 bước cài; ký lỗi ⇒ tin báo kèm log, lượt chạy đỏ.
 - Không có trong file: tự động hoá "Khi mở LiveContainer" (iOS không cho chia sẻ — anh tạo tay), giọng Siri (chọn sau khi thêm).
 - Chưa kiểm: máy Mac của CI không đăng nhập Apple ID nên `shortcuts sign` có thể lỗi; khoá trong file theo trình biên dịch Cherri + tài liệu định dạng, chưa đối chiếu với file xuất từ máy thật — sai thì iOS báo lỗi lúc mở file hoặc hành động hiện ô trống.
-
-## [1.3.1300] - 2026-12-13
-
-### docs: ghi chú tts.md cho trình đọc Siri giọng hay (Phím tắt)
-
-- `.claude/rules/tts.md`: đoạn mới "Siri giọng hay (Phím tắt)" ngay sau đoạn "Google Cloud TTS đã gỡ" — giao thức 127.0.0.1, hàng việc, đường phát remote, quyết định ở từng chỗ phân loại trình đọc (`isExtensionTool` / `isRemoteEngine` / `remoteEngineIsOffline`), phát âm dùng của Siri, thẻ Cài đặt TTS, các điểm chưa thử máy + rủi ro đã biết (timeout 7 s + hedge 3 s khi Siri chậm).
-- Câu cuối đoạn Google ghi thêm: đường remote nay có cả trình đọc này.
-- Session con của 1.3.1299 không sửa được `.claude/` nên session chính dán. Không đổi code.

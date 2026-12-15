@@ -1,14 +1,19 @@
 import SwiftUI
 
 /// Nội dung chủ đề (mockup F3), **cuộn vô hạn** (1.3.1273): bài của mọi trang đã tải xếp dọc liền nhau, vạch ngăn mảnh giữa
-/// hai bài, sang trang mới thì một vạch có nhãn "Trang N". Gần cuối ⇒ `session.itemAppeared` nối trang kế trước; chân danh
+/// hai bài, sang trang mới thì một vạch có nhãn "Trang N". **Dàn phẳng** (đợt tái cấu trúc ảnh / video, kế hoạch 2026-12-15
+/// mục 8): mỗi bài là nhiều hàng của một `LazyVStack` — đầu bài (`ForumPostHeaderRow`), từng khối (`RichBlockView`, chạm đúp
+/// đổi gốc / bản dịch theo hàng), cuối bài (`ForumPostFooterRow`) — theo `session.rows`; `scrollPosition` giữ đúng **khối**
+/// đầu màn hình (trước đây cả bài một hàng ⇒ ảnh trong bài đổi cỡ đẩy phần dưới bài trôi), hàng dựng / gỡ theo khối thay vì
+/// cả bài dài. Gần cuối ⇒ `session.rowAppeared` (theo bài chứa hàng) nối trang kế trước; chân danh
 /// sách là `LoadMoreFooter` (vòng xoay / "Thử lại") hoặc "Hết chủ đề". Dãy không bắt đầu từ trang 1 ⇒ trang trước tự tải khi
 /// vài bài đầu dãy hiện (`session.itemAppeared`, mỗi lần một trang), hàng đầu dãy chỉ là vòng xoay / nút (lỗi ⇒ "Thử lại").
 /// Chèn trang trước ⇒ `ForumPrependScrollKeeper` bù offset theo `session.prependToken` (1.3.1289, anh Bửu: "vẫn còn giật khi
-/// cuộn lên đầu" — `scrollPosition` một mình không giữ được chỗ, nhất là khi vừa lướt mạnh chạm đầu). Bài đầu màn hình
-/// (`scrollPosition`, chỉ bài là đích cuộn: lề dưới header là `contentMargins`, hàng đầu dãy nằm ngoài `scrollTargetLayout`) ⇒
-/// `session.noteVisibleItem` (trang đang đọc + tiến độ). Trên cùng phần đã tải là khối **tên chủ đề đầy đủ** (`titleBlock`,
-/// 1.3.1290 — anh Bửu: tên trên header "không thấy được", chọn phương án A ở mockup; header vẫn một dòng, cắt đuôi).
+/// cuộn lên đầu" — `scrollPosition` một mình không giữ được chỗ, nhất là khi vừa lướt mạnh chạm đầu). Hàng đầu màn hình
+/// (`scrollPosition`, chỉ hàng của bài là đích cuộn: lề dưới header là `contentMargins`, hàng đầu dãy nằm ngoài
+/// `scrollTargetLayout`) ⇒ `session.noteVisibleRow` ⇒ bài chứa nó (trang đang đọc + tiến độ, vẫn theo bài). Trên cùng
+/// phần đã tải là khối **tên chủ đề đầy đủ** (`titleBlock`, 1.3.1290 — anh Bửu: tên trên header "không thấy được", chọn
+/// phương án A ở mockup; header vẫn một dòng, cắt đuôi).
 /// `session.scrollTarget` (mở lại từ Kệ, nhảy tới trang đã tải) ⇒ cuộn tới bài đó. Chạm vùng chữ ⇒ `onToggleChrome`.
 /// Video phát tại chỗ đứng yên khi ảnh phía trên trong cùng bài tải xong (`richInlineVideoContent()` ⇒
 /// `RichInlineVideoAnchor`, 1.3.1296 — `scrollPosition` chỉ giữ đầu bài).
@@ -24,7 +29,10 @@ struct ForumThreadContentView: View {
     let onOpenImage: (String, [String: String]) -> Void
     let onPlayMedia: (String, [String: String]) -> Void
 
+    /// Id hàng đầu màn hình (`ForumThreadRow.id`).
     @State private var visibleId: String?
+    /// Hàng khối đang hiện chữ gốc (chạm đúp — `RichContentView.OriginalToggle`), theo id hàng.
+    @State private var originalRows: Set<String> = []
 
     var body: some View {
         switch session.phase {
@@ -43,35 +51,21 @@ struct ForumThreadContentView: View {
     private var posts: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                // Hàng đầu dãy nằm **ngoài** `scrollTargetLayout`: chỉ bài là đích cuộn ⇒ ở sát đầu, "bài đầu màn hình" vẫn là bài
-                // thật, chèn trang trước thì bài đó đứng yên, hàng trôi lên khỏi màn.
+                // Hàng đầu dãy nằm **ngoài** `scrollTargetLayout`: chỉ hàng của bài là đích cuộn ⇒ ở sát đầu, "hàng đầu màn
+                // hình" vẫn là hàng của bài thật, chèn trang trước thì nó đứng yên, hàng đầu dãy trôi lên khỏi màn.
                 VStack(alignment: .leading, spacing: 0) {
                     titleBlock
                     if session.canLoadPrevious {
                         previousRow
                     }
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        let items = session.items
-                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            if index > 0 {
-                                if items[index - 1].pageIndex != item.pageIndex {
-                                    pageDivider(item.pageIndex)
-                                } else {
-                                    Divider().overlay(style.secondaryColor.opacity(0.25))
-                                }
-                            }
-                            ForumPostCard(
-                                item: item,
-                                style: style,
-                                translator: translator,
-                                onOpenURL: onOpenURL,
-                                onOpenImage: onOpenImage,
-                                onPlayMedia: onPlayMedia
-                            )
-                            .id(item.id)
-                            .onAppear { session.itemAppeared(item.id) }
+                        ForEach(session.rows) { row in
+                            rowView(row)
+                                .padding(.bottom, row.closesPost ? 14 : 0)
+                                .id(row.id)
+                                .onAppear { session.rowAppeared(row.id) }
                         }
-                        if items.isEmpty && !session.canLoadNext {
+                        if session.items.isEmpty && !session.canLoadNext {
                             Text("Chủ đề này không có bài nào.")
                                 .font(.subheadline)
                                 .foregroundColor(style.secondaryColor)
@@ -88,12 +82,17 @@ struct ForumThreadContentView: View {
                 .background(ForumPrependScrollKeeper(token: session.prependToken))
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onToggleChrome)
+                // Link trong chữ ⇒ trình duyệt của màn (trước do `RichContentView` của từng bài đặt).
+                .environment(\.openURL, OpenURLAction { url in
+                    onOpenURL(url.absoluteString)
+                    return .handled
+                })
             }
             .contentMargins(.top, topInset, for: .scrollContent)
             .scrollPosition(id: $visibleId, anchor: .top)
             .trackingRichInlineVideoScroll()
             .onChange(of: visibleId) { old, id in
-                session.noteVisibleItem(id)
+                session.noteVisibleRow(id)
                 RichInlinePlaybackCenter.shared.noteHostTopItemChanged(from: old, to: id)
             }
             .task(id: session.scrollTarget) {
@@ -139,28 +138,43 @@ struct ForumThreadContentView: View {
         return parts.joined(separator: " · ")
     }
 
-    /// Vạch ngăn đầu một trang mới: "──── Trang N ────".
-    private func pageDivider(_ pageIndex: Int) -> some View {
-        HStack(spacing: 10) {
-            line
-            Text(pageLabel(pageIndex))
-                .font(.caption.weight(.semibold))
-                .foregroundColor(style.secondaryColor)
-                .fixedSize()
-            line
-        }
-        .padding(.vertical, 12)
-    }
+    // MARK: - Hàng
 
-    private var line: some View {
-        Rectangle()
-            .fill(style.secondaryColor.opacity(0.3))
-            .frame(height: 1)
+    /// Một hàng của bài: đầu bài, một khối nội dung (lề trên như khoảng cách khối của `RichContentView`; khối đầu cách đầu bài
+    /// như thẻ bài cũ), cuối bài.
+    @ViewBuilder
+    private func rowView(_ row: ForumThreadRow) -> some View {
+        let item = row.item
+        switch row.kind {
+        case .header(let separator):
+            ForumPostHeaderRow(item: item, separator: separator, totalPages: session.totalPages, style: style,
+                               translator: translator)
+        case .block(let index):
+            let block = item.blocks[index]
+            RichBlockView(
+                block: block,
+                style: style,
+                headers: item.post.headers,
+                translate: translator.contentText,
+                showsOriginal: originalRows.contains(row.id),
+                blockKey: "\(item.id)#\(index)",
+                onOpenURL: onOpenURL,
+                onOpenImage: { onOpenImage($0, item.post.headers) },
+                onPlayMedia: { onPlayMedia($0, item.post.headers) }
+            )
+            .modifier(RichContentView.OriginalToggle(isEnabled: RichContentView.isTextBlock(block)) {
+                if originalRows.remove(row.id) == nil { originalRows.insert(row.id) }
+            })
+            .padding(.top, index == 0 ? 10 : style.fontSize * 0.7)
+        case .footer:
+            ForumPostFooterRow(item: item, style: style, translator: translator, onOpenURL: onOpenURL,
+                               onOpenImage: onOpenImage, onPlayMedia: onPlayMedia)
+                .padding(.top, 10)
+        }
     }
 
     private func pageLabel(_ pageIndex: Int) -> String {
-        if let total = session.totalPages { return "Trang \(pageIndex + 1)/\(total)" }
-        return "Trang \(pageIndex + 1)"
+        ForumPostHeaderRow.pageLabel(pageIndex, totalPages: session.totalPages)
     }
 
     /// Hàng đầu khi dãy không bắt đầu từ trang 1: trang trước tự tải theo bài đầu dãy (`itemAppeared`), hàng này **không** tự

@@ -1,45 +1,63 @@
 import SwiftUI
 
-/// Một bài trong chủ đề (mockup F3 đã duyệt): avatar · tên · badge "Chủ thớt" (`is_op`) · "#floor · giờ · sửa …" · dòng
-/// "title · role · badges · N bài" · "↪ trả lời #floor user" · nội dung (`RichContentView`) · reactions + thích / không
-/// thích · đính kèm (chạm mở link) · chữ ký (mờ, vạch đứt). Chữ người viết / chức danh qua `translator.metaText`.
-struct ForumPostCard: View {
+/// Hàng **đầu bài** của chủ đề đã dàn phẳng (`ForumThreadRow.Kind.header`; trước là phần đầu của `ForumPostCard`, mockup
+/// F3): vạch ngăn phía trên (mảnh / "Trang N"), avatar · tên · badge "Chủ thớt" (`is_op`) · chấm trực tuyến, dòng
+/// "#floor · giờ · sửa …", dòng "title · role · badges · N bài", "↪ trả lời #floor user". Chữ người viết / chức danh qua
+/// `translator.metaText`. Nội dung bài là các hàng khối sau nó.
+struct ForumPostHeaderRow: View {
     let item: ForumThreadSession.PostItem
+    let separator: ForumThreadRow.Separator
+    let totalPages: Int?
     let style: RichContentStyle
     let translator: ForumNewsTextTranslator
-    let onOpenURL: (String) -> Void
-    let onOpenImage: (String, [String: String]) -> Void
-    let onPlayMedia: (String, [String: String]) -> Void
 
     private var post: ForumPost { item.post }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            if !post.replyToFloor.isEmpty || !post.replyToUser.isEmpty {
-                replyLine
+        VStack(alignment: .leading, spacing: 0) {
+            separatorView
+            VStack(alignment: .leading, spacing: 10) {
+                header
+                if !post.replyToFloor.isEmpty || !post.replyToUser.isEmpty {
+                    replyLine
+                }
             }
-            RichContentView(
-                blocks: item.blocks,
-                style: style,
-                headers: post.headers,
-                translate: translator.contentText,
-                blockKeyPrefix: item.id,
-                onOpenURL: onOpenURL,
-                onOpenImage: { onOpenImage($0, post.headers) },
-                onPlayMedia: { onPlayMedia($0, post.headers) }
-            )
-            if !post.reactions.isEmpty || post.likes > 0 || post.dislikes > 0 {
-                ForumPostReactionsRow(post: post, style: style)
-            }
-            ForEach(Array(post.attachments.enumerated()), id: \.offset) { _, attachment in
-                attachmentRow(attachment)
-            }
-            if !item.signature.isEmpty {
-                signature
-            }
+            .padding(.top, 14)
         }
-        .padding(.vertical, 14)
+    }
+
+    // MARK: - Vạch ngăn
+
+    @ViewBuilder
+    private var separatorView: some View {
+        switch separator {
+        case .none:
+            EmptyView()
+        case .thin:
+            Divider().overlay(style.secondaryColor.opacity(0.25))
+        case .page(let pageIndex):
+            HStack(spacing: 10) {
+                line
+                Text(Self.pageLabel(pageIndex, totalPages: totalPages))
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(style.secondaryColor)
+                    .fixedSize()
+                line
+            }
+            .padding(.vertical, 12)
+        }
+    }
+
+    private var line: some View {
+        Rectangle()
+            .fill(style.secondaryColor.opacity(0.3))
+            .frame(height: 1)
+    }
+
+    /// "Trang i/N" hoặc "Trang i" (chưa biết tổng).
+    static func pageLabel(_ pageIndex: Int, totalPages: Int?) -> String {
+        if let totalPages { return "Trang \(pageIndex + 1)/\(totalPages)" }
+        return "Trang \(pageIndex + 1)"
     }
 
     // MARK: - Đầu bài
@@ -126,56 +144,5 @@ struct ForumPostCard: View {
             .font(.caption)
             .foregroundColor(style.secondaryColor)
             .lineLimit(1)
-    }
-
-    // MARK: - Cuối bài
-
-    private func attachmentRow(_ attachment: ForumPost.Attachment) -> some View {
-        Button { onOpenURL(attachment.link) } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "paperclip")
-                Text(attachment.name)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if !attachment.size.isEmpty {
-                    Text("· \(attachment.size)")
-                        .foregroundColor(style.secondaryColor)
-                }
-                Spacer(minLength: 0)
-            }
-            .font(.footnote)
-            .foregroundColor(style.linkColor)
-            .padding(10)
-            .background(style.cardColor, in: RoundedRectangle(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var signature: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Line()
-                .stroke(style.secondaryColor.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                .frame(height: 1)
-            RichContentView(
-                blocks: item.signature,
-                style: { var small = style; small.fontSize *= 0.8; return small }(),
-                headers: post.headers,
-                translate: translator.contentText,
-                onOpenURL: onOpenURL,
-                onOpenImage: { onOpenImage($0, post.headers) },
-                onPlayMedia: { onPlayMedia($0, post.headers) }
-            )
-            .opacity(0.6)
-        }
-    }
-
-    /// Vạch ngang (nét đứt của chữ ký).
-    private struct Line: Shape {
-        func path(in rect: CGRect) -> Path {
-            var path = Path()
-            path.move(to: CGPoint(x: 0, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.width, y: rect.midY))
-            return path
-        }
     }
 }
