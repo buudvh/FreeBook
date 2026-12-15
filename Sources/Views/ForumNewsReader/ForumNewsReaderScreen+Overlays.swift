@@ -58,8 +58,8 @@ extension ForumNewsReaderScreen {
                     .presentationDragIndicator(.visible)
                 }
             }
-            .fullScreenCover(item: $imageTarget) { target in
-                RichImageViewer(url: target.url, headers: target.headers) { imageTarget = nil }
+            .fullScreenCover(item: $imageTarget) { gallery in
+                RichImageViewer(gallery: gallery) { imageTarget = nil }
             }
             .fullScreenCover(item: $mediaTarget) { target in
                 ZStack(alignment: .topLeading) {

@@ -2,6 +2,20 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1304] - 2026-12-13
+
+### feat: giọng vtts tải thêm (nu-en, nam-1, Ngọc Huyền) từ kho dữ liệu — app chỉ đóng sẵn nu-10
+
+- Anh Bửu: "bỏ giọng nữ mới vtts-vien-nuen-m-v0.13.q8.vtts và giọng nam song ngữ vi-en mới nhât, giọng mc lên repo data hugging face chung và chỗ tải vào trình chọn giọng tương tự vieneu", "ngọc huyền cũng đưa vào kho luôn, trong app chỉ còn 1 giọng nữ 10 build chung là được".
+- Kho `raikiri1498/TangCongCacData` commit `717facf874073fb7e0fedbf5e7653f60a88464c2` thêm `tts/vtts/`: `vtts-vien-nuen-m-v0.13.q8.vtts` (release v0.13.0, Apache-2.0 — v0.14 đổi model sang phi thương mại), `vtts-vien-nam1-m-v0.11.q8.vtts` (release v0.11.0 — upstream không có bản nam vi-en mới hơn; lấy đúng byte bản đóng trong app tới 1.3.1134 từ lịch sử git), `vtts-ngochuyen-m-k6.q8.vtts` (CC BY-NC 4.0) + README + `SHA256SUMS` + `LICENSE` / `NOTICE` của vtts; README gốc của kho thêm mục `tts/vtts/`. Đã tải lại theo commit ghim, sha256 khớp cả 3. Header nu-en so với runtime ghim: cùng 33 tham số, 122 tensor, bộ token vi-en như nu-10.
+- `VttsVoice`: `Source.downloadable(Download)` (tên file, sha256, kích thước) + `downloadRevision`; `bundled = [nu10]`, `downloadable = [nuEn, nam1, ngocHuyen]` (giữ id `ngoc-huyen`). `resolve` giữ giọng tải thêm kể cả chưa tải (máy đang chọn Ngọc Huyền không bị ghi đè); `resolvePlayable` — dùng ở `VttsTTSService` và tên giọng dự phòng — đọc bằng nu-10 khi chưa có file (log `chưa tải ⇒ đọc bằng nu-10`).
+- `VttsVoiceDownloadRepository` (mới, chủ `FreeBook/TTS/VttsDownloads/`): tải qua `VieNeuTurboModelClient.transfer` (tiến độ, kiểm kích thước) vào file tạm → sha256 → `VttsRuntime.validateModel` → đặt vào thư mục; huỷ; xoá giọng đang dùng ⇒ dừng phiên, nhả handle, về nu-10. `VttsRuntime` nạp giọng tải thêm; báo thiếu file cho mọi giọng không đóng sẵn.
+- Sheet chọn giọng vtts: mục "Tải thêm" giữa "Có sẵn trong app" và "Giọng của tôi" (⬇ / ■ + % / ▶ + 🗑, chưa tải không chọn được). Hàng "Giọng đọc": giọng tải thêm "Đã tải · 2,6 MB" hoặc dòng cam "Chưa tải dữ liệu giọng".
+- Dung lượng: `TTS/VttsDownloads` tính vào dòng "vtts · N giọng tải thêm, tự nhập".
+- IPA bỏ `vtts-ngochuyen-m-k6.q8.vtts` (~2,6 MB): xoá khỏi `Vendor/vtts/assets/vtts` + `LOCAL_SHA256SUMS`; `check_vtts_assets.sh` (`VOICES` chỉ nu-10, `assets/vtts/` đúng 2 file), bước Package IPA, comment `project.yml`; README + THIRD_PARTY_NOTICES của `Vendor/vtts`, `.claude/rules/tts-vtts.md`, `ci-release.md`, `storage.md`.
+- Giọng MC Tuấn Anh **không** đưa lên kho công khai (giọng nhân bản người thật, chưa có đồng ý của chính chủ) — vẫn nhập bằng file `.vtts`.
+- Chưa build (Windows) — CI kiểm biên dịch; chưa thử tải giọng trên máy.
+
 ## [1.3.1303] - 2026-12-13
 
 ### revert: gỡ trình đọc Siri giọng hay (Phím tắt) — máy đang chọn tự về vtts

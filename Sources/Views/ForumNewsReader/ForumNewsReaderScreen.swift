@@ -40,7 +40,7 @@ struct ForumNewsReaderScreen: View {
     @State var isTranslationEnabled = false
     @State var browserLink: SourceErrorLink?
     @State var errorLink: SourceErrorLink?
-    @State var imageTarget: ForumNewsMediaTarget?
+    @State var imageTarget: RichImageGallery?
     @State var mediaTarget: ForumNewsMediaTarget?
     @State var commentsTarget: ForumNewsCommentsTarget?
     /// Vùng bôi đen trong bài (`RichSelectableText` báo lên, bong bóng đọc).
@@ -116,7 +116,7 @@ struct ForumNewsReaderScreen: View {
                 topInset: ForumNewsReaderHeader.height + 4, bottomInset: 24,
                 presentingErrorLink: $errorLink,
                 onToggleChrome: toggleChrome, onOpenURL: openURL,
-                onOpenImage: { imageTarget = ForumNewsMediaTarget(url: $0, headers: $1) },
+                onOpenImage: openImage,
                 onPlayMedia: { mediaTarget = ForumNewsMediaTarget(url: $0, headers: $1) }
             )
         } else if let translator, let news {
@@ -125,7 +125,7 @@ struct ForumNewsReaderScreen: View {
                 topInset: ForumNewsReaderHeader.height + 4,
                 presentingErrorLink: $errorLink,
                 onToggleChrome: toggleChrome, onOpenURL: openURL,
-                onOpenImage: { imageTarget = ForumNewsMediaTarget(url: $0, headers: $1) },
+                onOpenImage: openImage,
                 onPlayMedia: { mediaTarget = ForumNewsMediaTarget(url: $0, headers: $1) },
                 onOpenComments: { commentsTarget = ForumNewsCommentsTarget(comment: $0) }
             )
