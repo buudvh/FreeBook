@@ -141,46 +141,23 @@ public final class ExtensionManager: ObservableObject {
         // Giải nén, kiểm plugin.json và giải mã ở thư mục tạm; chỉ ghi `extensions/js/<packageId>.json` ở bước cuối
         // (`ExtensionPackageWriter`) ⇒ plugin.json hỏng hay script không giải mã được không làm mất bản đang cài.
         return try ExtensionPackageInstaller.withStagedPackage(archive: fileUrl) { _, mainFolder in
-            guard let json = ExtensionPackageReader.manifest(localPath: mainFolder.path) else {
-                throw NSError(domain: "ExtensionManager", code: -4, userInfo: [NSLocalizedDescriptionKey: "Tệp plugin.json không hợp lệ"])
-            }
-
-            let meta = json["metadata"] as? [String: Any] ?? json
-            let name = (meta["name"] as? String) ?? (json["name"] as? String) ?? "Tiện ích Import"
-            let author = (meta["author"] as? String) ?? ""
-            let locale = (meta["locale"] as? String) ?? (meta["language"] as? String) ?? "vi_VN"
-            let type = (meta["type"] as? String) ?? ExtensionType.novel
-            let sourceUrl = (meta["source"] as? String) ?? ""
-            let iconUrl = meta["icon"] as? String
-            let desc = meta["description"] as? String
-
-            var version = 1
-            if let v = meta["version"] as? Int { version = v }
-            else if let vs = meta["version"] as? String, let vi = Int(vs) { version = vi }
-
-            let packageId: String
-            if let rawPkg = meta["packageId"] as? String, !rawPkg.isEmpty {
-                packageId = rawPkg
-            } else {
-                packageId = name.lowercased()
-                    .replacingOccurrences(of: " ", with: "_")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-            }
+            // Cách đọc `plugin.json` dùng chung với bước hỏi trước khi cài của trình duyệt (`ExtensionZipImporter.preview`).
+            let manifest = try ExtensionLocalManifest.read(mainFolder: mainFolder)
 
             // `packageId` suy từ tên có `/` (vd "A/B") trước đây tạo thư mục lồng; giờ là lỗi (không làm được tên file).
-            let packageFile = try ExtensionPackageWriter.install(directory: mainFolder, packageId: packageId)
+            let packageFile = try ExtensionPackageWriter.install(directory: mainFolder, packageId: manifest.packageId)
 
             return (
                 mainFolderPath: packageFile.path,
-                packageId: packageId,
-                name: name,
-                author: author,
-                version: version,
-                sourceUrl: sourceUrl,
-                iconUrl: iconUrl,
-                desc: desc,
-                type: type,
-                locale: locale
+                packageId: manifest.packageId,
+                name: manifest.name,
+                author: manifest.author,
+                version: manifest.version,
+                sourceUrl: manifest.sourceUrl,
+                iconUrl: manifest.iconUrl,
+                desc: manifest.desc,
+                type: manifest.type,
+                locale: manifest.locale
             )
         }
     }

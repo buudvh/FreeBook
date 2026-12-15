@@ -210,8 +210,9 @@ final class BypassBrowserTabStore: NSObject, ObservableObject, WKNavigationDeleg
         preferences: WKWebpagePreferences,
         decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
     ) {
-        // Link `download` / blob tải về: giao cho `downloads` (`+Download`), không điều hướng.
-        if navigationAction.shouldPerformDownload {
+        // Link `download` / blob tải về ở **khung chính**: giao cho `downloads` (`+Download`), không điều hướng. Khung con
+        // (iframe quảng cáo…) không được tự phát lượt tải — đi tiếp như điều hướng thường của khung con.
+        if navigationAction.shouldPerformDownload, navigationAction.targetFrame?.isMainFrame == true {
             decisionHandler(.download, preferences)
             return
         }

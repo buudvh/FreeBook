@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1315] - 2026-12-15
+
+### feat: Name từ tiện ích — nút "Tìm" cạnh ô tên truyện
+
+- Anh Bửu: "thêm giúp tôi 1 nút tìm kiếm bên ô nhập tên truyện của name tiện ích" — duyệt qua /restate.
+- `NameSourceSearchView.queryField`: thêm nút "Tìm" bên phải ô "Tên truyện", cùng khuôn nút "Lấy name" của ô link (rộng 72, chữ nửa đậm, đệm phải 4). Chạm ⇒ ẩn bàn phím rồi `session.search()`; ô trống ⇒ nút mờ; đang tìm trang đầu (`searchState == .loading`, chưa có kết quả) ⇒ vòng xoay đứng đúng chỗ nút. Phím Tìm trên bàn phím chạy như cũ; tiện ích không có tìm kiếm thì cả hàng vẫn mờ như trước.
+- Chưa build được (Windows). Chưa thử trên máy.
+
 ## [1.3.1314] - 2026-12-15
 
 ### fix: màn khoá / Trung tâm điều khiển khi nghe truyện bỏ chữ "(Đoạn x/x)"

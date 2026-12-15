@@ -3,6 +3,10 @@ import SwiftUI
 
 /// Từng ngả của file tải xong (`BrowserDownloadRoute`). Ngả nào cũng kết thúc bằng xoá thư mục tạm của lượt tải
 /// (`BrowserDownloadFiles.discard`) và bỏ dòng "đang nhập" khỏi dải tiến độ (`markDone`).
+///
+/// Truyện / phim vào Kệ tự nhập; tiện ích, giọng vtts và bản sao lưu **hỏi trước** (`askBeforeWriting`) — trang web tự
+/// phát được lượt tải (`location.href`, `Content-Disposition: attachment`) nên thứ chạy mã hay thay dữ liệu đang có không
+/// được ghi khi người dùng chưa đồng ý.
 extension BrowserDownloadHandlingModifier {
     @MainActor
     func process(_ event: BrowserDownloadSession.Event) async {
@@ -10,7 +14,10 @@ extension BrowserDownloadHandlingModifier {
         case .failed(let fileName, let reason):
             ToastManager.shared.show(message: "Tải \(fileName) lỗi: \(reason)", type: .error)
         case .finished(let id, let fileURL, let fileName):
-            let route = BrowserDownloadRoute.classify(fileURL: fileURL)
+            // Phân loại zip đọc tới 4 MB cuối file ⇒ ngoài main.
+            let route = await Task.detached(priority: .userInitiated) {
+                BrowserDownloadRoute.classify(fileURL: fileURL)
+            }.value
             AppLogger.shared.log("📥 [BrowserDownload] File .\(fileURL.pathExtension.lowercased()) ⇒ \(route)")
             switch route {
             case .shelf:
@@ -18,7 +25,7 @@ extension BrowserDownloadHandlingModifier {
             case .extensionZip:
                 await installExtension(id: id, fileURL: fileURL, fileName: fileName)
             case .vttsVoice:
-                await importVoice(id: id, fileURL: fileURL)
+                await importVoice(id: id, fileURL: fileURL, fileName: fileName)
             case .backup:
                 await addBackup(id: id, fileURL: fileURL, fileName: fileName)
             case .share:
@@ -60,19 +67,34 @@ extension BrowserDownloadHandlingModifier {
 
     // MARK: - Tiện ích
 
-    /// Zip có `plugin.json` ⇒ cài như nút "Import zip" của màn quản lý tiện ích. Không phải gói tiện ích (lỗi thiếu
-    /// `plugin.json`) ⇒ về Kệ (truyện tranh / phim).
+    /// Zip có `plugin.json` ⇒ hỏi rồi mới cài như nút "Import zip" của màn quản lý tiện ích (anh Bửu chọn "Hỏi trước khi
+    /// cài": trang web nào cũng phát được lượt tải, cài là ghi đè tiện ích cùng `packageId`). Không phải gói tiện ích (lỗi
+    /// thiếu `plugin.json` lúc đọc gói) ⇒ về Kệ (truyện tranh / phim). Huỷ ⇒ bỏ file, không đưa vào Kệ.
     @MainActor
     func installExtension(id: UUID, fileURL: URL, fileName: String) async {
+        let preview: ExtensionZipImporter.Preview
+        do {
+            preview = try await ExtensionZipImporter.preview(zipAt: fileURL)
+        } catch let error where ExtensionZipImporter.isMissingManifest(error) {
+            AppLogger.shared.log("[BrowserDownload] Zip không phải gói tiện ích ⇒ nhập vào Kệ")
+            await importToShelf(id: id, fileURL: fileURL, fileName: fileName)
+            return
+        } catch {
+            AppLogger.shared.log("❌ [BrowserDownload] Đọc gói tiện ích trong zip lỗi: \(error.localizedDescription)")
+            finish(id: id, fileURL: fileURL)
+            ToastManager.shared.show(message: "Không cài được tiện ích: \(error.localizedDescription)", type: .error)
+            return
+        }
+        let confirmed = await askBeforeWriting(id: id, fileURL: fileURL, fileName: fileName) {
+            await confirmInstallExtension(preview)
+        }
+        guard confirmed else { return }
         do {
             let installed = try await ExtensionZipImporter.install(zipAt: fileURL)
             finish(id: id, fileURL: fileURL)
             ToastManager.shared.show(message: "Đã cài tiện ích \(installed.name) v\(installed.version)", type: .success) {
                 leaveBrowser { MainTabNavigationEvents.shared.send(.showExtensionsRoot) }
             }
-        } catch let error where ExtensionZipImporter.isMissingManifest(error) {
-            AppLogger.shared.log("[BrowserDownload] Zip không phải gói tiện ích ⇒ nhập vào Kệ")
-            await importToShelf(id: id, fileURL: fileURL, fileName: fileName)
         } catch {
             AppLogger.shared.log("❌ [BrowserDownload] Cài tiện ích từ zip lỗi: \(error.localizedDescription)")
             finish(id: id, fileURL: fileURL)
@@ -82,9 +104,17 @@ extension BrowserDownloadHandlingModifier {
 
     // MARK: - Giọng vtts
 
-    /// Như nút nhập của sheet chọn giọng vtts (`VttsVoicePickerList.handleImportPick`): file phải nạp + đọc được một câu.
+    /// Hỏi rồi mới nhập, như nút nhập của sheet chọn giọng vtts (`VttsVoicePickerList.handleImportPick`): file phải nạp +
+    /// đọc được một câu. Tên giọng = tên file (`targetFileName`), trùng tên ⇒ thay giọng cũ — hộp hỏi nói rõ.
     @MainActor
-    func importVoice(id: UUID, fileURL: URL) async {
+    func importVoice(id: UUID, fileURL: URL, fileName: String) async {
+        let targetName = VttsImportedVoiceRepository.targetFileName(for: fileURL)
+        let voiceName = VttsVoice.imported(fileName: targetName).displayName
+        let replacesExisting = VttsImportedVoiceRepository.fileExists(fileName: targetName)
+        let confirmed = await askBeforeWriting(id: id, fileURL: fileURL, fileName: fileName) {
+            await confirmImportVoice(name: voiceName, replacesExisting: replacesExisting)
+        }
+        guard confirmed else { return }
         let outcome = await VttsImportedVoiceRepository.shared.importVoice(from: fileURL)
         finish(id: id, fileURL: fileURL)
         switch outcome {
@@ -118,20 +148,10 @@ extension BrowserDownloadHandlingModifier {
             await share(id: id, fileURL: fileURL)
             return
         }
-        guard presence.isVisible else {
-            finish(id: id, fileURL: fileURL)
-            return
+        let confirmed = await askBeforeWriting(id: id, fileURL: fileURL, fileName: fileName) {
+            await confirmAddBackup(fileName: fileName)
         }
-        store.downloads.markDone(id: id)
-        guard let confirmed = await confirmAddBackup(fileName: fileName) else {
-            BrowserDownloadFiles.discard(fileURL)
-            ToastManager.shared.show(message: "Không hỏi được việc thêm \(fileName), đã bỏ file.", type: .error)
-            return
-        }
-        guard confirmed else {
-            BrowserDownloadFiles.discard(fileURL)
-            return
-        }
+        guard confirmed else { return }
         guard !coordinator.isBusy else {
             BrowserDownloadFiles.discard(fileURL)
             ToastManager.shared.show(message: "Sao lưu đang bận, chưa thêm được \(fileName).", type: .error)
@@ -160,6 +180,36 @@ extension BrowserDownloadHandlingModifier {
         if !(await presentShareSheet(for: fileURL)) {
             ToastManager.shared.show(message: "Không mở được bảng chia sẻ cho \(fileURL.lastPathComponent).", type: .error)
         }
+    }
+
+    // MARK: - Hỏi trước khi ghi
+
+    /// Khuôn chung của tiện ích / giọng / bản sao lưu: bỏ dòng "Đang nhập…" (đang chờ người dùng, chưa nhập) rồi hỏi.
+    /// `true` = đồng ý, file còn nguyên cho bước ghi. Còn lại file bị bỏ (kèm toast, trừ khi bấm Huỷ): trình duyệt đã đóng
+    /// (không hỏi ngoài trình duyệt), không hiện được hộp hỏi, hoặc bấm Huỷ.
+    @MainActor
+    func askBeforeWriting(
+        id: UUID,
+        fileURL: URL,
+        fileName: String,
+        ask: @MainActor () async -> Bool?
+    ) async -> Bool {
+        guard presence.isVisible else {
+            AppLogger.shared.log("[BrowserDownload] Trình duyệt đã đóng trước khi hỏi ⇒ bỏ file .\(fileURL.pathExtension.lowercased())")
+            finish(id: id, fileURL: fileURL)
+            ToastManager.shared.show(message: "Trình duyệt đã đóng nên chưa nhập \(fileName), đã bỏ file.", type: .info)
+            return false
+        }
+        store.downloads.markDone(id: id)
+        guard let confirmed = await ask() else {
+            BrowserDownloadFiles.discard(fileURL)
+            ToastManager.shared.show(message: "Không hiện được hộp hỏi cho \(fileName), đã bỏ file.", type: .error)
+            return false
+        }
+        if !confirmed {
+            BrowserDownloadFiles.discard(fileURL)
+        }
+        return confirmed
     }
 
     @MainActor

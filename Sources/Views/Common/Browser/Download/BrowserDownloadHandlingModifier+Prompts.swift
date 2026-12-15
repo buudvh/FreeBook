@@ -1,10 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// Bảng chia sẻ và hộp hỏi thêm bản sao lưu của file tải về — trình bày bằng **UIKit từ màn trên cùng**
-/// (`LegadoPresentationPresenter.topViewController()`), không qua `.sheet` / `.alert` của SwiftUI: trình duyệt đang mở một
-/// sheet khác (Lịch sử, Cài đặt, Dịch QT, sheet chọn giọng mở từ toast…) thì SwiftUI không hiện được cái thứ hai, lượt chờ
-/// không bao giờ xong và mọi file tải sau kẹt ở "Đang nhập…".
+/// Bảng chia sẻ và các hộp hỏi của file tải về (cài tiện ích, nhập giọng vtts, thêm bản sao lưu) — trình bày bằng **UIKit
+/// từ màn trên cùng** (`LegadoPresentationPresenter.topViewController()`), không qua `.sheet` / `.alert` của SwiftUI: trình
+/// duyệt đang mở một sheet khác (Lịch sử, Cài đặt, Dịch QT, sheet chọn giọng mở từ toast…) thì SwiftUI không hiện được cái
+/// thứ hai, lượt chờ không bao giờ xong và mọi file tải sau kẹt ở "Đang nhập…".
 ///
 /// Lượt chờ xong khi bảng / hộp đóng (`completionWithItemsHandler`, nút của hộp) hoặc khi trình duyệt rời màn (màn UIKit
 /// đóng theo, `onDisappear` của modifier gọi `prompt.resume(false)`).
@@ -33,18 +33,44 @@ extension BrowserDownloadHandlingModifier {
         return true
     }
 
+    /// "Cài tiện ích <tên>?" — trang web nào cũng phát được file zip tải về, nên tiện ích (chạy JavaScript trong app) không
+    /// bao giờ tự cài / tự thay bản đang cài. `nil` = không tìm được màn để hỏi.
+    @MainActor
+    func confirmInstallExtension(_ preview: ExtensionZipImporter.Preview) async -> Bool? {
+        var message = "\(preview.packageId) · v\(preview.version)"
+        if let installed = preview.installedVersion {
+            message += "\nThay bản v\(installed) đang cài."
+        }
+        return await confirm(title: "Cài tiện ích \(preview.name)?", message: message, confirmTitle: "Cài")
+    }
+
+    /// "Nhập giọng <tên>?" — giọng tự nhập trùng tên thay file cũ (`VttsImportedVoiceRepository.importVoice`).
+    @MainActor
+    func confirmImportVoice(name: String, replacesExisting: Bool) async -> Bool? {
+        let message = replacesExisting
+            ? "Thay giọng tự nhập cùng tên đang có."
+            : "Giọng sẽ vào danh sách giọng vtts tự nhập."
+        return await confirm(title: "Nhập giọng \(name)?", message: message, confirmTitle: "Nhập")
+    }
+
     /// Hỏi "Thêm bản sao lưu này?" — `nil` = không tìm được màn để hỏi.
     @MainActor
     func confirmAddBackup(fileName: String) async -> Bool? {
-        guard let top = await Self.promptPresenter() else { return nil }
-        let gate = prompt
-        let alert = UIAlertController(
+        await confirm(
             title: "Thêm bản sao lưu này?",
             message: "\(fileName) sẽ vào danh sách của Sao lưu & khôi phục. Khôi phục là một bước riêng ở màn đó.",
-            preferredStyle: .alert
+            confirmTitle: "Thêm vào danh sách"
         )
+    }
+
+    /// Hộp hỏi hai nút Huỷ / `confirmTitle`; trả về khi bấm nút. `nil` = không tìm được màn để hỏi.
+    @MainActor
+    private func confirm(title: String, message: String, confirmTitle: String) async -> Bool? {
+        guard let top = await Self.promptPresenter() else { return nil }
+        let gate = prompt
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Huỷ", style: .cancel) { _ in gate.resume(false) })
-        alert.addAction(UIAlertAction(title: "Thêm vào danh sách", style: .default) { _ in gate.resume(true) })
+        alert.addAction(UIAlertAction(title: confirmTitle, style: .default) { _ in gate.resume(true) })
         top.present(alert, animated: true)
         return await gate.wait()
     }

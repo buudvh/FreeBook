@@ -13,6 +13,8 @@ struct BrowserDownloadBanner: View {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         formatter.allowedUnits = [.useKB, .useMB, .useGB]
+        // Mới nhận vài byte: "0 KB" thay vì chữ "Zero KB".
+        formatter.allowsNonnumericFormatting = false
         return formatter
     }()
 

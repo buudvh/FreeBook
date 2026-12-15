@@ -5,10 +5,10 @@ import SwiftUI
 /// `BypassWebView` bằng `.browserDownloadHandling(store:onCloseBrowser:)`. Phân loại ở `BrowserDownloadRoute`, từng ngả ở
 /// `+Routes`.
 ///
-/// - **Mỗi lần một file**, theo thứ tự tải xong: file cần người dùng trả lời (bảng chia sẻ, hỏi thêm bản sao lưu) chờ trả
-///   lời xong mới tới file kế — hai bảng chia sẻ không đè nhau, file tạm của bảng trước không mồ côi. Hai thứ đó trình bày
-///   bằng UIKit từ màn trên cùng (`+Prompts`) nên không bao giờ vướng sheet đang mở của trình duyệt (`.sheet` thứ hai
-///   không hiện ⇒ hàng chờ kẹt).
+/// - **Mỗi lần một file**, theo thứ tự tải xong: file cần người dùng trả lời (bảng chia sẻ, hỏi cài tiện ích / nhập giọng
+///   vtts / thêm bản sao lưu) chờ trả lời xong mới tới file kế — hai bảng chia sẻ không đè nhau, file tạm của bảng trước
+///   không mồ côi. Bảng và hộp hỏi trình bày bằng UIKit từ màn trên cùng (`+Prompts`) nên không bao giờ vướng sheet đang
+///   mở của trình duyệt (`.sheet` thứ hai không hiện ⇒ hàng chờ kẹt).
 /// - Việc nhập chạy trong `Task` riêng: đóng trình duyệt giữa chừng không huỷ lượt nhập đang ghi CSDL (bộ ghi của Kệ không
 ///   dọn sách tạo dở), file tạm vẫn được xoá khi xong.
 /// - Ghi dữ liệu qua service (`LocalFileShelfImporter`, `ExtensionZipImporter`, `VttsImportedVoiceRepository`,

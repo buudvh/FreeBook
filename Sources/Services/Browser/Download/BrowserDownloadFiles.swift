@@ -16,6 +16,8 @@ enum BrowserDownloadFiles {
     private static let staleAge: TimeInterval = 30 * 60
     private static let maxBaseNameLength = 120
     private static let maxExtensionLength = 12
+    /// Tên file trên đĩa giới hạn 255 **byte** UTF-8 — 120 chữ Hán (3 byte mỗi chữ) đã vượt ⇒ cắt thêm theo byte, chừa dư.
+    private static let maxFileNameBytes = 240
     private static let fallbackBaseName = "tep-tai-ve"
 
     enum FileError: LocalizedError {
@@ -44,7 +46,8 @@ enum BrowserDownloadFiles {
     }
 
     /// Bỏ ký tự cấm trong tên file (`/ \ : * ? " < > |`, ký tự điều khiển, xuống dòng), bỏ dấu chấm / khoảng trắng hai
-    /// đầu, cắt tên quá dài (giữ đuôi). Không có đuôi ⇒ đoán theo MIME của phản hồi (`UTType`). Rỗng ⇒ `tep-tai-ve`.
+    /// đầu, cắt tên quá dài (≤ 120 ký tự và cả tên ≤ 240 byte UTF-8, giữ đuôi). Không có đuôi ⇒ đoán theo MIME của phản
+    /// hồi (`UTType`). Rỗng ⇒ `tep-tai-ve`.
     static func sanitizedFileName(_ raw: String, mimeType: String?) -> String {
         let forbidden = CharacterSet(charactersIn: "/\\:*?\"<>|")
             .union(.controlCharacters)
@@ -60,7 +63,17 @@ enum BrowserDownloadFiles {
         if base.isEmpty { base = fallbackBaseName }
         if base.count > maxBaseNameLength { base = String(base.prefix(maxBaseNameLength)) }
         if ext.count > maxExtensionLength { ext = "" }
-        return ext.isEmpty ? base : "\(base).\(ext)"
+        // Cắt từng ký tự (cụm grapheme, không xé đôi một chữ) tới khi cả tên vừa trần byte.
+        while !base.isEmpty, fileName(base: base, ext: ext).utf8.count > maxFileNameBytes {
+            base.removeLast()
+        }
+        base = base.trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: ".")))
+        if base.isEmpty { base = fallbackBaseName }
+        return fileName(base: base, ext: ext)
+    }
+
+    private static func fileName(base: String, ext: String) -> String {
+        ext.isEmpty ? base : "\(base).\(ext)"
     }
 
     /// Xoá thư mục `<uuid>` của file tải về (kể cả khi file đã bị chuyển đi nơi khác). Đường dẫn ngoài `BrowserDownloads/`

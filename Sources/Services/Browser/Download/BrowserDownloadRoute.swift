@@ -5,7 +5,8 @@ import Foundation
 /// - `.txt` luôn là truyện (dù trang gửi kèm MIME gì).
 /// - `.vtts` ⇒ nhập giọng vtts; `.fbbackup` / `.fbmanifest` ⇒ bản sao lưu của app.
 /// - `.zip` có chuỗi `plugin.json` ở danh mục cuối file ⇒ thử cài tiện ích (lỗi "thiếu plugin.json" thì người xử lý lùi
-///   về Kệ); không có ⇒ Kệ (truyện tranh / phim như nút nhập của Kệ).
+///   về Kệ); không có ⇒ Kệ (truyện tranh / phim như nút nhập của Kệ). Dò zip đọc tới 4 MB cuối file ⇒ `classify` gọi
+///   ngoài main.
 /// - Định dạng nhập được ở Kệ (epub, html, mobi, docx, fb2, pdf, cbz, mp4, mov, m4v…) ⇒ Kệ.
 /// - Còn lại (kể cả `.json`) ⇒ bảng chia sẻ của hệ thống.
 enum BrowserDownloadRoute: Equatable {

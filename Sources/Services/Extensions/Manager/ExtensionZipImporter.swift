@@ -14,6 +14,15 @@ enum ExtensionZipImporter {
         let version: Int
     }
 
+    /// Gói trong zip trước khi cài (`preview`) — cho hộp hỏi của trình duyệt.
+    struct Preview: Sendable {
+        let packageId: String
+        let name: String
+        let version: Int
+        /// Bản đang cài cùng `packageId` (`nil` = chưa cài): cài là thay bản này (`upsertExtension` theo `packageId`).
+        let installedVersion: Int?
+    }
+
     enum ImportError: LocalizedError {
         /// Gói đã ghi vào `extensions/` nhưng ghi bản ghi lỗi.
         case saveFailed(String)
@@ -56,6 +65,23 @@ enum ExtensionZipImporter {
         }
     }
 
+    /// Đọc gói trong zip **không cài**: giải nén ở thư mục tạm như `install` (`withStagedPackage`, xoá khi xong), đọc
+    /// `plugin.json` bằng đúng cách của bước cài (`ExtensionLocalManifest`) và tra bản đang cài. Chạy ngoài main. Lỗi
+    /// thiếu `plugin.json` ném nguyên văn (`isMissingManifest`).
+    nonisolated static func preview(zipAt url: URL) async throws -> Preview {
+        try await Task.detached(priority: .userInitiated) {
+            let manifest = try ExtensionPackageInstaller.withStagedPackage(archive: url) { _, mainFolder in
+                try ExtensionLocalManifest.read(mainFolder: mainFolder)
+            }
+            return Preview(
+                packageId: manifest.packageId,
+                name: manifest.name,
+                version: manifest.version,
+                installedVersion: ExtensionLibraryRepository.snapshot(packageId: manifest.packageId)?.version
+            )
+        }.value
+    }
+
     /// Lỗi "không có `plugin.json`" của `ExtensionPackageInstaller.withStagedPackage` (domain `ExtensionManager`, mã -3):
     /// zip không phải gói tiện ích — trình duyệt chuyển sang nhập vào Kệ.
     nonisolated static func isMissingManifest(_ error: Error) -> Bool {
@@ -65,9 +91,9 @@ enum ExtensionZipImporter {
 
     /// Lọc nhanh trước khi giải nén cả file: tên entry của zip nằm nguyên văn (không nén) ở central directory cuối file
     /// và ở header từng entry ⇒ không thấy chuỗi `plugin.json` trong phần đuôi thì chắc chắn không phải gói tiện ích (zip
-    /// truyện tranh / phim vài GB khỏi bị giải nén hai lần). Thấy ⇒ **có thể** là gói: `install` mới là phép dò thật
+    /// truyện tranh / phim vài GB khỏi bị giải nén hai lần). Thấy ⇒ **có thể** là gói: `preview` mới là phép dò thật
     /// (`plugin.json` ở gốc hoặc thư mục con một cấp — `ExtensionPackageInstaller.findMainFolder`), lỗi -3 thì quay về Kệ.
-    /// Chỉ đọc tối đa `tailBytes` cuối file.
+    /// Chỉ đọc tối đa `tailBytes` cuối file — đọc đĩa đồng bộ, gọi ngoài main.
     nonisolated static func mayContainManifest(zipAt url: URL) -> Bool {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? handle.close() }

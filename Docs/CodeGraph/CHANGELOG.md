@@ -2,6 +2,21 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1345] - 2026-12-15
+
+### fix: trình duyệt — hỏi trước khi cài tiện ích / nhập giọng vtts từ file tải về, khung con không tự tải file
+
+- Lỗi an ninh: trang web nào cũng cài được (hoặc âm thầm thay) một tiện ích JS mà không cần chạm — `location.href = 'x.zip'` hay iframe có link `download` là đủ, vì zip có `plugin.json` được cài thẳng và `upsertExtension` ghi đè tiện ích cùng `packageId`.
+- Anh Bửu chọn "Hỏi trước khi cài": zip có `plugin.json` ⇒ đọc gói ở thư mục tạm, không cài (`ExtensionZipImporter.preview`), rồi hỏi "Cài tiện ích <tên>?" — dòng phụ `packageId · vN`, thêm "Thay bản vM đang cài." nếu đã có. Huỷ ⇒ bỏ file, không đưa vào Kệ. Zip không phải gói tiện ích vẫn về Kệ như cũ.
+- Cách đọc `plugin.json` của `installFromLocalZip` tách thành `ExtensionLocalManifest` dùng chung, để hộp hỏi hiện đúng tên / `packageId` / phiên bản mà bước cài ghi.
+- Giọng `.vtts` cũng hỏi trước: "Nhập giọng <tên>?"; trùng tên một giọng tự nhập đang có thì hộp hỏi nói rõ là thay.
+- Anh Bửu chốt file `.fbbackup` giữ cách đã làm: hỏi "Thêm bản sao lưu này?" rồi chỉ thêm vào danh sách, không khôi phục ngay. Ba hộp hỏi (tiện ích, giọng, sao lưu) dùng chung một khuôn `askBeforeWriting`: trình duyệt đã đóng / không hiện được hộp hỏi ⇒ bỏ file kèm toast; bấm Huỷ ⇒ bỏ file.
+- Truyện / phim vào Kệ vẫn tự nhập, không hỏi.
+- `shouldPerformDownload` chỉ nhận ở khung chính (`targetFrame?.isMainFrame == true`): iframe không còn tự phát lượt tải.
+- Phân loại file tải xong chạy ngoài main (`Task.detached`) — dò zip đọc tới 4 MB cuối file.
+- Dải tiến độ: máy chủ chưa báo dung lượng thì ghi "0 KB" thay vì "Zero KB" (`allowsNonnumericFormatting = false`).
+- Tên file tải về cắt thêm theo byte (cả tên ≤ 240 byte UTF-8): tên chữ Hán dài (120 chữ × 3 byte) vượt giới hạn 255 byte của tên file nên lượt tải hỏng.
+
 ## [1.3.1344] - 2026-12-15
 
 ### fix: diễn đàn & tin tức — sửa lỗi soát mã đợt ảnh / video: bù cuộn khi chèn trang ẩn hết, cache riêng cho trình xem ảnh, gộp log ảnh lỗi, tải ảnh không chép từng byte
@@ -350,11 +365,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Log `⏭️ [VideoPlayer] Tự bỏ qua mở đầu / kết thúc (từ–đến / độ dài)`, `⏪ [VideoPlayer] Chip «Xem lại»`.
 - Rủi ro: đoạn mở đầu của tiện ích dài quá 1/3 tập (phim rất ngắn) hoặc kết thúc bắt đầu trước 2/3 tập sẽ bị coi là không rõ; sang tập kế ngay ở đoạn kết thúc nghĩa là bỏ luôn phần sau đoạn đó (đoạn xem trước tập sau).
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy.
-
-## [1.3.1315] - 2026-12-15
-
-### feat: Name từ tiện ích — nút "Tìm" cạnh ô tên truyện
-
-- Anh Bửu: "thêm giúp tôi 1 nút tìm kiếm bên ô nhập tên truyện của name tiện ích" — duyệt qua /restate.
-- `NameSourceSearchView.queryField`: thêm nút "Tìm" bên phải ô "Tên truyện", cùng khuôn nút "Lấy name" của ô link (rộng 72, chữ nửa đậm, đệm phải 4). Chạm ⇒ ẩn bàn phím rồi `session.search()`; ô trống ⇒ nút mờ; đang tìm trang đầu (`searchState == .loading`, chưa có kết quả) ⇒ vòng xoay đứng đúng chỗ nút. Phím Tìm trên bàn phím chạy như cũ; tiện ích không có tìm kiếm thì cả hàng vẫn mờ như trước.
-- Chưa build được (Windows). Chưa thử trên máy.
