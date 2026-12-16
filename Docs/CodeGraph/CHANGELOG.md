@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1363] - 2026-12-16
+
+### fix: nút Anh không chờ dựng lại bảng vai tên / họ sau khi sửa từ điển Chung
+
+- Lưu một từ Chung làm đổi revision của từ điển chung ⇒ lần bấm [Anh] kế tiếp từng phải chờ duyệt lại cả VietPhrase để dựng bảng vai tên / họ. Nay có bảng cũ thì trả bảng cũ ngay, bảng mới dựng ngầm cho lần bấm sau; chỉ lần bấm đầu tiên sau khi mở app phải chờ.
+- Ghi chú `name-filter-engine.md` trỏ tới bản Python tham chiếu ở `Docs/Plans/local-name-filter-lac/latin-button/`.
+
 ## [1.3.1362] - 2026-12-16
 
 ### feat: nút Anh tra từ điển trước, tách họ tên dính theo vai tên / họ học từ từ điển
@@ -361,15 +368,4 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - TTS: `ForumNewsTTSProvider(onlyOP:)` lấy theo công tắc lúc bấm Nghe; `forumScript` dùng chung cho trang màn đã tải và trang tự tải; trang không có bài chủ thớt ⇒ một dòng "Trang N: không có bài chủ thớt." (`ForumNewsTTSScript.notice`) thay vì chương rỗng (TTS bỏ qua chương rỗng kèm toast lỗi). Theo câu đọc cuộn tới bài trong `visibleItems`.
 - `ForumThreadSession+Pages` (mới): `totalPages`, `pageTitle`, `listedPageCount`, `jump(toPage:)` (cuộn tới bài **đang hiện** đầu trang, qua `follow`), `libraryItem` chuyển ra để file chính dưới 400 dòng.
 - Rủi ro: đổi công tắc lúc đang nghe chỉ áp từ lần bấm Nghe sau (chữ trang đã nạp vào TTS không đổi giữa chừng); nguồn không ghi `is_op` thì bật lọc chỉ còn dòng gợi ý + hàng "Tải thêm".
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1332] - 2026-12-15
-
-### feat: diễn đàn — chạm "↪ trả lời #tầng" nhảy tới bài gốc
-
-- Anh Bửu (kế hoạch 2026-12-15 mục 21, phần B): dòng "↪ trả lời #tầng" ở đầu bài trước chỉ là chữ.
-- `ForumThreadSession+ReplyJump` (mới): `jumpToReplyTarget(of:)` tìm bài có tầng trùng tầng được trả lời trong các trang đã tải (bỏ `#` + khoảng trắng hai phía rồi so; trùng nhiều bài ⇒ bài gần nhất phía trước bài đang đọc), có ⇒ `follow(itemId:)` (cuộn tới hàng đầu bài, đường cuộn sẵn có `scrollTarget`); trả `.scrolled` / `.hidden` (bài gốc bị ẩn — chuẩn bị cho "Chỉ xem chủ thớt") / `.notLoaded`.
-- `ForumPostHeaderRow`: dòng trả lời có tầng thành nút (màu link, gợi ý trợ năng "Tới bài #N"); không có tầng giữ chữ thường.
-- `ForumThreadContentView`: chưa tải ⇒ toast "Bài ở trang khác"; đang ẩn ⇒ toast "Bài gốc đang ẩn (chỉ xem chủ thớt)".
-- Rủi ro: nguồn ghi tầng khác dạng giữa `floor` và `reply_to_floor` (vd "12楼" với "12") sẽ không khớp ⇒ toast "Bài ở trang khác".
 - Chưa build (Windows), chưa thử máy.

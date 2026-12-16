@@ -138,7 +138,8 @@ struct LocalNameFilterLatinNameRoles: Sendable {
     private static var building: (revision: UInt64, task: Task<LocalNameFilterLatinNameRoles, Never>)?
 
     /// Bảng cho từ điển chung hiện tại: có sẵn ⇒ trả ngay; chưa có ⇒ dựng một lần trên task nền (mọi lượt gọi cùng revision
-    /// chờ chung, `await`, không giữ luồng). Bản cũ bỏ trước khi dựng.
+    /// chờ chung, `await`, không giữ luồng). Từ điển chung vừa đổi (lưu một từ Chung cũng tăng revision) mà đã có bảng cũ ⇒
+    /// trả **bảng cũ** ngay, bảng mới dựng ngầm cho lần bấm sau — chỉ lần bấm đầu tiên sau khi mở app phải chờ dựng.
     static func prepared() async -> LocalNameFilterLatinNameRoles {
         let snapshot = TranslationManager.shared.dictionaryState.globalSnapshot()
         let revision = snapshot.revision
@@ -147,23 +148,27 @@ struct LocalNameFilterLatinNameRoles: Sendable {
                 let ready = cached.roles
                 return Task { ready }
             }
-            if let building, building.revision == revision { return building.task }
-            cached = nil
-            let global = snapshot.global
-            let task = Task.detached(priority: .userInitiated) { () -> LocalNameFilterLatinNameRoles in
-                let startedAt = CFAbsoluteTimeGetCurrent()
-                let built = Self.build(from: global)
-                Self.cacheLock.withLock {
-                    if Self.building?.revision == revision { Self.building = nil }
-                    if (Self.cached?.revision ?? 0) < revision || Self.cached == nil { Self.cached = (revision, built) }
+            let buildTask: Task<LocalNameFilterLatinNameRoles, Never>
+            if let building, building.revision == revision {
+                buildTask = building.task
+            } else {
+                let global = snapshot.global
+                buildTask = Task.detached(priority: .userInitiated) { () -> LocalNameFilterLatinNameRoles in
+                    let startedAt = CFAbsoluteTimeGetCurrent()
+                    let built = Self.build(from: global)
+                    Self.cacheLock.withLock {
+                        if Self.building?.revision == revision { Self.building = nil }
+                        if (Self.cached?.revision ?? 0) < revision || Self.cached == nil { Self.cached = (revision, built) }
+                    }
+                    let ms = Int((CFAbsoluteTimeGetCurrent() - startedAt) * 1000)
+                    AppLogger.shared.log("🔤 [DictEdit] Dựng bảng vai tên / họ Latin: \(built.givenNames.count) tên, "
+                        + "\(built.surnames.count) họ, \(ms) ms")
+                    return built
                 }
-                let ms = Int((CFAbsoluteTimeGetCurrent() - startedAt) * 1000)
-                AppLogger.shared.log("🔤 [DictEdit] Dựng bảng vai tên / họ Latin: \(built.givenNames.count) tên, "
-                    + "\(built.surnames.count) họ, \(ms) ms")
-                return built
+                building = (revision, buildTask)
             }
-            building = (revision, task)
-            return task
+            if let stale = cached?.roles { return Task { stale } }
+            return buildTask
         }
         return await task.value
     }
