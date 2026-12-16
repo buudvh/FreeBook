@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1331] - 2026-12-15
+
+### refactor: diễn đàn & tin tức — video tại chỗ khung cỡ cố định, gỡ bộ neo khung video cũ
+
+- Anh Bửu (kế hoạch 2026-12-15 mục 8, phần A bước 3): video phát tại chỗ làm bài tự trôi / khung nhảy; anh duyệt gỡ các vá cũ không còn cần sau tái cấu trúc.
+- `RichInlineVideoView`: thân là `RichMediaFrame` (khung tỉ lệ đã chốt theo `src` ở bước 1 — `Color.clear.aspectRatio` + lớp phủ) ⇒ poster tải về, bấm ▶ (mặt phát + điều khiển), "Đang phát toàn màn" đều nằm trong lớp phủ, không đổi được cỡ khung. Vẫn mỗi lúc một video (`RichInlinePlaybackCenter`), toàn màn chỉ qua `RichFullscreenVideoPresenter`; log "Bấm ▶ phát tại chỗ" ghi tỉ lệ khung thay cờ neo.
+- Gỡ `RichInlineVideoAnchor` (1.3.1296–1297: đo khung đang phát và bù `contentOffset` khi ảnh phía trên video **trong cùng bài** tải xong, vì `scrollPosition` chỉ giữ đầu bài) cùng `richInlineVideoContent()` (diễn đàn, bài báo), `richInlineVideoAnchored`, khoá môi trường `richInlineVideoAnchoring`. Vì sao an toàn: chủ đề đã dàn phẳng theo khối (bước 2) ⇒ `scrollPosition` giữ đúng khối đầu màn hình (khung video đang ở đầu màn thì chính nó là mốc); ảnh có khung cố định từ cỡ khai / cỡ đầu tệp (bước 1) ⇒ ảnh phía trên không còn đổi từ 180 pt sang cỡ thật lúc ảnh về. Bài báo vốn dàn phẳng từ trước. Bộ neo còn là thứ thứ hai giành `contentOffset` với `scrollPosition` / `ForumPrependScrollKeeper`.
+- `RichScrollJitterLog` giữ (đổi cao lúc đứng yên / cuộn, ảnh đổi khung sau ô chờ, vị trí nhảy) — bỏ đếm lần neo / bỏ qua và phần trừ lần bù của bộ neo.
+- Giữ nguyên các vá vẫn cần: đóng băng số thời gian khi điều khiển ẩn / bài đang cuộn, thanh tua `yieldsVerticalDrag`, `trackingRichInlineVideoScroll()`, đọc bộ nhớ ngay lúc dựng hàng, `ForumPrependScrollKeeper`.
+- Rủi ro: ảnh **không** có cỡ khai mà nằm giữa đầu màn hình và video đang phát (cùng màn) vẫn đổi khung một lần khi đọc được cỡ ⇒ video dưới nó dịch một lần (như trình duyệt); log `🎞️ [RichVideo]` vẫn đếm để đối chiếu.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1330] - 2026-12-15
 
 ### refactor: diễn đàn — dàn phẳng chủ đề thành hàng lười theo khối (đầu bài · từng khối · cuối bài)

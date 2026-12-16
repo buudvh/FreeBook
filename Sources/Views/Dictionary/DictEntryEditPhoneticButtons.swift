@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Phiên âm tên **Nhật / Anh** của phần chữ đang chọn (1.3.1181, anh Bửu: "Thêm 2 dịch sang phiên âm nhật/anh trong sửa
-/// từ"; mockup duyệt 2026-12-01). Nhật = bảng tên Nhật, Anh = mô hình đoán tên Latin (`LocalNameFilterPhonetic`).
+/// từ"; mockup duyệt 2026-12-01). Nhật = bảng tên Nhật, Anh = từ điển của truyện › vai tên / họ › mô hình đoán tên Latin
+/// (`LocalNameFilterPhonetic.english`, từ 2026-12-16).
 ///
 /// Từ 2026-12-05 hai nút là cụm [Nhật][Anh] **ngay sau [QT]** của cụm nút dịch `MeaningTranslateButtonRow` (icon riêng 名
 /// viền vàng, badge vàng — mockup https://claude.ai/artifact/24mDqWGaNdV3azNwJ2DYFX kiểu B, anh Bửu chọn; "Cho tất cả (kể
@@ -31,18 +32,19 @@ enum DictEntryEditPhoneticButtons {
 
     /// Phiên âm `source` (đã cắt khoảng trắng hai đầu): `nil` = không phiên được; ném lỗi khi không nạp / tải được dữ liệu
     /// (bảng tên Nhật — tải lần đầu từ 1.3.1256 —, mô hình đoán tên Latin). Bóc tiền tố / hậu tố theo `affixes` rồi gắn lại
-    /// nghĩa như trước.
+    /// nghĩa như trước. `bookId` = truyện có từ điển riêng để nút Anh tra trước (`nil` = chỉ từ điển chung).
     static func transliterate(
         _ source: String,
         kind: Kind,
-        affixes: LocalNameFilterPhonetic.Affixes?
+        affixes: LocalNameFilterPhonetic.Affixes?,
+        bookId: String?
     ) async throws -> String? {
         let result: String?
         switch kind {
         case .japanese:
             result = try await LocalNameFilterPhonetic.japanese(source, affixes: affixes)
         case .english:
-            result = try await LocalNameFilterPhonetic.english(source, affixes: affixes)
+            result = try await LocalNameFilterPhonetic.english(source, affixes: affixes, bookId: bookId)
         }
         if let result {
             let split = LocalNameFilterPhonetic.split(source, affixes: affixes)

@@ -2,14 +2,16 @@ import Foundation
 
 /// **Phiên âm Nhật / Anh** cho hai nút "Nhật" | "Anh" ở màn Sửa từ (1.3.1181, anh Bửu: "Thêm 2 dịch sang phiên âm nhật/anh
 /// trong sửa từ"; mockup duyệt 2026-12-01 — hai nút cuối hàng aa…AA, bấm ⇒ điền ô nghĩa bằng phiên âm của phần chữ đang
-/// chọn). Dùng lại hai bộ của Lọc name local, không thêm dữ liệu:
+/// chọn). Dùng lại hai bộ của Lọc name local:
 /// - **Nhật**: bảng tên Nhật (`LocalNameFilterJapaneseNames`) — kính ngữ ở cuối ⇒ "Romaji-kun" (như đường tên Nhật của bộ
 ///   lọc), phần còn lại đọc bằng `LocalNameFilterJapaneseGuess` (1.3.1306: ghép theo bảng trên cả dạng chữ phồn thể / chữ
 ///   Nhật, không ghép được thì tách họ | tên rồi đoán từng nửa, chữ phiên âm kana 卡 玛 娜…; trước đó `compose` rồi `guess`
 ///   nguyên chữ ⇒ tên không ghép được ra một từ dính, chữ 德 黑 愛 hay 卡 thì "không phiên được"). Bảng nạp qua
 ///   `LocalNameFilterJapaneseNamesGate` (từ 1.3.1256 tải từ kho dữ liệu app lần đầu cần, ~1 MB).
-/// - **Anh**: mô hình đoán tên Latin (`LocalNameFilterLatinModelGate`, ~155 KB, chưa có thì tự tải như khi bật "Ưu tiên tên
-///   Latin") — 班森 ⇒ Benson.
+/// - **Anh**: từ 2026-12-16 tra từ điển của truyện trước (cả cụm, rồi từng mảnh có dấu ngăn), cụm dính thì tách theo vai
+///   tên / họ học từ từ điển chung (`LocalNameFilterLatinNameRoles`), còn lại mô hình đoán tên Latin
+///   (`LocalNameFilterLatinModelGate`, ~155 KB, chưa có thì tự tải như khi bật "Ưu tiên tên Latin") — 班森 ⇒ Benson; thứ
+///   tự ở doc `english`. Trước đó chỉ có mô hình.
 /// Cụm có dấu ngăn tên (`LocalNameFilterProperNames.separators`: `·` `.` `・` `-` `－`…) hay dấu cách ⇒ phiên từng mảnh
 /// rồi nối bằng dấu cách. Mảnh nào không phiên được ⇒ `nil`
 /// (nơi gọi báo, ô nghĩa giữ nguyên).
@@ -112,18 +114,69 @@ enum LocalNameFilterPhonetic {
         LocalNameFilterJapaneseGuess(table: table).reading(of: word)
     }
 
-    /// Tên Latin đoán cho `text` (bóc `affixes` nếu có); `nil` = có mảnh không đoán được. Ném lỗi nạp / tải mô hình.
-    static func english(_ text: String, affixes: Affixes? = nil) async throws -> String? {
+    /// Tên Latin cho `text` (bóc `affixes` nếu có); `nil` = có mảnh không ra được. Ném lỗi nạp / tải mô hình (chỉ khi cần
+    /// đoán). Thứ tự (2026-12-16, bản tham chiếu `button_ref.py`):
+    /// 1. **Cả cụm** có trong từ điển của truyện `bookId` (`dictionaryLatin`) ⇒ lấy nghĩa đó: 约翰·史密斯 = "John Smith".
+    /// 2. Có dấu ngăn ⇒ **từng mảnh**: từ điển, không có thì mô hình — 哈莉.奎茵 ⇒ "Harley Quinn" (chỉ mô hình: "Hali Quine";
+    ///    đo trên VP: ra y hệt từ 1,5 % lên 27,5 %).
+    /// 3. Một mảnh ⇒ tách **vai tên / họ** (`LocalNameFilterLatinNameRoles`): 汤姆克鲁斯 ⇒ "Tom Cruise"; không tách được ⇒
+    ///    mô hình đoán cả mảnh như trước.
+    static func english(_ text: String, affixes: Affixes? = nil, bookId: String? = nil) async throws -> String? {
         let parts = split(text, affixes: affixes)
         let pieces = pieces(of: parts.core)
         guard !pieces.isEmpty else { return nil }
-        let model = try await LocalNameFilterLatinModelGate.shared.model()
-        var guesses: [String] = []
-        for piece in pieces {
-            guard let guess = model.predict(piece.scalars) else { return nil }
-            guesses.append(guess)
+        let core = parts.core
+        let pieceTexts = pieces.map(\.string)
+        // Chụp từ điển truyện có thể đọc đĩa lần đầu ⇒ ngoài main.
+        let known = await Task.detached(priority: .userInitiated) { () -> (whole: String?, pieces: [String?]) in
+            guard let dictionaries = LocalNameFilterDictionaries.capture(bookId: bookId ?? "") else {
+                return (nil, [String?](repeating: nil, count: pieceTexts.count))
+            }
+            if let whole = Self.dictionaryLatin(core, in: dictionaries) { return (whole, []) }
+            guard pieceTexts.count > 1 else { return (nil, [nil]) }
+            return (nil, pieceTexts.map { Self.dictionaryLatin($0, in: dictionaries) })
+        }.value
+        if let whole = known.whole {
+            logEnglish(core, whole, via: "từ điển")
+            return parts.assemble(whole)
         }
-        return parts.assemble(guesses.joined(separator: " "))
+        if pieces.count == 1 {
+            if let split = await LocalNameFilterLatinNameRoles.prepared().split(pieceTexts[0]) {
+                logEnglish(core, split, via: "vai tên / họ")
+                return parts.assemble(split)
+            }
+            let model = try await LocalNameFilterLatinModelGate.shared.model()
+            return model.predict(pieces[0].scalars).map(parts.assemble)
+        }
+        var model: LocalNameFilterLatinModel?
+        var names: [String] = []
+        for (index, piece) in pieces.enumerated() {
+            if let name = known.pieces[index] {
+                names.append(name)
+                continue
+            }
+            if model == nil { model = try await LocalNameFilterLatinModelGate.shared.model() }
+            guard let guess = model?.predict(piece.scalars) else { return nil }
+            names.append(guess)
+        }
+        return parts.assemble(names.joined(separator: " "))
+    }
+
+    /// Nghĩa Latin của cả `text` (≥ 2 chữ) trong từ điển — Name riêng › Chung › gốc, rồi VP riêng › Chung › gốc
+    /// (`dictionaryValue`): vế đầu tiên (tách `/` `|` `¦`) là chữ Latin (`isLatinName`: viết hoa chữ đầu, không có chữ riêng
+    /// tiếng Việt) **và** khác âm Hán-Việt của các chữ (so chữ thường). VP lẫn tiếng Việt bị chặn ở đây: 约翰 = "Ước Hàn/John"
+    /// ⇒ "John"; nghĩa chỉ có tiếng Việt ⇒ `nil`. Âm Hán-Việt bỏ dấu không chặn — đo trên VP chỉ 96 mục trùng kiểu đó, gần
+    /// hết là tên thật (薇薇安 Vivian, 尼娜 Nina).
+    private static func dictionaryLatin(_ text: String, in dictionaries: LocalNameFilterDictionaries) -> String? {
+        guard text.unicodeScalars.count >= 2, let raw = dictionaries.dictionaryValue(text) else { return nil }
+        let reading = text.unicodeScalars.map { dictionaries.phienAm(scalar: $0.value) }.joined(separator: " ").lowercased()
+        return raw.split(whereSeparator: { $0 == "/" || $0 == "|" || $0 == "¦" })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty && LocalNameFilterProperNames.isLatinName($0) && $0.lowercased() != reading }
+    }
+
+    private static func logEnglish(_ core: String, _ result: String, via source: String) {
+        AppLogger.shared.log("🔤 [DictEdit] Anh \(core) ⇒ \(result) (\(source))")
     }
 
     /// Các mảnh không rỗng, tách theo dấu ngăn tên và khoảng trắng (cả khoảng trắng toàn khổ).

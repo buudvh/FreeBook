@@ -182,7 +182,9 @@ struct MeaningTranslateButtonRow: View {
             }.value
             return reassemble(text, parts: parts)
         case .phonetic(let kind):
-            return try await DictEntryEditPhoneticButtons.transliterate(source, kind: kind, affixes: affixes)
+            return try await DictEntryEditPhoneticButtons.transliterate(
+                source, kind: kind, affixes: affixes, bookId: bookId
+            )
         case .extensionEngine(let packageId, let target):
             guard engine != nil else { return nil }
             let resolved: MeaningTranslateEngineSupport

@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1362] - 2026-12-16
+
+### feat: nút Anh tra từ điển trước, tách họ tên dính theo vai tên / họ học từ từ điển
+
+- `LocalNameFilterPhonetic.english(…bookId:)`: (1) cả cụm có trong từ điển của truyện (Name riêng › Chung › gốc, rồi VP) với vế Latin thật ⇒ lấy luôn (约翰·史密斯 = "John Smith"); (2) có dấu ngăn ⇒ từng mảnh tra từ điển rồi mới đoán (哈莉.奎茵 "Hali Quine" ⇒ "Harley Quinn"); (3) cụm dính ⇒ tách theo vai tên / họ, không tách được thì đoán cả cụm như cũ.
+- `LocalNameFilterLatinNameRoles` (mới): học tên (nửa trái) và họ (nửa phải) từ khoá "Tên·Họ" của từ điển chung có vế đúng hai từ Latin; cụm dính chỉ tách khi nửa trái từng làm tên và nửa phải từng làm họ (汤姆克鲁斯 ⇒ "Tom Cruise", 阿尔伯塔 giữ "Alberta"). Dựng một lần mỗi khi từ điển chung đổi, trên task nền, chỉ duyệt khoá.
+- Tiếng Việt lẫn trong VP: vế phải là chữ Latin (không chữ riêng tiếng Việt) và khác âm Hán-Việt (约翰 = "Ước Hàn/John" ⇒ "John").
+- Đo trên VP của anh (bản Python tham chiếu): tên có dấu ngăn ra y hệt 1,5 % ⇒ 27,5 %; tên dính phiên âm ra đúng hai từ 0 % ⇒ 7,5 %; tên một từ bị tách nhầm 1,3 %.
+- Bộ lọc name không đổi (vẫn tách theo từ điển) ⇒ không tăng `rulesVersion`. `DictEntryEditPhoneticButtons.transliterate` nhận thêm `bookId` từ cụm nút dịch.
+
 ## [1.3.1361] - 2026-12-16
 
 ### fix: đoán tên Latin tách được họ tên có dấu ngăn ・ ‧ - － — ． (nút Anh / Nhật và bộ lọc name)
@@ -362,16 +372,4 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `ForumPostHeaderRow`: dòng trả lời có tầng thành nút (màu link, gợi ý trợ năng "Tới bài #N"); không có tầng giữ chữ thường.
 - `ForumThreadContentView`: chưa tải ⇒ toast "Bài ở trang khác"; đang ẩn ⇒ toast "Bài gốc đang ẩn (chỉ xem chủ thớt)".
 - Rủi ro: nguồn ghi tầng khác dạng giữa `floor` và `reply_to_floor` (vd "12楼" với "12") sẽ không khớp ⇒ toast "Bài ở trang khác".
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1331] - 2026-12-15
-
-### refactor: diễn đàn & tin tức — video tại chỗ khung cỡ cố định, gỡ bộ neo khung video cũ
-
-- Anh Bửu (kế hoạch 2026-12-15 mục 8, phần A bước 3): video phát tại chỗ làm bài tự trôi / khung nhảy; anh duyệt gỡ các vá cũ không còn cần sau tái cấu trúc.
-- `RichInlineVideoView`: thân là `RichMediaFrame` (khung tỉ lệ đã chốt theo `src` ở bước 1 — `Color.clear.aspectRatio` + lớp phủ) ⇒ poster tải về, bấm ▶ (mặt phát + điều khiển), "Đang phát toàn màn" đều nằm trong lớp phủ, không đổi được cỡ khung. Vẫn mỗi lúc một video (`RichInlinePlaybackCenter`), toàn màn chỉ qua `RichFullscreenVideoPresenter`; log "Bấm ▶ phát tại chỗ" ghi tỉ lệ khung thay cờ neo.
-- Gỡ `RichInlineVideoAnchor` (1.3.1296–1297: đo khung đang phát và bù `contentOffset` khi ảnh phía trên video **trong cùng bài** tải xong, vì `scrollPosition` chỉ giữ đầu bài) cùng `richInlineVideoContent()` (diễn đàn, bài báo), `richInlineVideoAnchored`, khoá môi trường `richInlineVideoAnchoring`. Vì sao an toàn: chủ đề đã dàn phẳng theo khối (bước 2) ⇒ `scrollPosition` giữ đúng khối đầu màn hình (khung video đang ở đầu màn thì chính nó là mốc); ảnh có khung cố định từ cỡ khai / cỡ đầu tệp (bước 1) ⇒ ảnh phía trên không còn đổi từ 180 pt sang cỡ thật lúc ảnh về. Bài báo vốn dàn phẳng từ trước. Bộ neo còn là thứ thứ hai giành `contentOffset` với `scrollPosition` / `ForumPrependScrollKeeper`.
-- `RichScrollJitterLog` giữ (đổi cao lúc đứng yên / cuộn, ảnh đổi khung sau ô chờ, vị trí nhảy) — bỏ đếm lần neo / bỏ qua và phần trừ lần bù của bộ neo.
-- Giữ nguyên các vá vẫn cần: đóng băng số thời gian khi điều khiển ẩn / bài đang cuộn, thanh tua `yieldsVerticalDrag`, `trackingRichInlineVideoScroll()`, đọc bộ nhớ ngay lúc dựng hàng, `ForumPrependScrollKeeper`.
-- Rủi ro: ảnh **không** có cỡ khai mà nằm giữa đầu màn hình và video đang phát (cùng màn) vẫn đổi khung một lần khi đọc được cỡ ⇒ video dưới nó dịch một lần (như trình duyệt); log `🎞️ [RichVideo]` vẫn đếm để đối chiếu.
 - Chưa build (Windows), chưa thử máy.
