@@ -172,8 +172,9 @@ final class LocalNameFilterMeaningComposer {
     /// Địa danh không lấy 宗 = tông của danh sách Tổ chức). 7 = 2026-12-10 (1.3.1266): danh xưng của tên người theo "Nghĩa
     /// đứng" của hậu tố Nhân danh ("Trước tên" ⇒ "trưởng lão Ban Sâm"; trước đó luôn đặt sau). 8 = 2026-12-15: tên kiểu
     /// Latin chỉ bỏ tiền tố / hậu tố **dài nhất** khớp, không lùi về mục ngắn nằm trong nó (梅婶婶 từng ra "Mem thẩm" —
-    /// cắt đôi 婶婶; nay "Mai thẩm thẩm").
-    static let rulesVersion = 8
+    /// cắt đôi 婶婶; nay "Mai thẩm thẩm"). 9 = 2026-12-16: dấu ngăn tên thêm `・` `‧` `-` `－` `—` `．`… (约翰－史密斯 ⇒
+    /// "John Smith"; trước đó cả cụm vào mô hình, gặp dấu lạ là không đoán).
+    static let rulesVersion = 9
 
     /// Loại ghép lại được: tên người, địa danh, tổ chức (không phải họ tộc), thuật ngữ.
     static func canRecompose(_ kind: LocalNameFilter.Kind) -> Bool {

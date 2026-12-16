@@ -10,7 +10,8 @@ import Foundation
 ///   `LocalNameFilterJapaneseNamesGate` (từ 1.3.1256 tải từ kho dữ liệu app lần đầu cần, ~1 MB).
 /// - **Anh**: mô hình đoán tên Latin (`LocalNameFilterLatinModelGate`, ~155 KB, chưa có thì tự tải như khi bật "Ưu tiên tên
 ///   Latin") — 班森 ⇒ Benson.
-/// Cụm có dấu ngăn tên (`·` `.` `•`) hay dấu cách ⇒ phiên từng mảnh rồi nối bằng dấu cách. Mảnh nào không phiên được ⇒ `nil`
+/// Cụm có dấu ngăn tên (`LocalNameFilterProperNames.separators`: `·` `.` `・` `-` `－`…) hay dấu cách ⇒ phiên từng mảnh
+/// rồi nối bằng dấu cách. Mảnh nào không phiên được ⇒ `nil`
 /// (nơi gọi báo, ô nghĩa giữ nguyên).
 ///
 /// **Chỉ phiên phần lõi** (1.3.1187, anh Bửu: "Nếu bật tiền tố hậu tố thì chỉ đoán anh nhật phần lõi sau khi tách tiền hậu

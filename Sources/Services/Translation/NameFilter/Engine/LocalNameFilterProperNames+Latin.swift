@@ -10,7 +10,7 @@ extension LocalNameFilterProperNames {
     /// danh) — chỉ danh sách **đúng loại** `kind` của name (2026-12-07; trước là mọi loại), dài nhất trước, ít nhất một phía; phần lõi ≥ 2 chữ ra tên Latin (`latinCore(of:)`)
     /// **và** khác âm Hán-Việt của lõi ⇒ "nghĩa tiền tố + Latin + nghĩa hậu tố" theo vị trí từng mục (trước / sau; tiền tố
     /// xếp trước hậu tố khi cùng phía): 古赫密斯语 ⇒ "cổ Hermes ngữ", 霍伊河 ⇒ "Khoy hà" (bật Latin), 图铎家族 ⇒ "Tudor gia tộc"
-    /// (图铎 = Tudor trong Name). Nghĩa mục lấy nguyên chữ người dùng viết. Có dấu ngăn tên (`·` `.` `•`) hoặc không ra ⇒
+    /// (图铎 = Tudor trong Name). Nghĩa mục lấy nguyên chữ người dùng viết. Có dấu ngăn tên (`separators`) hoặc không ra ⇒
     /// `nil`.
     func latinAffixed(_ word: Word, kind: LocalNameFilter.SuffixKind) -> Proper? {
         guard !word.scalars.contains(where: { Self.separators.contains($0) }) else { return nil }

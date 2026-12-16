@@ -7,8 +7,9 @@ import Foundation
 ///   bằng `pick` ⇒ chỉ nhận khi viết hoa chữ đầu (nghĩa kiểu tên).
 /// - `pick`: nghĩa đầu (tách `/` `|` `¦`, bỏ mục rỗng); "Ưu tiên tên Latin" (có mô hình) + từ trông như phiên âm ⇒ nghĩa
 ///   chữ Latin đầu tiên nếu có (班森 Ban Sâm/Benson ⇒ Benson; 金边 Kim Biên/Phnom Penh giữ Kim Biên).
-/// - `properAll`: tách theo `·` `.` `•` (bỏ dấu ngăn, nối bằng dấu cách); mỗi mảnh: cả mảnh `coverEntry` ⇒ nghĩa đó; phủ
-///   **trọn** bằng mục ≥ 2 chữ `coverEntry` (từ trái, thử dài → ngắn) ⇒ ghép (贝克兰德 + 东区); còn sót chữ lẻ ⇒ không ghép
+/// - `properAll`: tách theo dấu ngăn `separators` (`·` `.` `・` `-` `－`…; bỏ dấu ngăn, nối bằng dấu cách); mỗi mảnh: cả
+///   mảnh `coverEntry` ⇒ nghĩa đó; phủ **trọn** bằng mục ≥ 2 chữ `coverEntry` (từ trái, thử dài → ngắn) ⇒ ghép
+///   (贝克兰德 + 东区); còn sót chữ lẻ ⇒ không ghép
 ///   lai ("Mạc Bear"): Latin + mảnh trông như phiên âm ⇒ mô hình đoán (`isGuessed`); còn lại ⇒ âm Hán-Việt như cũ (họ theo
 ///   Danh sách họ ở mảnh đầu của tên người).
 /// - `coverEntry` (siết 2026-11-27, anh Bửu duyệt — bỏ ca lạ 黑礁岛 ⇒ "Black Lagoon đảo", 炎珠草 ⇒ "Viên viêm châu thảo"):
@@ -50,8 +51,16 @@ final class LocalNameFilterProperNames {
 
     /// Mục từ điển dài nhất thử khi phủ một mảnh (`MAX_PIECE` của Python).
     private static let maxPieceLength = 12
-    /// Dấu ngăn tên: `·` (U+00B7), `.`, `•` (U+2022).
-    static let separators: Set<UInt32> = [0x00B7, 0x2E, 0x2022]
+    /// Dấu ngăn tên (`SEPARATORS` của `name_meaning.py`, hai bên phải trùng): `·` (U+00B7), `.`, `•` (U+2022); từ
+    /// 2026-12-16 (anh Bửu: "tên và họ có dấu ngăn cách ở giữa" đoán không đúng) thêm các dấu VP của anh dùng giữa tên và họ:
+    /// chấm giữa `・` `･` `‧` `∙` `⋅` `˙` `·` (U+0387), chấm toàn khổ `．`, gạch `-` `－` `‐` `‑` `–` `—`. Trước đó dấu lạ đi
+    /// thẳng vào mô hình đoán tên Latin ⇒ không đoán được. Đo trên VP (khoá có dấu ngăn, nghĩa hai từ Latin): `-` / `－`
+    /// từ 0 % lên ~90 % ra đúng hai từ. Độ dài name (L15, `nameLength`) vẫn chỉ bỏ `·`.
+    static let separators: Set<UInt32> = [
+        0x00B7, 0x2E, 0x2022,
+        0x30FB, 0xFF65, 0x2027, 0x2219, 0x22C5, 0x02D9, 0x0387, 0xFF0E,
+        0x2D, 0xFF0D, 0x2010, 0x2011, 0x2013, 0x2014
+    ]
     private static let alternativeSeparators: Set<Character> = ["/", "|", "¦"]
     /// Chữ riêng tiếng Việt (ă â đ ê ô ơ ư + chữ có dấu thanh) — đúng bộ `VIET` của Python / `export_translit.py`.
     private static let vietnameseScalars: Set<UInt32> = {

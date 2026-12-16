@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1361] - 2026-12-16
+
+### fix: đoán tên Latin tách được họ tên có dấu ngăn ・ ‧ - － — ． (nút Anh / Nhật và bộ lọc name)
+
+- `LocalNameFilterProperNames.separators` thêm chấm giữa `・` `･` `‧` `∙` `⋅` `˙` `·` (U+0387), chấm toàn khổ `．`, gạch `-` `－` `‐` `‑` `–` `—` vào `·` `.` `•`. Dùng chung nút [Anh] / [Nhật] (`LocalNameFilterPhonetic`) và bộ lọc name (`properAll`). Trước đó dấu lạ đi thẳng vào mô hình đoán tên Latin ⇒ báo không đoán được (约翰－史密斯).
+- Đo trên VP của anh (khoá có một dấu ngăn, nghĩa đúng hai từ Latin): `-` / `－` từ 0 % lên 91–94 % ra đúng hai từ. 11 truyện bật Latin (bản Python): đầu ra trùng từng dòng.
+- `rulesVersion` 9 ⇒ gói tạm ghép lại nghĩa một lần. Độ dài name (L15) vẫn chỉ bỏ `·`.
+- Họ tên dính nhau (约翰史密斯) chưa đổi: mô hình không tự nhận chỗ ngăn; tách theo từ điển làm sai tên một từ chưa có trong từ điển — chờ anh chọn hướng.
+
 ## [1.3.1360] - 2026-12-16
 
 ### fix: track webview có khoá embed thì nhúng trang ngay, không dò link 20 giây (YouTube Shorts phát được trong feed)
@@ -365,17 +374,4 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `RichScrollJitterLog` giữ (đổi cao lúc đứng yên / cuộn, ảnh đổi khung sau ô chờ, vị trí nhảy) — bỏ đếm lần neo / bỏ qua và phần trừ lần bù của bộ neo.
 - Giữ nguyên các vá vẫn cần: đóng băng số thời gian khi điều khiển ẩn / bài đang cuộn, thanh tua `yieldsVerticalDrag`, `trackingRichInlineVideoScroll()`, đọc bộ nhớ ngay lúc dựng hàng, `ForumPrependScrollKeeper`.
 - Rủi ro: ảnh **không** có cỡ khai mà nằm giữa đầu màn hình và video đang phát (cùng màn) vẫn đổi khung một lần khi đọc được cỡ ⇒ video dưới nó dịch một lần (như trình duyệt); log `🎞️ [RichVideo]` vẫn đếm để đối chiếu.
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1330] - 2026-12-15
-
-### refactor: diễn đàn — dàn phẳng chủ đề thành hàng lười theo khối (đầu bài · từng khối · cuối bài)
-
-- Anh Bửu (kế hoạch 2026-12-15 mục 8, phần A bước 2): khung ảnh / video nhảy, bài tự trôi. Gốc: cả bài là một hàng của `LazyVStack` (`ForumPostCard` → `RichContentView` = `VStack` mọi khối) ⇒ `scrollPosition` chỉ giữ đầu bài, ảnh / video trong bài đổi cỡ thì mọi thứ phía dưới trong bài trôi (lý do có vá neo video 1.3.1296); bài dài dựng / gỡ nguyên khối.
-- `ForumThreadRow` (mới, `Services/Extensions/ForumNews/`): hàng đầu bài (id = đúng `PostItem.id` — đích `scrollTo` khi mở lại / nhảy trang / theo câu TTS), hàng từng khối (`<id bài>\u{1F}<i>`), hàng cuối bài (`…\u{1F}f`, chỉ khi có phản ứng / đính kèm / chữ ký); vạch ngăn (mảnh / "Trang N") gắn vào hàng đầu bài. Không dùng vị trí làm id (chèn trang trước làm lệch).
-- `ForumThreadSession`: `rows` dựng lại cùng lượt mỗi khi `items` đổi (`accept`, `open`) ⇒ `prependToken` của `ForumPrependScrollKeeper` vẫn đổi cùng lượt với hàng mới. `ForumThreadSession+Rows` (mới): `parse` / tách khối chuyển sang đây (giữ file chính dưới 400 dòng), `rowAppeared` / `noteVisibleRow` đổi id hàng ⇒ id bài cho `itemAppeared` (tải trang trước / sau theo 3 bài đầu / cuối, mọi hàng của bài đều kích) và `noteVisibleItem` (trang đang đọc + tiến độ vẫn theo bài — nghĩa lưu không đổi).
-- `ForumThreadContentView`: `ForEach(session.rows)`; hàng khối là `RichBlockView` với khoá TTS giữ nguyên `"<id bài>#<i>"` (tô câu, bôi đen, Nghe từ chỗ bôi đen không đổi), chạm đúp đổi gốc / bản dịch theo hàng (`originalRows`, `RichContentView.isTextBlock` thôi `private`); `.environment(\.openURL, …)` của `RichContentView` đặt lại trên nội dung. Lề giữ như thẻ cũ (đầu bài 14, khối đầu 10, giữa khối 0,7 × cỡ chữ, cuối bài 14).
-- `ForumPostCard` tách thành `ForumPostHeaderRow` (vạch ngăn + avatar / tên / badge Chủ thớt / meta / "↪ trả lời") và `ForumPostFooterRow` (phản ứng, đính kèm, chữ ký — chữ ký vẫn `RichContentView` nhỏ, không khoá TTS); xoá `ForumPostCard.swift`.
-- Màn bài báo đã dàn phẳng từ trước (`NewsArticleContentView`) — không đổi.
-- Rủi ro: TTS theo câu vẫn cuộn tới **đầu bài** đang đọc (như cũ), chưa cuộn tới khối; vá neo video còn nguyên tới bước sau.
 - Chưa build (Windows), chưa thử máy.
