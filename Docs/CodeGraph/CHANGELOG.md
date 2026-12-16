@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1348] - 2026-12-15
+
+### fix: hẹn giờ tắt đến giờ là dừng ngay, bỏ nhỏ dần 20 giây cuối (TTS, phim, nhạc)
+
+- Anh Bửu: "Bỏ logic giảm âm lượng khi còn 20s. Đến giờ thì tắt luôn", xác nhận bỏ cả ba chỗ.
+- Gỡ toàn bộ phần nhỏ dần thêm hôm 2026-12-15 (commit 4c3c6ac0): TTS hẹn theo phút (20 giây cuối), TTS hẹn theo chương (đoạn cuối của chương cuối), hẹn giờ phim / nhạc (20 giây cuối). Đến giờ / hết chương ⇒ tạm dừng ngay ở âm lượng bình thường, như trước 2026-12-15.
+- Xoá `TTSManager+SleepFade.swift`; bỏ các móc ở `TTSManager` (nhịp đếm phút, chunk thành tiếng, dừng hẳn, âm lượng trình phát online), `TTSManager+SleepTimer` (trả âm lượng, bỏ câu Siri đang nhỏ lúc hết giờ), trường nhỏ dần của `TTSSleepTimerState` (giữ `chapterStopMark`), `NghiAudioPlayerQueue.setFadeVolume` / `fadeVolume`, `SiriTTSService.utteranceVolume`; `siriService` về lại `private`.
+- `MediaSleepTimer` về đúng bản trước nhỏ dần (nhịp 1 s, không `onFadeVolume`); `VideoPlaybackSession+SleepTimer` / `AudioPlaybackSession+SleepTimer` không gán `player.volume` nữa.
+- Giữ nguyên: "Hết N chương", dấu dừng cuối chương (phát tiếp sau khi dừng là sang chương kế), giao diện popup / sheet hẹn giờ.
+- Chỉ đọc code, chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1347] - 2026-12-15
 
 ### fix: rule dịch chỉ có token được áp dụng, lưu rule không hợp lệ báo lỗi thay vì "Đã lưu"
@@ -343,18 +354,4 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Theo `bookId`: `BookSourceMigrator.copyBookScopedSettings` (truyện đích đã có bản riêng thì giữ) / `removeBookScopedSettings`, `BookStorageManager.deleteBookSideData`.
 - `BackupSettingsArchiver`: ba khoá trạng thái áp không sao lưu; sao lưu lúc đang áp thì khoá chung lấy từ bản dự phòng (không lưu nhầm giọng của truyện làm cài đặt chung); khôi phục thì rời truyện trước.
 - Rủi ro: áp / trả đổi `tool` ⇒ chạy đúng đường đổi trình đọc (xoá đệm, nạp sẵn engine, nhả runtime vtts khi rời vtts) — bấm nghe truyện có bản riêng khác trình đọc chung chậm hơn một nhịp; khôi phục sao lưu lúc đang nghe truyện có bản riêng thì bộ nhớ giữ giá trị của truyện tới lần mở app sau.
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1318] - 2026-12-15
-
-### feat: hẹn giờ TTS thêm "Hết N chương" và nhỏ dần trước khi dừng (cả phim / nhạc)
-
-- Anh Bửu yêu cầu (plan 2026-12-15 mục 3): hẹn giờ tắt TTS thêm "Hết 2 / 3 / 5 / 10 chương" (chương đang nghe dở là chương thứ nhất); sắp hết hẹn giờ thì âm lượng hạ dần rồi mới dừng, dừng xong trả âm lượng như cũ; áp cho mọi trình đọc và cho hẹn giờ phim / nhạc.
-- `TTSManager.SleepTimerMode` thêm `chapters(total:remaining:)`; `remaining` tính cả chương đang nghe, mỗi chương hết hẳn (`nextParagraph` / `skipForward` ở chunk cuối) giảm 1, hết chương lúc còn 1 ⇒ tạm dừng và về lại N. Nhảy chương tay và chương bỏ qua vì lỗi không đếm. Lưu N ở khoá `ttsSleepTimerChapters` (mở lại app là vòng mới).
-- Code hẹn giờ chuyển khỏi `TTSManager.swift` (3364 → 3288 dòng) sang `TTSManager+SleepTimer.swift` (chọn mốc, lưu / nạp, đếm chương, hết giờ) và `TTSManager+SleepFade.swift` (nhỏ dần); trạng thái phụ ở `SleepTimer/TTSSleepTimerState.swift`.
-- Nhỏ dần TTS: hẹn theo phút = 20 giây cuối; hẹn theo chương = đoạn (dòng cha) cuối của chương cuối, tối đa 20 s, thời lượng còn lại đọc từ trình phát + tiếng đã tổng hợp của chunk sau + ước theo số chữ. Hệ số (giây còn lại / vùng)², chỉ giảm trong một lượt. Áp bằng `AVAudioPlayer.volume` cho hàng đợi offline (`NghiAudioPlayerQueue.setFadeVolume`, player tạo mới nhận mức hiện tại) và trình phát online; Siri đặt `AVSpeechUtterance.volume` theo từng câu (`SiriTTSService.utteranceVolume`); hết giờ lúc câu Siri đang nhỏ thì bỏ câu đó (phát tiếp đọc lại đoạn ở âm lượng thường, không thì thì thầm hết câu). Hết giờ, dừng cuối chương, đổi / huỷ hẹn giờ, dừng hẳn ⇒ trả 1.
-- Sửa kèm: "Hết chương" trước đây phát tiếp sau khi tự dừng là đọc lại chunk cuối rồi dừng tiếp ngay; nay nhớ dấu dừng theo phiên + chương ⇒ phát tiếp là sang chương kế, không nhỏ dần lại.
-- Popup Hẹn giờ TTS (`TTSSleepTimerPopup`) thêm khối "Hết nhiều chương" (lưới 4 ô + chú thích "Tính cả chương đang nghe là chương thứ nhất") qua tham số tuỳ chọn mới của `SleepTimerOptionsView`; header "Dừng sau N chương · còn R"; badge "R chương". Sheet hẹn giờ phim / nhạc không đổi giao diện.
-- `MediaSleepTimer` (phim / nhạc): 20 giây cuối của mốc phút báo hệ số qua `onFadeVolume`, nhịp 0,25 s trong vùng này (không đổi mốc hết giờ); hết giờ tạm dừng rồi trả 1, đổi / huỷ / reset cũng trả 1. `VideoPlaybackSession+SleepTimer` / `AudioPlaybackSession+SleepTimer` gán `player.volume`. Trang nhúng không đếm nên không nhỏ dần.
-- Rủi ro: ước thời lượng đoạn cuối sai thì còn chút tiếng lúc dừng hoặc im vài giây trước khi dừng; `player.volume` của phim / nhạc trước đây không ai đặt — nếu sau này có chỗ chỉnh âm lượng riêng thì phải nhân với hệ số này.
 - Chưa build (Windows), chưa thử máy.

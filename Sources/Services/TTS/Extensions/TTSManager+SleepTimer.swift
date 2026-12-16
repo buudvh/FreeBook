@@ -1,7 +1,11 @@
 import Foundation
 
 /// Hẹn giờ tắt TTS — chọn mốc, đếm chương, lưu / nạp, lúc hết giờ. Tách khỏi `TTSManager.swift` (file legacy chỉ được giảm
-/// dòng); bộ đếm giây + `Timer` vẫn ở đó vì giữ thuộc tính lưu `sleepTimerObj`. Nhỏ dần trước khi dừng: `TTSManager+SleepFade`.
+/// dòng); bộ đếm giây + `Timer` vẫn ở đó vì giữ thuộc tính lưu `sleepTimerObj`.
+///
+/// **Đến giờ là dừng ngay**, âm lượng giữ nguyên tới lúc dừng (2026-12-16, anh Bửu: "Bỏ logic giảm âm lượng khi còn 20s.
+/// Đến giờ thì tắt luôn" — bỏ cả nhỏ dần ở đoạn cuối của hẹn theo chương và ở hẹn giờ phim / nhạc; nhỏ dần có từ
+/// 2026-12-15). Đừng thêm lại nhỏ dần nếu anh không yêu cầu.
 ///
 /// Bốn chế độ (`SleepTimerMode`):
 /// - `minutes(N)`: chỉ đếm khi đang phát; tạm dừng giữ số giây; hết giờ ⇒ tạm dừng, chế độ giữ, lần phát sau đếm vòng mới.
@@ -49,15 +53,12 @@ extension TTSManager {
             stopTimerCountdown(keepMode: true)
             sleepTimerRemainingSeconds = minutes * 60
         }
-        resetSleepFade(reason: "hẹn \(minutes) phút")
     }
 
     public func setStopAtEndOfChapter() {
         stopTimerCountdown(keepMode: false)
         sleepTimerState.chapterStopMark = nil
         timerMode = .endOfChapter
-        resetSleepFade(reason: "hẹn hết chương")
-        refreshSleepFade() // đang ở đoạn cuối chương ⇒ nhỏ dần ngay
     }
 
     /// "Hết N chương" — chương đang nghe dở tính là chương thứ nhất. `count` < 2 ⇒ như "Hết chương".
@@ -70,14 +71,12 @@ extension TTSManager {
         sleepTimerState.chapterStopMark = nil
         timerMode = .chapters(total: count, remaining: count)
         AppLogger.shared.log("⏱️ [TTSSleepTimer] Hẹn dừng sau \(count) chương (tính cả chương \(playingChapterIndex) đang nghe)")
-        resetSleepFade(reason: "hẹn \(count) chương")
     }
 
     public func cancelSleepTimer() {
         stopTimerCountdown(keepMode: false)
         timerMode = .off
         sleepTimerState.chapterStopMark = nil
-        resetSleepFade(reason: "tắt hẹn giờ")
     }
 
     // MARK: - Lưu / nạp
@@ -125,14 +124,7 @@ extension TTSManager {
 
     /// Mốc phút đếm về 0 (nhịp đếm ở `scheduleSleepTimerTick`).
     func onSleepTimerExpired() {
-        // Siri `pause()` giữ câu đang đọc để `continueSpeaking()` — câu đó tạo lúc đang nhỏ dần nên âm lượng gần 0 ⇒ phát
-        // tiếp sẽ nghe thì thầm hết câu. Bỏ câu đó (như dừng cuối chương) để lần phát sau đọc lại đoạn ở âm lượng thường.
-        if tool == "system", sleepTimerState.fadeGain < 1 {
-            stopCurrentPlayback()
-        }
         pause()
-        // `pause()` giữ trình phát để phát tiếp ⇒ trả âm lượng ngay, không thì lần phát sau im.
-        resetSleepFade(reason: "hết giờ")
         let label: String
         if case .minutes(let m) = timerMode {
             label = " (\(m) phút)"
@@ -176,7 +168,6 @@ extension TTSManager {
         AppLogger.shared.log("⏱️ [TTSSleepTimer] Hết chương \(playingChapterIndex) ⇒ tạm dừng")
         stopCurrentPlayback()
         pause()
-        resetSleepFade(reason: "dừng cuối chương")
         sleepTimerState.chapterStopMark = chapterKey
         TTSPresentationEventCenter.shared.send(.showToast(message: message, type: .info))
     }

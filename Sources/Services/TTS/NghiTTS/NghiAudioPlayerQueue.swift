@@ -45,9 +45,6 @@ final class NghiAudioPlayerQueue: NSObject, AVAudioPlayerDelegate {
     /// ms từ lúc player cũ báo phát xong (delegate) tới khi `play()` của player kế đã gọi — lần bàn giao gần nhất; log
     /// `NghiHandoff … delayMs=` (1.3.1035, đo chỗ vtts "vấp" giữa hai đoạn: main kẹt lúc đó ⇒ hở tiếng).
     private(set) var lastHandoffDelayMs: Double?
-    /// Hệ số nhỏ dần của hẹn giờ tắt (`TTSManager+SleepFade`, ≤ 1): áp lên cả player đang phát lẫn player kế, player tạo mới
-    /// nhận luôn (`makePlayer`). Là `AVAudioPlayer.volume` — giảm thêm trên tiếng đã nhân mức Âm lượng, không thay bước đó.
-    private(set) var fadeVolume: Float = 1
 
     var isPlaying: Bool {
         currentPlayer?.isPlaying == true
@@ -186,28 +183,11 @@ final class NghiAudioPlayerQueue: NSObject, AVAudioPlayerDelegate {
         discardNext(force: true)
     }
 
-    /// Đặt hệ số nhỏ dần cho mọi player của hàng đợi; `ramp` > 0 ⇒ player đang phát trượt dần tới mức mới.
-    func setFadeVolume(_ volume: Float, ramp: TimeInterval) {
-        fadeVolume = volume
-        if let currentPlayer { Self.applyFadeVolume(volume, to: currentPlayer, ramp: ramp) }
-        if let nextPlayer { Self.applyFadeVolume(volume, to: nextPlayer, ramp: ramp) }
-    }
-
-    /// Dùng chung với trình phát online của `TTSManager`. Player không phát (tạm dừng / chờ bàn giao) ⇒ gán thẳng.
-    static func applyFadeVolume(_ volume: Float, to player: AVAudioPlayer, ramp: TimeInterval) {
-        if ramp > 0, player.isPlaying {
-            player.setVolume(volume, fadeDuration: ramp)
-        } else {
-            player.volume = volume
-        }
-    }
-
     private func makePlayer(data: Data) throws -> AVAudioPlayer {
         let player = try AVAudioPlayer(data: data)
         player.delegate = self
         player.enableRate = true
         player.rate = rate(for: player)
-        player.volume = fadeVolume
         guard player.prepareToPlay() else {
             player.delegate = nil
             throw QueueError.preparationFailed

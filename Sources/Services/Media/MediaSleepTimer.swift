@@ -13,11 +13,8 @@ import Observation
 /// theo mốc `systemUptime` (không cộng dồn từng tick) nên tick trễ lúc app ở nền / đang cuộn không làm lệch giờ; `Timer`
 /// gắn `RunLoop.main` chế độ `.common` — nhạc / phim phát nền thì tiến trình vẫn chạy nên vẫn đếm.
 ///
-/// **Nhỏ dần** (2026-12-15, plan mục 3 — trước đó hết giờ là dừng phắt): 20 giây cuối của mốc phút (`fadeWindowSeconds`)
-/// bộ đếm báo hệ số âm lượng qua `onFadeVolume` (chủ phiên gán `AVPlayer.volume`), hệ số = (giây còn lại / 20)², nhịp
-/// 0,25 s trong vùng này. Hết giờ ⇒ `onExpire` (tạm dừng) **rồi** trả 1 cho lần phát sau; đổi / huỷ hẹn giờ, đóng phiên
-/// cũng trả 1. Tạm dừng giữa lúc nhỏ dần ⇒ giữ mức, phát tiếp hạ tiếp. "Hết tập" / "Hết bài" vẫn dừng ở cuối item, không
-/// nhỏ dần; trang nhúng không đếm nên không nhỏ dần.
+/// **Hết giờ là dừng ngay**, âm lượng giữ nguyên tới lúc dừng (2026-12-16, anh Bửu: "Bỏ logic giảm âm lượng khi còn 20s.
+/// Đến giờ thì tắt luôn" — nhỏ dần 20 giây cuối có từ 2026-12-15, đã gỡ cùng TTS). Đừng thêm lại nếu anh không yêu cầu.
 ///
 /// Không SwiftUI, không `ToastManager`: lời báo đi qua `MediaPresentationEventCenter`. View chỉ đọc; số giây đổi mỗi giây
 /// nên chỉ view lá nhỏ được đọc `badgeText` / `compactBadgeText` / `remainingSeconds`.
@@ -79,16 +76,10 @@ final class MediaSleepTimer {
 
     /// Hết giờ ⇒ chủ phiên tạm dừng bằng `pause()` của chính phiên (không `player.pause()` trần).
     @ObservationIgnored var onExpire: (() -> Void)?
-    /// Hệ số âm lượng 0–1 của vùng nhỏ dần (chủ phiên gán `AVPlayer.volume`); 1 = bình thường.
-    @ObservationIgnored var onFadeVolume: ((Float) -> Void)?
-    @ObservationIgnored private var fadeVolume: Float = 1
-    @ObservationIgnored private var tickerInterval: TimeInterval = 1
     @ObservationIgnored private var ticker: Timer?
     @ObservationIgnored private var deadlineUptime: TimeInterval = 0
     /// Trạng thái phát lần báo gần nhất — chỉ xử lý lúc chuyển (phát ⇄ dừng).
     @ObservationIgnored private var isPlaybackActive = false
-
-    static let fadeWindowSeconds: Double = 20
 
     init(medium: Medium) {
         self.medium = medium
@@ -152,7 +143,6 @@ final class MediaSleepTimer {
             return
         }
         stopTicking()
-        setFadeVolume(1)
         mode = .minutes(minutes)
         remainingSeconds = minutes * 60
         AppLogger.shared.log("⏱️ \(medium.logTag) Hẹn \(minutes) phút (đang phát: \(isPlaybackActive ? "có" : "không"))")
@@ -161,7 +151,6 @@ final class MediaSleepTimer {
 
     func setStopAtEndOfItem() {
         stopTicking()
-        setFadeVolume(1)
         mode = .endOfItem
         remainingSeconds = 0
         AppLogger.shared.log("⏱️ \(medium.logTag) Hẹn dừng khi \(medium.endOfItemTitle.lowercased())")
@@ -170,7 +159,6 @@ final class MediaSleepTimer {
     func cancel() {
         guard isActive || ticker != nil else { return }
         stopTicking()
-        setFadeVolume(1)
         mode = .off
         remainingSeconds = 0
         AppLogger.shared.log("⏱️ \(medium.logTag) Tắt hẹn giờ")
@@ -237,32 +225,19 @@ final class MediaSleepTimer {
         stopTicking()
         guard remainingSeconds > 0 else { return }
         deadlineUptime = ProcessInfo.processInfo.systemUptime + Double(remainingSeconds)
-        scheduleTicker()
-        updateFade()
-    }
-
-    /// Nhịp 1 s; còn ≤ 21 s ⇒ 0,25 s cho vùng nhỏ dần hạ mượt. Không đụng mốc hết giờ.
-    private func scheduleTicker() {
-        ticker?.invalidate()
-        let interval: TimeInterval = secondsUntilDeadlineExact() <= Self.fadeWindowSeconds + 1 ? 0.25 : 1
-        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.tick()
             }
         }
-        timer.tolerance = interval < 1 ? 0.05 : 0.2
+        timer.tolerance = 0.2
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
-        tickerInterval = interval
     }
 
     private func stopTicking() {
         ticker?.invalidate()
         ticker = nil
-    }
-
-    private func secondsUntilDeadlineExact() -> TimeInterval {
-        max(0, deadlineUptime - ProcessInfo.processInfo.systemUptime)
     }
 
     private func secondsUntilDeadline() -> Int {
@@ -274,31 +249,9 @@ final class MediaSleepTimer {
         guard ticker != nil else { return }
         let left = secondsUntilDeadline()
         if left != remainingSeconds { remainingSeconds = left }
-        guard left == 0 else {
-            updateFade()
-            if tickerInterval >= 1, secondsUntilDeadlineExact() <= Self.fadeWindowSeconds + 1 { scheduleTicker() }
-            return
-        }
+        guard left == 0 else { return }
         stopTicking()
         expire()
-    }
-
-    /// Đang đếm và còn ≤ 20 s ⇒ hệ số (giây còn lại / 20)²; ngoài vùng không đổi gì (trả 1 ở các lối đổi / huỷ / hết giờ).
-    private func updateFade() {
-        guard case .minutes = mode, ticker != nil else { return }
-        let left = secondsUntilDeadlineExact()
-        guard left <= Self.fadeWindowSeconds else { return }
-        if fadeVolume >= 1 {
-            AppLogger.shared.log("⏱️ \(medium.logTag) Còn \(Int(left.rounded())) giây ⇒ nhỏ dần \(medium.noun)")
-        }
-        let progress = max(0, min(1, left / Self.fadeWindowSeconds))
-        setFadeVolume(Float(progress * progress))
-    }
-
-    private func setFadeVolume(_ volume: Float) {
-        guard abs(volume - fadeVolume) > 0.001 else { return }
-        fadeVolume = volume
-        onFadeVolume?(volume)
     }
 
     private func expire() {
@@ -306,7 +259,6 @@ final class MediaSleepTimer {
         remainingSeconds = 0
         AppLogger.shared.log("⏱️ \(medium.logTag) Hết \(minutes) phút ⇒ tạm dừng \(medium.noun)")
         onExpire?()
-        setFadeVolume(1) // đã tạm dừng ⇒ trả âm lượng cho lần phát sau
         MediaPresentationEventCenter.shared.send(.showToast(
             message: "⏱️ Hẹn giờ (\(minutes) phút): đã tạm dừng \(medium.noun).",
             type: .info

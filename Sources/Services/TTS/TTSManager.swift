@@ -158,7 +158,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     internal var audibleHandoffGeneration: UInt64 = 0
     @Published public var showFloatingWidget: Bool = false
 
-    // Sleep Timer (Hẹn giờ tạm dừng đọc) — chọn mốc / đếm chương / lưu: `TTSManager+SleepTimer`; nhỏ dần: `+SleepFade`.
+    // Sleep Timer (Hẹn giờ tạm dừng đọc) — chọn mốc / đếm chương / lưu: `TTSManager+SleepTimer`.
     public enum SleepTimerMode: Equatable {
         case off
         case minutes(Int)
@@ -176,7 +176,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     @Published public var sleepTimerRemainingSeconds: Int = 0
     @Published public var isTimerRunning: Bool = false
     private var sleepTimerObj: Timer? = nil
-    internal let sleepTimerState = TTSSleepTimerState() // nhỏ dần + dấu dừng cuối chương (`+SleepFade`, `+SleepTimer`)
+    internal let sleepTimerState = TTSSleepTimerState() // dấu dừng cuối chương (`+SleepTimer`)
 
     public func startTimerCountdown(minutes: Int) {
         stopTimerCountdown(keepMode: true)
@@ -201,7 +201,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
                 guard let self = self else { return }
                 if self.sleepTimerRemainingSeconds > 1 {
                     self.sleepTimerRemainingSeconds -= 1
-                    self.noteSleepTimerTick() // 20 giây cuối nhỏ dần (`+SleepFade`)
                 } else {
                     self.sleepTimerRemainingSeconds = 0
                     self.stopTimerCountdown(keepMode: true)
@@ -375,7 +374,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     internal var normalizedChapterText = ChapterTextNormalizer.normalizeProcessedContent("")
 
     // Trình phát & Engine
-    let siriService = SiriTTSService() // `+SleepFade` đặt âm lượng câu kế
+    private let siriService = SiriTTSService()
     internal let extService = ExtTTSService()
     internal var nghiTTSService: PiperTTSService?
     @Published public var vieneuPrefetchCount: Int = 3 {
@@ -1078,7 +1077,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         // `Timer` vẫn tick tới 0 rồi bắn toast "đã tự động tạm dừng" trong lúc không có gì phát.
         // Giữ `timerMode` + số giây còn lại để lượt phát sau đếm tiếp — cùng luật với `pause()`.
         stopTimerCountdown(keepMode: true)
-        resetSleepFade(reason: "dừng hẳn")
         nowPlayingUpdateGeneration &+= 1
         nowPlayingMetadataTask?.cancel()
         nowPlayingMetadataTask = nil
@@ -2597,7 +2595,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
         guard index >= 0 && index < paragraphs.count else { return }
         currentParagraphIndex = index
         currentPlaybackId = playbackId
-        noteSleepFadeChunkAudible() // hẹn giờ tắt nhỏ dần ở đoạn cuối chương (`+SleepFade`)
 
         let paragraph = paragraphs[index]
         let newParentIndex = paragraph.paragraphIndex
@@ -2763,7 +2760,6 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             player.delegate = self
             player.enableRate = true
             player.rate = Float(remotePlaybackRate(for: context?.paragraphIndex ?? currentParagraphIndex))
-            player.volume = sleepFadeGain // đang nhỏ dần trước khi hẹn giờ tắt (`+SleepFade`)
 
             self.audioPlayer = player
 

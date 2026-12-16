@@ -5,14 +5,10 @@ import Foundation
 /// - Hết giờ ⇒ `pause()` của phiên (bài đang nạp không tự phát), màn khoá cập nhật qua đường KVO sẵn có.
 /// - "Hết bài" ⇒ `advanceAfterTrackEnded` (`+Queue`) dừng ở cuối bài, kể cả đang lặp một / lặp album.
 /// - `stopSession` (đóng hẳn, mở album khác, TTS giành phiên) ⇒ `reset()`.
-/// - 20 giây cuối của mốc phút ⇒ `onFadeVolume` hạ `player.volume` (nhỏ dần), hết giờ / đổi / huỷ hẹn giờ trả 1.
 extension AudioPlaybackSession {
     func installSleepTimer() {
         sleepTimer.onExpire = { [weak self] in
             self?.pauseForSleepTimer()
-        }
-        sleepTimer.onFadeVolume = { [weak self] volume in
-            self?.player.volume = volume
         }
     }
 
