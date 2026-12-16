@@ -2,6 +2,20 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1353] - 2026-12-15
+
+### fix: Html và lưu trữ của tiện ích đúng hợp đồng (String(phần tử), lỗi trong forEach, xoá QC, cacheStorage, localConfig, UA máy tính)
+
+- `String(phầnTử)`, `"" + phầnTử`, template literal ra `phầnTử.html()` đúng hợp đồng (trước ra chuỗi wrapper `[object …]`); document cũng `html()`; danh sách = `outerHtml()` native (SwiftSoup, nối xuống dòng như jsoup) gọi một lần qua cầu nối — `els == ''` của helper `$.Q` / `$.QA` cho kết quả như cũ. Tiện ích gọi được `els.outerHtml()`. Gắn bằng JS lên prototype ở `JSHtmlBootstrapScript` (giữ chặt bằng `__htmlPrototypes`).
+- `Elements.forEach` / `map` viết lại bằng JS trên `size()` / `get(i)`: lỗi ném trong callback lan ra `try/catch` của tiện ích như JS thường (trước bị `exceptionHandler` nuốt, vòng lặp chạy tiếp, script "thành công" với dữ liệu thiếu); giữ tham số `(el, i, coll)`, thêm `thisArg`, `map` trả mảng JS thật.
+- Bộ xoá quảng cáo lúc parse: `ad-container`, `ad-wrapper`, `ad-box`, `ads-box`, `ad-header`, `ad-footer`, `pop-ad`, `float-ad` khớp nguyên tên lớp (`div.ad-box`), không còn xoá nhầm `read-box`, `read-container`, `thread-header`, `head-wrapper`… Phần còn lại giữ nguyên.
+- `select` khi có `:nth-child(2)` mà không khớp vẫn tự nới như cũ (bỏ đi, rồi đổi `:first-child`) — anh Bửu chọn giữ vì `leech_story_ext` dùng khoảng 124 chỗ; mỗi lần nới ra kết quả ghi log `🔎 [JSDom] nth-child(2) rỗng ⇒ nới: <selector cũ> → <selector dùng>` để biết tiện ích nào nên sửa selector.
+- `cacheStorage` thành kho RAM dùng chung toàn app theo tiện ích (`ExtensionCacheStorageStore`, cùng namespace với `localStorage`): detail ghi thì toc / chap đọc được; an toàn đa luồng, trần 5 MB mỗi tiện ích (quá thì bỏ mục ghi cũ nhất), mất khi tắt app, không ghi đĩa; gỡ tiện ích thì xoá. Chưa có ⇒ `null`, giá trị `""` đọc ra `""`.
+- `localConfig.getItem(key, defaultValue)` / `get(key, defaultValue)`: vẫn trả giá trị tiêm (cấu hình tĩnh + giá trị người dùng), không có ⇒ `defaultValue` nếu được truyền, không thì `null`; bỏ nhánh `this[key]` (`getItem("get")` từng trả về một hàm).
+- `UserAgent.system()` theo chế độ máy tính của webview tiện ích (`desktopModeOverride ?? false`, đọc qua `WebContentPolicy` lúc dựng context): bật ⇒ UA máy tính của webview (`WebUserAgent.desktop`), tắt ⇒ UA iPhone như cũ.
+- `JSDom.swift` 580 ⇒ 548 dòng (dưới baseline 555): `check_architecture.py` hết vi phạm có sẵn.
+- Đợt rà hợp đồng tiện ích 2026-12-16 (anh Bửu duyệt). Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1352] - 2026-12-15
 
 ### fix: trình duyệt ẩn của tiện ích đúng hợp đồng (launch 30 s, setUserAgent, block regex, putVariable)
@@ -360,15 +374,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Gắn ở: lỗi tải chương Reader (`ReaderView+Controls`), truyện tranh (`ComicReaderView`), Chi tiết truyện (`BookDetailView.errorView`), Mục lục (`BookDetailTOCErrorBlock`, thêm `packageId` qua `BookDetailTOCView`), danh mục Khám phá (`DiscoveryCatalogErrorView`), tab Trang chủ dạng section (`ExploreSectionsView`), tab thể loại (`DiscoveryCategoryTabView`), danh sách Thể loại / Xem thêm (`CategoryNovelsListView`), và trang "Nguồn lỗi" của tìm mọi nguồn (`SearchFailedSourcesView`).
 - Chưa phủ: nguồn Legado (`LegadoEngineSession+Fetch.engineError` đổi URLError thành `LegadoEngineError.network(url:message:)`, bỏ mã lỗi — đổi case này đụng 9 chỗ so khớp nên để sau), chân tải thêm `LoadMoreFooter`, khối lỗi trình phát phim / âm thanh (khung chật).
 - Chưa build (Windows), chưa thử máy (cần một nguồn bị nhà mạng chặn DNS để thấy nút).
-
-## [1.3.1322] - 2026-12-15
-
-### feat: Tìm kiếm — tìm tất cả nguồn báo nguồn lỗi, xem lý do và thử lại từng nguồn
-
-- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 10): tìm trên tất cả nguồn phải phân biệt nguồn lỗi với nguồn không có kết quả; cuối danh sách có hàng "N nguồn lỗi ›" mở danh sách lý do từng nguồn, "Mở link lỗi" và "Thử lại" riêng; nguồn lỗi không chèn vào giữa danh sách để danh sách không nhảy.
-- `LegadoSearchScheduler`: thay `[ExtensionItemResult]?` bằng `Outcome` (`.found` / `.failed(Error)` / `.skipped`) — trước đây mọi lỗi bị nuốt thành `nil` như "không có kết quả". Nguồn bị bỏ qua vì `shouldStart` (vừa tắt NSFW) và lượt bị huỷ là `.skipped`, không phải lỗi. Thêm `searchOne(_:query:)` dùng chung cho lượt tìm và nút "Thử lại". Đường tiện ích JS vốn ném lỗi (`ExtensionManager.searchPage` bọc `ExtensionLoadError` mang URL `fetch` lỗi) nên giờ đi thẳng tới màn hình.
-- `SearchView`: `SourceSearchState.failed(reason:link:)` (link qua `SourceErrorLink.resolve`, dự phòng `sourceUrl` của nguồn); nguồn lỗi vẽ `EmptyView` trong danh sách, hàng "N nguồn lỗi ›" ở cuối `LazyVStack` và dưới câu "Không tìm thấy truyện nào trên các nguồn"; thêm một `@State failedSources` (từ khoá + số lượt + cờ mở trang) và `navigationDestination`.
-- `SearchView+FailedSources` (mới): đổi `Outcome` → trạng thái, hàng "N nguồn lỗi ›", "Thử lại" một nguồn (tìm lại trang 1 với từ khoá của lượt đang hiện, bản ghi tiện ích mới nhất; kết quả về muộn của lượt cũ bị bỏ theo số lượt).
-- `SearchFailedSourcesView` (mới, trang đẩy vào "Nguồn lỗi"): mỗi nguồn một hàng — tên, lý do (đỏ, giữ chỗ 2 dòng), "Thử lại", "Mở link lỗi" (`.errorLinkBrowser` riêng của trang, nhớ nguồn của hàng đang mở ⇒ đóng trình duyệt chép cookie rồi thử lại đúng nguồn đó). Hàng đổi trạng thái tại chỗ (đang thử lại / tìm thấy N kết quả / không có kết quả / lỗi lại), không biến mất khi thử lại thành công; nguồn lỗi về muộn nối cuối.
-- Rủi ro: nguồn lỗi lặp lại nhiều (hàng trăm nguồn Legado chết) làm hàng đếm lớn nhưng không còn lẫn vào kết quả; lý do là `localizedDescription` của lỗi (có thể dài / tiếng Anh, cắt 2 dòng).
-- Chưa build (Windows), chưa thử máy.

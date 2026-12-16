@@ -56,6 +56,7 @@ public final class JSExecutor: @unchecked Sendable {
 
         // 2. Đăng ký JSHtml namespace cho JS với tên "Html"
         context.setObject(JSHtml.self, forKeyedSubscript: "Html" as NSCopying & NSObjectProtocol)
+        context.evaluateScript(JSHtmlBootstrapScript.source) // `String(phầnTử)`, `forEach` / `map` ném lỗi được — bằng JS
 
         // 3. Đăng ký hàm fetch toàn cục (đã được ghi đè bằng sync fetch ở dưới)
 
@@ -156,6 +157,7 @@ public final class JSExecutor: @unchecked Sendable {
             localStorage.removeAll(namespace: storageNamespace)
         }
         context.setObject(storageClearBlock, forKeyedSubscript: "_nativeStorageClear" as NSCopying & NSObjectProtocol)
+        JSExtensionStorageBridge.installCacheStorage(in: context, namespace: storageNamespace) // RAM dùng chung toàn app
         installCookieBridge() // `localCookie` = cookie của tên miền `source`, dùng chung với `fetch` — `JSExecutor+Cookie`
 
         // Đăng ký native bridge cho Quick Translator (Qt.translate)
@@ -229,9 +231,10 @@ public final class JSExecutor: @unchecked Sendable {
         let storageBootstrap = JSExtensionStorageBridge.bootstrap
         context.evaluateScript(storageBootstrap)
 
-        // 6.5. Đăng ký đối tượng UserAgent toàn cục với đầy đủ phương thức của hợp đồng tiện ích
-        let userAgentBootstrap = JSCoreBootstrapScripts.userAgent
-        context.evaluateScript(userAgentBootstrap)
+        // 6.5. Đăng ký đối tượng UserAgent toàn cục với đầy đủ phương thức của hợp đồng tiện ích;
+        // `system()` theo chế độ máy tính của webview tiện ích (`desktopModeOverride ?? false`)
+        let desktopMode = WebContentPolicy.decision(forExtensionLocalPath: localPath).desktop
+        context.evaluateScript(JSCoreBootstrapScripts.userAgent(desktopMode: desktopMode))
 
         // 6.6. Đăng ký đối tượng toàn cục Qt (Quick Translator & Utilities)
         let qtBootstrap = JSQtTranslateBridge.bootstrap

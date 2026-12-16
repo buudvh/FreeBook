@@ -280,10 +280,11 @@ public final class ExtensionTransactionCoordinator {
 
     // MARK: - Gỡ / xoá
 
-    /// Xoá bản ghi + `localStorage` của tiện ích — **không** xoá file (caller đã xoá, hoặc dùng
-    /// `uninstallExtension`). `localStorage` được dọn kể cả khi không có bản ghi.
+    /// Xoá bản ghi + `localStorage` / `cacheStorage` của tiện ích — **không** xoá file (caller đã xoá, hoặc dùng
+    /// `uninstallExtension`). Hai kho lưu trữ được dọn kể cả khi không có bản ghi.
     public func deleteExtension(packageId: String) -> Result<Void, ExtensionTransactionError> {
         ExtensionLocalStorageStore.shared.removeAll(namespace: packageId)
+        ExtensionCacheStorageStore.shared.removeAll(namespace: packageId)
         let list = library.installed
         guard list.contains(where: { $0.packageId == packageId }) else {
             return .failure(.entityNotFound(packageId))
@@ -298,7 +299,10 @@ public final class ExtensionTransactionCoordinator {
     public func deleteExtensions(packageIds: [String]) -> Result<Int, ExtensionTransactionError> {
         let ids = Set(packageIds)
         guard !ids.isEmpty else { return .success(0) }
-        for id in ids { ExtensionLocalStorageStore.shared.removeAll(namespace: id) }
+        for id in ids {
+            ExtensionLocalStorageStore.shared.removeAll(namespace: id)
+            ExtensionCacheStorageStore.shared.removeAll(namespace: id)
+        }
         let list = library.installed
         let remaining = list.filter { !ids.contains($0.packageId) }
         guard remaining.count != list.count else { return .success(0) }

@@ -71,19 +71,14 @@ import SwiftSoup
 
 /// Cầu nối cho JSElements - Đại diện cho danh sách các phần tử DOM.
 ///
-/// **Cách duyệt mảng trong JS:**
-/// ```javascript
-/// // Cách 1: Duyệt qua forEach (được định nghĩa qua prototype bootstrap)
-/// elements.forEach(function(el) { ... });
-///
-/// // Cách 2: Chuyển đổi thành Array JS native để sử dụng map/filter
-/// var elArray = elements.array();
-/// var texts = elArray.map(function(el) { return el.text(); });
-/// ```
+/// `forEach` / `map` của danh sách và `toString` của cả document / phần tử / danh sách **không** khai ở đây:
+/// `JSHtmlBootstrapScript` gắn bằng JS lên prototype, để lỗi ném trong callback lan ra `try/catch` của tiện ích
+/// như JS thường (gọi callback từ Swift thì `exceptionHandler` của `JSExecutor` nuốt lỗi).
 @objc protocol JSElementsExport: JSExport {
     func select(_ selector: String) -> JSElements
     func text() -> String
     func html() -> String
+    func outerHtml() -> String
     func attr(_ name: String) -> String
     func size() -> Int
     func get(_ index: Int) -> JSElement?
@@ -98,8 +93,6 @@ import SwiftSoup
     func array() -> [JSElement]
     var length: Int { get }
     func isEmpty() -> Bool
-    func forEach(_ callback: JSValue)
-    func map(_ callback: JSValue) -> [JSValue]
 }
 
 // MARK: - Concrete Implementations
@@ -142,9 +135,10 @@ import SwiftSoup
         "div.panel-g",
         "div.ads", "div.ad", "div.a_d", "div.gg-ad", "div.gg_ad", "div.mgid-widget",
         "div[class*=\"-ad-\"]", "div[id*=\"-ad-\"]",
-        "div[class*=\"ad-container\"]", "div[class*=\"ad-wrapper\"]", "div[class*=\"ad-box\"]",
-        "div[class*=\"ads-box\"]", "div[class*=\"ad-header\"]", "div[class*=\"ad-footer\"]",
-        "div[class*=\"pop-ad\"]", "div[class*=\"float-ad\"]",
+        // Khớp nguyên tên lớp: `[class*="ad-box"]` (chuỗi con) xoá nhầm `read-box`, `thread-header`, `head-wrapper`…
+        // Không dùng `[class~=…]`: SwiftSoup (như jsoup) hiểu `~=` là regex, vẫn khớp chuỗi con.
+        "div.ad-container", "div.ad-wrapper", "div.ad-box", "div.ads-box", "div.ad-header", "div.ad-footer",
+        "div.pop-ad", "div.float-ad",
         "div[id*=\"google_ads_\"]", "div[id*=\"div-gpt-ad\"]",
         "iframe[id*=\"google_ads_\"]", "iframe[src*=\"googleads\"]", "iframe[src*=\"doubleclick\"]",
         "div[class*=\"mgid\"]", "div[id*=\"mgid\"]",
@@ -160,47 +154,36 @@ import SwiftSoup
     }
 
     public static func selectElements(from element: Element, selector: String) -> Elements {
-        do {
-            let els = try element.select(selector)
-            if els.isEmpty() && selector.contains(":nth-child(2)") {
-                let fallback1 = selector.replacingOccurrences(of: ":nth-child(2)", with: "")
-                let els1 = try element.select(fallback1)
-                if !els1.isEmpty() {
-                    return els1
-                }
-                let fallback2 = selector.replacingOccurrences(of: ":nth-child(2)", with: ":first-child")
-                let els2 = try element.select(fallback2)
-                if !els2.isEmpty() {
-                    return els2
-                }
-            }
-            return els
-        } catch {
-            return Elements()
-        }
+        select(selector) { try element.select($0) }
     }
-    
+
     public static func selectElements(from elements: Elements, selector: String) -> Elements {
+        select(selector) { try elements.select($0) }
+    }
+
+    /// Selector có `:nth-child(2)` mà không ra gì ⇒ thử bỏ `:nth-child(2)`, rồi đổi thành `:first-child` (khác hợp
+    /// đồng, giữ vì nhiều tiện ích chép selector từ DevTools bản máy tính trong khi `fetch` gửi UA iPhone). Mỗi lần nới
+    /// ra kết quả ghi log `🔎 [JSDom]` để biết tiện ích nào đang dựa vào. Lỗi cú pháp ở bất kỳ lượt nào ⇒ rỗng.
+    private static func select(_ selector: String, _ run: (String) throws -> Elements) -> Elements {
         do {
-            let els = try elements.select(selector)
-            if els.isEmpty() && selector.contains(":nth-child(2)") {
-                let fallback1 = selector.replacingOccurrences(of: ":nth-child(2)", with: "")
-                let els1 = try elements.select(fallback1)
-                if !els1.isEmpty() {
-                    return els1
-                }
-                let fallback2 = selector.replacingOccurrences(of: ":nth-child(2)", with: ":first-child")
-                let els2 = try elements.select(fallback2)
-                if !els2.isEmpty() {
-                    return els2
+            let found = try run(selector)
+            guard found.isEmpty(), selector.contains(":nth-child(2)") else { return found }
+            for relaxed in [
+                selector.replacingOccurrences(of: ":nth-child(2)", with: ""),
+                selector.replacingOccurrences(of: ":nth-child(2)", with: ":first-child")
+            ] {
+                let els = try run(relaxed)
+                if !els.isEmpty() {
+                    AppLogger.shared.log("🔎 [JSDom] nth-child(2) rỗng ⇒ nới: \(selector) → \(relaxed)")
+                    return els
                 }
             }
-            return els
+            return found
         } catch {
             return Elements()
         }
     }
-    
+
     public static func clean(_ html: String, _ tags: [String]) -> String {
         do {
             let whitelist = Whitelist.none()
@@ -472,7 +455,12 @@ import SwiftSoup
             return ""
         }
     }
-    
+
+    /// `outerHtml()` từng phần tử nối `"\n"` (SwiftSoup), một lần qua cầu nối — `toString` JS của danh sách dùng.
+    public func outerHtml() -> String {
+        (try? elements.outerHtml()) ?? ""
+    }
+
     public func attr(_ name: String) -> String {
         do {
             return try elements.attr(name)
@@ -553,28 +541,8 @@ import SwiftSoup
     public var length: Int {
         return elements.size()
     }
-    
-    public func forEach(_ callback: JSValue) {
-        let size = elements.size()
-        for i in 0..<size {
-            let item = JSElement(elements.get(i))
-            callback.call(withArguments: [item, i, self])
-        }
-    }
 
     public func isEmpty() -> Bool {
         return elements.isEmpty()
-    }
-
-    public func map(_ callback: JSValue) -> [JSValue] {
-        var result: [JSValue] = []
-        let size = elements.size()
-        for i in 0..<size {
-            let item = JSElement(elements.get(i))
-            if let res = callback.call(withArguments: [item, i, self]) {
-                result.append(res)
-            }
-        }
-        return result
     }
 }
