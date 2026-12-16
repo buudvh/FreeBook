@@ -43,6 +43,8 @@ extension BookStorageManager {
         LocalNameFilterBookAffixStore.prefixes.remove(bookId: bookId)
         // Loại theo sách + trang đã biết của chủ đề diễn đàn (UserDefaults).
         ForumNewsBookKindStore.shared.remove(bookId: bookId)
+        // Dấu "phim ngắn nhiều tập" (UserDefaults).
+        ShortDramaBookStore.shared.remove(bookId: bookId)
         ForumThreadPageStore.shared.remove(bookId: bookId)
         // "Không phải name" riêng truyện (UserDefaults).
         LocalNameFilterBookBlocklistStore.shared.remove(bookId: bookId)

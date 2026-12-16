@@ -2,6 +2,19 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1323] - 2026-12-15
+
+### feat: màn lỗi của nguồn gợi ý bật DNS mã hoá cho nguồn rồi thử lại khi không tìm thấy máy chủ
+
+- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 11): ở khối lỗi có "Thử lại" + "Mở link lỗi" (tải danh sách, trang chi tiết, chương), lỗi là không tìm thấy máy chủ (-1003) / tra DNS lỗi (-1006) — kể cả lỗi đi qua `fetch` của JS — thì có nút "Bật DNS mã hoá cho nguồn này rồi thử lại": bật cờ riêng của nguồn rồi thử lại; nguồn đã bật cờ thì ẩn.
+- Trả lời câu hỏi "cờ riêng có phụ thuộc công tắc chung không" (đọc `EncryptedDNSRepository`): **không**. `isNeeded` = công tắc chung **hoặc** có nguồn bật cờ; `sourcesDidChange()` làm mới không phải lúc mở app nên định tuyến máy chủ ngay (`route(resolver)`) và bật proxy nội bộ 127.0.0.1; `fetch` của JS chạy ngoài main chờ proxy sẵn cổng. Ngoại lệ: lần dò máy chủ trước lỗi (đang lùi về DNS thường, `activeResolver == nil`) thì cờ chưa có tác dụng tới khi dò lại thành công.
+- Mã lỗi đi qua JS: `JSFetchTrace` ghi thêm mã `NSURLErrorDomain` của fetch lỗi (`JSExecutor.tracingFetch(_:requestURL:error:)`, truyền `fetchError` ở `_nativeSyncFetch`); `ExtensionLoadError.failedFetchErrorCode` mang mã đó ra ngoài (script tự bắt fetch lỗi rồi ném lỗi riêng vẫn nhận ra).
+- `SourceErrorLink.isHostLookupFailure` (đặt trong `resolve(from:…)`): xét mã fetch của lớp bọc, rồi chuỗi `NSUnderlyingErrorKey` của lỗi gốc (tối đa 6 tầng) — mọi màn đã dựng link bằng `resolve` tự có cờ.
+- `EncryptedDNSRetryButton` (mới, `Views/Common/ErrorLink/`): chỉ hiện khi lỗi tra tên miền + biết nguồn + nguồn còn cài + chưa bật cờ + công tắc chung tắt; bấm ⇒ `ExtensionEncryptedDNSToggle.save` (đổi từ `private` thành helper dùng chung, trả `Bool`) ⇒ toast "Đã bật DNS mã hoá cho … — đang thử lại…" ⇒ đúng hành động "Thử lại" của màn. Kiểu `.bordered`, nền tối dùng `.capsule`.
+- Gắn ở: lỗi tải chương Reader (`ReaderView+Controls`), truyện tranh (`ComicReaderView`), Chi tiết truyện (`BookDetailView.errorView`), Mục lục (`BookDetailTOCErrorBlock`, thêm `packageId` qua `BookDetailTOCView`), danh mục Khám phá (`DiscoveryCatalogErrorView`), tab Trang chủ dạng section (`ExploreSectionsView`), tab thể loại (`DiscoveryCategoryTabView`), danh sách Thể loại / Xem thêm (`CategoryNovelsListView`), và trang "Nguồn lỗi" của tìm mọi nguồn (`SearchFailedSourcesView`).
+- Chưa phủ: nguồn Legado (`LegadoEngineSession+Fetch.engineError` đổi URLError thành `LegadoEngineError.network(url:message:)`, bỏ mã lỗi — đổi case này đụng 9 chỗ so khớp nên để sau), chân tải thêm `LoadMoreFooter`, khối lỗi trình phát phim / âm thanh (khung chật).
+- Chưa build (Windows), chưa thử máy (cần một nguồn bị nhà mạng chặn DNS để thấy nút).
+
 ## [1.3.1322] - 2026-12-15
 
 ### feat: Tìm kiếm — tìm tất cả nguồn báo nguồn lỗi, xem lý do và thử lại từng nguồn

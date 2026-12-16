@@ -67,6 +67,10 @@ public struct NovelDetailResult {
     public let genres: [CategoryResult]
     public let suggests: [CategoryResult]
     public let comments: [CategoryResult]
+    /// `type` / `format` của `detail` (chữ thường, rỗng = không ghi) — `video` + `short` = phim ngắn nhiều tập
+    /// (`ShortDramaBookStore`). Legado không có ⇒ mặc định rỗng.
+    public var type: String = ""
+    public var format: String = ""
 }
 
 // MARK: - Extension Manager
@@ -263,8 +267,10 @@ public final class ExtensionManager: ObservableObject {
             }
             let suggests = Self.detailCategories(dict["suggests"], defaultScript: "search.js")
             let comments = Self.detailCommentSources(dict)
+            let type = (Self.foundationString(dict, ["type"]) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let format = (Self.foundationString(dict, ["format"]) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
-            let result = NovelDetailResult(name: name, author: author, cover: cover, description: description, detail: detail, host: itemHost, link: link, genres: genres, suggests: suggests, comments: comments)
+            let result = NovelDetailResult(name: name, author: author, cover: cover, description: description, detail: detail, host: itemHost, link: link, genres: genres, suggests: suggests, comments: comments, type: type, format: format)
             AppLogger.shared.log("✅ [ExtensionManager] detail parsed info: name=\(result.name) | author=\(result.author)")
             updateDiagnostics(action: "detail", input: url, status: "Success", details: "Name: \(result.name), Author: \(result.author)")
             return result
