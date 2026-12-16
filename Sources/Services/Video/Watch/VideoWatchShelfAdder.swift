@@ -6,7 +6,7 @@ import SwiftData
 /// Cùng quy tắc định danh với màn xem (`VideoWatchRequest.resolveBookId`): phim đã có `Book` ⇒ chỉ bật cờ kệ; chưa có ⇒
 /// tải chi tiết (tên, tác giả, giới thiệu — lỗi thì dùng tên / bìa của item) + **đủ** mục lục (`fetchFullTOC`) rồi tạo
 /// `Book` trên kệ qua `ChapterContentRepository.saveChapterList(.replaceFullTOC)`, như nút "Thêm vào kệ" của Chi tiết.
-/// Toast thuộc View: trả `Outcome`.
+/// Toast thuộc View: trả `Outcome`. Chi tiết về thì ghi luôn dấu phim ngắn nhiều tập (`ShortDramaBookStore`).
 @MainActor
 enum VideoWatchShelfAdder {
     enum Outcome: Equatable {
@@ -49,6 +49,10 @@ enum VideoWatchShelfAdder {
         do {
             // Chi tiết chỉ để điền metadata: lỗi thì vẫn tạo bằng tên / bìa của item.
             let detail = try? await BookDetailLoader.shared.fetchDetail(snapshot: snapshot, url: request.detailUrl, host: host, context: runtimeContext)
+            // `format: "short"` ⇒ mở từ Kệ là feed dọc phim ngắn nhiều tập (`ShortDramaBookStore`).
+            if let detail {
+                ShortDramaBookStore.shared.noteDetail(detail, bookId: bookId, packageId: request.packageId)
+            }
             let (chapters, _) = try await BookDetailLoader.shared.fetchFullTOC(snapshot: snapshot, url: request.detailUrl, host: host, context: runtimeContext)
             let createSnapshot = makeCreateSnapshot(
                 bookId: bookId,

@@ -158,6 +158,8 @@ extension VideoWatchModel {
             host: result.host,
             timestamp: Date()
         ))
+        // `format: "short"` ⇒ dấu phim ngắn nhiều tập + chuyển sang feed dọc (`+ShortDrama`).
+        noteShortDramaDetail(result)
     }
 
     // MARK: - Mục lục
@@ -259,6 +261,8 @@ extension VideoWatchModel {
         }
         phase = .ready
         refreshEpisodeDisplayNames()
+        // Phim ngắn nhiều tập đã có dấu ⇒ chuyển sang feed, không tự phát ở màn xem (`+ShortDrama`).
+        if requestShortDramaHandoffIfNeeded() { return }
         considerAutoplay()
     }
 

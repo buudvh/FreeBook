@@ -14,6 +14,9 @@ final class ShortFeedHostingController: UIHostingController<AnyView> {
     var onCoverBegan: (() -> Void)?
     var onCoverEnded: (() -> Void)?
     var onClosed: (() -> Void)?
+    /// Người dùng đóng feed (✕, tắt NSFW): có ⇒ feed gỡ **không hiệu ứng** rồi gọi — màn giữ chỗ bên dưới
+    /// (`ShortDramaRouteView`) tự đóng bằng hiệu ứng của nó, trông như một lần đóng.
+    var onUserClose: (() -> Void)?
 
     private var coverWatchTimer: Timer?
     private var didClose = false
@@ -87,8 +90,12 @@ final class ShortFeedHostingController: UIHostingController<AnyView> {
 
     /// Nút ✕: đóng feed (và mọi màn đang nằm trên nó).
     func closeFeed() {
+        let afterClose = onUserClose
+        onUserClose = nil
         markClosed()
-        (presentingViewController ?? self).dismiss(animated: true)
+        (presentingViewController ?? self).dismiss(animated: afterClose == nil) {
+            afterClose?()
+        }
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -114,6 +121,7 @@ final class ShortFeedHostingController: UIHostingController<AnyView> {
         coverWatchTimer = nil
         onClosed?()
         onClosed = nil
+        onUserClose = nil
         onCoverBegan = nil
         onCoverEnded = nil
     }

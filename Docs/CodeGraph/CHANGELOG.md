@@ -2,6 +2,27 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1358] - 2026-12-16
+
+### feat: phim ngắn nhiều tập (short drama) mở feed dọc — mỗi tập một trang, tự sang tập kế, nhớ tập + giây
+
+Plan reels đợt P6 (Docs/Plans/2026-12-16-reels-short-feed.md mục 2 + điểm 8 mục 3, anh Bửu duyệt 16/12).
+
+- Phim mà `detail` trả `format: "short"` (loại video) mở feed dọc mỗi tập một trang (`ShortDramaFeedSource`, bỏ dòng `section`): hết tập tự sang tập kế, tập cuối thì dừng; server = server đã nhớ của phim (`videoServer.<bookId>`, chỉ đọc), chưa có ⇒ track đầu; Lưu = lên Kệ; mục lục đọc từ máy thì gần cuối làm mới một lần, chỉ nối tập nguồn thêm ở cuối.
+- Tập + giây ghi Lịch sử / tiến độ qua `ShortDramaLibraryRecorder` (`Services/Books/`, khuôn `ForumNewsLibraryRecorder`): `ReadingProgressStore.checkpoint`, video `currentChapterIndex` = tập, `currentChapterPage` = giây; ghi ngay khi đổi tập / đóng feed, còn lại mỗi 10 giây; hết tập ⇒ ghi tập kế từ 0. Tạo `Book` qua `ChapterContentRepository.saveChapterList`, lên Kệ qua `BookTransactionCoordinator.setOnShelf`.
+- Lối vào: Kệ / Lịch sử / Bộ sưu tập ⇒ `BookContentDestination` (dấu ghim lúc tạo) ⇒ `ShortDramaRouteView` (màn giữ chỗ đen, feed trình bày đè lên, đóng feed thì đóng luôn; máy chưa có tập ⇒ lùi về màn xem phim; mở lúc máy ngang ⇒ xin dọc). Item danh sách có dấu ⇒ `ContentDetailRouter.openShortDramaIfMarked` mở thẳng feed. Phim chưa có dấu ⇒ màn xem phim, `detail` về thì `VideoWatchHandoffHost` chuyển sang feed (lần đầu màn xem hiện thoáng qua); dấu có sẵn ⇒ `markReady` chuyển trước khi tự phát; phim đang phát ở màn xem ⇒ dừng phiên, feed mở đúng tập + giây đang xem. Không chuyển khi phim đang chạy trong phiên lúc mở màn (hub / cửa sổ nhỏ), tự sang phim đề xuất, mục playlist, hoặc feed đang mở (màn xem của nút ⓘ).
+- `VideoWatchShelfAdder` ghi dấu phim ngắn nhiều tập khi chi tiết về. Lượt mở lại lúc khởi động ⇒ feed dừng sẵn (`ShortFeedModel.startsPaused`). `ShortFeedPresenter` nhận nguồn tự dựng kèm `onUserClose` / `onGiveUp`; bỏ case `ShortFeedLaunch.Mode.drama` (từng log ❌).
+- Feed: slot của một trang dựng lại (ra ngoài cửa sổ, phương án dự phòng) ⇒ tua lại tới giây mở nguồn trả lúc đó (trước chỉ tua lần đầu theo id). Màn giữ chỗ đóng trong lúc dựng feed ⇒ không mở feed; chạm đúp item có dấu không mở màn xem chồng lên feed.
+- Ghi chú phân hệ `.claude/rules/comic-video.md` mục Feed reels.
+
+Chưa build (máy Windows); `check_architecture.py` PASS.
+
+
+- `BookDetailLoader.fetchDetail` ghi dấu phim ngắn nhiều tập (`ShortDramaBookStore.noteDetail`) theo `context.bookId` + tiện ích của snapshot. Trước đó chỉ màn xem phim và `VideoWatchShelfAdder` ghi: Chi tiết tải chi tiết rồi ghi cache chi tiết (5 phút), chạm tập ⇒ màn xem phim dùng cache, không gọi nguồn ⇒ không có dấu ⇒ phát ở trình phát thường, không chuyển sang feed.
+- Ghi chú `.claude/rules/comic-video.md` mục Feed reels theo chỗ ghi dấu mới.
+
+Chưa build (máy Windows); `check_architecture.py` PASS.
+
 ## [1.3.1357] - 2026-12-16
 
 ### feat: feed video ngắn có hàng chờ khi chạm item short ở danh sách, Khám phá và Tìm (nối trang theo data2)
@@ -373,15 +394,4 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Tách service để Kệ và trình duyệt đi một đường: LocalTextBookCommitter (từ ShelfView+BookImport.performImport), LocalMediaBookCommitter (từ ShelfView+MediaImport.performMediaImport), LocalFileShelfImporter (nhập một file không qua sheet, lấy lựa chọn mặc định), ExtensionZipImporter (từ RepositoryManagerView+RepoOps.importExtensionFromZip). ShelfView+BookImport / +MediaImport và RepoOps chỉ còn toast + chuyển tab, giữ nguyên chữ toast cũ.
 - Điều hướng: MainTabNavigationEvents thêm .showShelfRoot / .showExtensionsRoot; MainTabView chỉ đưa tab về trang gốc khi không có màn nào phủ tab (Reader mở trình duyệt thì giữ Reader), Kệ dùng lại lệnh sourceChangedNavigateToShelf để về mục Kệ sách.
 - Rủi ro: PDF / TXT / MP4 trình duyệt hiển thị được thì chỉ tải khi máy chủ gửi attachment hoặc link có download; link tải mở bằng target=_blank để lại tab trống; chạm toast giọng / sao lưu lúc trình duyệt đang mở sheet khác thì sheet chọn giọng / Sao lưu không hiện; trình duyệt đóng trước khi chạm toast giọng / sao lưu ⇒ chỉ sang tab Cài đặt; toast Kệ / Tiện ích chờ 0,45 s cho trình duyệt đóng xong mới đổi tab (chưa đo trên máy).
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1327] - 2026-12-15
-
-### feat: trình duyệt — thêm "Tìm trong trang" ở ngăn kéo ⋮
-
-- Anh Bửu yêu cầu (plan 2026-12-15 mục 9): ngăn kéo ⋮ của trình duyệt có "Tìm trong trang", dùng thanh tìm sẵn của iOS.
-- `BrowserDrawerMenuContent`: hàng "Tìm trong trang" (icon `doc.text.magnifyingglass`) ở nhóm "Trang này", ngay sau "Dịch trang"; mờ ở Home (không có trang web), như "Sao chép link" / "Chia sẻ".
-- `BypassWebView` (+Actions): `findInPage(_:)` bật `isFindInteractionEnabled` rồi `findInteraction?.presentFindNavigator(showingReplace: false)` trên tab đang xem; `findInteraction` nil ⇒ log `❌`.
-- `BypassBrowserTabStore.makeTab`: bật `isFindInteractionEnabled` cho mọi tab ngay khi tạo.
-- Rủi ro: ngăn kéo nằm ở cửa sổ riêng (không bao giờ làm cửa sổ key) và chạy action ngay khi bắt đầu trượt ra — thanh tìm cần first responder ở cửa sổ chính; theo code thì được, chưa kiểm trên máy.
 - Chưa build (Windows), chưa thử máy.

@@ -87,6 +87,8 @@ final class ShortFeedModel {
     /// Trang nhúng đang xem đã bị yêu cầu dừng (bị che / ra nền) — trang web không tự phát lại khi hết chặn.
     @ObservationIgnored private var embedHeldPaused = false
     @ObservationIgnored private var hasStarted = false
+    /// Mở feed ở trạng thái dừng sẵn (mở lại phim ngắn nhiều tập lúc khởi động — `ReaderSessionRestoreStore`).
+    @ObservationIgnored var startsPaused = false
 
     init(source: any ShortFeedSource, entries: [ShortFeedEntry], startId: String) {
         self.source = source
@@ -112,6 +114,7 @@ final class ShortFeedModel {
         installLifecycleObservers()
         AppLogger.shared.log("🎞️ [ShortFeed] Mở feed \(source.packageId): \(entries.count) video, tắt tiếng=\(isMuted)")
         if let initialId { select(initialId) }
+        if startsPaused { isUserPaused = true; applyPlayback() }
     }
 
     // MARK: - Trang đang xem
@@ -242,6 +245,8 @@ final class ShortFeedModel {
             if id == currentId { applyPlayback() }
             return
         }
+        // Slot mới / nạp lại (ra ngoài cửa sổ, phương án dự phòng) ⇒ tua lại tới giây mở mà nguồn trả lúc này.
+        startSeekIds.remove(id)
         let slot: ShortFeedPlayerSlot?
         if let existing = pool.slot(for: id) {
             existing.load(resolved)

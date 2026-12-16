@@ -107,6 +107,11 @@ final class VideoWatchModel {
     @ObservationIgnored var autoNext: AutoNextStart?
     /// Khác `nil` ⇒ lượt tự phát kế tiếp là mục của playlist phim (`+Playlist`). Dùng xong (mở phiên / lỗi) thì về `nil`.
     @ObservationIgnored var playlistStart: PlaylistStart?
+    /// Phim ngắn nhiều tập (`format: "short"`) ⇒ màn chuyển sang feed dọc (`VideoWatchHandoffHost` nghe giá trị này).
+    var shortDramaHandoff: BookContentLaunch?
+    /// Lượt mở này không được chuyển sang feed: phim đang chạy trong phiên lúc mở màn (từ hub / cửa sổ nhỏ), tự sang phim
+    /// đề xuất, mục playlist, hoặc feed đang mở (`+ShortDrama`).
+    @ObservationIgnored var shortDramaHandoffBlocked = false
 
     init(request: VideoWatchRequest, modelContainer: ModelContainer) {
         self.request = request
@@ -140,6 +145,7 @@ final class VideoWatchModel {
     func start() {
         guard !hasStarted else { return }
         hasStarted = true
+        if ownsSession || autoNext != nil || playlistStart != nil { shortDramaHandoffBlocked = true }
         AppLogger.shared.log("🎬 [VideoWatch] Mở màn xem phim (bookId=\(bookId), tiện ích=\(request.packageId))")
         reload()
     }
@@ -177,8 +183,10 @@ final class VideoWatchModel {
         cancel()
         autoNext = newAutoNext
         playlistStart = newPlaylistStart
+        shortDramaHandoff = nil
         request = newRequest
         bookId = Self.resolvedBookId(for: newRequest, in: modelContainer)
+        shortDramaHandoffBlocked = ownsSession || newAutoNext != nil || newPlaylistStart != nil
         title = newRequest.title ?? ""
         coverUrl = newRequest.coverUrl ?? ""
         host = newRequest.host ?? ""

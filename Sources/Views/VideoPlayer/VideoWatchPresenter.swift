@@ -9,6 +9,7 @@ import UIKit
 /// VC trên cùng): màn bên dưới vẫn sống, và trình phát **không** nằm trong `NavigationStack` — đẩy một màn khác lên
 /// stack (đề xuất, thể loại, đổi nguồn, đổi tab) sẽ làm màn trình phát "biến mất" ⇒ tự thu nhỏ.
 ///
+/// - Phim ngắn nhiều tập: gốc là `VideoWatchHandoffHost` ⇒ màn xem chuyển sang feed dọc tại chỗ (`releaseHost`).
 /// - `present`: màn xem đang mở thì đóng nó trước rồi mới mở màn mới — không bao giờ chồng hai màn xem (kể cả lúc màn
 ///   đang hiện bìa phim B mà hub mở lại phim A đang chạy nền).
 /// - Trang phụ của màn xem (thể loại, Xem thêm, Chi tiết của đề xuất) không còn ở đây: từ 1.3.744 là trang toàn màn của
@@ -64,6 +65,14 @@ final class VideoWatchPresenter {
         return host.presentingViewController != nil && !host.isBeingDismissed
     }
 
+    /// Màn xem đã chuyển sang feed phim ngắn nhiều tập (`VideoWatchHandoffHost`): host còn đứng làm màn giữ chỗ dưới feed
+    /// nhưng không còn là "màn xem đang mở" — `present` sau đó (nút ⓘ của feed) không được đóng nó, feed nằm trên sẽ bị
+    /// đóng theo.
+    static func releaseHost(_ host: UIViewController) {
+        guard shared.hostController === host else { return }
+        shared.hostController = nil
+    }
+
     /// `VideoPlayerScreen` của router báo hiện / ẩn (chỉ màn không do presenter trình bày).
     static func noteCoverScreen(_ model: VideoWatchModel, isVisible: Bool) {
         if isVisible {
@@ -108,10 +117,12 @@ final class VideoWatchPresenter {
         // Trong suốt: màn tự vẽ nền đen, nhạt dần khi khung phim co lại (thu nhỏ) để lộ màn bên dưới.
         host.view.backgroundColor = .clear
         // Trình bày bằng UIKit ⇒ không thừa hưởng `.tint` / `.modelContainer` của `MainTabView`: gắn lại cả hai.
-        let screen = VideoPlayerScreen(watch: model, onDismiss: { [weak host] animated in
+        let screen = VideoWatchHandoffHost(model: model, onDismiss: { [weak host] animated in
             // Đóng từ VC đã trình bày host: host đang có sheet / alert con thì `host.dismiss` chỉ đóng con, màn xem kẹt lại
             // (`isLeaving` = true ⇒ mọi nút chết) — vd rời app lúc sheet Thông tin đang mở.
             (host?.presentingViewController ?? host)?.dismiss(animated: animated)
+        }, onHandoff: { [weak host] in
+            if let host { VideoWatchPresenter.releaseHost(host) }
         })
         .appAccentTint()
         .modelContainer(container)

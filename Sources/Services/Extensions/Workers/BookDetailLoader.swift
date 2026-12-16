@@ -16,7 +16,7 @@ public actor BookDetailLoader {
         host: String?,
         context: SourceRuntimeContext? = nil
     ) async throws -> NovelDetailResult {
-        return try await SourceRuntime.shared.detail(
+        let result = try await SourceRuntime.shared.detail(
             localPath: snapshot.localPath,
             downloadUrl: snapshot.downloadUrl,
             url: url,
@@ -24,6 +24,12 @@ public actor BookDetailLoader {
             configJson: snapshot.configJson,
             context: context
         )
+        // Dấu phim ngắn nhiều tập (`format: "short"`) ghi ở mọi lối tải chi tiết: Chi tiết ghi cache chi tiết mà màn xem
+        // phim dùng lại không gọi nguồn ⇒ dấu phải có ngay từ đây, mở tập từ Chi tiết mới vào được feed dọc.
+        if let bookId = context?.bookId, !bookId.isEmpty {
+            ShortDramaBookStore.shared.noteDetail(result, bookId: bookId, packageId: snapshot.packageId)
+        }
+        return result
     }
 
     /// Chỉ chạy `page.js` để lấy danh sách url trang mục lục — **không** tải mục lục trang nào.

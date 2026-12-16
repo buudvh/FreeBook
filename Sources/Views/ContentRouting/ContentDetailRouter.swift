@@ -27,7 +27,7 @@ enum ContentDetailRouter {
         directKind(itemType: item.type, packageId: packageId).opensDirectly
     }
 
-    /// Loại quyết định màn mở cho một item: tiện ích diễn đàn / tin tức ⇒ luôn màn đọc của nó (hợp đồng vbook); không thì
+    /// Loại quyết định màn mở cho một item: tiện ích diễn đàn / tin tức ⇒ luôn màn đọc của nó (hợp đồng tiện ích); không thì
     /// item `type: forum|news` thắng; còn lại theo tiện ích.
     static func directKind(itemType: String?, packageId: String) -> ExtensionContentKind {
         let extensionKind = ExtensionContentKind.resolve(packageId: packageId)
@@ -52,6 +52,16 @@ enum ContentDetailRouter {
         let kind = directKind(itemType: itemType, packageId: packageId)
         switch kind {
         case .video:
+            let request = VideoWatchRequest(
+                packageId: packageId,
+                detailUrl: detailUrl,
+                sourceName: sourceName,
+                host: host,
+                title: title,
+                coverUrl: coverUrl
+            )
+            // Phim đã có dấu phim ngắn nhiều tập ⇒ feed dọc của phim (`ContentDetailRouter+ShortFeed`).
+            if openShortDramaIfMarked(request, modelContainer: modelContainer) { return true }
             // Item `short` ⇒ feed dọc một video (`ContentDetailRouter+ShortFeed`); màn có hàng chờ tự dựng feed đủ trước khi
             // tới đây.
             if isShortFeedItem(itemType: itemType, packageId: packageId) {
@@ -64,17 +74,7 @@ enum ContentDetailRouter {
                 }
             }
             AppLogger.shared.log("🎬 [VideoWatch] Mở phim từ danh sách ⇒ màn xem (tiện ích=\(packageId))")
-            VideoWatchPresenter.present(
-                VideoWatchRequest(
-                    packageId: packageId,
-                    detailUrl: detailUrl,
-                    sourceName: sourceName,
-                    host: host,
-                    title: title,
-                    coverUrl: coverUrl
-                ),
-                modelContainer: modelContainer
-            )
+            VideoWatchPresenter.present(request, modelContainer: modelContainer)
             return true
         case .audio:
             AppLogger.shared.log("🎵 [AudioPlayerUI] Mở album từ danh sách ⇒ màn nghe (tiện ích=\(packageId))")

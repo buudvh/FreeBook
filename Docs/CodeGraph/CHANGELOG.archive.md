@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1327] - 2026-12-15
+
+### feat: trình duyệt — thêm "Tìm trong trang" ở ngăn kéo ⋮
+
+- Anh Bửu yêu cầu (plan 2026-12-15 mục 9): ngăn kéo ⋮ của trình duyệt có "Tìm trong trang", dùng thanh tìm sẵn của iOS.
+- `BrowserDrawerMenuContent`: hàng "Tìm trong trang" (icon `doc.text.magnifyingglass`) ở nhóm "Trang này", ngay sau "Dịch trang"; mờ ở Home (không có trang web), như "Sao chép link" / "Chia sẻ".
+- `BypassWebView` (+Actions): `findInPage(_:)` bật `isFindInteractionEnabled` rồi `findInteraction?.presentFindNavigator(showingReplace: false)` trên tab đang xem; `findInteraction` nil ⇒ log `❌`.
+- `BypassBrowserTabStore.makeTab`: bật `isFindInteractionEnabled` cho mọi tab ngay khi tạo.
+- Rủi ro: ngăn kéo nằm ở cửa sổ riêng (không bao giờ làm cửa sổ key) và chạy action ngay khi bắt đầu trượt ra — thanh tìm cần first responder ở cửa sổ chính; theo code thì được, chưa kiểm trên máy.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1326] - 2026-12-15
 
 ### fix: tốc độ tải không tính chương đã có sẵn đi qua tức thì

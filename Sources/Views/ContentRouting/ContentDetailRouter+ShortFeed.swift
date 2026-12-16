@@ -6,6 +6,10 @@ import SwiftUI
 /// (danh sách, Khám phá, Tìm) dựng `ShortFeedLaunch` đủ rồi gọi `openShortFeed`.
 ///
 /// Item `short` của tiện ích truyện / tranh vẫn mở Chi tiết như cũ (plan 2026-12-16 "Không làm").
+///
+/// Phim ngắn nhiều tập (`format: "short"` ở `detail`, dấu theo sách `ShortDramaBookStore`): phim đã có dấu ⇒ mở thẳng
+/// feed dọc của phim (`openShortDramaIfMarked`); chưa có dấu ⇒ màn xem phim, `detail` về thì tự chuyển sang feed
+/// (`VideoWatchHandoffHost`).
 extension ContentDetailRouter {
     /// Item `short` (không phân biệt hoa thường) của tiện ích loại video.
     static func isShortFeedItem(itemType: String?, packageId: String) -> Bool {
@@ -35,6 +39,58 @@ extension ContentDetailRouter {
         }
         ShortFeedPresenter.present(launch, modelContainer: modelContainer)
     }
+
+    /// Phim đã có dấu phim ngắn nhiều tập ⇒ mở feed dọc mỗi tập một trang, đúng tập + giây đã xem, rồi trả `true`. Dấu thắng
+    /// item `type: "short"` (`openIfVideo` xét dấu trước); màn có hàng chờ (danh sách) gọi `openShortFeed` thẳng nên không
+    /// qua đây. Máy chưa có danh sách tập / không trình bày được feed ⇒ màn xem phim (tải mục lục rồi tự chuyển sang feed).
+    /// Màn xem phim hoặc feed đang mở ⇒ `false`: đi lối màn xem như cũ (màn xem tự xét chuyển).
+    static func openShortDramaIfMarked(_ request: VideoWatchRequest, modelContainer: ModelContainer) -> Bool {
+        let context = modelContainer.mainContext
+        let bookId = request.resolveBookId(in: context)
+        guard ShortDramaBookStore.shared.isShortDrama(bookId: bookId) else { return false }
+        // Chạm đúp: lượt trước còn đang dựng feed ⇒ nuốt lượt này (không mở màn xem chồng lên feed).
+        if isOpeningShortDrama { return true }
+        guard !VideoWatchPresenter.hasOpenScreen, !ShortFeedPresenter.hasOpenFeed else { return false }
+        let book = ShortDramaFeedSource.fetchBook(bookId, in: context)
+        let launch = BookContentLaunch(
+            bookId: bookId,
+            extensionPackageId: request.packageId,
+            // Không khớp tập nào ⇒ `prepare` lấy tập đang xem của `Book` / tập đầu.
+            chapterIndex: book?.currentChapterIndex ?? -1,
+            onlineChapters: [],
+            bookTitle: request.title,
+            bookAuthor: nil,
+            bookCoverUrl: request.coverUrl,
+            bookDesc: nil,
+            bookDetailUrl: request.detailUrl,
+            bookSourceName: request.sourceName,
+            initialParagraphIndex: nil,
+            host: request.host
+        )
+        AppLogger.shared.log("🎬 [ShortDrama] Mở phim ngắn nhiều tập từ danh sách ⇒ feed dọc (bookId=\(bookId))")
+        isOpeningShortDrama = true
+        Task { @MainActor in
+            defer { isOpeningShortDrama = false }
+            let openWatch = { VideoWatchPresenter.present(request, modelContainer: modelContainer) }
+            guard let prepared = await ShortDramaFeedSource.prepare(launch: launch, modelContainer: modelContainer) else {
+                openWatch()
+                return
+            }
+            ShortFeedPresenter.present(
+                source: prepared.source,
+                entries: prepared.entries,
+                startId: prepared.startId,
+                modelContainer: modelContainer,
+                onGiveUp: openWatch
+            )
+            // Như `BookContentDestination`: lượt "Mở lại mục gần nhất" lúc khởi động thấy phim này.
+            ReaderSessionRestoreStore.recordOpened(bookId: bookId)
+        }
+        return true
+    }
+
+    /// Có lượt `openShortDramaIfMarked` đang dựng feed (đọc mục lục trên máy).
+    private static var isOpeningShortDrama = false
 
     /// Item `short` không có ngữ cảnh danh sách ⇒ feed một video. `false` ⇒ không phải item `short` có link (chỗ gọi mở
     /// như cũ).

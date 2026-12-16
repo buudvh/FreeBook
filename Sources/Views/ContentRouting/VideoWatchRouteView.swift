@@ -7,6 +7,7 @@ import SwiftUI
 /// Model dựng **một lần** lúc màn hiện (cần `modelContainer` của environment, `init` không có) từ
 /// `VideoWatchRequest(launch:)`: id của launch là id `Book` thật nên dùng nguyên; tập / giây của launch là tập muốn mở.
 /// Tự phát theo công tắc như mọi lối vào; lượt mở lại lúc khởi động vẫn dừng sẵn (`ReaderSessionRestoreStore`).
+/// Phim hoá ra là phim ngắn nhiều tập ⇒ vỏ `VideoWatchHandoffHost` chuyển sang feed dọc ngay trong cover này.
 struct VideoWatchRouteView: View {
     let launch: BookContentLaunch
 
@@ -18,7 +19,7 @@ struct VideoWatchRouteView: View {
             // Màn tự vẽ nền đen (nhạt dần khi thu nhỏ để lộ màn phía sau) ⇒ ở đây chỉ phủ đen trước khi model có.
             Color.black.opacity(model == nil ? 1 : 0).ignoresSafeArea()
             if let model {
-                VideoPlayerScreen(watch: model)
+                VideoWatchHandoffHost(model: model)
             }
         }
         .presentationBackground(.clear)

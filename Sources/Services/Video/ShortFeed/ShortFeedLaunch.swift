@@ -7,11 +7,9 @@ import Foundation
 /// item `short` có link, không thì hàm trả `nil` (chỗ gọi mở như cũ). Feed **không ghi gì** vào thư viện khi vuốt.
 struct ShortFeedLaunch: Sendable {
     enum Mode: Hashable, Sendable {
-        /// Feed item `type: "short"` (`ShortFeedItemsSource`): lặp video, không ghi tiến độ.
+        /// Feed item `type: "short"` (`ShortFeedItemsSource`): lặp video, không ghi tiến độ. Phim ngắn nhiều tập không đi
+        /// launch này: nguồn `ShortDramaFeedSource` dựng từ `BookContentLaunch` (`ShortDramaFeedSource.prepare`).
         case items
-        /// Phim ngắn nhiều tập của một sách (`detail` trả `format: "short"`) — đợt P6 thêm nguồn riêng; presenter hiện chưa
-        /// mở chế độ này (log ❌).
-        case drama(bookId: String)
     }
 
     let packageId: String

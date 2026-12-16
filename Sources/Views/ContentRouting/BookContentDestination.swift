@@ -11,6 +11,9 @@ import SwiftUI
 struct BookContentDestination: View {
     let launch: BookContentLaunch
     @State private var kind: ExtensionContentKind
+    /// Phim ngắn nhiều tập (`ShortDramaBookStore`) — ghim lúc tạo như `kind`: dấu ghi giữa chừng (màn xem phim vừa nhận
+    /// `detail`) không được đổi màn đang mở; màn xem tự chuyển sang feed (`VideoWatchHandoffHost`).
+    @State private var isShortDrama: Bool
 
     init(
         bookId: String,
@@ -38,7 +41,9 @@ struct BookContentDestination: View {
             bookSourceName: bookSourceName,
             initialParagraphIndex: initialParagraphIndex
         )
-        self._kind = State(initialValue: Self.resolveKind(bookId: bookId, packageId: extensionPackageId))
+        let kind = Self.resolveKind(bookId: bookId, packageId: extensionPackageId)
+        self._kind = State(initialValue: kind)
+        self._isShortDrama = State(initialValue: kind == .video && ShortDramaBookStore.shared.isShortDrama(bookId: bookId))
     }
 
     /// Tiện ích đã gỡ và không còn trong catalog (vd cài từ zip) thì không tra được loại. Truyện tranh / phim đã tải
@@ -60,8 +65,13 @@ struct BookContentDestination: View {
         case .comic:
             ComicReaderView(launch: launch)
         case .video:
-            // Màn xem phim (tên, nút, tập, đề xuất…) như lối mở từ danh sách — `VideoWatchRouteView`.
-            VideoWatchRouteView(launch: launch)
+            if isShortDrama {
+                // Phim ngắn nhiều tập: feed dọc mỗi tập một trang, đúng tập + giây đã xem (Kệ, Lịch sử, Bộ sưu tập…).
+                ShortDramaRouteView(launch: launch)
+            } else {
+                // Màn xem phim (tên, nút, tập, đề xuất…) như lối mở từ danh sách — `VideoWatchRouteView`.
+                VideoWatchRouteView(launch: launch)
+            }
         case .audio:
             // Màn nghe (đĩa, danh sách bài, lời) như lối mở từ danh sách — `AudioListenRouteView`.
             AudioListenRouteView(launch: launch)
