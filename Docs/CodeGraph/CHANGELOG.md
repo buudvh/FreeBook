@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1357] - 2026-12-16
+
+### feat: feed video ngắn có hàng chờ khi chạm item short ở danh sách, Khám phá và Tìm (nối trang theo data2)
+
+Đợt P5 của plan reels (2026-12-16): chạm item `type: "short"` của tiện ích video ở ba nhóm màn mở feed dọc với cả hàng chờ, không chỉ một video, và feed tự tải thêm đúng hợp đồng "Short video feed".
+
+- Danh sách (tab trang chủ Khám phá, Thể loại, Xem thêm): `PaginatedNovelLoader.shortFeedCursor` (chỉ đọc) = trang kế + `data2` trang vừa tải ⇒ `.listScript`; theo luật đi tiếp của `ShortFeedPager`, không theo `canLoadMore` (luật ≥ 10 mục / trang không hợp feed); token lặp, hết trang, mục Legado ⇒ `nil`. `DiscoveryNovelsLayoutView` chặn chạm item `short` (opt-in `shortFeedSourceName`) ⇒ `ShortFeedLaunch.list` với mọi item đang hiện + cấu hình bộ lọc danh sách đang dùng (`configJson` đọc được từ ngoài). Trang toàn màn của màn xem phim (`onSelectVideo`) giữ đổi phim tại chỗ.
+- Khám phá: `ExploreRenderContext.onSelectInSection` + `scoped(to:items:token:)` — chạm item mang theo section chứa nó; section tự nạp bọc bằng section gốc (còn `script`) + mọi item đã nạp + `data2` khi là section cuối xếp dọc còn cuộn tiếp. `ExploreSectionsView` mở feed bằng `ShortFeedLaunch.explore` + `exploreContinuations` (section tự nối rồi `more` kiểu `list` từ trang 1). Sửa comment cũ "short mở chi tiết như thường" ở `ExploreItem` / `ExploreSectionsView`.
+- Tìm: `SearchView+ShortFeed` (mới) + một dòng `.shortFeedListContext` ở `SearchView`. Tìm một nguồn ⇒ hàng chờ là kết quả của nguồn đó, nối trang bằng `searchPaging` (`.search`, từ khoá đã tìm, trang `pagesLoaded + 1`). Tìm tất cả nguồn ⇒ chỉ item `short` cùng tiện ích với mục chạm, không tự tải thêm. Mục chạm tra theo `ExtensionItemResult.id`; không thấy ⇒ feed một video như cũ.
+
 ## [1.3.1356] - 2026-12-16
 
 ### feat: chạm item short của tiện ích video mở feed dọc (router, ContentDetailLink, ngữ cảnh danh sách)
@@ -374,14 +384,4 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - `BypassWebView` (+Actions): `findInPage(_:)` bật `isFindInteractionEnabled` rồi `findInteraction?.presentFindNavigator(showingReplace: false)` trên tab đang xem; `findInteraction` nil ⇒ log `❌`.
 - `BypassBrowserTabStore.makeTab`: bật `isFindInteractionEnabled` cho mọi tab ngay khi tạo.
 - Rủi ro: ngăn kéo nằm ở cửa sổ riêng (không bao giờ làm cửa sổ key) và chạy action ngay khi bắt đầu trượt ra — thanh tìm cần first responder ở cửa sổ chính; theo code thì được, chưa kiểm trên máy.
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1326] - 2026-12-15
-
-### fix: tốc độ tải không tính chương đã có sẵn đi qua tức thì
-
-- Sửa tiếp việc "tab Tải hiện tốc độ tải và thời gian còn lại" (3d507ce0), phát hiện khi soát lại: tải tiếp một tác vụ (sau khi tắt app, hoặc truyện đã đọc nhiều chương) thì các chương đã có trong kho đi qua gần như tức thì — vd 150 chương trong 2 s rồi mới tải thật ~4 chương/phút ⇒ bộ đo báo "~300 chương/phút · còn <1 phút" suốt cửa sổ 3 phút.
-- `DownloadRateEstimator.record`: bước tới cách bước trước < 0,15 s (`instantStepGap`) coi là chương có sẵn ⇒ không tính là đã tải: dời mọi mẫu lên đúng phần tiến độ đó, mốc cuối lấy thời điểm này (dãy chỉ có mốc đầu thì thời gian của loạt có sẵn cũng không bị tính).
-- Đính chính thân commit trước: tốc độ tính tới "bây giờ" nhưng màn hình chỉ vẽ lại khi tiến độ đổi ⇒ lúc tải đứng, dòng chữ giữ số cũ tới bước kế (ghi trong doc của type).
-- Rủi ro: nguồn thật sự nhanh hơn ~400 chương/phút cũng bị coi là chương có sẵn ⇒ không hiện ước tính (tác vụ xong rất nhanh nên ít ảnh hưởng).
 - Chưa build (Windows), chưa thử máy.

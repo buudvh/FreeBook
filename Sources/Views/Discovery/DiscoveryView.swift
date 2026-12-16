@@ -357,6 +357,7 @@ struct DiscoveryView: View {
                                                     selectedCategoryId: $selectedCategoryId,
                                                     scrollAnchors: scrollAnchors,
                                                     packageId: extPackageId,
+                                                    sourceName: extSourceName,
                                                     onSelectNovel: openNovel
                                                 )
                                                 .nsfwCoverContext(ExtensionNsfwCache.shared.isNsfw(ext)) // "Mờ bìa NSFW"

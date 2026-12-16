@@ -46,7 +46,13 @@ struct ExploreLazySectionView: View {
             case .loaded:
                 if !items.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        ExploreSectionView(section: filledSection, context: context, onSelectMore: onSelectMore)
+                        // Bọc bằng section **gốc** (`filledSection` không mang `script`) + mọi item đã nạp + token trang
+                        // kế khi section cuộn tiếp ⇒ feed video ngắn đi tiếp đúng các trang của section.
+                        ExploreSectionView(
+                            section: filledSection,
+                            context: context.scoped(to: section, items: items, token: canScrollOn ? nextPage : nil),
+                            onSelectMore: onSelectMore
+                        )
                         if canScrollOn {
                             // Nhãn `onAppear:` bắt buộc: closure đuôi không nhãn bị Swift 5 khớp ngược vào `onRetry`
                             // (cảnh báo "backward matching…") ⇒ cuộn tới cuối không bao giờ nạp trang 2.

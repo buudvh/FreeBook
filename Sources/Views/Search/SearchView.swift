@@ -195,6 +195,7 @@ struct SearchView: View {
                 packageId: selectedExtension?.packageId,
                 isEnabled: !searchAllSources && changeSourceTargetBook == nil && kindScopePackageId == nil
             )
+            .shortFeedListContext(searchShortFeedContext) // item `short` ⇒ feed dọc có hàng chờ (`SearchView+ShortFeed`)
 
             if isChangingSource {
                 Color.black.opacity(0.4)

@@ -130,6 +130,8 @@ struct CategoryNovelsListView: View {
                     ),
                     forumNewsKind: ExtensionContentKind.resolve(packageId: extensionPackageId),
                     packageId: extensionPackageId,
+                    // Item `short` ⇒ feed dọc có hàng chờ; trang của màn xem phim (`onSelectVideo`) giữ đổi phim tại chỗ.
+                    shortFeedSourceName: onSelectVideo == nil ? sourceName : nil,
                     onSelectNovel: { novel in
                         if let onSelectVideo, ContentDetailRouter.isVideo(packageId: extensionPackageId) {
                             onSelectVideo(novel)

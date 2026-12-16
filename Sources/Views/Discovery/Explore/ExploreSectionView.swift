@@ -73,21 +73,23 @@ struct ExploreSectionView: View {
 
     @ViewBuilder
     private var content: some View {
+        // Chạm item mang theo section (feed video ngắn); section tự nạp đã bọc sẵn bằng item + token của nó.
+        let sectionContext = context.scoped(to: section)
         switch section.kind {
         case .banner:
-            ExploreBannerView(items: section.items, context: context)
+            ExploreBannerView(items: section.items, context: sectionContext)
         case .horizontalList:
-            ExploreHorizontalListView(items: section.items, shape: section.shape, context: context)
+            ExploreHorizontalListView(items: section.items, shape: section.shape, context: sectionContext)
         case .grid:
-            ExploreGridView(items: section.items, shape: section.shape, context: context)
+            ExploreGridView(items: section.items, shape: section.shape, context: sectionContext)
         case .list:
-            ExploreListView(items: section.items, shape: section.shape, context: context)
+            ExploreListView(items: section.items, shape: section.shape, context: sectionContext)
         case .ranking:
-            ExploreRankingView(items: section.items, shape: section.shape, context: context)
+            ExploreRankingView(items: section.items, shape: section.shape, context: sectionContext)
         case .chip:
-            ExploreChipRowView(items: section.items, context: context)
+            ExploreChipRowView(items: section.items, context: sectionContext)
         case .newsHero, .newsList, .boardList, .threadList:
-            ExploreForumNewsSectionView(kind: section.kind, items: section.items, context: context)
+            ExploreForumNewsSectionView(kind: section.kind, items: section.items, context: sectionContext)
         }
     }
 }

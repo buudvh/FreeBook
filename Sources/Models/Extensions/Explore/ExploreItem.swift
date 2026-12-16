@@ -18,7 +18,8 @@ struct ExploreItem: Identifiable, Hashable, Sendable {
     let tag: String
     /// Nguyên văn: `""` khi script không trả `host` (nơi mở chi tiết tự rơi về `source`).
     let host: String
-    /// Loại nội dung (`stream`, `short`, rỗng…), chữ thường. Hiện mọi loại đều mở chi tiết như thường.
+    /// Loại nội dung (`stream`, `short`, rỗng…), chữ thường. Item `short` của tiện ích video (mở bằng `link` / action
+    /// `detail`) ⇒ feed video ngắn dọc (`ExploreSectionsView.openShortFeed`); loại khác ⇒ chạm như thường.
     let type: String
     /// `nil` ⇒ chạm mở chi tiết theo `link`.
     let action: ExploreAction?

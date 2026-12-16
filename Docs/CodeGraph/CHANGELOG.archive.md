@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1326] - 2026-12-15
+
+### fix: tốc độ tải không tính chương đã có sẵn đi qua tức thì
+
+- Sửa tiếp việc "tab Tải hiện tốc độ tải và thời gian còn lại" (3d507ce0), phát hiện khi soát lại: tải tiếp một tác vụ (sau khi tắt app, hoặc truyện đã đọc nhiều chương) thì các chương đã có trong kho đi qua gần như tức thì — vd 150 chương trong 2 s rồi mới tải thật ~4 chương/phút ⇒ bộ đo báo "~300 chương/phút · còn <1 phút" suốt cửa sổ 3 phút.
+- `DownloadRateEstimator.record`: bước tới cách bước trước < 0,15 s (`instantStepGap`) coi là chương có sẵn ⇒ không tính là đã tải: dời mọi mẫu lên đúng phần tiến độ đó, mốc cuối lấy thời điểm này (dãy chỉ có mốc đầu thì thời gian của loạt có sẵn cũng không bị tính).
+- Đính chính thân commit trước: tốc độ tính tới "bây giờ" nhưng màn hình chỉ vẽ lại khi tiến độ đổi ⇒ lúc tải đứng, dòng chữ giữ số cũ tới bước kế (ghi trong doc của type).
+- Rủi ro: nguồn thật sự nhanh hơn ~400 chương/phút cũng bị coi là chương có sẵn ⇒ không hiện ước tính (tác vụ xong rất nhanh nên ít ảnh hưởng).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1325] - 2026-12-15
 
 ### feat: truyện tranh — ảnh phóng to có nút Lưu vào Ảnh và Chia sẻ

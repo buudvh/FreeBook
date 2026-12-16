@@ -9,7 +9,8 @@ struct ExploreRenderContext {
     let textStore: ExtensionTextTranslationStore
     /// Cỡ từng bố cục theo loại nguồn (`ExploreLayoutSizePreferences`).
     var sizes: ExploreLayoutSizes = .default
-    let onSelect: (ExploreItem) -> Void
+    /// Chạm item. Bản đã `scoped(to:items:token:)` gọi `onSelectInSection` kèm section chứa item.
+    var onSelect: (ExploreItem) -> Void
     /// Nguồn âm thanh / phim ⇒ item mở được có ⋮ "Thêm vào playlist / Thêm vào kệ" (1.3.810); `nil` với truyện chữ /
     /// truyện tranh.
     var playlist: PlaylistListAddContext? = nil
@@ -17,6 +18,22 @@ struct ExploreRenderContext {
     var packageId: String = ""
     /// Nạp một trang của section tự nạp (`script` + `input`, token trang `""` = trang đầu). `nil` ⇒ section tự nạp hiện rỗng.
     var loadSection: ((ExploreSection, String) async throws -> (items: [ExploreItem], next: String?))? = nil
+    /// Chạm item **kèm section chứa nó** — feed video ngắn dọc (reels) dựng hàng chờ từ đây: (item, section gốc, các item
+    /// đang hiện của section, `data2` trang kế khi section tự nạp còn cuộn tiếp được). Trang đặt; view section gắn vào
+    /// `onSelect` bằng `scoped(to:items:token:)`. `nil` ⇒ chỉ có `onSelect`.
+    var onSelectInSection: ((ExploreItem, ExploreSection, [ExploreItem], String?) -> Void)? = nil
+
+    /// Bản context của **một section**: `onSelect` gọi `onSelectInSection` kèm `section` (bản gốc — còn `script` / `input`
+    /// cho nối trang), `items` (mặc định `section.items`) và `token`. Bản trả về không còn `onSelectInSection` ⇒ gọi lại
+    /// lần nữa không đổi gì: section tự nạp bọc trước bằng item + token của nó, `ExploreSectionView` bên trong không đè.
+    func scoped(to section: ExploreSection, items: [ExploreItem]? = nil, token: String? = nil) -> ExploreRenderContext {
+        guard let onSelectInSection else { return self }
+        let sectionItems = items ?? section.items
+        var copy = self
+        copy.onSelect = { onSelectInSection($0, section, sectionItems, token) }
+        copy.onSelectInSection = nil
+        return copy
+    }
 
     /// Referer gửi kèm khi tải bìa: host của item → `source` của tiện ích (nhiều CDN trả 403 khi thiếu Referer).
     /// Truyền nguyên văn; `RemoteCoverImage` tự chuẩn hoá về origin.

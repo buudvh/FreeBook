@@ -49,7 +49,13 @@ struct DiscoveryNovelsLayoutView: View {
     var forumNewsKind: ExtensionContentKind? = nil
     /// Tiện ích của danh sách — dấu "đã đọc" của hàng diễn đàn / tin tức.
     var packageId: String = ""
+    /// Tên nguồn cho feed video ngắn dọc (reels): khác `nil` ⇒ chạm item `type: "short"` của tiện ích video (`packageId`)
+    /// mở feed với mọi item `short` của danh sách + trang kế (`loader.shortFeedCursor`), không qua `onSelectNovel`. `nil` ⇒
+    /// chạm như cũ (trang toàn màn của màn xem phim đổi phim tại chỗ).
+    var shortFeedSourceName: String? = nil
     let onSelectNovel: (ExtensionItemResult) -> Void
+    /// Container cho feed video ngắn (`ContentDetailRouter.openShortFeed`).
+    @Environment(\.modelContext) private var modelContext
     /// "Mở link lỗi" ở chân danh sách khi trang kế lỗi (1.3.1277); đóng trình duyệt ⇒ chép cookie rồi tải lại trang kế.
     @State private var openingErrorLink: SourceErrorLink?
 
@@ -65,6 +71,7 @@ struct DiscoveryNovelsLayoutView: View {
         playlistContext: PlaylistListAddContext? = nil,
         forumNewsKind: ExtensionContentKind? = nil,
         packageId: String = "",
+        shortFeedSourceName: String? = nil,
         onSelectNovel: @escaping (ExtensionItemResult) -> Void
     ) {
         _loader = ObservedObject(wrappedValue: loader)
@@ -78,6 +85,7 @@ struct DiscoveryNovelsLayoutView: View {
         self.playlistContext = playlistContext
         self.forumNewsKind = forumNewsKind
         self.packageId = packageId
+        self.shortFeedSourceName = shortFeedSourceName
         self.onSelectNovel = onSelectNovel
     }
 
@@ -114,7 +122,7 @@ struct DiscoveryNovelsLayoutView: View {
         // mới dựng lại mọi hàng + bìa.
         ForEach(loader.novels, id: \.link) { novel in
             Button {
-                onSelectNovel(novel)
+                select(novel)
             } label: {
                 rowLabel(novel)
                 .padding(.trailing, playlistContext == nil ? 0 : 24)
@@ -165,7 +173,7 @@ struct DiscoveryNovelsLayoutView: View {
                     // được ô chưa dựng, và nạp lại không dựng lại ô (bìa) của truyện vẫn còn trong danh sách.
                     ForEach(loader.novels, id: \.link) { novel in
                         Button {
-                            onSelectNovel(novel)
+                            select(novel)
                         } label: {
                             DiscoveryNovelGridCardView(
                                 item: novel,
@@ -210,6 +218,26 @@ struct DiscoveryNovelsLayoutView: View {
     }
 
     // MARK: - Dùng chung
+
+    /// Chạm một mục: item `short` của tiện ích video (khi màn bật `shortFeedSourceName`) ⇒ feed dọc với hàng chờ là mọi
+    /// item `short` đang hiện + nối trang từ trang kế bằng đúng cấu hình bộ lọc danh sách đang dùng; còn lại (hoặc không
+    /// dựng được hàng chờ) ⇒ `onSelectNovel` như cũ.
+    private func select(_ novel: ExtensionItemResult) {
+        if let sourceName = shortFeedSourceName, !packageId.isEmpty,
+           ContentDetailRouter.isShortFeedItem(itemType: novel.type, packageId: packageId),
+           let launch = ShortFeedLaunch.list(
+               items: loader.novels,
+               tapped: novel,
+               packageId: packageId,
+               sourceName: sourceName,
+               continuation: loader.shortFeedCursor,
+               configJson: loader.configJson
+           ) {
+            ContentDetailRouter.openShortFeed(launch, modelContainer: modelContext.container)
+            return
+        }
+        onSelectNovel(novel)
+    }
 
     /// Lỗi trang kế (hết lượt tự thử) ⇒ "Thử lại"; còn trang ⇒ vòng xoay; hết trang ⇒ "Đã hết · N …".
     private var footerPhase: LoadMoreFooter.Phase? {

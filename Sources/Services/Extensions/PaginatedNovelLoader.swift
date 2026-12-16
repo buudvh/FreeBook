@@ -24,11 +24,16 @@ final class PaginatedNovelLoader: ObservableObject {
     private let downloadUrl: String
     private let scriptFileName: String
     private let input: String
-    /// Đổi qua `reset(configJson:)` khi người dùng áp dụng bộ lọc của tiện ích.
-    private var configJson: String
+    /// Đổi qua `reset(configJson:)` khi người dùng áp dụng bộ lọc của tiện ích. Đọc được từ ngoài để feed video ngắn nối
+    /// trang bằng đúng cấu hình danh sách đang dùng (`DiscoveryNovelsLayoutView`).
+    private(set) var configJson: String
 
     private var currentPage = 1
     private var nextPageUrl: String?
+    /// Token (`pageUrl`) đã gửi cho trang vừa tải — trang 1 là `nil`; `shortFeedCursor` nhận ra nguồn trả lại token cũ.
+    private var loadedPageToken: String?
+    /// Trang vừa tải có mục (trước lọc trùng) — danh sách chỉ phân trang bằng `{0}` thì feed đi tiếp khi trang còn mục.
+    private var loadedPageHadResults = false
     private var retryCount = 0
     /// Tăng mỗi lần `reset(configJson:)`: lượt tải của danh sách cũ về muộn thì bỏ, không chèn vào danh sách mới.
     private var generation = 0
@@ -54,6 +59,23 @@ final class PaginatedNovelLoader: ObservableObject {
     /// Legado (biểu thức `{{…}}` có nhắc tới `page`).
     nonisolated static func hasPagePlaceholder(_ input: String) -> Bool {
         input.contains("{0}") || input.range(of: #"\{\{[^}]*page"#, options: .regularExpression) != nil
+    }
+
+    /// Con trỏ nối trang cho feed video ngắn dọc (reels, `ShortFeedLaunch.list(continuation:)`), **chỉ đọc**: trang kế
+    /// (`currentPage + 1`) + `data2` của trang vừa tải. Theo luật đi tiếp của `ShortFeedPager`, **không** theo `canLoadMore`
+    /// (luật `>= 10` mục / trang không hợp feed — trang short hay ít mục):
+    /// - còn token khác rỗng và khác token vừa gửi ⇒ nối bằng token;
+    /// - không token nhưng `input` có chỗ cắm số trang và trang vừa tải có mục ⇒ nối bằng số trang (`token: nil`);
+    /// - còn lại (chưa có trang nào, hết trang, token lặp, mục khám phá Legado — feed không làm Legado) ⇒ `nil`.
+    var shortFeedCursor: ShortFeedPageSource? {
+        guard !novels.isEmpty, scriptFileName != SourceRuntime.legadoExploreScriptName else { return nil }
+        let page = currentPage + 1
+        if let token = ExtensionHostResolver.nonEmpty(nextPageUrl) {
+            guard token != loadedPageToken else { return nil }
+            return .listScript(script: scriptFileName, input: input, page: page, token: token)
+        }
+        guard nextPageUrl == nil, loadedPageHadResults, Self.hasPagePlaceholder(input) else { return nil }
+        return .listScript(script: scriptFileName, input: input, page: page, token: nil)
     }
 
     func loadInitial() async {
@@ -84,6 +106,8 @@ final class PaginatedNovelLoader: ObservableObject {
         generation &+= 1
         novels = []
         nextPageUrl = nil
+        loadedPageToken = nil
+        loadedPageHadResults = false
         currentPage = 1
         canLoadMore = false
         isLoadingMore = false
@@ -137,6 +161,8 @@ final class PaginatedNovelLoader: ObservableObject {
             }
 
             nextPageUrl = nextPage
+            loadedPageToken = pageUrl
+            loadedPageHadResults = !results.isEmpty
             currentPage = page
             if scriptFileName == SourceRuntime.legadoExploreScriptName {
                 // Mục khám phá Legado: chỉ tin `nextPage` của runtime (đã xét chỗ cắm trang), và dừng khi trang không thêm

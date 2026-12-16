@@ -18,6 +18,9 @@ struct DiscoveryCategoryTabView: View {
     let scrollAnchors: DiscoveryScrollAnchorStore
     /// Tiện ích/nguồn của tab — nguồn Legado thì cookie của trình duyệt "Mở link lỗi" được gộp vào kho của nguồn.
     let packageId: String?
+    /// Tên nguồn ⇒ chạm item `short` của tiện ích video mở feed dọc có hàng chờ (`DiscoveryNovelsLayoutView`); `nil` ⇒ chạm
+    /// như cũ.
+    let sourceName: String?
     let onSelectNovel: (ExtensionItemResult) -> Void
     /// Container cho ⋮ "Thêm vào playlist / Thêm vào kệ" của item nguồn âm thanh / phim.
     @Environment(\.modelContext) private var modelContext
@@ -42,6 +45,7 @@ struct DiscoveryCategoryTabView: View {
         selectedCategoryId: Binding<String>,
         scrollAnchors: DiscoveryScrollAnchorStore,
         packageId: String? = nil,
+        sourceName: String? = nil,
         onSelectNovel: @escaping (ExtensionItemResult) -> Void
     ) {
         self.category = category
@@ -53,6 +57,7 @@ struct DiscoveryCategoryTabView: View {
         self._selectedCategoryId = selectedCategoryId
         self.scrollAnchors = scrollAnchors
         self.packageId = packageId
+        self.sourceName = sourceName
         self.onSelectNovel = onSelectNovel
         _loader = StateObject(wrappedValue: PaginatedNovelLoader(
             localPath: localPath,
@@ -132,6 +137,7 @@ struct DiscoveryCategoryTabView: View {
                         playlistContext: PlaylistListAddContext.make(packageId: packageId, modelContainer: modelContext.container),
                         forumNewsKind: packageId.map { ExtensionContentKind.resolve(packageId: $0) },
                         packageId: packageId ?? "",
+                        shortFeedSourceName: sourceName,
                         onSelectNovel: onSelectNovel
                     )
                     // Neo có thể được đặt lúc dữ liệu chưa nạp xong, nên phải thử lại khi danh sách

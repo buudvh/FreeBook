@@ -8,8 +8,10 @@ import SwiftUI
 /// - Điều hướng đẩy lên `DiscoveryView` qua hai callback, dùng chung route chi tiết và màn danh sách phân trang
 ///   (`CategoryNovelsListView`) với các tab cũ.
 /// - Item không có action ⇒ chi tiết theo `link`; action `detail` ⇒ chi tiết theo `input`; action `list` ⇒ màn danh
-///   sách; action lạ ⇒ không làm gì. Item `stream`/`short` mở chi tiết như thường (chưa làm feed short / mở thẳng
-///   trình phát).
+///   sách; action lạ ⇒ không làm gì. Phim / âm thanh / chủ đề / bài báo mở thẳng màn của nó qua `onSelectNovel` (router).
+/// - Item `short` (mở bằng `link` hoặc action `detail`) của tiện ích video ⇒ **feed video ngắn dọc** (hợp đồng "Short
+///   video feed"): hàng chờ = item `short` của section, nối tiếp các trang của section tự nạp (nếu cuộn tiếp được) rồi
+///   danh sách `more` kiểu `list` từ trang 1 (`ShortFeedLaunch.exploreContinuations`) — `openShortFeed(_:in:items:token:)`.
 struct ExploreSectionsView: View {
     /// Script giả đánh dấu tab "Trang chủ" dạng section trong `homeItems` của `DiscoveryView`.
     private static let tabScript = "__explore__"
@@ -58,6 +60,10 @@ struct ExploreSectionsView: View {
                     localPath: ext.localPath, downloadUrl: ext.downloadUrl, configJson: ext.configJson,
                     section: section, page: page
                 )
+            },
+            onSelectInSection: { item, section, items, token in
+                if openShortFeed(item, in: section, items: items, token: token) { return }
+                handleTap(item)
             }
         )
         ScrollView(.vertical, showsIndicators: false) {
@@ -217,6 +223,22 @@ struct ExploreSectionsView: View {
         case .unsupported:
             AppLogger.shared.log("⚠️ [ExploreSectionsView] Bỏ qua action kiểu '\(action.rawType)' của mục \(item.name)")
         }
+    }
+
+    /// Item `short` của tiện ích video ⇒ feed dọc với hàng chờ của section chứa nó; `false` ⇒ không phải item `short` mở chi
+    /// tiết được (action `list` / `explore`, link rỗng…) hoặc tiện ích không phải loại video — chỗ gọi xử lý như cũ.
+    private func openShortFeed(_ item: ExploreItem, in section: ExploreSection, items: [ExploreItem], token: String?) -> Bool {
+        guard ContentDetailRouter.isShortFeedItem(itemType: item.type, packageId: ext.packageId),
+              let launch = ShortFeedLaunch.explore(
+                  items: items,
+                  tapped: item,
+                  packageId: ext.packageId,
+                  sourceName: ext.name,
+                  continuations: ShortFeedLaunch.exploreContinuations(section: section, sectionToken: token),
+                  configJson: ext.configJson
+              ) else { return false }
+        ContentDetailRouter.openShortFeed(launch, modelContainer: modelContext.container)
+        return true
     }
 
     private func openDetail(_ item: ExploreItem, url: String) {
