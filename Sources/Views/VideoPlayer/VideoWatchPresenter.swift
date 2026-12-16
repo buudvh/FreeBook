@@ -57,6 +57,13 @@ final class VideoWatchPresenter {
         present(request, modelContainer: modelContainer, animated: animated, completion: completion)
     }
 
+    /// Màn xem do presenter này trình bày đang mở (không tính màn của router). Feed video ngắn tránh mở đè lên nó: nút ⓘ
+    /// của feed gọi `present` ⇒ đóng màn xem cũ ⇒ feed nằm trên bị đóng theo (`ContentDetailRouter+ShortFeed`).
+    static var hasOpenScreen: Bool {
+        guard let host = shared.hostController else { return false }
+        return host.presentingViewController != nil && !host.isBeingDismissed
+    }
+
     /// `VideoPlayerScreen` của router báo hiện / ẩn (chỉ màn không do presenter trình bày).
     static func noteCoverScreen(_ model: VideoWatchModel, isVisible: Bool) {
         if isVisible {

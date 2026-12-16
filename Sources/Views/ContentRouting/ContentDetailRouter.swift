@@ -52,6 +52,17 @@ enum ContentDetailRouter {
         let kind = directKind(itemType: itemType, packageId: packageId)
         switch kind {
         case .video:
+            // Item `short` ⇒ feed dọc một video (`ContentDetailRouter+ShortFeed`); màn có hàng chờ tự dựng feed đủ trước khi
+            // tới đây.
+            if isShortFeedItem(itemType: itemType, packageId: packageId) {
+                let item = ExtensionItemResult(
+                    name: title ?? "", author: author ?? "", cover: coverUrl ?? "", link: detailUrl, host: host ?? "",
+                    type: itemType ?? ""
+                )
+                if openSingleShortFeed(item, packageId: packageId, sourceName: sourceName, modelContainer: modelContainer) {
+                    return true
+                }
+            }
             AppLogger.shared.log("🎬 [VideoWatch] Mở phim từ danh sách ⇒ màn xem (tiện ích=\(packageId))")
             VideoWatchPresenter.present(
                 VideoWatchRequest(

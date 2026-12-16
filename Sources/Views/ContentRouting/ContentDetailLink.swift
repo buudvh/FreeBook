@@ -12,11 +12,13 @@ struct ContentDetailLink<Label: View>: View {
     @ViewBuilder let label: () -> Label
 
     @Environment(\.modelContext) private var modelContext
+    /// Màn danh sách đặt (`.shortFeedListContext`) ⇒ item `short` mở feed với cả hàng chờ của màn.
+    @Environment(\.shortFeedListContext) private var shortFeedListContext
 
     var body: some View {
         if ContentDetailRouter.opensDirectly(item: item, packageId: packageId) {
             Button {
-                ContentDetailRouter.openIfVideo(item, packageId: packageId, sourceName: sourceName, modelContainer: modelContext.container)
+                open()
             } label: {
                 label()
             }
@@ -31,5 +33,15 @@ struct ContentDetailLink<Label: View>: View {
                 label()
             }
         }
+    }
+
+    private func open() {
+        let container = modelContext.container
+        if ContentDetailRouter.isShortFeedItem(itemType: item.type, packageId: packageId),
+           let launch = shortFeedListContext?.makeLaunch(item) {
+            ContentDetailRouter.openShortFeed(launch, modelContainer: container)
+            return
+        }
+        ContentDetailRouter.openIfVideo(item, packageId: packageId, sourceName: sourceName, modelContainer: container)
     }
 }

@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1325] - 2026-12-15
+
+### feat: truyện tranh — ảnh phóng to có nút Lưu vào Ảnh và Chia sẻ
+
+- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 4): trình xem ảnh phóng to của truyện tranh có "Lưu vào Ảnh" (dùng `BrowserPhotoSaver`) và "Chia sẻ" (`ShareSheet`, không `ShareLink`); byte ảnh lấy từ cache sẵn có; lưu xong báo toast.
+- `ComicZoomScreen`: trình xem bọc trong `ZStack(alignment: .topLeading)` (trình xem tràn màn, nút nằm trong vùng an toàn); góc trên trái hai viên tròn 38pt cùng kiểu nút đóng UIKit góc phải (nền đen 55 %, icon trắng 17pt nửa đậm): `square.and.arrow.down` "Lưu vào Ảnh", `square.and.arrow.up` "Chia sẻ". Đang lấy ảnh / đang lưu ⇒ khoá hai nút.
+- Ảnh gốc (`fullResolutionImage`): `ComicImageLoader.shared.data(for:)` — tra cache đĩa trước (màn đọc đã ghi byte trang khi hiện; truyện tải offline đọc file), chỉ khi cache đã bị dọn mới tải lại từ nguồn; lỗi / không giải mã được ⇒ dùng bản đang hiện (đã thu nhỏ theo bề ngang màn). Ảnh lưu / chia sẻ không kèm lớp dịch.
+- Lưu: `BrowserPhotoSaver.save` ⇒ toast "Đã lưu ảnh vào Ảnh"; lỗi (kể cả không cho quyền) ⇒ toast "Không lưu được ảnh — kiểm tra quyền Ảnh trong Cài đặt" + log ❌. Chia sẻ: `.sheet(item:)` với `ShareSheet` (dùng lại `BrowserShareRequest` làm item), gắn ở cụm nút chứ không chồng lên `.sheet` Dịch của cùng view.
+- `project.yml`: câu xin quyền thêm ảnh (`NSPhotoLibraryAddUsageDescription`) trước chỉ nhắc trình duyệt ⇒ thêm "ảnh truyện tranh đang phóng to".
+- Rủi ro: hai nút góc trên trái che một góc nhỏ của ảnh / lớp dịch (chạm khối dịch dưới nút không được); trang webtoon rất dài giải mã đủ cỡ khi lưu tốn RAM một lúc.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1324] - 2026-12-15
 
 ### feat: tab Tải hiện tốc độ tải và thời gian còn lại của tác vụ tải truyện

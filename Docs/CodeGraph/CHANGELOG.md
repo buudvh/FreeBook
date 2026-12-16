@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1356] - 2026-12-16
+
+### feat: chạm item short của tiện ích video mở feed dọc (router, ContentDetailLink, ngữ cảnh danh sách)
+
+Plan reels đợt P4.
+- `ContentDetailRouter.openIfVideo`: item `type: "short"` của tiện ích loại video ⇒ feed dọc một video (`ContentDetailRouter+ShortFeed`), không mở màn xem phim. Item `short` của tiện ích truyện / tranh vẫn mở Chi tiết như cũ.
+- `ShortFeedListContext` (environment, `.shortFeedListContext(_:)`): màn danh sách đặt hàm dựng `ShortFeedLaunch` ⇒ `ContentDetailLink` chạm item `short` mở feed với cả hàng chờ và nguồn nối trang. Màn chưa đặt ⇒ feed một video.
+- Màn xem phim của `VideoWatchPresenter` đang mở bên dưới (`hasOpenScreen`) ⇒ mở video ngắn ở màn xem thay cho feed. Nút ⓘ của feed đóng màn xem cũ trước khi mở màn mới, nên feed nằm trên sẽ bị đóng theo.
+- Không thêm `onDismiss` cho `VideoWatchPresenter`: vỏ feed tự dò màn che đóng.
+
 ## [1.3.1355] - 2026-12-16
 
 ### feat: feed video ngắn dọc (reels) — bộ máy phát, màn vuốt, TTS dừng không tắt phiên khi feed phát
@@ -374,16 +384,4 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - `DownloadRateEstimator.record`: bước tới cách bước trước < 0,15 s (`instantStepGap`) coi là chương có sẵn ⇒ không tính là đã tải: dời mọi mẫu lên đúng phần tiến độ đó, mốc cuối lấy thời điểm này (dãy chỉ có mốc đầu thì thời gian của loạt có sẵn cũng không bị tính).
 - Đính chính thân commit trước: tốc độ tính tới "bây giờ" nhưng màn hình chỉ vẽ lại khi tiến độ đổi ⇒ lúc tải đứng, dòng chữ giữ số cũ tới bước kế (ghi trong doc của type).
 - Rủi ro: nguồn thật sự nhanh hơn ~400 chương/phút cũng bị coi là chương có sẵn ⇒ không hiện ước tính (tác vụ xong rất nhanh nên ít ảnh hưởng).
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1325] - 2026-12-15
-
-### feat: truyện tranh — ảnh phóng to có nút Lưu vào Ảnh và Chia sẻ
-
-- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 4): trình xem ảnh phóng to của truyện tranh có "Lưu vào Ảnh" (dùng `BrowserPhotoSaver`) và "Chia sẻ" (`ShareSheet`, không `ShareLink`); byte ảnh lấy từ cache sẵn có; lưu xong báo toast.
-- `ComicZoomScreen`: trình xem bọc trong `ZStack(alignment: .topLeading)` (trình xem tràn màn, nút nằm trong vùng an toàn); góc trên trái hai viên tròn 38pt cùng kiểu nút đóng UIKit góc phải (nền đen 55 %, icon trắng 17pt nửa đậm): `square.and.arrow.down` "Lưu vào Ảnh", `square.and.arrow.up` "Chia sẻ". Đang lấy ảnh / đang lưu ⇒ khoá hai nút.
-- Ảnh gốc (`fullResolutionImage`): `ComicImageLoader.shared.data(for:)` — tra cache đĩa trước (màn đọc đã ghi byte trang khi hiện; truyện tải offline đọc file), chỉ khi cache đã bị dọn mới tải lại từ nguồn; lỗi / không giải mã được ⇒ dùng bản đang hiện (đã thu nhỏ theo bề ngang màn). Ảnh lưu / chia sẻ không kèm lớp dịch.
-- Lưu: `BrowserPhotoSaver.save` ⇒ toast "Đã lưu ảnh vào Ảnh"; lỗi (kể cả không cho quyền) ⇒ toast "Không lưu được ảnh — kiểm tra quyền Ảnh trong Cài đặt" + log ❌. Chia sẻ: `.sheet(item:)` với `ShareSheet` (dùng lại `BrowserShareRequest` làm item), gắn ở cụm nút chứ không chồng lên `.sheet` Dịch của cùng view.
-- `project.yml`: câu xin quyền thêm ảnh (`NSPhotoLibraryAddUsageDescription`) trước chỉ nhắc trình duyệt ⇒ thêm "ảnh truyện tranh đang phóng to".
-- Rủi ro: hai nút góc trên trái che một góc nhỏ của ảnh / lớp dịch (chạm khối dịch dưới nút không được); trang webtoon rất dài giải mã đủ cỡ khi lưu tốn RAM một lúc.
 - Chưa build (Windows), chưa thử máy.
