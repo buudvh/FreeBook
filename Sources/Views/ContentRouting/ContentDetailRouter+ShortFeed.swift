@@ -17,32 +17,33 @@ extension ContentDetailRouter {
         return directKind(itemType: itemType, packageId: packageId) == .video
     }
 
-    /// Mở feed từ một launch đã dựng. Màn xem phim (của `VideoWatchPresenter`) đang mở bên dưới ⇒ mở màn xem như cũ thay
-    /// cho feed: nút ⓘ của feed đóng màn xem cũ trước khi mở màn mới, feed nằm trên sẽ bị đóng theo.
+    /// Mở feed từ một launch đã dựng.
+    /// - Mục được chạm là phim đã có dấu phim ngắn nhiều tập ⇒ feed tập của phim đó (`openShortDramaIfMarked`), không phải
+    ///   feed item — màn có hàng chờ (danh sách, Khám phá, Tìm) gọi thẳng hàm này, không qua `openIfVideo`.
+    /// - Màn xem phim (của `VideoWatchPresenter`) đang mở bên dưới ⇒ mở màn xem như cũ thay cho feed: nút ⓘ của feed đóng
+    ///   màn xem cũ trước khi mở màn mới, feed nằm trên sẽ bị đóng theo.
     static func openShortFeed(_ launch: ShortFeedLaunch, modelContainer: ModelContainer) {
-        if VideoWatchPresenter.hasOpenScreen,
-           let entry = launch.entries.first(where: { $0.id == launch.startId }),
-           let detailUrl = entry.detailUrl {
-            AppLogger.shared.log("🎞️ [ShortFeed] Màn xem phim đang mở bên dưới ⇒ mở video ngắn ở màn xem thay cho feed")
-            VideoWatchPresenter.present(
-                VideoWatchRequest(
-                    packageId: launch.packageId,
-                    detailUrl: detailUrl,
-                    sourceName: launch.sourceName,
-                    host: ExtensionHostResolver.nonEmpty(entry.host),
-                    title: ExtensionHostResolver.nonEmpty(entry.name),
-                    coverUrl: ExtensionHostResolver.nonEmpty(entry.cover)
-                ),
-                modelContainer: modelContainer
+        if let entry = launch.entries.first(where: { $0.id == launch.startId }), let detailUrl = entry.detailUrl {
+            let request = VideoWatchRequest(
+                packageId: launch.packageId,
+                detailUrl: detailUrl,
+                sourceName: launch.sourceName,
+                host: ExtensionHostResolver.nonEmpty(entry.host),
+                title: ExtensionHostResolver.nonEmpty(entry.name),
+                coverUrl: ExtensionHostResolver.nonEmpty(entry.cover)
             )
-            return
+            if openShortDramaIfMarked(request, modelContainer: modelContainer) { return }
+            if VideoWatchPresenter.hasOpenScreen {
+                AppLogger.shared.log("🎞️ [ShortFeed] Màn xem phim đang mở bên dưới ⇒ mở video ngắn ở màn xem thay cho feed")
+                VideoWatchPresenter.present(request, modelContainer: modelContainer)
+                return
+            }
         }
         ShortFeedPresenter.present(launch, modelContainer: modelContainer)
     }
 
     /// Phim đã có dấu phim ngắn nhiều tập ⇒ mở feed dọc mỗi tập một trang, đúng tập + giây đã xem, rồi trả `true`. Dấu thắng
-    /// item `type: "short"` (`openIfVideo` xét dấu trước); màn có hàng chờ (danh sách) gọi `openShortFeed` thẳng nên không
-    /// qua đây. Máy chưa có danh sách tập / không trình bày được feed ⇒ màn xem phim (tải mục lục rồi tự chuyển sang feed).
+    /// item `type: "short"`: `openIfVideo` và `openShortFeed` (màn có hàng chờ) đều xét dấu trước. Máy chưa có danh sách tập / không trình bày được feed ⇒ màn xem phim (tải mục lục rồi tự chuyển sang feed).
     /// Màn xem phim hoặc feed đang mở ⇒ `false`: đi lối màn xem như cũ (màn xem tự xét chuyển).
     static func openShortDramaIfMarked(_ request: VideoWatchRequest, modelContainer: ModelContainer) -> Bool {
         let context = modelContainer.mainContext
