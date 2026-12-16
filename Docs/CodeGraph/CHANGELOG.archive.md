@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1324] - 2026-12-15
+
+### feat: tab Tải hiện tốc độ tải và thời gian còn lại của tác vụ tải truyện
+
+- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 13): dòng tiến độ của tác vụ tải nối thêm "· ~4 chương/phút · còn ~1 giờ 10 phút", tính bằng trung bình trượt trên các mẫu `progressCount` gần đây, chưa đủ mẫu thì ẩn; hub dùng chung dòng này; tải vẫn tuần tự.
+- `DownloadRateEstimator` (mới, `Services/Download/`): mẫu `(thời điểm, tiến độ)` mỗi lần tiến độ đổi, cửa sổ 180 s, tối đa 120 mẫu; tốc độ = (tiến độ mới nhất − cũ nhất) / (bây giờ − mốc cũ nhất) ⇒ tải đứng lâu thì tốc độ tụt, thời gian còn lại tăng; cần ≥ 3 lần đổi tiến độ trải ≥ 20 s. Tiến độ lùi (thử lại từ 0) / xong ⇒ xoá mẫu; tác vụ im quá 10 phút tự dọn. Khoá `NSLock`, đọc được từ thread bất kỳ. Chữ: ≥ 1 mục/phút ⇒ "~N chương/phút", chậm hơn ⇒ "~N chương/giờ"; còn lại "<1 phút" / "~N phút" / "~H giờ M phút".
+- `DownloadManager+TaskStore.updateProgress`: ghi mẫu ở mọi lần gọi, **trước** nhịp phát ~10 lần/giây của `@Published tasks` (một dòng — file đang 399 dòng).
+- `DownloadTask.rateEstimateText` (`DownloadTask+ActivityText`): chỉ tác vụ tải truyện chữ / truyện tranh đang chạy (tải video đã có phần trăm của tập, tác vụ xuất bỏ qua); nối vào `activityDetail` (hub "Đang chạy" + màn Thông báo) và `DownloadTrackerView.progressText` (tab Tải) — cùng một câu.
+- Rủi ro: mẫu đầu là mốc 0 lúc vừa nạp mục lục ⇒ vài chục giây đầu tốc độ hơi thấp hơn thật; chữ dài trên hàng hub có thể bị cắt đuôi.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1323] - 2026-12-15
 
 ### feat: màn lỗi của nguồn gợi ý bật DNS mã hoá cho nguồn rồi thử lại khi không tìm thấy máy chủ

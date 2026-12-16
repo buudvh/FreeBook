@@ -2,7 +2,34 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
-## [1.3.1354] - 2026-12-15
+## [1.3.1355] - 2026-12-16
+
+### feat: feed video ngắn dọc (reels) — bộ máy phát, màn vuốt, TTS dừng không tắt phiên khi feed phát
+
+Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đợt P2 + P3 + P7. Feed chưa có lối mở: chỗ chạm danh sách / Khám phá / Tìm (P4–P5) và phim ngắn nhiều tập (P6) là đợt sau.
+
+- Bộ máy `Services/Video/ShortFeed/` gồm:
+  - `ShortFeedModel` và các file `+Events`, `+Prefetch`, `+Lifecycle`, `+Actions`.
+  - Bộ phân giải link: mục lục → tập đầu → server đầu → `track`, không mở Chi tiết. Track `webview` chỉ phân giải khi trang hiện.
+  - Bộ nối trang theo `data2` / `more`.
+  - Trình phát riêng `ShortFeedPlayerPool`: tối đa 3 `AVPlayer`, hạ còn 2 khi cảnh báo bộ nhớ. Feed không bao giờ dùng `VideoPlaybackSession.shared`.
+  - Tải trước tuần tự, sau 250 ms đứng yên.
+- Màn `Views/VideoPlayer/ShortFeed/`:
+  - Vuốt dọc; chọn trang chờ cuộn dừng 150 ms.
+  - Chạm để dừng / phát; chạm đúp hoặc nút lưu ⇒ lên Kệ (`VideoWatchShelfAdder`).
+  - Nút ⓘ mở màn xem phim đè lên feed.
+  - Vỏ UIKit `.overFullScreen`, chỉ dọc. Tự dò màn che để dừng và phát lại.
+- Không ghi gì vào thư viện khi vuốt (không `Book`, không Lịch sử, không tiến độ).
+- Không màn khoá, không phát nền, không PiP; rời app / khoá màn / bị che ⇒ dừng, quay lại chỉ phát nếu trước đó đang phát.
+- Phim thường ở cửa sổ nhỏ chỉ bị tạm dừng, không thu cửa sổ.
+- Feed tắt tiếng không đổi phiên âm thanh.
+- Ngắt âm thanh lý do `appWasSuspended` bị bỏ qua; quay lại app thì bỏ chặn ngắt chưa có lượt kết thúc.
+- Đóng feed bằng lối nào cũng dọn: cờ phát, khoá màn sáng, phiên âm thanh.
+- `TTSAudioSessionController.deactivateUnlessVideoPlaying`: feed đang phát (`ShortFeedPlaybackFlag`) ⇒ giữ phiên âm thanh.
+- Ghi chú feed ở `.claude/rules/comic-video.md`.
+- Sửa ngày entry 1.3.1354 thành 2026-12-16.
+
+## [1.3.1354] - 2026-12-16
 
 ### feat: detail đọc type / format, nhớ sách phim ngắn nhiều tập (chuẩn bị feed reels)
 
@@ -359,15 +386,4 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Lưu: `BrowserPhotoSaver.save` ⇒ toast "Đã lưu ảnh vào Ảnh"; lỗi (kể cả không cho quyền) ⇒ toast "Không lưu được ảnh — kiểm tra quyền Ảnh trong Cài đặt" + log ❌. Chia sẻ: `.sheet(item:)` với `ShareSheet` (dùng lại `BrowserShareRequest` làm item), gắn ở cụm nút chứ không chồng lên `.sheet` Dịch của cùng view.
 - `project.yml`: câu xin quyền thêm ảnh (`NSPhotoLibraryAddUsageDescription`) trước chỉ nhắc trình duyệt ⇒ thêm "ảnh truyện tranh đang phóng to".
 - Rủi ro: hai nút góc trên trái che một góc nhỏ của ảnh / lớp dịch (chạm khối dịch dưới nút không được); trang webtoon rất dài giải mã đủ cỡ khi lưu tốn RAM một lúc.
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1324] - 2026-12-15
-
-### feat: tab Tải hiện tốc độ tải và thời gian còn lại của tác vụ tải truyện
-
-- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 13): dòng tiến độ của tác vụ tải nối thêm "· ~4 chương/phút · còn ~1 giờ 10 phút", tính bằng trung bình trượt trên các mẫu `progressCount` gần đây, chưa đủ mẫu thì ẩn; hub dùng chung dòng này; tải vẫn tuần tự.
-- `DownloadRateEstimator` (mới, `Services/Download/`): mẫu `(thời điểm, tiến độ)` mỗi lần tiến độ đổi, cửa sổ 180 s, tối đa 120 mẫu; tốc độ = (tiến độ mới nhất − cũ nhất) / (bây giờ − mốc cũ nhất) ⇒ tải đứng lâu thì tốc độ tụt, thời gian còn lại tăng; cần ≥ 3 lần đổi tiến độ trải ≥ 20 s. Tiến độ lùi (thử lại từ 0) / xong ⇒ xoá mẫu; tác vụ im quá 10 phút tự dọn. Khoá `NSLock`, đọc được từ thread bất kỳ. Chữ: ≥ 1 mục/phút ⇒ "~N chương/phút", chậm hơn ⇒ "~N chương/giờ"; còn lại "<1 phút" / "~N phút" / "~H giờ M phút".
-- `DownloadManager+TaskStore.updateProgress`: ghi mẫu ở mọi lần gọi, **trước** nhịp phát ~10 lần/giây của `@Published tasks` (một dòng — file đang 399 dòng).
-- `DownloadTask.rateEstimateText` (`DownloadTask+ActivityText`): chỉ tác vụ tải truyện chữ / truyện tranh đang chạy (tải video đã có phần trăm của tập, tác vụ xuất bỏ qua); nối vào `activityDetail` (hub "Đang chạy" + màn Thông báo) và `DownloadTrackerView.progressText` (tab Tải) — cùng một câu.
-- Rủi ro: mẫu đầu là mốc 0 lúc vừa nạp mục lục ⇒ vài chục giây đầu tốc độ hơi thấp hơn thật; chữ dài trên hàng hub có thể bị cắt đuôi.
 - Chưa build (Windows), chưa thử máy.
