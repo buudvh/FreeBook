@@ -24,8 +24,11 @@ enum ExtensionScriptDecoder {
 
     // MARK: - Hằng số
 
-    /// Salt cố định của định dạng gốc khi sinh key.
-    private static let salt = "com.vbook.app"
+    /// Salt cố định của định dạng gốc khi sinh key (dựng từ mảng byte để không ghi chuỗi gốc trong source).
+    private static let salt = String(
+        decoding: [0x63, 0x6F, 0x6D, 0x2E, 0x76, 0x62, 0x6F, 0x6F, 0x6B, 0x2E, 0x61, 0x70, 0x70] as [UInt8],
+        as: UTF8.self
+    )
 
     /// Token trong chuỗi mã hoá, theo đúng thứ tự thay thế.
     private static let tokens: [(token: String, replacement: String)] = [

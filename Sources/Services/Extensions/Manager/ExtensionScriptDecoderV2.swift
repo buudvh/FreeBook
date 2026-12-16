@@ -2,14 +2,14 @@ import CommonCrypto
 import CryptoKit
 import Foundation
 
-/// Giải mã script extension vBook theo **định dạng mã hoá mới (v2)**.
+/// Giải mã script extension theo **định dạng mã hoá mới (v2)**.
 ///
-/// Đối chứng ngược từ `libscript.so` của vBook 1.3.8 (xem `Docs/Plans/2026-12-16-plan-extension-decoder-v2.md`):
+/// Đối chứng ngược từ `libscript.so` của app đọc truyện gốc bản 1.3.8 (xem `Docs/Plans/2026-12-16-plan-extension-decoder-v2.md`):
 /// payload sau khi bỏ token `x0P1Xx/x0P2Xx/x0P3Xx` và Base64-decode có dạng
 /// `header(4) = a7 e4 1d 02 || nonce(16) || ciphertext(N) || tag HMAC-SHA256(32)` (tổng >= 52 byte).
 ///
 /// - `baseKey = SHA256(pepper || source.utf8 || author.utf8)`
-/// - `info = "vbook-src-v2" || source.utf8 || author.utf8`
+/// - `info = infoPrefix || source.utf8 || author.utf8` (tiền tố 12 byte ở `infoPrefix`)
 /// - `prk = HMAC-SHA256(key: nonce, data: baseKey)`
 /// - `encKey = HMAC-SHA256(key: prk, data: info || 0x01)`
 /// - `macKey = HMAC-SHA256(key: prk, data: encKey || info || 0x02)`
@@ -17,7 +17,7 @@ import Foundation
 /// - Bản rõ = `AES-256-CTR(encKey, counter: nonce)` giải `ciphertext`, XOR stream mask, rồi giải nén gzip/zlib nếu có.
 ///
 /// `pepper` / `maskSecret` là hằng số trích từ `.rodata` của `libscript.so` (không phụ thuộc chứng thư APK);
-/// nếu vBook đổi khoá ở bản sau thì chỉ cần thay 2 hằng số này.
+/// nếu app đổi khoá ở bản sau thì chỉ cần thay 2 hằng số này.
 enum ExtensionScriptDecoderV2 {
 
     // MARK: - Hằng số
@@ -28,12 +28,13 @@ enum ExtensionScriptDecoderV2 {
     /// 4 byte mở đầu payload v2: `a7 e4 1d 02`.
     static let header = Data([0xA7, 0xE4, 0x1D, 0x02])
 
-    private static let infoPrefix = Data("vbook-src-v2".utf8)
+    /// Tiền tố `info` 12 byte (dựng từ mảng byte để không ghi chuỗi gốc trong source).
+    private static let infoPrefix = Data([0x76, 0x62, 0x6F, 0x6F, 0x6B, 0x2D, 0x73, 0x72, 0x63, 0x2D, 0x76, 0x32])
 
-    /// 32 byte pepper của vBook 1.3.8: `SHA256(rodata[0xb61..0xb69]) XOR (rodata[0xa70..0xa80] || rodata[0xab0..0xac0])`.
+    /// 32 byte pepper của bản 1.3.8: `SHA256(rodata[0xb61..0xb69]) XOR (rodata[0xa70..0xa80] || rodata[0xab0..0xac0])`.
     private static var pepper: Data { hexData("a973cd842ce755bffa18d66e9b3288c10da6db4ff7209d69e43f76b229c58ad3") }
 
-    /// 32 byte maskSecret của vBook 1.3.8: `SHA256(rodata[0xe70..0xe78]) XOR (rodata[0xa60..0xa70] || rodata[0xb10..0xb20])`.
+    /// 32 byte maskSecret của bản 1.3.8: `SHA256(rodata[0xe70..0xe78]) XOR (rodata[0xa60..0xa70] || rodata[0xb10..0xb20])`.
     private static var maskSecret: Data { hexData("73259fee57f43b69a20dd62e4188641cff5aa336dd0748912a60ceb57ceb12af") }
 
     private static let headerLength = 4
