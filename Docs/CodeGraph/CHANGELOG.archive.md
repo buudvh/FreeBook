@@ -2,6 +2,20 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1319] - 2026-12-15
+
+### feat: Cài đặt TTS thêm công tắc "Giọng riêng cho truyện này" — trình đọc, giọng, tốc độ theo từng truyện
+
+- Anh Bửu yêu cầu (plan 2026-12-15 mục 16, chọn công tắc theo từng truyện): đang nghe một truyện thì Cài đặt TTS có công tắc "Giọng riêng cho truyện này"; bật ⇒ lưu trình đọc + giọng + tốc độ hiện tại cho truyện, mọi lần đổi khi đang nghe truyện đó chỉ vào bản riêng, không đè cài đặt chung; nghe truyện đó tự áp, sang truyện chưa bật về cài đặt chung; tắt ⇒ xoá bản riêng.
+- `TTSBookVoiceStore` (mới, `Services/TTS/BookVoice/`): bản riêng theo `bookId` ở khoá `ttsBookVoiceProfiles` (VieNeu lưu giọng kèm model `nano:` / `turbo:`). Cách áp: sao khoá chung ra bản dự phòng rồi ghi giá trị của truyện vào khoá chung (nhiều chỗ đọc thẳng `ttsTool` / khoá giọng); rời truyện ⇒ chép giá trị đang dùng vào bản riêng (bắt cả chỗ ghi khoá không qua `TTSManager`) rồi trả khoá chung. Bất biến: có bản dự phòng ⇔ có dấu đang áp; áp lại cùng truyện không sao lần hai. Sao lười theo trình đọc (đổi trình đọc lúc đang áp mới sao thêm khoá của nó) ⇒ đổi giọng NghiTTS / VieNeu ở màn Giọng dự phòng không bị trả lại.
+- `TTSManager+BookVoice.swift` (mới): công tắc bật / tắt, áp ở `startSpeaking` (sau `stopCurrentPlayback`, trước khi đọc `chunkLength`), trả cài đặt chung 1,5 s sau khi dừng hẳn nếu chưa nghe lại (nút tai nghe Reader dừng rồi đọc lại cùng truyện không phải đổi trình đọc hai lần), dời dấu khi đổi nguồn lúc đang nghe (`handOffSession`), sao khoá trình đọc mới ở `noteReaderToolChanged`. Nạp lại vào bộ nhớ như đổi ở menu "Trình đọc" (đường dẫn / cấu hình TTS tiện ích như `TTSSettingsView`). TTS tiện ích trong bản riêng đã gỡ ⇒ dùng cài đặt chung + log `❌`.
+- `TTSManager.swift`: `init` gọi `recoverStaleOverride()` trước `GoogleTTSRetirement` (app chết lúc đang áp ⇒ trả khoá chung); `loadParamsForCurrentTool` bỏ `private`; mốc "tiếng đầu" của `nghiEnergyTelemetry` dời xuống sau lúc áp (đúng trình đọc).
+- `TTSBookVoiceToggleRow` (mới) ở thẻ đầu Cài đặt TTS dưới "Trình đọc", chỉ hiện khi có phiên nghe; dòng phụ một dòng đổi chữ tại chỗ. Tắt ⇒ trình đọc / giọng / tốc độ về chung ngay, đóng Cài đặt ⇒ dựng lại đoạn như mọi lần đổi trình đọc.
+- Theo `bookId`: `BookSourceMigrator.copyBookScopedSettings` (truyện đích đã có bản riêng thì giữ) / `removeBookScopedSettings`, `BookStorageManager.deleteBookSideData`.
+- `BackupSettingsArchiver`: ba khoá trạng thái áp không sao lưu; sao lưu lúc đang áp thì khoá chung lấy từ bản dự phòng (không lưu nhầm giọng của truyện làm cài đặt chung); khôi phục thì rời truyện trước.
+- Rủi ro: áp / trả đổi `tool` ⇒ chạy đúng đường đổi trình đọc (xoá đệm, nạp sẵn engine, nhả runtime vtts khi rời vtts) — bấm nghe truyện có bản riêng khác trình đọc chung chậm hơn một nhịp; khôi phục sao lưu lúc đang nghe truyện có bản riêng thì bộ nhớ giữ giá trị của truyện tới lần mở app sau.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1318] - 2026-12-15
 
 ### feat: hẹn giờ TTS thêm "Hết N chương" và nhỏ dần trước khi dừng (cả phim / nhạc)

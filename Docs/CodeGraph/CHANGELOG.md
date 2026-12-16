@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1350] - 2026-12-15
+
+### fix: browser.callJs trả ngay khi kết quả là chuỗi, ChillAudio TTS đọc được
+
+- Log anh Bửu 2026-12-16: ChillAudio TTS mỗi lượt mất ~11,7 giây (4 lần hỏi "xong chưa" cách nhau 1,1 s, rồi chờ cứng 2,1 s + 5,05 s), quá hạn 8 giây của TTS online ⇒ cả 4 lượt thử đều hụt, 46 giây sau báo lỗi. Máy chủ thật ra trả tiếng trong ~3 giây.
+- Nguyên nhân: `callJs(script, waitTime)` của browser ẩn / hiện luôn chờ đủ `waitTime` sau khi lệnh chạy xong. Hợp đồng tiện ích coi `waitTime` là thời gian chờ tối đa: kết quả là chuỗi thì trả ngay, chỉ kết quả không phải chuỗi mới chờ hết hạn (như Android).
+- Thêm `BrowserCallJsTiming.holdsResult`: chuỗi ⇒ trả ngay; không phải chuỗi (bấm nút trả `undefined`, phần tử DOM, số) ⇒ vẫn chờ hết `waitTime` như cũ. Áp cho `WebViewLoader` và `VisibleWebViewLoader`.
+- Rà tiện ích của anh (leech_story_ext, tangcongcac_ext): chỉ hàm tìm kiếm jpxs123 / kanshuw / shuhaige có lệnh trả chuỗi kèm chờ (`innerHTML +=` rồi `browser.html()`) — giờ đọc trang sớm hơn, cùng giá trị.
+- Tiktok TTS "Text too long": anh chốt app gửi nguyên đoạn ≤ `max_length` là đúng, lỗi do tiện ích khai 500 ⇒ sửa ở Cấu hình tiện ích, không đổi app. Ghi vào `.claude/rules/tts.md`; luật callJs ghi vào `.claude/rules/extensions-js.md`.
+- Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1349] - 2026-12-16
 
 ### feat: giải mã extension vBook định dạng mã hoá mới (v2) — header a7 e4 1d 02
@@ -352,17 +363,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - Log `⏱️ [NameSource]` (chỉ có khi bật "Ghi log hệ thống"): trễ từ lúc bấm tới lúc `name.js` chạy; đồng bộ cookie; từng `fetch` (host + path, status, KB, ms, có qua browser ẩn không); dòng tổng của `name.js` (dựng executor · nạp script · chạy = cookie + fetch + phần còn lại là dựng HTML + chạy JS · đọc kết quả); dựng bộ (đọc từ điển riêng · tách + lọc dòng · tra từ điển); tổng tới danh sách bộ. Đo qua `JSExecutor.fetchTiming` (`JSFetchTimingRecorder`, file mới `JSExecutor+FetchTiming.swift`) — executor khác để `nil`, không ghi gì thêm. Dòng `❌ name.js lỗi` ghi thêm thời gian đã chạy. `namePacks` gọi `prepareScript` + `callAsync` riêng (đúng như `runAsync`) để đo từng bước.
 - Bớt lãng phí ở bước dựng bộ (chắc chắn có, nhưng chỉ cỡ mili giây tới dưới một giây với truyện lớn — không phải gốc "bất thường"): `AIBookDataInspector.NameLookupContext` — Name / VP riêng của truyện đọc một lần, từ điển chung chụp một lần (trước đó mỗi name ~6 lần khoá + chép bản chụp), từ điển gốc chưa nạp thì đọc `.dat` một lần cho cả lượt (trước đó `existsInBaseDictionary` hỏi file — có file thì nạp lại cả `.dat` — cho từng name). `NameSourceSession.buildRun` dùng một bộ cho mọi gói (trước đó mỗi gói đọc lại hai file riêng truyện). `decorateExtractedNames(names:bookId:)` cho kết quả y như cũ ở Lọc name local và AI.
 - Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — anh bật "Ghi log hệ thống", lấy name lại một lần rồi gửi các dòng `⏱️ [NameSource]` (kèm `🐢 [MainHang]` nếu có).
-
-## [1.3.1319] - 2026-12-15
-
-### feat: Cài đặt TTS thêm công tắc "Giọng riêng cho truyện này" — trình đọc, giọng, tốc độ theo từng truyện
-
-- Anh Bửu yêu cầu (plan 2026-12-15 mục 16, chọn công tắc theo từng truyện): đang nghe một truyện thì Cài đặt TTS có công tắc "Giọng riêng cho truyện này"; bật ⇒ lưu trình đọc + giọng + tốc độ hiện tại cho truyện, mọi lần đổi khi đang nghe truyện đó chỉ vào bản riêng, không đè cài đặt chung; nghe truyện đó tự áp, sang truyện chưa bật về cài đặt chung; tắt ⇒ xoá bản riêng.
-- `TTSBookVoiceStore` (mới, `Services/TTS/BookVoice/`): bản riêng theo `bookId` ở khoá `ttsBookVoiceProfiles` (VieNeu lưu giọng kèm model `nano:` / `turbo:`). Cách áp: sao khoá chung ra bản dự phòng rồi ghi giá trị của truyện vào khoá chung (nhiều chỗ đọc thẳng `ttsTool` / khoá giọng); rời truyện ⇒ chép giá trị đang dùng vào bản riêng (bắt cả chỗ ghi khoá không qua `TTSManager`) rồi trả khoá chung. Bất biến: có bản dự phòng ⇔ có dấu đang áp; áp lại cùng truyện không sao lần hai. Sao lười theo trình đọc (đổi trình đọc lúc đang áp mới sao thêm khoá của nó) ⇒ đổi giọng NghiTTS / VieNeu ở màn Giọng dự phòng không bị trả lại.
-- `TTSManager+BookVoice.swift` (mới): công tắc bật / tắt, áp ở `startSpeaking` (sau `stopCurrentPlayback`, trước khi đọc `chunkLength`), trả cài đặt chung 1,5 s sau khi dừng hẳn nếu chưa nghe lại (nút tai nghe Reader dừng rồi đọc lại cùng truyện không phải đổi trình đọc hai lần), dời dấu khi đổi nguồn lúc đang nghe (`handOffSession`), sao khoá trình đọc mới ở `noteReaderToolChanged`. Nạp lại vào bộ nhớ như đổi ở menu "Trình đọc" (đường dẫn / cấu hình TTS tiện ích như `TTSSettingsView`). TTS tiện ích trong bản riêng đã gỡ ⇒ dùng cài đặt chung + log `❌`.
-- `TTSManager.swift`: `init` gọi `recoverStaleOverride()` trước `GoogleTTSRetirement` (app chết lúc đang áp ⇒ trả khoá chung); `loadParamsForCurrentTool` bỏ `private`; mốc "tiếng đầu" của `nghiEnergyTelemetry` dời xuống sau lúc áp (đúng trình đọc).
-- `TTSBookVoiceToggleRow` (mới) ở thẻ đầu Cài đặt TTS dưới "Trình đọc", chỉ hiện khi có phiên nghe; dòng phụ một dòng đổi chữ tại chỗ. Tắt ⇒ trình đọc / giọng / tốc độ về chung ngay, đóng Cài đặt ⇒ dựng lại đoạn như mọi lần đổi trình đọc.
-- Theo `bookId`: `BookSourceMigrator.copyBookScopedSettings` (truyện đích đã có bản riêng thì giữ) / `removeBookScopedSettings`, `BookStorageManager.deleteBookSideData`.
-- `BackupSettingsArchiver`: ba khoá trạng thái áp không sao lưu; sao lưu lúc đang áp thì khoá chung lấy từ bản dự phòng (không lưu nhầm giọng của truyện làm cài đặt chung); khôi phục thì rời truyện trước.
-- Rủi ro: áp / trả đổi `tool` ⇒ chạy đúng đường đổi trình đọc (xoá đệm, nạp sẵn engine, nhả runtime vtts khi rời vtts) — bấm nghe truyện có bản riêng khác trình đọc chung chậm hơn một nhịp; khôi phục sao lưu lúc đang nghe truyện có bản riêng thì bộ nhớ giữ giá trị của truyện tới lần mở app sau.
-- Chưa build (Windows), chưa thử máy.

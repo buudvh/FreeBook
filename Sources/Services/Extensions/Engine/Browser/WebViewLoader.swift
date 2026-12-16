@@ -207,7 +207,7 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
         DispatchQueue.main.async {
             self.webView.evaluateJavaScript(script) { result, error in
                 let resStr = (result != nil) ? String(describing: result!) : ""
-                if waitTime > 0 {
+                if BrowserCallJsTiming.holdsResult(result, waitTime: waitTime) { // chuỗi ⇒ trả ngay (hợp đồng)
                     DispatchQueue.main.asyncAfter(deadline: .now() + waitTime) {
                         completion(resStr, error)
                     }
