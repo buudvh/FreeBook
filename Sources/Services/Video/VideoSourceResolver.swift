@@ -7,7 +7,9 @@ import Foundation
 /// - `auto`: URL trang xem/embed → dò link bằng `VideoMediaSniffer` → `.native`; không ra thì **báo lỗi**
 ///   (đúng DOC, không có fallback nhúng trang).
 /// - `webview`: URL, HTML hoặc JSON `{"data":…,"host":…}` → dò như `auto`; không ra thì `.embed`
-///   (src iframe tuyệt đối nếu có, không thì nhúng nguyên HTML với base = host).
+///   (src iframe tuyệt đối nếu có, không thì nhúng nguyên HTML với base = host). JSON có `embed` (URL trang chỉ phát
+///   trong trình phát của nó) ⇒ nhúng ngay trang đó, **không** dò headless; Referer = `Referer` của track, thiếu thì
+///   trang của `data` (URL tập theo hợp đồng).
 /// - Link dò được (`auto`/`webview`) kèm phương án dự phòng cho ca **mất tiếng** (`VideoSourceResolution`): các m3u8
 ///   khác đã gom rồi nhúng trang. Với `auto` đây là ngoại lệ có chủ đích so với DOC — chỉ dùng khi item phát ra hình
 ///   mà không có tiếng, không dùng khi không dò được link.
@@ -160,6 +162,10 @@ public final class VideoSourceResolver {
             if let host = wrapped.host,
                let hostURL = Self.webURL(Self.urlText(host), relativeTo: nil) {
                 base = hostURL
+            }
+            if let embed = wrapped.embed, let plan = Self.declaredEmbedPlan(embed, page: wrapped.data, base: base) {
+                AppLogger.shared.log("🎬 [VideoSourceResolver] webview: tiện ích khai `embed` ⇒ nhúng trang ngay, không dò link")
+                return VideoSourceResolution(direct: plan)
             }
         }
         let probe = content.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -323,13 +329,25 @@ public final class VideoSourceResolver {
         return lower.hasPrefix("<iframe") || lower.hasPrefix("<html") || lower.contains("<body") || lower.contains("<video")
     }
 
-    private static func unwrapJSON(_ raw: String) -> (data: String, host: String?)? {
+    private static func unwrapJSON(_ raw: String) -> (data: String, host: String?, embed: String?)? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.hasPrefix("{"),
               let data = trimmed.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let inner = object["data"] as? String else { return nil }
-        return (inner, object["host"] as? String)
+        return (inner, object["host"] as? String, object["embed"] as? String)
+    }
+
+    /// `embed` của JSON webview ⇒ `.embed` của chính trang đó. `baseURL` của kế hoạch là trang của `data` (URL tập —
+    /// trình phát dùng làm Referer khi track không có `Referer`), không phải URL thì host. URL `embed` hỏng ⇒ `nil`,
+    /// đi đường cũ (dò `data`).
+    private static func declaredEmbedPlan(_ embed: String, page: String, base: URL?) -> VideoPlaybackPlan? {
+        guard let embedURL = webURL(urlText(embed.trimmingCharacters(in: .whitespacesAndNewlines)), relativeTo: base) else {
+            return nil
+        }
+        let pageProbe = page.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pageURL = looksLikeHTML(pageProbe) ? nil : webURL(urlText(pageProbe), relativeTo: base)
+        return .embed(url: embedURL, html: nil, baseURL: pageURL ?? base)
     }
 
     private static func absoluteIframeSource(in html: String) -> URL? {

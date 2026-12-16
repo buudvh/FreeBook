@@ -2,6 +2,21 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1329] - 2026-12-15
+
+### refactor: diễn đàn & tin tức — ảnh giảm cỡ ngoài main, khung ảnh / video cỡ cố định từ cỡ khai hoặc đầu tệp ảnh
+
+- Anh Bửu (kế hoạch 2026-12-15 mục 8, phần A): ảnh / video trong diễn đàn làm khung nhảy, bài tự trôi, ảnh tràn đè chữ; duyệt tái cấu trúc thay vì vá thêm. Đây là bước 1: tải ảnh + khung cỡ cố định.
+- `RichImageLoader` (mới, `Services/RichContent/`, actor theo khuôn `ComicImageLoader` / `CoverImageLoader`): tải dạng dòng byte, đọc cỡ gốc từ thuộc tính `CGImageSource` khi mới về vài KB (trước khi giải mã), giảm cỡ bằng ImageIO ngoài main (cột 1320 px, ô lưới 600 px, ảnh cỡ chữ 160 px, trình xem ảnh bản đủ cỡ có trần điểm ảnh), `NSCache` theo dung lượng (64 MB, khoá = URL + bề ngang), gộp request trùng (huỷ một người chờ chỉ người đó nhận `CancellationError`, lượt tải dừng khi người chờ cuối rời đi), trần 4 request đồng thời, log lỗi `❌ [RichImage]` gộp theo host + lý do.
+- `RichImageSizeStore` (mới): cỡ gốc ảnh theo URL (không nhả) + tỉ lệ khung video chốt một lần theo `src`.
+- `RichBlock.image` / `.media` thêm `size: MediaSize?` — cỡ khai trong HTML (`width` / `height`, `data-width` / `data-height`, `style` px) đọc ở `RichContentParser.declaredSize`; Markdown không có cỡ.
+- `RichMediaFrame` (mới): khung tỉ lệ cố định `Color.clear.aspectRatio + overlay` — nội dung bên trong không đổi được cỡ khung; luôn kẹp theo bề ngang cột.
+- `RichRemoteImage` viết lại: chốt khung lúc dựng theo cỡ khai → cỡ gốc đã biết → ô chờ, đổi một lần khi loader đọc được cỡ đầu tệp; ảnh về vẽ `.fit` trong khung đã chốt. Giữ luật 1.3.1279 (không phóng quá cỡ thật, cạnh ≤ 120 px là icon đứng đầu dòng) — tính theo cỡ gốc.
+- `RichInlineVideoView`: tỉ lệ khung chốt một lần (cỡ khai → cỡ gốc poster đã biết → 16:9, kẹp 4:5 … 2:1), poster tải về sau / bấm ▶ không đổi tỉ lệ; poster qua loader mới.
+- `RichInlineParagraphView` (ảnh cỡ chữ, luật ảnh to theo cỡ gốc), `RichImageGridView` (ô lưới), `RichImageViewer` (bản đủ cỡ) chuyển sang loader mới; xoá `RichImageCache` (giải mã nguyên cỡ bằng `UIImage(data:)`, không gộp request, không trần).
+- Rủi ro: ảnh không có cỡ khai mà host trả chậm vẫn đổi khung một lần (ô chờ 180 pt → cỡ thật) — nay sớm hơn (đầu tệp, không chờ cả ảnh); video khai cỡ dọc bị kẹp 4:5 như cũ. Vá neo khung video (`RichInlineVideoAnchor`) còn nguyên, gỡ ở bước sau.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1328] - 2026-12-15
 
 ### feat: trình duyệt — tải file về, loại app dùng được thì nhập luôn (Kệ, tiện ích, giọng vtts, sao lưu)
