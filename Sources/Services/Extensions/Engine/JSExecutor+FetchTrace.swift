@@ -6,7 +6,7 @@ import Foundation
 ///
 /// - Ghi ở **một** chỗ: cuối `_nativeSyncFetch` **sau** fallback browser ẩn (status cuối cùng mà script nhận). Nhánh
 ///   tên miền bị chặn (403) **không** ghi (tên miền chặn sẵn, thường là quảng cáo — không phải trang nên mở), cũng như
-///   nhánh URL không hợp lệ (400) và nhánh huỷ (499) — không có trang để mở.
+///   nhánh URL không hợp lệ (504) và nhánh huỷ (499) — không có trang để mở.
 /// - "Lỗi" = status cuối không thuộc 2xx (browser ẩn cứu được ⇒ 200 ⇒ không tính là lỗi).
 /// - Ghi **URL request** (không phải URL cuối sau chuyển hướng): mở lại trong trình duyệt thì trình duyệt tự đi theo
 ///   chuyển hướng / trang thử thách.

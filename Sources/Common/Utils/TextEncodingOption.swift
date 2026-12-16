@@ -54,49 +54,41 @@ enum TextEncodingOption: String, CaseIterable, Identifiable {
         }
     }
 
+    /// `String.Encoding` của bảng mã — dùng chung cho `decode` và bộ giải thân phản hồi `fetch` của tiện ích
+    /// (`JSFetchBodyDecoder`).
+    var stringEncoding: String.Encoding {
+        switch self {
+        case .utf8: return .utf8
+        case .utf16LE: return .utf16LittleEndian
+        case .utf16BE: return .utf16BigEndian
+        case .utf32LE: return .utf32LittleEndian
+        case .utf32: return .utf32
+        case .utf32BE: return .utf32BigEndian
+        case .gb18030: return TextEncodingDecoder.cfEncoding(.GB_18030_2000)
+        case .gbk: return TextEncodingDecoder.cfEncoding(.GBK_95)
+        case .big5HKSCS: return TextEncodingDecoder.cfEncoding(.big5_HKSCS_1999)
+        case .big5: return TextEncodingDecoder.cfEncoding(.big5)
+        case .eucJP: return .japaneseEUC
+        case .windowsVietnamese: return TextEncodingDecoder.cfEncoding(.windowsVietnamese)
+        case .viscii: return TextEncodingDecoder.cfEncoding(.VISCII)
+        case .isoLatin1: return .isoLatin1
+        case .windows1250: return .windowsCP1250
+        case .windows1251: return .windowsCP1251
+        case .windows1252: return .windowsCP1252
+        case .windows1253: return .windowsCP1253
+        case .windows1254: return .windowsCP1254
+        case .ascii: return .ascii
+        }
+    }
+
     /// Giải mã `Data` bằng đúng bảng mã này. Trả về `nil` nếu không hợp lệ.
     func decode(_ data: Data) -> String? {
+        let text = String(data: data, encoding: stringEncoding)
         switch self {
-        case .utf8:
-            return String(data: data, encoding: .utf8)
-        case .utf16LE:
-            return TextEncodingDecoder.stripBOM(String(data: data, encoding: .utf16LittleEndian))
-        case .utf16BE:
-            return TextEncodingDecoder.stripBOM(String(data: data, encoding: .utf16BigEndian))
-        case .utf32LE:
-            return TextEncodingDecoder.stripBOM(String(data: data, encoding: .utf32LittleEndian))
-        case .utf32:
-            return TextEncodingDecoder.stripBOM(String(data: data, encoding: .utf32))
-        case .utf32BE:
-            return TextEncodingDecoder.stripBOM(String(data: data, encoding: .utf32BigEndian))
-        case .gb18030:
-            return String(data: data, encoding: TextEncodingDecoder.cfEncoding(.GB_18030_2000))
-        case .gbk:
-            return String(data: data, encoding: TextEncodingDecoder.cfEncoding(.GBK_95))
-        case .big5HKSCS:
-            return String(data: data, encoding: TextEncodingDecoder.cfEncoding(.big5_HKSCS_1999))
-        case .big5:
-            return String(data: data, encoding: TextEncodingDecoder.cfEncoding(.big5))
-        case .eucJP:
-            return String(data: data, encoding: .japaneseEUC)
-        case .windowsVietnamese:
-            return String(data: data, encoding: TextEncodingDecoder.cfEncoding(.windowsVietnamese))
-        case .viscii:
-            return String(data: data, encoding: TextEncodingDecoder.cfEncoding(.VISCII))
-        case .isoLatin1:
-            return String(data: data, encoding: .isoLatin1)
-        case .windows1250:
-            return String(data: data, encoding: .windowsCP1250)
-        case .windows1251:
-            return String(data: data, encoding: .windowsCP1251)
-        case .windows1252:
-            return String(data: data, encoding: .windowsCP1252)
-        case .windows1253:
-            return String(data: data, encoding: .windowsCP1253)
-        case .windows1254:
-            return String(data: data, encoding: .windowsCP1254)
-        case .ascii:
-            return String(data: data, encoding: .ascii)
+        case .utf16LE, .utf16BE, .utf32LE, .utf32, .utf32BE:
+            return TextEncodingDecoder.stripBOM(text)
+        default:
+            return text
         }
     }
 }

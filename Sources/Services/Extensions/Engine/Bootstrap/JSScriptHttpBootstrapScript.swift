@@ -5,30 +5,43 @@ enum JSScriptHttpBootstrapScript {
     /// Chuỗi JS, `evaluateScript` ngay sau khi khai báo trong `JSExecutor`.
     static let source = """
     var Script = {
+        // Hợp đồng: tham số đầu là mã nguồn, chạy trong engine riêng (JSContext khác, không có helper lõi) rồi gọi
+        // `functionName` với các tham số sau nó — `_nativeScriptExecute` (`JSExecutor+IsolatedScript`). Nhánh tên file cũ
+        // (`x.js` / chuỗi ngắn không dấu cách, `;`, `{`, xuống dòng) vẫn `load` vào context của tiện ích rồi tra hàm ở
+        // đó như trước; tham số đầu không phải chuỗi (bản cũ `eval` nó là không làm gì) cũng tra hàm ở đó như trước.
+        // Engine riêng thiếu biến / hàm (mã cào từ trang dùng `atob`, `console`, biến của tiện ích…) ⇒ native báo
+        // `retryInExtensionContext` ⇒ chạy lại kiểu cũ: `eval` mã nguồn ngay trong hàm này rồi tra hàm như trên.
         execute: function(scriptOrName, functionName) {
             var args = Array.prototype.slice.call(arguments, 2);
             try {
-                var isFile = false;
-                if (typeof scriptOrName === 'string') {
+                var inExtensionContext = typeof scriptOrName !== 'string';
+                if (!inExtensionContext && typeof load === 'function') {
                     var trimmed = scriptOrName.trim();
                     if (trimmed.endsWith(".js") || (!trimmed.includes(";") && !trimmed.includes("\\n") && !trimmed.includes("{") && !trimmed.includes(" "))) {
-                        if (typeof load === 'function') {
-                            load(trimmed.endsWith(".js") ? trimmed : (trimmed + ".js"));
-                            isFile = true;
-                        }
+                        load(trimmed.endsWith(".js") ? trimmed : (trimmed + ".js"));
+                        inExtensionContext = true;
                     }
                 }
-                if (!isFile) {
+                if (!inExtensionContext) {
+                    var outcome = _nativeScriptExecute(scriptOrName, String(functionName), args);
+                    if (!outcome) throw new Error("Script.execute: engine đã giải phóng");
+                    if (!outcome.retryInExtensionContext) {
+                        if (outcome.error !== undefined) {
+                            var isolatedError = new Error(outcome.error);
+                            isolatedError.scriptExecuteLogged = outcome.logged === true;
+                            throw isolatedError;
+                        }
+                        return outcome.value;
+                    }
                     eval(scriptOrName);
                 }
                 var fn = eval(functionName);
                 if (typeof fn === 'function') {
                     return fn.apply(null, args);
-                } else {
-                    throw new Error("Function '" + functionName + "' is not defined or not a function.");
                 }
+                throw new Error("Function '" + functionName + "' is not defined or not a function.");
             } catch (e) {
-                console.log("❌ Script.execute error: " + e.message);
+                if (!(e && e.scriptExecuteLogged)) console.log("❌ Script.execute error: " + (e && e.message));
                 throw e;
             }
         }
@@ -41,19 +54,41 @@ enum JSScriptHttpBootstrapScript {
                 _method: method || "GET",
                 _headers: {},
                 _params: {},
+                _queries: {},
                 _body: null,
+                _timeout: 0,
 
                 header: function(key, value) {
                     this._headers[key] = value;
                     return this;
                 },
 
+                // Một hàm cho hai nghĩa (trước có hai khoá `headers`, bản sau đè ⇒ `.headers({...})` gửi request ngay và
+                // chuỗi lệnh gãy): có tham số ⇒ gộp header, trả builder; không tham số ⇒ chạy request, trả header phản hồi.
                 headers: function(dict) {
-                    if (dict) {
+                    if (arguments.length === 0) {
+                        return this._execute().headers;
+                    }
+                    if (dict && typeof dict === 'object') {
                         for (var key in dict) {
                             this._headers[key] = dict[key];
                         }
                     }
+                    return this;
+                },
+
+                // Hợp đồng: `queries` luôn vào URL (cả POST); `params` giữ cách cũ (POST không body ⇒ thành body form).
+                queries: function(dict) {
+                    if (dict && typeof dict === 'object') {
+                        for (var key in dict) {
+                            this._queries[key] = dict[key];
+                        }
+                    }
+                    return this;
+                },
+
+                timeout: function(ms) {
+                    this._timeout = Number(ms) || 0;
                     return this;
                 },
 
@@ -103,8 +138,12 @@ enum JSScriptHttpBootstrapScript {
                     var options = {
                         method: this._method,
                         headers: this._headers,
-                        body: this._body
+                        body: this._body,
+                        queries: this._queries
                     };
+                    if (this._timeout > 0) {
+                        options.timeout = this._timeout;
+                    }
 
                     return fetch(finalUrl, options);
                 },
@@ -139,10 +178,6 @@ enum JSScriptHttpBootstrapScript {
 
                 base64: function() {
                     return this._execute().base64();
-                },
-
-                headers: function() {
-                    return this._execute().headers;
                 }
             };
             return req;

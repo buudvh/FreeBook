@@ -55,10 +55,30 @@ enum JSFetchBootstrapScript {
         }
 
         var res = _nativeSyncFetch(url, options || null);
-        var headersMap = res.headers || {};
+        var hasOwn = Object.prototype.hasOwnProperty;
+        // res.headers (hợp đồng): khoá viết thường, giá trị đầu tiên. Khoá viết như máy chủ gửi (`Content-Type`) giữ làm
+        // alias không liệt kê ⇒ code cũ đọc `headers["Content-Type"]` vẫn chạy, còn `for…in` / `Object.keys` /
+        // `JSON.stringify` chỉ thấy khoá viết thường.
+        var rawHeaders = res.headers || {};
+        var headersMap = {};
+        for (var hk in rawHeaders) {
+            if (!hasOwn.call(rawHeaders, hk)) continue;
+            var lowerKey = hk.toLowerCase();
+            if (!hasOwn.call(headersMap, lowerKey)) headersMap[lowerKey] = rawHeaders[hk];
+            if (hk !== lowerKey && !hasOwn.call(headersMap, hk)) {
+                Object.defineProperty(headersMap, hk, { value: headersMap[lowerKey], enumerable: false, writable: true, configurable: true });
+            }
+        }
+        // response.header(name): không phân biệt hoa thường, thiếu thì "" (hợp đồng; trước đây null). Chỉ trả chuỗi ⇒
+        // `header("get")` không trả chính hàm `get` gắn trên map.
+        var headerValue = function(name) {
+            if (name === undefined || name === null) return "";
+            var lower = String(name).toLowerCase();
+            var value = hasOwn.call(headersMap, lower) ? headersMap[lower] : undefined;
+            return typeof value === "string" ? value : "";
+        };
         // request.headers: header script truyền (giữ nguyên chữ hoa/thường) + khoá chữ thường cho mỗi header thật sự gửi
         // đi (kể cả Cookie của kho), để `res.request.headers.cookie` đọc được.
-        var hasOwn = Object.prototype.hasOwnProperty;
         var requestHeaders = {};
         for (var rk in originalHeaders) {
             if (hasOwn.call(originalHeaders, rk)) requestHeaders[rk] = originalHeaders[rk];
@@ -71,16 +91,10 @@ enum JSFetchBootstrapScript {
             ok: res.status >= 200 && res.status < 300,
             status: res.status,
             statusText: res.statusText || (res.status === 200 ? "OK" : "Status " + res.status),
-            url: res.url || originalUrl,
+            // Không tới được máy chủ ⇒ native trả `url: ""` (hợp đồng) — giữ rỗng; nhánh không trả `url` ⇒ URL gốc.
+            url: (typeof res.url === "string") ? res.url : originalUrl,
             headers: headersMap,
-            header: function(name) {
-                if (!name) return null;
-                var lower = name.toLowerCase();
-                for (var k in headersMap) {
-                    if (k.toLowerCase() === lower) return headersMap[k];
-                }
-                return null;
-            },
+            header: headerValue,
             html: function(encoding) {
                 var htmlText = "";
                 if (encoding && res.raw) {
@@ -97,13 +111,16 @@ enum JSFetchBootstrapScript {
                 return res.html || "";
             },
             json: function() {
-                return JSON.parse(res.html || "{}");
+                // Hợp đồng: thân rỗng (lỗi mạng, 204…) hoặc không phải JSON ⇒ ném lỗi; trước đây thân rỗng ra `{}`.
+                var body = res.html || "";
+                if (!body) throw new Error("json(): phản hồi rỗng (HTTP " + res.status + ")");
+                return JSON.parse(body);
             },
             base64: function() {
                 return res.raw || "";
             },
             blob: function() {
-                var contentType = this.header("content-type") || "application/octet-stream";
+                var contentType = headerValue("content-type") || "application/octet-stream";
                 var rawBase64 = res.raw || "";
                 return {
                     size: Math.round(rawBase64.length * 3 / 4),
@@ -117,9 +134,8 @@ enum JSFetchBootstrapScript {
             }
         };
 
-        responseObj.headers.get = function(name) {
-            return responseObj.header(name);
-        };
+        // `headers.get(name)` = `header(name)`; không liệt kê để `for…in` / `JSON.stringify` của headers chỉ có header.
+        Object.defineProperty(headersMap, "get", { value: headerValue, enumerable: false, writable: true, configurable: true });
 
         return responseObj;
     };

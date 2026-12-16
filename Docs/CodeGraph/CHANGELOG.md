@@ -2,6 +2,27 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1351] - 2026-12-15
+
+### fix: fetch của tiện ích đúng hợp đồng (header, bảng mã, json, lỗi mạng 504, Script.execute riêng)
+
+- `options.headers` có giá trị số / bool ⇒ đổi thành chữ (`1` → "1", `true` → "true"); `null` / `undefined` / object chỉ bỏ header đó. Trước đây một giá trị không phải chữ làm ép kiểu cả từ điển thất bại ⇒ không gửi header nào (`JSExecutor.fetchHeaderFields`).
+- `Http` builder: một hàm `headers` duy nhất (có tham số ⇒ gộp header, trả builder; không tham số ⇒ chạy request, trả header phản hồi). Trước có hai khoá `headers`, bản sau đè ⇒ `Http.get(url).headers({...}).string()` gửi request ngay và gãy chuỗi lệnh. Thêm `.timeout(ms)` và `.queries({...})` (luôn vào URL) để chuỗi mẫu của hợp đồng chạy được; `params` giữ cách cũ.
+- `response.header(name)` không có header ⇒ `""` (trước `null`), tra không phân biệt hoa thường; `headers.get` cùng nghĩa.
+- `res.headers` khoá viết thường theo hợp đồng; khoá viết như máy chủ gửi (`Content-Type`) và `get` là thuộc tính không liệt kê ⇒ code cũ đọc `headers["Content-Type"]` vẫn chạy, `JSON.stringify` / `for…in` chỉ thấy khoá viết thường.
+- `text()` / `html()` giải theo `charset` của `Content-Type` khi giải chặt được (khai một byte mà thân là UTF-8 hợp lệ ⇒ UTF-8); không có `charset` hoặc giải hỏng ⇒ đoán như cũ (`JSFetchBodyDecoder`).
+- `text(charset)` / `html(charset)`: bảng tên đầy đủ (bảng của app + IANA hệ thống, họ GBK = GB18030), giải lossy thay vì trả rỗng cả bài khi sai một byte; tên lạ ⇒ đoán như `text()`.
+- `json()` thân rỗng ⇒ ném lỗi theo hợp đồng (trước ra `{}`).
+- Không tới được máy chủ (URL hỏng, lỗi mạng, hết giờ) ⇒ `status: 504`, `ok: false`, `url: ""`, lý do giữ ở `statusText` (trước 400 / 500 / 408). Tự thử lại bằng browser ẩn và nút "Mở link lỗi" giữ nguyên điều kiện.
+- `Script.execute(source, fn, input)` chạy trong `JSContext` riêng (cùng VM, không có helper lõi), tra hàm bằng biểu thức nên thấy cả `const` / `let` / `class`, không đè biến toàn cục của tiện ích (`JSExecutor+IsolatedScript`). Tham số đầu là tên file (`x.js` / chuỗi ngắn) hoặc không phải chuỗi ⇒ giữ đường cũ trong context tiện ích.
+- `text()` / `html()`: header khai bảng mã khác UTF-8 (GBK, Big5, Latin-1, CP125x…, trừ UTF-16/32) mà thân là UTF-8 hợp lệ có byte ngoài ASCII ⇒ đọc UTF-8 như bản đoán cũ. Trước sửa này, JSON UTF-8 dưới header `charset=gbk` khai sai bị GB18030 giải chặt thành chữ sai (cặp byte UTF-8 hợp lệ trong GB18030); giờ mọi thân trước đây ra UTF-8 vẫn ra UTF-8, chỉ thân không phải UTF-8 mới giải theo header.
+- `text()` / `html()`: header khai bảng mã một byte (ISO-8859-*, windows-125x, ASCII…) mà thân có byte ngoài ASCII và không phải UTF-8 ⇒ đoán như cũ (ra GB18030), không nhận Latin-1. Giải chặt một byte không bao giờ hỏng nên trước sửa này trang GBK / Big5 khai `ISO-8859-1` (mặc định Tomcat / Java) ra chữ hỏng.
+- Header khai UTF-16/32 mà thân không có byte 0 và là UTF-8 hợp lệ ⇒ đọc UTF-8.
+- `Script.execute`: engine riêng ném `ReferenceError` hoặc không thấy hàm (mã cào từ trang dùng `atob` / `console` / biến của tiện ích, vd `fuzzySign` của wikidich) ⇒ log `⚠️ [Script.execute] thiếu <tên> trong engine riêng ⇒ chạy lại kiểu cũ` rồi chạy lại bằng `eval` trong context tiện ích như bản cũ.
+- `Script.execute` lỗi khác trong engine riêng ⇒ log `❌` kèm chữ lỗi, dòng, cột, stack và báo trace debug (`emitDebugException`), rồi ném như cũ (wrapper không ghi lại dòng `❌` lần nữa).
+- `response.header("get")` / `headers.get("get")` trả `""` thay vì chính hàm `get` gắn trên map: chỉ trả giá trị là chuỗi.
+- Đợt rà hợp đồng tiện ích 2026-12-16 (anh Bửu duyệt nhóm 1 + mục chọn thêm). Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1350] - 2026-12-15
 
 ### fix: browser.callJs trả ngay khi kết quả là chuỗi, ChillAudio TTS đọc được
@@ -352,14 +373,3 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - `PinnedBooksReorderSheet` (mới): chép `CollectionsReorderSheet` (`List` + `.onMove`, luôn chế độ sửa, `.pageTitle("Sắp xếp lại")`, nền kính ở chỗ trình bày), hàng = bìa nhỏ + tên đã dịch. Đang lọc loại / NSFW chỉ xếp truyện đang hiện; truyện ghim đang ẩn giữ nguyên chỗ (`applyVisibleOrder`). `ShelfView` chỉ thêm một `@State` + một dòng `.pinnedBooksReorderSheet`.
 - Rủi ro: đổi nguồn **không** mang `isPinned` sang truyện mới (`BookSourceChangeCoordinator` không đặt) ⇒ thứ tự chép sang chưa có tác dụng thấy được cho tới khi ghim lại; khôi phục sao lưu ghi thẳng `UserDefaults` ⇒ thứ tự khôi phục có hiệu lực sau khi mở lại app; Bộ sưu tập vẫn xếp nhóm ghim theo thứ tự đọc.
 - Chưa build (Windows), chưa thử máy.
-
-## [1.3.1320] - 2026-12-15
-
-### perf: Name từ tiện ích — tra từ điển một lượt cho mọi gói, log đo thời gian từng bước
-
-- Anh Bửu: "lấy name bằng ext bị chậm rất bất thường, tìm nguyên nhân chậm, tìm cách fix" — duyệt qua /restate: chậm ở bước bấm lấy name → hiện danh sách bộ, tiện ích STV.
-- Đã đo và loại: tải thử một truyện STV công khai từ máy Windows — trang truyện 66 KB, `namesys.php` 82 KB / 13 khối / không có `<br>`, mỗi lần ~0,1 s. Cỡ này thì SwiftSoup dựng HTML + lọc quảng cáo, `div.html()`, base64 thân `fetch` chỉ tốn vài chục ms ⇒ không sửa `JSExecutor` / `JSDom` / `fetch` dùng chung. ATS cho http đã mở (`NSAllowsArbitraryLoads`).
-- **Gốc chậm chưa xác định được từ code.** Dữ liệu nhỏ như vậy thì chỉ có *chờ* mới chậm bất thường: `fetch` lỗi / hết giờ (15 s) ⇒ browser ẩn chờ thêm tới 15 s mà script vẫn nhận 200; đồng bộ cookie WebKit lần đầu mỗi host (nhảy main, tới 2 s); pool concurrency bận (JS chạy đồng bộ, chặn thread). Cần log trên máy để chốt.
-- Log `⏱️ [NameSource]` (chỉ có khi bật "Ghi log hệ thống"): trễ từ lúc bấm tới lúc `name.js` chạy; đồng bộ cookie; từng `fetch` (host + path, status, KB, ms, có qua browser ẩn không); dòng tổng của `name.js` (dựng executor · nạp script · chạy = cookie + fetch + phần còn lại là dựng HTML + chạy JS · đọc kết quả); dựng bộ (đọc từ điển riêng · tách + lọc dòng · tra từ điển); tổng tới danh sách bộ. Đo qua `JSExecutor.fetchTiming` (`JSFetchTimingRecorder`, file mới `JSExecutor+FetchTiming.swift`) — executor khác để `nil`, không ghi gì thêm. Dòng `❌ name.js lỗi` ghi thêm thời gian đã chạy. `namePacks` gọi `prepareScript` + `callAsync` riêng (đúng như `runAsync`) để đo từng bước.
-- Bớt lãng phí ở bước dựng bộ (chắc chắn có, nhưng chỉ cỡ mili giây tới dưới một giây với truyện lớn — không phải gốc "bất thường"): `AIBookDataInspector.NameLookupContext` — Name / VP riêng của truyện đọc một lần, từ điển chung chụp một lần (trước đó mỗi name ~6 lần khoá + chép bản chụp), từ điển gốc chưa nạp thì đọc `.dat` một lần cho cả lượt (trước đó `existsInBaseDictionary` hỏi file — có file thì nạp lại cả `.dat` — cho từng name). `NameSourceSession.buildRun` dùng một bộ cho mọi gói (trước đó mỗi gói đọc lại hai file riêng truyện). `decorateExtractedNames(names:bookId:)` cho kết quả y như cũ ở Lọc name local và AI.
-- Chưa build được (Windows); `check_architecture.py`: chỉ còn vi phạm cũ `JSDom.swift`. Chưa thử trên máy — anh bật "Ghi log hệ thống", lấy name lại một lần rồi gửi các dòng `⏱️ [NameSource]` (kèm `🐢 [MainHang]` nếu có).

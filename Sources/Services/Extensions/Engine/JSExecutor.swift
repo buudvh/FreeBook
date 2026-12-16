@@ -260,9 +260,11 @@ public final class JSExecutor: @unchecked Sendable {
                 return ["html": "", "status": 403, "raw": "", "headers": [String: String]()]
             }
             // AppLogger.shared.log("🌐 [JSExecutor] Sync Fetching: \(resolvedUrlString)")
+            // Lỗi không tới được máy chủ (URL hỏng, lỗi mạng, hết giờ) ⇒ hợp đồng: `status: 504`, `ok: false`, `url: ""`;
+            // lý do nằm ở `statusText`. Browser ẩn (`+FetchBrowserFallback`) xét lỗi qua `error` / `timedOut`, không qua mã.
             guard let url = URL(string: resolvedUrlString) else {
-                self.emitDebugFetchFinished(taskID: 0, url: resolvedUrlString, status: 400, statusText: "URL không hợp lệ", bytes: 0, startedAt: Date())
-                return ["html": "", "status": 400, "raw": "", "headers": [String: String]()]
+                self.emitDebugFetchFinished(taskID: 0, url: resolvedUrlString, status: 504, statusText: "URL không hợp lệ", bytes: 0, startedAt: Date())
+                return ["html": "", "status": 504, "statusText": "URL không hợp lệ", "raw": "", "headers": [String: String](), "url": ""]
             }
             var resultHtml = ""
             var resultRawBase64 = ""
@@ -296,11 +298,9 @@ public final class JSExecutor: @unchecked Sendable {
                 }
 
                 // Headers
-                if let headersVal = options.objectForKeyedSubscript("headers"), headersVal.isObject {
-                    if let headersDict = headersVal.toDictionary() as? [String: String] {
-                        for (key, val) in headersDict {
-                            request.setValue(val, forHTTPHeaderField: key)
-                        }
+                if let headersVal = options.objectForKeyedSubscript("headers") {
+                    for (key, val) in JSExecutor.fetchHeaderFields(from: headersVal) { // số / bool ⇒ chữ, null ⇒ bỏ (+FetchBridge)
+                        request.setValue(val, forHTTPHeaderField: key)
                     }
                 }
 
@@ -327,11 +327,13 @@ public final class JSExecutor: @unchecked Sendable {
                 if error != nil {
                     // AppLogger.shared.log("❌ [JSExecutor] Fetch error: \(error.localizedDescription)")
                     fetchError = error
-                    statusCode = 500
+                    statusCode = 504
                     statusText = error?.localizedDescription ?? "Network Error"
                 }
                 var isBinaryResponse = false
+                var declaredCharset: String?
                 if let httpResponse = response as? HTTPURLResponse {
+                    declaredCharset = httpResponse.textEncodingName // `charset` của Content-Type
                     statusCode = httpResponse.statusCode
                     statusText = HTTPURLResponse.localizedString(forStatusCode: statusCode)
                     if let u = httpResponse.url?.absoluteString, !u.isEmpty {
@@ -352,7 +354,7 @@ public final class JSExecutor: @unchecked Sendable {
                     // Audio TTS extensions consume base64(). Avoid decoding the
                     // same binary payload as text before encoding it as Base64.
                     if !isBinaryResponse {
-                        resultHtml = self.decodeData(data)
+                        resultHtml = JSFetchBodyDecoder.decodeResponseBody(data, declaredCharset: declaredCharset)
                     }
                     resultRawBase64 = data.base64EncodedString()
                     responseByteCount = data.count
@@ -375,7 +377,7 @@ public final class JSExecutor: @unchecked Sendable {
             task.resume()
             let waitResult = semaphore.wait(timeout: .now() + timeoutSeconds)
             if waitResult == .timedOut {
-                statusCode = 408
+                statusCode = 504
                 statusText = "Request Timeout"
                 self.unregisterNetworkTask(id: taskID)
                 task.cancel()
@@ -383,9 +385,11 @@ public final class JSExecutor: @unchecked Sendable {
                 // bounded wait prevents the callback from mutating result state
                 // after this synchronous bridge has returned.
                 _ = semaphore.wait(timeout: .now() + 1.0)
-                // Callback của task vừa huỷ ghi đè thành 500 "cancelled" (lỗi -999) — giữ đúng 408 cho ca hết giờ.
-                if fetchError != nil { (statusCode, statusText) = (408, "Request Timeout") }
+                // Callback của task vừa huỷ ghi đè lý do thành "cancelled" (lỗi -999) — giữ "Request Timeout" cho ca hết giờ.
+                if fetchError != nil { (statusCode, statusText) = (504, "Request Timeout") }
             }
+            // Không tới được máy chủ (mã 504 do app đặt, không phải máy chủ trả) — cũng là điều kiện "hết giờ" của browser ẩn.
+            let unreachable = statusCode == 504 && (fetchError != nil || waitResult == .timedOut)
 
             self.emitDebugFetchFinished(
                 taskID: taskID,
@@ -395,8 +399,8 @@ public final class JSExecutor: @unchecked Sendable {
                 bytes: responseByteCount,
                 startedAt: fetchStartedAt
             )
-            let response: [String: Any] = ["html": resultHtml, "status": statusCode, "statusText": statusText, "raw": resultRawBase64, "headers": responseHeaders, "url": finalUrl, "requestHeaders": sentHeaders]
-            let finalResponse = self.applyingFetchBrowserFallback(to: response, request: request, error: fetchError, timedOut: waitResult == .timedOut && statusCode == 408)
+            let response: [String: Any] = ["html": resultHtml, "status": statusCode, "statusText": statusText, "raw": resultRawBase64, "headers": responseHeaders, "url": unreachable ? "" : finalUrl, "requestHeaders": sentHeaders]
+            let finalResponse = self.applyingFetchBrowserFallback(to: response, request: request, error: fetchError, timedOut: waitResult == .timedOut && unreachable)
             self.fetchTiming?.recordFetch(url: resolvedUrlString, original: response, delivered: finalResponse,
                                           bytes: responseByteCount, startedAt: fetchStartedAt)
             return self.tracingFetch(finalResponse, requestURL: resolvedUrlString, error: fetchError)
@@ -404,30 +408,10 @@ public final class JSExecutor: @unchecked Sendable {
         context.setObject(syncFetchBlock, forKeyedSubscript: "_nativeSyncFetch" as NSCopying & NSObjectProtocol)
 
 
-        // Đăng ký hàm decode base64 native hỗ trợ tùy chọn bảng mã
-        let decodeBase64Block: @convention(block) (String, String) -> String = { base64Str, encodingName in
-            guard let data = Data(base64Encoded: base64Str) else { return "" }
-
-            let name = encodingName.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-            var encoding: String.Encoding = .utf8
-
-            if name == "gbk" || name == "gb2312" || name == "gb18030" || name == "euc-cn" || name == "euccn" {
-                let rawValue = CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue))
-                encoding = String.Encoding(rawValue: rawValue)
-            } else if name == "big5" || name == "big-5" || name == "euc-tw" || name == "euctw" {
-                let rawValue = CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.big5.rawValue))
-                encoding = String.Encoding(rawValue: rawValue)
-            } else if name == "utf-16" || name == "utf16" {
-                encoding = .utf16
-            } else if name == "iso-8859-1" || name == "latin1" {
-                encoding = .isoLatin1
-            } else if name == "ascii" {
-                encoding = .ascii
-            }
-
-            return String(data: data, encoding: encoding) ?? ""
-        }
-        context.setObject(decodeBase64Block, forKeyedSubscript: "_nativeDecodeBase64" as NSCopying & NSObjectProtocol)
+        // `_nativeDecodeBase64` (text/html theo bảng mã, `+FetchBridge`) + `_nativeScriptExecute` (`Script.execute` chạy
+        // trong engine riêng, `+IsolatedScript`)
+        installFetchDecodeBridge()
+        installIsolatedScriptBridge()
 
         // 8. Đăng ký fetch đồng bộ ghi đè fetch Promise mặc định
         let fetchBootstrap = JSFetchBootstrapScript.source
