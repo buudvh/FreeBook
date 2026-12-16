@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1349] - 2026-12-16
+
+### feat: giải mã extension vBook định dạng mã hoá mới (v2) — header a7 e4 1d 02
+
+- Anh Bửu: "thêm bộ giải mã mới có thể giải mã ext này" (ext `metruyenchu-app` từ `Darkrai9x/vbook-extensions`).
+- Thêm `ExtensionScriptDecoderV2` (`Sources/Services/Extensions/Manager/ExtensionScriptDecoderV2.swift`): nhận header `a7 e4 1d 02`, xác thực HMAC-SHA256 (khoá dẫn xuất từ `pepper` + `source` + `author` + `nonce`), giải AES-256-CTR (counter = nonce, big-endian) rồi XOR stream mask (`maskSecret`), giải nén gzip/zlib nếu có, kiểm JS.
+- Hằng số `pepper` / `maskSecret` / `infoPrefix = "vbook-src-v2"` trích từ `.rodata` của `libscript.so` (vBook 1.3.8), không phụ thuộc chứng thư APK.
+- `ExtensionScriptDecoder.decrypt`: header `a7 e4 1d` + version `0x02` ⇒ gọi decoder v2; version khác vẫn ném `unsupportedFormatErrorCode` (-2) để UI báo "chưa đọc được". Nhánh v1 (AES-256-CBC) giữ nguyên.
+- Đối chứng bằng Python trên 3 extension v2 thật: `metruyenchu-app` 10/10, `wikidich-app` 10/10, `gamomephim` 9/9 file giải ra JS hợp lệ; ext v1 `metruyenchu` vẫn giải bằng nhánh cũ.
+- Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1348] - 2026-12-15
 
 ### fix: hẹn giờ tắt đến giờ là dừng ngay, bỏ nhỏ dần 20 giây cuối (TTS, phim, nhạc)

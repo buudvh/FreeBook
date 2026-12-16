@@ -10,12 +10,16 @@ import Foundation
 /// 2. Phần còn lại là Base64 của ciphertext **AES-256-CBC**, IV 16 byte `0x00`, padding PKCS#7.
 /// 3. Key = `SHA256(MD5(salt + source + author) dạng hex)` (`salt` ở mục Hằng số).
 ///
-/// **Chỉ hỗ trợ đúng biến thể trên** (quyết định đã chốt): không thử ma trận biến thể key,
+/// **v1 chỉ hỗ trợ đúng biến thể trên** (quyết định đã chốt): không thử ma trận biến thể key,
 /// không giải nén payload — công cụ mã hoá chính thức của định dạng gốc mã hoá JS thô chứ không nén.
 ///
-/// **Định dạng mã hoá mới** (ciphertext sau bước 1–2 mở đầu bằng 4 byte `a7 e4 1d 02`) chưa giải được: nhận ra ngay
-/// sau Base64 và ném lỗi riêng (`unsupportedFormatErrorCode`, kiểm bằng `isUnsupportedFormat(_:)`) để UI báo rõ,
-/// thay vì rơi xuống AES-CBC rồi báo nhầm "metadata.source/author đã bị sửa".
+/// **Hai định dạng** đều được nhận ra sau bước bỏ token + Base64:
+/// - **v1** (định dạng gốc): AES-256-CBC như mục 1–3 ở trên.
+/// - **v2** (định dạng mã hoá mới, 4 byte đầu `a7 e4 1d 02`): AES-256-CTR + HMAC-SHA256 + stream mask,
+///   chi tiết ở `ExtensionScriptDecoderV2` và `Docs/Plans/2026-12-16-plan-extension-decoder-v2.md`.
+///
+/// Họ header `a7 e4 1d` với version khác `0x02` vẫn ném lỗi riêng (`unsupportedFormatErrorCode`, kiểm bằng
+/// `isUnsupportedFormat(_:)`) để UI báo rõ, thay vì rơi xuống AES-CBC rồi báo nhầm "metadata.source/author đã bị sửa".
 enum ExtensionScriptDecoder {
 
     // MARK: - Hằng số
@@ -36,12 +40,9 @@ enum ExtensionScriptDecoder {
     /// Kích thước block AES. Bọc `Int(...)` vì macro của CommonCrypto có thể được import thành `Int32`.
     private static let aesBlockSize = Int(kCCBlockSizeAES128)
 
-    /// 4 byte đầu ciphertext (sau khi bỏ token + Base64) của định dạng mã hoá mới mà app chưa giải được.
-    private static let unsupportedFormatPrefix = Data([0xA7, 0xE4, 0x1D, 0x02])
-
     private static let errorDomain = "ExtensionScriptDecoder"
 
-    /// Mã lỗi của "định dạng mã hoá mới" — khác `-1` của mọi lỗi giải mã khác.
+    /// Mã lỗi của "định dạng mã hoá mới chưa hỗ trợ" (version khác `0x02`) — khác `-1` của mọi lỗi giải mã khác.
     static let unsupportedFormatErrorCode = -2
 
     // MARK: - API
@@ -95,12 +96,12 @@ enum ExtensionScriptDecoder {
         var decodedCount = 0
         for item in pending {
             do {
-                let plain = try decrypt(item.raw, key: key, fileName: item.url.lastPathComponent)
+                let plain = try decrypt(item.raw, key: key, source: source, author: author, fileName: item.url.lastPathComponent)
                 try plain.write(to: item.url, atomically: true, encoding: .utf8)
                 decodedCount += 1
             } catch {
                 // Không có token ⇒ chỉ là phỏng đoán theo cờ `encrypt`, chưa đủ căn cứ để chặn cài — trừ khi đã
-                // khớp 4 byte của định dạng mã hoá mới: khi đó chắc chắn là script mã hoá mà app chưa đọc được.
+                // khớp họ header định dạng mã hoá mới: khi đó chắc chắn là script mã hoá mà app chưa đọc được.
                 guard item.hasTokens || isUnsupportedFormat(error) else { continue }
                 throw error
             }
@@ -127,17 +128,19 @@ enum ExtensionScriptDecoder {
         return Data(SHA256.hash(data: Data(md5Hex.utf8)))
     }
 
-    /// Bỏ token về ký tự gốc, Base64-decode rồi AES-256-CBC; kiểm tra kết quả phải là JavaScript.
-    private static func decrypt(_ raw: String, key: Data, fileName: String) throws -> String {
+    /// Bỏ token về ký tự gốc, Base64-decode rồi chọn nhánh giải mã theo header (v2 hoặc v1 CBC); kiểm tra kết quả phải là JavaScript.
+    private static func decrypt(_ raw: String, key: Data, source: String, author: String, fileName: String) throws -> String {
         let base64 = unescape(raw).filter { !$0.isWhitespace }
         guard let cipher = Data(base64Encoded: base64) else {
             throw failure("\(fileName): noi dung sau khi bo token khong phai Base64 hop le")
         }
-        // Kiểm trước điều kiện độ dài: ciphertext định dạng mới có độ dài tuỳ ý, nhiều file lại tình cờ chia hết cho 16.
-        guard !cipher.starts(with: unsupportedFormatPrefix) else {
-            throw NSError(domain: errorDomain, code: unsupportedFormatErrorCode, userInfo: [
-                NSLocalizedDescriptionKey: "\(fileName): tiện ích dùng định dạng mã hoá mới, Tàng Công Các chưa đọc được"
-            ])
+        // Họ header định dạng mã hoá mới: `a7 e4 1d <version>`. Version `0x02` dùng decoder v2; version khác
+        // vẫn ném lỗi riêng để UI báo "chưa đọc được" thay vì rơi xuống AES-CBC rồi báo nhầm metadata.
+        if cipher.starts(with: ExtensionScriptDecoderV2.headerPrefix) {
+            if ExtensionScriptDecoderV2.isV2(cipher) {
+                return try ExtensionScriptDecoderV2.decrypt(cipher, source: source, author: author, fileName: fileName)
+            }
+            throw unsupportedFormatError(fileName: fileName)
         }
         guard !cipher.isEmpty, cipher.count % aesBlockSize == 0 else {
             throw failure("\(fileName): do dai ciphertext (\(cipher.count) byte) khong chia het cho 16")
@@ -148,6 +151,13 @@ enum ExtensionScriptDecoder {
             throw failure("\(fileName): giai ma ra du lieu khong phai JavaScript — nhieu kha nang metadata.source/author trong plugin.json da bi sua sau khi ma hoa")
         }
         return text
+    }
+
+    /// Lỗi "định dạng mã hoá mới nhưng version chưa hỗ trợ" (`unsupportedFormatErrorCode`).
+    private static func unsupportedFormatError(fileName: String) -> NSError {
+        NSError(domain: errorDomain, code: unsupportedFormatErrorCode, userInfo: [
+            NSLocalizedDescriptionKey: "\(fileName): tiện ích dùng định dạng mã hoá mới, Tàng Công Các chưa đọc được"
+        ])
     }
 
     /// Thay `x0P1Xx` / `x0P2Xx` / `x0P3Xx` về `+` `/` `=`.
@@ -205,8 +215,8 @@ enum ExtensionScriptDecoder {
         return false
     }
 
-    /// Nội dung đã là JavaScript (bản rõ) hay chưa.
-    private static func looksLikeJS(_ text: String) -> Bool {
+    /// Nội dung đã là JavaScript (bản rõ) hay chưa. Dùng chung với `ExtensionScriptDecoderV2`.
+    static func looksLikeJS(_ text: String) -> Bool {
         if jsMarkers.contains(where: { text.contains($0) }) { return true }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let first = trimmed.first, let last = trimmed.last else { return false }
@@ -269,8 +279,8 @@ enum ExtensionScriptDecoder {
 
     // MARK: - Lỗi
 
-    /// Không khai báo type `Error` riêng để giữ luật 1 type top level mỗi file.
-    private static func failure(_ message: String) -> NSError {
+    /// Không khai báo type `Error` riêng để giữ luật 1 type top level mỗi file. Dùng chung với `ExtensionScriptDecoderV2`.
+    static func failure(_ message: String) -> NSError {
         NSError(domain: errorDomain, code: -1, userInfo: [NSLocalizedDescriptionKey: message])
     }
 }
