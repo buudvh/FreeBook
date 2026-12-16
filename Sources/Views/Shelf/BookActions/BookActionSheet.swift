@@ -242,6 +242,11 @@ struct BookActionSheet: View {
                     tile(.download, kind == .video ? "Tải video" : (kind == .comic ? "Tải ảnh" : "Tải truyện"), "arrow.down.circle",
                          full: kind == .video ? "Tải video offline" : (kind == .comic ? "Tải ảnh offline" : "Tải truyện"))
                 }
+                if let downloads = downloadedChaptersSubtitle(kind: kind, isLocalMedia: isLocalMedia, isForumNews: isForumNews) {
+                    BookActionTile(title: "Chương đã tải", systemImage: "folder", subtitle: downloads) {
+                        emit(.manageDownloadedChapters)
+                    }
+                }
                 if kind != .audio, !isForumNews {
                     tile(.exportEbook, kind == .video ? "Xuất video" : (kind == .comic ? "Xuất chương" : "Xuất ebook"), "square.and.arrow.up",
                          full: kind == .video ? "Xuất video đã tải" : (kind == .comic ? "Xuất chương đã tải" : "Xuất ebook"))
@@ -273,6 +278,23 @@ struct BookActionSheet: View {
                     tile(.deleteBook, "Xoá", "trash.fill", destructive: true)
                 }
             }
+        }
+    }
+
+    /// Ô "Chương đã tải" (1.3.1364): truyện chữ / tranh có nguồn (nhập từ file thì không — xoá là mất hẳn) và còn bản tải.
+    /// Sheet đo trước chiều cao ⇒ đọc đĩa **đồng bộ** ở đây (một `stat` / một lượt đọc thư mục), không nạp sau khi mở;
+    /// số chương truyện chữ nằm ở `ChapterStore` (actor) nên dòng phụ chỉ ghi dung lượng, đếm chương ở màn đó.
+    private func downloadedChaptersSubtitle(kind: ExtensionContentKind, isLocalMedia: Bool, isForumNews: Bool) -> String? {
+        guard !book.isLocalBook, !isLocalMedia, !isForumNews else { return nil }
+        switch kind {
+        case .text:
+            let bytes = BookBinManager.allocatedBinSize(bookId: book.bookId)
+            return bytes > 0 ? DownloadedChapterListing.formattedSize(bytes) : nil
+        case .comic:
+            let count = ComicOfflineStore.downloadedChapterIndexes(bookId: book.bookId).count
+            return count > 0 ? "\(count) chương" : nil
+        default:
+            return nil
         }
     }
 

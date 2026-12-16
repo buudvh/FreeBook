@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1364] - 2026-12-16
+
+### feat: màn Chương đã tải — xoá bản tải từng chương, nhiều chương hoặc tất cả (truyện chữ, truyện tranh)
+
+- Hai lối vào: ô "Chương đã tải" ở sheet nhấn giữ (truyện chữ / tranh có nguồn, còn bản tải; dòng phụ = dung lượng / số chương) và nút 📁 ở đầu mục lục Reader (thay nút ⤓). Nút tải cả truyện xuống đáy mục lục Reader: "Tải xuống N chương" (N = chương chưa tải), tải hết ⇒ "Đã tải hết M chương" mờ; bấm mở đúng sheet tải cũ.
+- Màn mới (`DownloadedChaptersView`): chỉ chương đã tải, tìm, tóm tắt "320 / 445 chương · 8,4 MB", mỗi hàng dung lượng + 🗑 (xoá ngay, cũng vuốt trái). "Chọn" ⇒ ô tròn, Chọn hết / Xong, nhấn giữ chọn cả đoạn; nút đỏ đáy "Xoá N chương · dung lượng" hoặc "Xoá tất cả N chương" (hỏi lại). Truyện đang có tác vụ tải / xuất ⇒ từ chối, toast.
+- Xoá = chương vẫn ở mục lục (mở lại tải lại từ nguồn, tiến độ giữ). Truyện chữ (`DownloadedChapterCoordinator`): flush ghi chờ ⇒ bỏ cờ đã tải một transaction (`ChapterStore.markChaptersUncached`) + bỏ bản RAM ⇒ đục lỗ `F_PUNCHHOLE` đoạn của chương đã xoá trừ đoạn còn dùng (`FileHolePunchEngine`, `BookBinManager.punchHoles`) — offset không dời nên Reader / TTS / tải lẻ đang chạy không lệch; vùng đã đục đọc ra byte 0 ⇒ `readChapterContent(s)` báo "chương đã bị xoá". Truyện tranh: xoá thư mục ảnh của chương (`ComicOfflineStore.deleteChapters`).
+- `ChapterDownloadEventCenter` thêm chiều "đã xoá bản tải" (`removedChapterIndices`): mục lục Reader, mục lục truyện tranh, tab Mục lục của Chi tiết bỏ dấu đã tải ngay.
+- Chưa thử trên máy; build chỉ kiểm qua CI.
+
 ## [1.3.1363] - 2026-12-16
 
 ### fix: nút Anh không chờ dựng lại bảng vai tên / họ sau khi sửa từ điển Chung
@@ -354,18 +364,4 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `RichImageViewer` viết lại: `TabView(.page)` vuốt ngang; thanh trên "3/12" (bộ nhiều ảnh), Lưu (`BrowserPhotoSaver`, quyền chỉ thêm ảnh có sẵn ở `project.yml`; toast "Đã lưu ảnh vào Ảnh" / lỗi kèm `❌` log), Chia sẻ (`ShareSheet` trong `.sheet`, không `ShareLink`), ✕. Lưu / chia sẻ lấy bản đủ cỡ qua `RichImageLoader` (chưa tải xong thì chờ chung lượt tải của trang; nút vòng xoay + khoá tới khi xong).
 - `RichZoomableImagePage` (mới): một trang — chụm 1×–5×, chạm đúp 1× / 2,5×; kéo dời chỉ bật khi đang phóng (ở 1× cú vuốt ngang về `TabView`); rời trang ⇒ về 1×.
 - Rủi ro: ảnh lưu là bản giải mã lại (kẹp 16 MP / cạnh 8192), không phải tệp gốc; chủ đề rất nhiều ảnh ⇒ `TabView` nhiều trang (trang chỉ tải ảnh khi hiện).
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1333] - 2026-12-15
-
-### feat: diễn đàn — công tắc "Chỉ xem chủ thớt", TTS chỉ đọc chủ thớt, dừng quét sau 3 trang không có bài chủ thớt
-
-- Anh Bửu (kế hoạch 2026-12-15 mục 21, phần C): lọc bài theo chủ thớt (`is_op`) ở ngăn kéo ⋯, bật thì TTS chỉ đọc chủ thớt, và chặn tải trang dây chuyền khi lọc.
-- Ngăn kéo ⋯ của chủ đề: công tắc "Chỉ xem chủ thớt" (`SideDrawerToggleRow`, theo phiên màn — không lưu).
-- `ForumThreadSession`: `showsOnlyOP` + `visibleItems` (bài đang hiện); `rows` dựng từ `visibleItems`. Bật / tắt ⇒ dựng lại hàng và cuộn tới bài hiện được đầu tiên từ bài đang đọc trở đi (không có ⇒ gần nhất phía trước). `itemAppeared` / `noteVisibleItem` xét trên bài đang hiện (bài cuối dãy có thể đang ẩn).
-- Chống tải dây chuyền: lọc mà trang vừa nối không có bài chủ thớt ⇒ đếm; 3 trang liền ⇒ `scanPaused` (thôi tự nối — trước đó chân `LoadMoreFooter` còn trên màn bắn lại mỗi trang, quét hết chủ đề); chân danh sách thành hàng "Đã quét tới trang X · Tải thêm"; bấm ⇒ `loadNext(userInitiated: true)` bỏ tạm dừng, đếm lại. Trang có bài chủ thớt ⇒ đếm về 0. TTS đọc sang trang chưa tải cũng nối bằng `userInitiated`.
-- Các trang đã tải không có bài nào đánh dấu chủ thớt ⇒ dòng gợi ý "… nguồn có thể không ghi chủ thớt".
-- TTS: `ForumNewsTTSProvider(onlyOP:)` lấy theo công tắc lúc bấm Nghe; `forumScript` dùng chung cho trang màn đã tải và trang tự tải; trang không có bài chủ thớt ⇒ một dòng "Trang N: không có bài chủ thớt." (`ForumNewsTTSScript.notice`) thay vì chương rỗng (TTS bỏ qua chương rỗng kèm toast lỗi). Theo câu đọc cuộn tới bài trong `visibleItems`.
-- `ForumThreadSession+Pages` (mới): `totalPages`, `pageTitle`, `listedPageCount`, `jump(toPage:)` (cuộn tới bài **đang hiện** đầu trang, qua `follow`), `libraryItem` chuyển ra để file chính dưới 400 dòng.
-- Rủi ro: đổi công tắc lúc đang nghe chỉ áp từ lần bấm Nghe sau (chữ trang đã nạp vào TTS không đổi giữa chừng); nguồn không ghi `is_op` thì bật lọc chỉ còn dòng gợi ý + hàng "Tải thêm".
 - Chưa build (Windows), chưa thử máy.

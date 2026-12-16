@@ -13,6 +13,7 @@ extension ComicReaderViewModel {
         let bookId = launch.bookId
         guard !bookId.isEmpty else { return }
         let stream = ChapterDownloadEventCenter.shared.chapterIndices(bookId: bookId)
+        let removals = ChapterDownloadEventCenter.shared.removedChapterIndices(bookId: bookId)
         let downloaded = await Task.detached(priority: .utility) {
             ComicOfflineStore.downloadedChapterIndexes(bookId: bookId)
         }.value
@@ -20,6 +21,14 @@ extension ComicReaderViewModel {
         if downloadedChapterIndexes != downloaded {
             downloadedChapterIndexes = downloaded
         }
+        // Chiều "đã xoá bản tải" (màn "Chương đã tải", 1.3.1364) chạy song song, cùng đời với vòng chính.
+        let removalTask = Task { @MainActor [weak self] in
+            for await indices in removals {
+                guard let self, !self.downloadedChapterIndexes.isDisjoint(with: indices) else { continue }
+                self.downloadedChapterIndexes.subtract(indices)
+            }
+        }
+        defer { removalTask.cancel() }
         for await indices in stream where !Set(indices).isSubset(of: downloadedChapterIndexes) {
             downloadedChapterIndexes.formUnion(indices)
         }

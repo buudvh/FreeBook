@@ -26,6 +26,7 @@ struct CollectionDetailView: View {
     @State private var editingInfoBook: Book? = nil
     /// Sheet tải/xuất — sách + loại tác vụ đi chung một item (`TaskSheetRequest`, 1.3.654).
     @State private var taskSheetRequest: TaskSheetRequest? = nil
+    @State private var downloadedChaptersBook: Book? = nil
     @State private var changeSourceTargetBook: Book? = nil
     @State private var navigateToChangeSource = false
     @State private var isProcessingDeletion = false
@@ -135,6 +136,7 @@ struct CollectionDetailView: View {
             )
             .modelContext(modelContext)
         }
+        .downloadedChaptersSheet(book: $downloadedChaptersBook)
         .sheet(item: $taskSheetRequest) { request in
             Group {
                 TaskOptionsSheet(book: request.book, taskType: request.taskType)
@@ -347,6 +349,8 @@ struct CollectionDetailView: View {
             taskSheetRequest = TaskSheetRequest(book: book, taskType: .download)
         case .exportEbook:
             taskSheetRequest = TaskSheetRequest(book: book, taskType: .exportTxt)
+        case .manageDownloadedChapters:
+            downloadedChaptersBook = book
         case .retranslateChapterTitles:
             BookActionRunner.retranslateChapterTitles(for: book)
         case .togglePin:

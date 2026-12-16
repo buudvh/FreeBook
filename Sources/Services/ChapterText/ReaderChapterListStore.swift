@@ -50,6 +50,10 @@ public final class ReaderChapterListStore {
     /// Chương được báo đã tải từ lần nạp DB gần nhất (`+CacheEvents`), áp lên mọi hàng dựng sau đó.
     @ObservationIgnored var freshlyCachedIndices: Set<Int> = []
     @ObservationIgnored var cacheEventTask: Task<Void, Never>? = nil
+    /// Nghe chiều "đã xoá bản tải" (`+CacheEvents`, màn "Chương đã tải").
+    @ObservationIgnored var cacheRemovalTask: Task<Void, Never>? = nil
+    /// Chỉ số chương đã tải — nút "Tải xuống N chương" ở đáy mục lục đọc (`+CacheEvents`); `nil` = chưa đếm.
+    public internal(set) var downloadedIndices: Set<Int>? = nil
 
     public init(bookId: String, modelContext: ModelContext?, onlineChapters: [ChapterResult], totalCount: Int, isAscending: Bool = true, isTranslationEnabled: Bool = false, shouldConvertTraditionalToSimplified: Bool = false) {
         self.bookId = bookId
@@ -66,6 +70,7 @@ public final class ReaderChapterListStore {
 
     deinit {
         cacheEventTask?.cancel()
+        cacheRemovalTask?.cancel()
     }
 
     public func updateTranslation(

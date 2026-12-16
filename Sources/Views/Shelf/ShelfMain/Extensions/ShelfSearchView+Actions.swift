@@ -91,6 +91,8 @@ extension ShelfSearchView {
             taskSheetRequest = TaskSheetRequest(book: book, taskType: .download)
         case .exportEbook:
             taskSheetRequest = TaskSheetRequest(book: book, taskType: .exportTxt)
+        case .manageDownloadedChapters:
+            downloadedChaptersBook = book
         case .retranslateChapterTitles:
             BookActionRunner.retranslateChapterTitles(for: book)
         case .togglePin:

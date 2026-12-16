@@ -2,6 +2,20 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1333] - 2026-12-15
+
+### feat: diễn đàn — công tắc "Chỉ xem chủ thớt", TTS chỉ đọc chủ thớt, dừng quét sau 3 trang không có bài chủ thớt
+
+- Anh Bửu (kế hoạch 2026-12-15 mục 21, phần C): lọc bài theo chủ thớt (`is_op`) ở ngăn kéo ⋯, bật thì TTS chỉ đọc chủ thớt, và chặn tải trang dây chuyền khi lọc.
+- Ngăn kéo ⋯ của chủ đề: công tắc "Chỉ xem chủ thớt" (`SideDrawerToggleRow`, theo phiên màn — không lưu).
+- `ForumThreadSession`: `showsOnlyOP` + `visibleItems` (bài đang hiện); `rows` dựng từ `visibleItems`. Bật / tắt ⇒ dựng lại hàng và cuộn tới bài hiện được đầu tiên từ bài đang đọc trở đi (không có ⇒ gần nhất phía trước). `itemAppeared` / `noteVisibleItem` xét trên bài đang hiện (bài cuối dãy có thể đang ẩn).
+- Chống tải dây chuyền: lọc mà trang vừa nối không có bài chủ thớt ⇒ đếm; 3 trang liền ⇒ `scanPaused` (thôi tự nối — trước đó chân `LoadMoreFooter` còn trên màn bắn lại mỗi trang, quét hết chủ đề); chân danh sách thành hàng "Đã quét tới trang X · Tải thêm"; bấm ⇒ `loadNext(userInitiated: true)` bỏ tạm dừng, đếm lại. Trang có bài chủ thớt ⇒ đếm về 0. TTS đọc sang trang chưa tải cũng nối bằng `userInitiated`.
+- Các trang đã tải không có bài nào đánh dấu chủ thớt ⇒ dòng gợi ý "… nguồn có thể không ghi chủ thớt".
+- TTS: `ForumNewsTTSProvider(onlyOP:)` lấy theo công tắc lúc bấm Nghe; `forumScript` dùng chung cho trang màn đã tải và trang tự tải; trang không có bài chủ thớt ⇒ một dòng "Trang N: không có bài chủ thớt." (`ForumNewsTTSScript.notice`) thay vì chương rỗng (TTS bỏ qua chương rỗng kèm toast lỗi). Theo câu đọc cuộn tới bài trong `visibleItems`.
+- `ForumThreadSession+Pages` (mới): `totalPages`, `pageTitle`, `listedPageCount`, `jump(toPage:)` (cuộn tới bài **đang hiện** đầu trang, qua `follow`), `libraryItem` chuyển ra để file chính dưới 400 dòng.
+- Rủi ro: đổi công tắc lúc đang nghe chỉ áp từ lần bấm Nghe sau (chữ trang đã nạp vào TTS không đổi giữa chừng); nguồn không ghi `is_op` thì bật lọc chỉ còn dòng gợi ý + hàng "Tải thêm".
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1332] - 2026-12-15
 
 ### feat: diễn đàn — chạm "↪ trả lời #tầng" nhảy tới bài gốc

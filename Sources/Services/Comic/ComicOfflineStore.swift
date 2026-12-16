@@ -8,7 +8,8 @@ import ImageIO
 /// - `manifest.json` ghi **sau cùng** ⇒ có manifest ⇔ chương tải trọn vẹn. Chương dở dang (lỗi/huỷ) bị xoá cả thư mục.
 /// - Thư mục chương đặt theo `chapterIndex` của mục lục (`StoredChapterSnapshot.index`), không theo vị trí mảng.
 /// - Mọi đường dẫn đi qua `validatePathSafety(for:)` — cài lại độc lập theo mẫu `BookBinManager`/`ImageCacheManager`.
-/// - Không thuộc pipeline text: không đụng `BookBinManager`/`ChapterStore`. Xoá sách: `BookStorageManager` gọi `deleteBook`.
+/// - Không thuộc pipeline text: không đụng `BookBinManager`/`ChapterStore`. Xoá sách: `BookStorageManager` gọi `deleteBook`;
+///   xoá từng chương: màn "Chương đã tải" qua `DownloadedChapterCoordinator` → `deleteChapters`.
 public enum ComicOfflineStore {
     static let manifestFileName = "manifest.json"
 
@@ -56,6 +57,55 @@ public enum ComicOfflineStore {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         try validatePathSafety(for: url)
         try FileManager.default.removeItem(at: url)
+    }
+
+    /// Xoá bản tải của các chương (màn "Chương đã tải", 1.3.1364) rồi báo chiều "đã xoá" cho danh sách chương đang mở.
+    /// Trả chỉ số đã xoá được; chương lỗi ⇒ log ❌, giữ nguyên.
+    @discardableResult
+    static func deleteChapters(bookId: String, chapterIndexes: [Int]) -> [Int] {
+        var removed: [Int] = []
+        var failedCount = 0
+        for index in chapterIndexes {
+            let directory = chapterDirectoryURL(bookId: bookId, chapterIndex: index)
+            guard FileManager.default.fileExists(atPath: directory.path) else { continue }
+            do {
+                try validatePathSafety(for: directory)
+                try FileManager.default.removeItem(at: directory)
+                removed.append(index)
+            } catch {
+                failedCount += 1
+            }
+        }
+        if failedCount > 0 {
+            AppLogger.shared.log("❌ [ChapterRemove] Xoá ảnh truyện tranh lỗi \(failedCount)/\(chapterIndexes.count) chương")
+        }
+        ChapterDownloadEventCenter.shared.sendRemoved(bookId: bookId, chapterIndices: removed)
+        return removed
+    }
+
+    /// Dung lượng đĩa thật của các chương đã tải trọn vẹn (`downloadedChapterIndexes`), theo chỉ số chương.
+    static func chapterSizes(bookId: String) -> [Int: Int64] {
+        var sizes: [Int: Int64] = [:]
+        for index in downloadedChapterIndexes(bookId: bookId) {
+            sizes[index] = directorySize(chapterDirectoryURL(bookId: bookId, chapterIndex: index))
+        }
+        return sizes
+    }
+
+    /// Có ít nhất một chương tải trọn vẹn — đọc đồng bộ cho sheet nhấn giữ (đo trước chiều cao).
+    static func hasDownloadedChapters(bookId: String) -> Bool {
+        !downloadedChapterIndexes(bookId: bookId).isEmpty
+    }
+
+    private static func directorySize(_ directory: URL) -> Int64 {
+        let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey]
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]
+        ) else { return 0 }
+        return files.reduce(Int64(0)) { total, url in
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            return total + Int64(values?.totalFileAllocatedSize ?? values?.fileAllocatedSize ?? 0)
+        }
     }
 
     // MARK: - Ghi (`DownloadManager+Comic`, `LocalComicImporter`)

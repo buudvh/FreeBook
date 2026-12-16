@@ -100,6 +100,14 @@ internal actor ChapterStore: ChapterStoreProtocol {
         ChapterDownloadEventCenter.shared.send(bookId: bookId, chapterIndices: updates.map { $0.index })
     }
 
+    /// Bỏ cờ đã tải của nhiều chương (màn "Chương đã tải", `DownloadedChapterRemover`) rồi báo chiều "đã xoá bản tải"
+    /// cho các danh sách chương đang mở.
+    internal func markChaptersUncached(bookId: String, indices: [Int]) async throws {
+        guard let database else { throw ChapterStoreError.unavailable }
+        try database.markChaptersUncached(bookId: bookId, indices: indices)
+        ChapterDownloadEventCenter.shared.sendRemoved(bookId: bookId, chapterIndices: indices)
+    }
+
     /// Ba hàm ghi cờ đã tải (hàm này, `updateCacheMetadata`, `markChaptersCached`) là chỗ **duy nhất** báo
     /// `ChapterDownloadEventCenter` — báo sau khi ghi DB thành công, nên danh sách nạp lại từ DB sau đó luôn thấy cờ mới.
     internal func upsertCachedChapter(bookId: String, metadata: ChapterMetadataSnapshot, isCached: Bool, offset: Int64, length: Int64) async throws {

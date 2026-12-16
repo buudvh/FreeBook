@@ -26,4 +26,20 @@ extension ChapterStoreDatabase {
             throw error
         }
     }
+
+    /// Bỏ cờ đã tải của nhiều chương (tra theo **chỉ số**) trong một transaction — màn "Chương đã tải" (1.3.1364). Chương
+    /// vẫn ở mục lục, `offset` / `length` về 0 ⇒ mở lại là tải lại từ nguồn. Lỗi ⇒ rollback cả lô.
+    func markChaptersUncached(bookId: String, indices: [Int]) throws {
+        guard !indices.isEmpty else { return }
+        try beginTransaction()
+        do {
+            for index in indices {
+                try updateCacheMetadata(bookId: bookId, index: index, url: "", isCached: false, offset: 0, length: 0)
+            }
+            try commitTransaction()
+        } catch {
+            rollbackTransaction()
+            throw error
+        }
+    }
 }

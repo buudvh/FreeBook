@@ -14,24 +14,50 @@ extension ReaderChapterListView {
         !isLocalTXTBook && ext != nil && localBook != nil
     }
 
-    /// Nút "Tải truyện" ở header danh sách chương: mở **đúng** `TaskOptionsSheet` mà nhấn-giữ một truyện ở
-    /// Kệ/Lịch sử vẫn mở, nên mọi tuỳ chọn (từ chương đang đọc, số chương, hiển thị trong kệ) và đường tải
-    /// (`DownloadManager.enqueueTask`) không bị nhân đôi ở đây.
-    ///
-    /// Ẩn cùng điều kiện với nút tải lẻ: sheet cần một `Book` thật trong SwiftData.
+    /// Truyện có nguồn (không phải nhập từ file) và đã có trong thư viện ⇒ có bản tải để quản lý.
+    internal var canManageDownloadedChapters: Bool {
+        guard !isLocalTXTBook, let localBook else { return false }
+        return !localBook.isLocalBook
+    }
+
+    /// Nút 📁 "Chương đã tải" ở header (1.3.1364 — thay chỗ nút ⤓ "Tải truyện", nay ở đáy danh sách `downloadBar`).
     @ViewBuilder
-    internal var bulkDownloadButton: some View {
-        if canDownloadChapters {
+    internal var downloadedChaptersButton: some View {
+        if canManageDownloadedChapters {
             Button {
-                showingDownloadOptions = true
+                showingDownloadedChapters = true
             } label: {
-                Image(systemName: "arrow.down.to.line")
+                Image(systemName: "folder")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(theme.textColor)
                     .frame(width: 32, height: 32)
             }
-            .accessibilityLabel("Tải truyện offline")
+            .accessibilityLabel("Chương đã tải")
         }
+    }
+
+    /// Màn "Chương đã tải" phủ lên mục lục (mục lục đứng yên), màu theo nền đọc; xoá xong mục lục tự bỏ dấu ✓ qua sự kiện
+    /// "đã xoá bản tải" của store.
+    @ViewBuilder
+    internal var downloadedChaptersSheet: some View {
+        if let localBook {
+            DownloadedChaptersView(book: localBook, palette: tocPalette, background: theme.backgroundColor)
+                .presentationDetents([.fraction(0.88)])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    /// Nút "Tải xuống N chương" ở đáy danh sách (1.3.1364, anh Bửu: "đem nút tải truyện xuống cuối danh sách chương"): mở
+    /// **đúng** `TaskOptionsSheet` mà nhấn-giữ một truyện ở Kệ/Lịch sử vẫn mở, nên mọi tuỳ chọn (từ chương đang đọc, số
+    /// chương, hiển thị trong kệ) và đường tải (`DownloadManager.enqueueTask`) không bị nhân đôi ở đây. Ẩn cùng điều kiện
+    /// với nút tải lẻ: sheet cần một `Book` thật trong SwiftData.
+    internal var downloadBar: some View {
+        ReaderChapterDownloadBar(store: store) {
+            showingDownloadOptions = true
+        }
+        .padding(.horizontal, HeaderMetrics.horizontalMargin)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
     }
 
     internal func downloadChapter(_ chapter: ReaderChapterRowState) {

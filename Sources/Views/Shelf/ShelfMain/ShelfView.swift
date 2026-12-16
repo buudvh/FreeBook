@@ -97,6 +97,7 @@ struct ShelfView: View {
     // Tùy chọn tác vụ
     /// Sheet tải/xuất — sách + loại tác vụ đi chung một item (`TaskSheetRequest`, 1.3.654).
     @State private var taskSheetRequest: TaskSheetRequest? = nil
+    @State private var downloadedChaptersBook: Book? = nil
     /// Truyện đang được sửa thông tin. Sheet "Sửa thông tin" trước đây chỉ vào được từ menu "…" của màn Chi tiết;
     /// giờ dùng chung cho cả tab Kệ sách và Lịch sử qua context menu.
     @State private var editingInfoBook: Book? = nil
@@ -446,6 +447,7 @@ struct ShelfView: View {
                     sourceName: info[FloatingHubWindowManager.sourceNameUserInfoKey] as? String ?? ""
                 )
             }
+            .downloadedChaptersSheet(book: $downloadedChaptersBook)
             .sheet(item: $taskSheetRequest) { request in
                 Group {
                     TaskOptionsSheet(book: request.book, taskType: request.taskType)
@@ -646,6 +648,8 @@ struct ShelfView: View {
             prepareTaskForBook(book, type: .download)
         case .exportEbook:
             prepareTaskForBook(book, type: .exportTxt)
+        case .manageDownloadedChapters:
+            downloadedChaptersBook = book
         case .retranslateChapterTitles:
             BookActionRunner.retranslateChapterTitles(for: book)
         case .togglePin:

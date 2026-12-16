@@ -33,7 +33,19 @@ extension BookDetailTOCView {
         // Bối cảnh cho log đo main kẹt: tab Mục lục của Chi tiết còn sống (kể cả khi Reader đang che nó).
         MainThreadHangMonitor.shared.noteScreen("mục lục Chi tiết", visible: true)
         // Tab bị ẩn ⇒ `.task` huỷ ⇒ vòng dừng; phần chưa gộp bỏ đi — tab hiện lại đọc lại `chapterSnapshots` từ DB.
+        // Chiều "đã xoá bản tải" (màn "Chương đã tải"): chỉ bỏ khỏi tập vừa tải — cờ trong `chapterSnapshots` cũ được sửa
+        // khi Chi tiết đọc lại mục lục (đóng Reader, tab hiện lại); màn đó chỉ mở được từ Reader hoặc sheet nhấn giữ.
+        let removals = ChapterDownloadEventCenter.shared.removedChapterIndices(bookId: bookId)
+        let removalTask = Task { @MainActor in
+            for await indices in removals {
+                pending.indices.subtract(indices)
+                if !freshlyCachedIndices.isDisjoint(with: indices) {
+                    freshlyCachedIndices.subtract(indices)
+                }
+            }
+        }
         defer {
+            removalTask.cancel()
             pending.flushTask?.cancel()
             MainThreadHangMonitor.shared.noteScreen("mục lục Chi tiết", visible: false)
         }

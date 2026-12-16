@@ -41,6 +41,7 @@ struct ShelfSearchView: View {
     @State private var queuedReaderRoute: ShelfReaderRoute? = nil
     /// Sheet tải/xuất — sách + loại tác vụ đi chung một item (`TaskSheetRequest`, 1.3.654).
     @State var taskSheetRequest: TaskSheetRequest? = nil
+    @State var downloadedChaptersBook: Book? = nil
     @State var changeSourceTargetBook: Book? = nil
     @State var navigateToChangeSource = false
     @State var isProcessingDeletion = false
@@ -125,6 +126,7 @@ struct ShelfSearchView: View {
                 )
                 .modelContext(modelContext)
             }
+            .downloadedChaptersSheet(book: $downloadedChaptersBook)
             .sheet(item: $taskSheetRequest) { request in
                 Group {
                     TaskOptionsSheet(book: request.book, taskType: request.taskType)

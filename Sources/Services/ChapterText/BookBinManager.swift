@@ -108,6 +108,10 @@ public actor BookBinManager {
         guard let data = try fileHandle.read(upToCount: Int(length)) else {
             throw NSError(domain: "BookBinManager", code: 500, userInfo: [NSLocalizedDescriptionKey: "Không thể đọc dữ liệu tại offset \(offset)"])
         }
+        // Vùng đã đục lỗ (`punchHoles`) đọc ra toàn byte 0; chữ chương không bao giờ mở đầu bằng NUL.
+        if data.first == 0 {
+            throw NSError(domain: "BookBinManager", code: 410, userInfo: [NSLocalizedDescriptionKey: "Chương đã bị xoá khỏi file .bin"])
+        }
 
         if let content = String(data: data, encoding: .utf8) {
             return content
@@ -152,7 +156,11 @@ public actor BookBinManager {
             do {
                 try fileHandle.seek(toOffset: UInt64(range.offset))
                 if let data = try fileHandle.read(upToCount: Int(range.length)) {
-                    content = String(data: data, encoding: .utf8)
+                    if data.first == 0 {
+                        reason = "chương đã bị xoá"
+                    } else {
+                        content = String(data: data, encoding: .utf8)
+                    }
                 } else {
                     reason = "không có dữ liệu"
                 }
@@ -252,6 +260,28 @@ public actor BookBinManager {
             }
         }
         return results
+    }
+
+    /// Trả dung lượng các đoạn `holes` (đã trừ đoạn còn dùng — `DownloadedChapterRemover`) bằng đục lỗ, không dời byte nào
+    /// (`FileHolePunchEngine`). Chạy trong actor ⇒ không chen giữa một lượt ghi nối đuôi. Trả số byte đã trả.
+    public func punchHoles(bookId: String, holes: [Range<Int64>]) throws -> Int64 {
+        guard !holes.isEmpty else { return 0 }
+        let fileURL = try resolvedBinURL(for: bookId)
+        guard fileManager.fileExists(atPath: fileURL.path) else { return 0 }
+        return try FileHolePunchEngine.punch(fileURL: fileURL, ranges: holes)
+    }
+
+    /// Dung lượng đĩa thật của file `.bin` một truyện, đọc **đồng bộ** ngoài actor (sheet nhấn giữ đo trước chiều cao nên
+    /// không chờ được actor). Cùng đường dẫn với `binFilePath` (sha256 chữ thường); file định dạng cũ chưa di trú ⇒ 0.
+    public nonisolated static func allocatedBinSize(bookId: String) -> Int64 {
+        guard let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return 0
+        }
+        let url = appSupport
+            .appendingPathComponent("books", isDirectory: true)
+            .appendingPathComponent(bookId.sha256() + ".bin", isDirectory: false)
+        guard FileManager.default.fileExists(atPath: url.path) else { return 0 }
+        return FileHolePunchEngine.allocatedSize(of: url)
     }
 
     public func deleteBinFile(for bookId: String) throws {

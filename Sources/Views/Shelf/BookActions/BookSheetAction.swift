@@ -12,6 +12,8 @@ enum BookSheetAction: Equatable {
     case editInfo
     case download
     case exportEbook
+    /// Mở màn "Chương đã tải" (`.downloadedChaptersSheet(book:)`, 1.3.1364) — chỉ truyện chữ / tranh có bản tải.
+    case manageDownloadedChapters
     case retranslateChapterTitles
     case togglePin
     case removeFromShelfOnly

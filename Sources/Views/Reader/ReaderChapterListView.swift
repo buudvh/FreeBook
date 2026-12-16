@@ -106,6 +106,8 @@ public struct ReaderChapterListView: View {
     @State internal var downloadingChapterIndices: Set<Int> = []
     /// Mở `TaskOptionsSheet` của tác vụ **tải cả truyện** (cùng sheet với nhấn-giữ ở Kệ/Lịch sử).
     @State internal var showingDownloadOptions = false
+    /// Màn "Chương đã tải" (nút 📁 ở header, `+Download`).
+    @State internal var showingDownloadedChapters = false
     /// Luồng nút kệ — xem `ReaderChapterListView+Shelf.swift`.
     @State internal var collectionPickerBook: Book? = nil
     /// Công tắc "Hiện số thứ tự chương" — đọc một lần ở danh sách, hàng chỉ nhận bề rộng cột (`+List`).
@@ -175,6 +177,10 @@ public struct ReaderChapterListView: View {
                     }
                 }
                 .chapterTOCPanel(tocPalette)
+
+                if selectedTab == .chapters, canDownloadChapters {
+                    downloadBar
+                }
             }
             .background(theme.backgroundColor.ignoresSafeArea())
         }
@@ -189,6 +195,7 @@ public struct ReaderChapterListView: View {
             }
             .appGlassSheet()
         }
+        .sheet(isPresented: $showingDownloadedChapters) { downloadedChaptersSheet }
         .shelfToggleFlow(collectionPickerBook: $collectionPickerBook)
         // Đóng trình duyệt ⇒ chép cookie, toast "Đang thử lại…", cập nhật lại mục lục (như "Tải lại lỗi" của Chi tiết).
         .errorLinkBrowser(link: $openingErrorLink, packageId: ext?.packageId ?? localBook?.extensionPackageId) {
@@ -276,7 +283,7 @@ public struct ReaderChapterListView: View {
                         HStack(spacing: 4) {
                             shelfToggleButton
 
-                            bulkDownloadButton
+                            downloadedChaptersButton
 
                             // Nút ngoài cùng canh icon vào lề (lưới header chung): truyện TXT trên máy không có nút
                             // cập nhật ⇒ nút dịch lại đứng cuối.

@@ -13,13 +13,19 @@ import Foundation
 ///   đọc trước, khôi phục backup, đổi nguồn;
 /// - truyện tranh: `ComicOfflineStore.saveManifest` (manifest ghi sau cùng = chương đủ ảnh).
 ///
-/// Giá trị là **chỉ số logic** của chương (`index` trong mục lục). Chỉ báo chiều "đã tải"; xoá bản tải không phát.
-/// `send` đồng bộ và không chờ subscriber nên gọi được từ actor / luồng nền.
+/// Giá trị là **chỉ số logic** của chương (`index` trong mục lục). `send` đồng bộ và không chờ subscriber nên gọi được
+/// từ actor / luồng nền.
+///
+/// Chiều ngược "**đã xoá bản tải**" (1.3.1364, màn "Chương đã tải") đi stream riêng `removedChapterIndices(bookId:)`
+/// — phát từ `ChapterStore.markChaptersUncached` (truyện chữ) và `ComicOfflineStore.deleteChapters` (truyện tranh). Xoá
+/// cả truyện vẫn không phát (màn của truyện đã đóng).
 final class ChapterDownloadEventCenter: @unchecked Sendable {
     static let shared = ChapterDownloadEventCenter()
 
     private struct Subscriber {
         let bookId: String
+        /// `true` ⇒ stream "đã xoá bản tải", `false` ⇒ "đã tải".
+        let removals: Bool
         let continuation: AsyncStream<[Int]>.Continuation
     }
 
@@ -29,25 +35,45 @@ final class ChapterDownloadEventCenter: @unchecked Sendable {
     private init() {}
 
     func send(bookId: String, chapterIndices: [Int]) {
+        deliver(bookId: bookId, chapterIndices: chapterIndices, removals: false)
+    }
+
+    /// Chương vừa bị xoá bản tải (vẫn còn trong mục lục).
+    func sendRemoved(bookId: String, chapterIndices: [Int]) {
+        deliver(bookId: bookId, chapterIndices: chapterIndices, removals: true)
+    }
+
+    /// Mỗi lần gọi là một subscriber mới, chỉ nhận chương của `bookId`. Sự kiện tới trước khi bắt đầu `for await` vẫn
+    /// được giữ trong stream — tạo stream **trước** khi đọc trạng thái gốc từ đĩa/DB thì không lọt sự kiện nào.
+    func chapterIndices(bookId: String) -> AsyncStream<[Int]> {
+        subscribe(bookId: bookId, removals: false)
+    }
+
+    /// Như `chapterIndices(bookId:)` nhưng cho chiều "đã xoá bản tải".
+    func removedChapterIndices(bookId: String) -> AsyncStream<[Int]> {
+        subscribe(bookId: bookId, removals: true)
+    }
+
+    private func deliver(bookId: String, chapterIndices: [Int], removals: Bool) {
         guard !bookId.isEmpty, !chapterIndices.isEmpty else { return }
         lock.lock()
-        let targets = subscribers.values.filter { $0.bookId == bookId }.map(\.continuation)
+        let targets = subscribers.values
+            .filter { $0.bookId == bookId && $0.removals == removals }
+            .map(\.continuation)
         lock.unlock()
         for continuation in targets {
             continuation.yield(chapterIndices)
         }
     }
 
-    /// Mỗi lần gọi là một subscriber mới, chỉ nhận chương của `bookId`. Sự kiện tới trước khi bắt đầu `for await` vẫn
-    /// được giữ trong stream — tạo stream **trước** khi đọc trạng thái gốc từ đĩa/DB thì không lọt sự kiện nào.
-    func chapterIndices(bookId: String) -> AsyncStream<[Int]> {
+    private func subscribe(bookId: String, removals: Bool) -> AsyncStream<[Int]> {
         let (stream, continuation) = AsyncStream<[Int]>.makeStream()
         let key = UUID()
         continuation.onTermination = { [weak self] _ in
             self?.removeSubscriber(key)
         }
         lock.lock()
-        subscribers[key] = Subscriber(bookId: bookId, continuation: continuation)
+        subscribers[key] = Subscriber(bookId: bookId, removals: removals, continuation: continuation)
         lock.unlock()
         return stream
     }
