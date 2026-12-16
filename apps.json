@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1360",
+          "buildVersion": "1487",
+          "date": "2026-12-16T10:31:29Z",
+          "localizedDescription": "- fix: track webview có khoá embed thì nhúng trang ngay, không dò link 20 giây (YouTube Shorts phát được trong feed)",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1487/TangCongCac-1.3.1360-1487.ipa",
+          "size": 31552671,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1359",
           "buildVersion": "1486",
           "date": "2026-12-16T08:53:33Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1483/TangCongCac-1.3.1349-1483.ipa",
           "size": 31359111,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1348",
-          "buildVersion": "1481",
-          "date": "2026-12-16T01:08:45Z",
-          "localizedDescription": "- fix: hẹn giờ tắt đến giờ là dừng ngay, bỏ nhỏ dần 20 giây cuối (TTS, phim, nhạc)",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1481/TangCongCac-1.3.1348-1481.ipa",
-          "size": 31349142,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1359",
-      "versionDate": "2026-12-16T08:53:33Z",
-      "versionDescription": "- feat: detail đọc type / format, nhớ sách phim ngắn nhiều tập (chuẩn bị feed reels)\n- feat: feed video ngắn dọc (reels) — bộ máy phát, màn vuốt, TTS dừng không tắt phiên khi feed phát\n- feat: chạm item short của tiện ích video mở feed dọc (router, ContentDetailLink, ngữ cảnh danh sách)\n- feat: feed video ngắn có hàng chờ khi chạm item short ở danh sách, Khám phá và Tìm (nối trang theo data2)\n- feat: phim ngắn nhiều tập (short drama) mở feed dọc — mỗi tập một trang, tự sang tập kế, nhớ tập + giây\n- fix: chạm item short ở danh sách, Khám phá, Tìm xét dấu phim ngắn nhiều tập trước khi mở feed",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1486/TangCongCac-1.3.1359-1486.ipa",
-      "size": 31551091,
+      "version": "1.3.1360",
+      "versionDate": "2026-12-16T10:31:29Z",
+      "versionDescription": "- fix: track webview có khoá embed thì nhúng trang ngay, không dò link 20 giây (YouTube Shorts phát được trong feed)",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1487/TangCongCac-1.3.1360-1487.ipa",
+      "size": 31552671,
       "appPermissions": {}
     }
   ],
