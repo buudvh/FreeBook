@@ -2,6 +2,20 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1321] - 2026-12-15
+
+### feat: Kệ sách — kéo thả tự xếp nhóm truyện đã ghim, app nhớ thứ tự
+
+- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 12): nhóm "Đang ghim" trên Kệ tự xếp được bằng kéo thả, app nhớ thứ tự; nhóm chưa ghim giữ thứ tự đọc gần nhất; lối vào chép khuôn "Sắp xếp lại" của Bộ sưu tập, áp cho mọi kiểu hiển thị Kệ.
+- `PinnedBookOrderStore` (mới, `Services/Books/`): thứ tự là mảng `bookId` trong `UserDefaults` khoá `shelfPinnedOrder` (không đổi `@Model`; khoá chữ thường không dấu chấm ⇒ Sao lưu tự gói). Khuôn `NsfwBookMarkStore`: `@Observable` + `revision`, mảng sau `NSLock`, ghi trên main. Xếp ổn định theo cặp (hạng, vị trí cũ).
+- Luật: ghim mới ⇒ lên đầu nhóm (`BookTransactionCoordinator.setPinned`, chỉ khi trước đó chưa ghim — khôi phục sao lưu gọi lại không xáo thứ tự); bỏ ghim / rời kệ (`setOnShelf`, `removeFromShelf`, upsert `addBookToShelf` khi rời kệ, `removeFromShelf(bookIds:)` theo lô) / xoá truyện (`BookStorageManager+SideData.deleteBookSideData`) ⇒ bỏ khỏi danh sách; truyện ghim chưa có trong danh sách (ghim từ bản cũ, khôi phục sao lưu) đứng sau, theo thứ tự đọc gần nhất.
+- Đổi nguồn: `BookSourceMigrator.copyBookScopedSettings` chép chỗ (truyện mới chen ngay sau truyện cũ), `removeBookScopedSettings` bỏ id.
+- `ShelfBookPartition`: nhóm ghim xếp theo store (đọc `orderedIds` trong `body` ⇒ kéo xong Kệ vẽ lại ngay). `ShelfKindFilter` giữ thứ tự khi lọc.
+- Lối vào: nút chữ "Sắp xếp lại" cuối tiêu đề nhóm "Đang ghim" (`ShelfSectionHeaderView.onReorder`, `ShelfBooksLayoutView.Header.onReorder`, nối ở `ShelfView+Layout.shelfGroups`) khi có từ 2 truyện ghim và không ở chế độ chọn nhiều — tiêu đề nhóm dùng chung cho danh sách lẫn lưới / chỉ bìa.
+- `PinnedBooksReorderSheet` (mới): chép `CollectionsReorderSheet` (`List` + `.onMove`, luôn chế độ sửa, `.pageTitle("Sắp xếp lại")`, nền kính ở chỗ trình bày), hàng = bìa nhỏ + tên đã dịch. Đang lọc loại / NSFW chỉ xếp truyện đang hiện; truyện ghim đang ẩn giữ nguyên chỗ (`applyVisibleOrder`). `ShelfView` chỉ thêm một `@State` + một dòng `.pinnedBooksReorderSheet`.
+- Rủi ro: đổi nguồn **không** mang `isPinned` sang truyện mới (`BookSourceChangeCoordinator` không đặt) ⇒ thứ tự chép sang chưa có tác dụng thấy được cho tới khi ghim lại; khôi phục sao lưu ghi thẳng `UserDefaults` ⇒ thứ tự khôi phục có hiệu lực sau khi mở lại app; Bộ sưu tập vẫn xếp nhóm ghim theo thứ tự đọc.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1320] - 2026-12-15
 
 ### perf: Name từ tiện ích — tra từ điển một lượt cho mọi gói, log đo thời gian từng bước

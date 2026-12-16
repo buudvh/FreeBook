@@ -2,6 +2,19 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1352] - 2026-12-15
+
+### fix: trình duyệt ẩn của tiện ích đúng hợp đồng (launch 30 s, setUserAgent, block regex, putVariable)
+
+- `browser.launch(url)` không ghi timeout chờ tối đa 30 s (trước 5 s), `waitUrl` không ghi timeout chờ tối đa 15 s (trước 5 s); trang tải xong sớm vẫn trả ngay.
+- `browser.launch("")` / URL không dựng được / URL không có scheme (`"undefined"`, `" "`) không còn làm sập app: trả HTML rỗng, ghi log ❌.
+- `browser.setUserAgent(ua)` đặt UA thật cho WKWebView của trình duyệt đó (trước chỉ ghi log), còn hiệu lực cho các lần launch / loadHtml sau; đi qua `WebContentConfigurator` nên UA tiện ích tự khai thắng UA mobile / máy tính; chuỗi rỗng ⇒ về UA mặc định.
+- `browser.block(patterns)`: chặn khi mẫu nằm nguyên văn trong URL hoặc regex khớp trọn URL (cùng luật với `waitUrl`); mỗi lần gọi thay danh sách trước (trước: so chuỗi con, cộng dồn); mẫu khớp chuỗi rỗng không chặn gì; URL bị chặn vẫn vào `urls()` như cũ (`BrowserBlockList`).
+- Hẹn giờ của lượt `launch` / `loadHtml` trước không còn cắt ngang lượt sau trên cùng trình duyệt (mỗi lượt một token). Lỗi -999 (điều hướng cũ bị thay) không còn trả HTML rỗng cho lượt đang chờ; -999 không có điều hướng thay (trang gọi `window.stop()`) ⇒ kiểm lại sau 150 ms, trang đã thôi tải thì trả DOM đang có.
+- Kết quả `browser.callJs` vẫn là chuỗi nguyên thuỷ (6 file tiện ích của anh `JSON.parse` / `String(...)` kết quả), nhưng gọi được `.text()`, `.html()`, `.select()`, `.selectFirst()` như HtmlElement theo hợp đồng: getter trên String.prototype chỉ trả hàm với chuỗi trùng một trong 32 kết quả `callJs` gần nhất, mọi chuỗi khác vẫn thấy `undefined`; tiện ích tự gán `String.prototype.text` thì bản của tiện ích thắng.
+- `browser.getVariable(tên)` đọc kho biến của trình duyệt (trước: `callJs(tên, 0)`); trang ghi vào kho bằng `_callNativeFunction(JSON.stringify(['putVariable', tên, giá trị]))`; kho xoá mỗi lần launch / launchAsync / loadHtml, chưa có ⇒ `undefined`. Chỉ cài cho `Engine.newBrowser` (browser dự phòng `fetch` và Legado không có); hàm không ghi đè / xoá được. Code mới ở `WebViewLoader+Contract`, `WebPageVariableStore`, `BrowserBlockList`, `JSExecutor+HiddenBrowser`.
+- Đợt rà hợp đồng tiện ích 2026-12-16 (anh Bửu duyệt). Chưa build (máy Windows), chưa thử trên máy — ChillAudio TTS giờ chạy với UA Chrome máy tính nó tự đặt, cần nghe thử lại.
+
 ## [1.3.1351] - 2026-12-15
 
 ### fix: fetch của tiện ích đúng hợp đồng (header, bảng mã, json, lỗi mạng 504, Script.execute riêng)
@@ -358,18 +371,4 @@ Yêu cầu: trình duyệt tải được file; phản hồi khung chính không
 - `SearchView+FailedSources` (mới): đổi `Outcome` → trạng thái, hàng "N nguồn lỗi ›", "Thử lại" một nguồn (tìm lại trang 1 với từ khoá của lượt đang hiện, bản ghi tiện ích mới nhất; kết quả về muộn của lượt cũ bị bỏ theo số lượt).
 - `SearchFailedSourcesView` (mới, trang đẩy vào "Nguồn lỗi"): mỗi nguồn một hàng — tên, lý do (đỏ, giữ chỗ 2 dòng), "Thử lại", "Mở link lỗi" (`.errorLinkBrowser` riêng của trang, nhớ nguồn của hàng đang mở ⇒ đóng trình duyệt chép cookie rồi thử lại đúng nguồn đó). Hàng đổi trạng thái tại chỗ (đang thử lại / tìm thấy N kết quả / không có kết quả / lỗi lại), không biến mất khi thử lại thành công; nguồn lỗi về muộn nối cuối.
 - Rủi ro: nguồn lỗi lặp lại nhiều (hàng trăm nguồn Legado chết) làm hàng đếm lớn nhưng không còn lẫn vào kết quả; lý do là `localizedDescription` của lỗi (có thể dài / tiếng Anh, cắt 2 dòng).
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1321] - 2026-12-15
-
-### feat: Kệ sách — kéo thả tự xếp nhóm truyện đã ghim, app nhớ thứ tự
-
-- Anh Bửu yêu cầu (kế hoạch 2026-12-15, ý 12): nhóm "Đang ghim" trên Kệ tự xếp được bằng kéo thả, app nhớ thứ tự; nhóm chưa ghim giữ thứ tự đọc gần nhất; lối vào chép khuôn "Sắp xếp lại" của Bộ sưu tập, áp cho mọi kiểu hiển thị Kệ.
-- `PinnedBookOrderStore` (mới, `Services/Books/`): thứ tự là mảng `bookId` trong `UserDefaults` khoá `shelfPinnedOrder` (không đổi `@Model`; khoá chữ thường không dấu chấm ⇒ Sao lưu tự gói). Khuôn `NsfwBookMarkStore`: `@Observable` + `revision`, mảng sau `NSLock`, ghi trên main. Xếp ổn định theo cặp (hạng, vị trí cũ).
-- Luật: ghim mới ⇒ lên đầu nhóm (`BookTransactionCoordinator.setPinned`, chỉ khi trước đó chưa ghim — khôi phục sao lưu gọi lại không xáo thứ tự); bỏ ghim / rời kệ (`setOnShelf`, `removeFromShelf`, upsert `addBookToShelf` khi rời kệ, `removeFromShelf(bookIds:)` theo lô) / xoá truyện (`BookStorageManager+SideData.deleteBookSideData`) ⇒ bỏ khỏi danh sách; truyện ghim chưa có trong danh sách (ghim từ bản cũ, khôi phục sao lưu) đứng sau, theo thứ tự đọc gần nhất.
-- Đổi nguồn: `BookSourceMigrator.copyBookScopedSettings` chép chỗ (truyện mới chen ngay sau truyện cũ), `removeBookScopedSettings` bỏ id.
-- `ShelfBookPartition`: nhóm ghim xếp theo store (đọc `orderedIds` trong `body` ⇒ kéo xong Kệ vẽ lại ngay). `ShelfKindFilter` giữ thứ tự khi lọc.
-- Lối vào: nút chữ "Sắp xếp lại" cuối tiêu đề nhóm "Đang ghim" (`ShelfSectionHeaderView.onReorder`, `ShelfBooksLayoutView.Header.onReorder`, nối ở `ShelfView+Layout.shelfGroups`) khi có từ 2 truyện ghim và không ở chế độ chọn nhiều — tiêu đề nhóm dùng chung cho danh sách lẫn lưới / chỉ bìa.
-- `PinnedBooksReorderSheet` (mới): chép `CollectionsReorderSheet` (`List` + `.onMove`, luôn chế độ sửa, `.pageTitle("Sắp xếp lại")`, nền kính ở chỗ trình bày), hàng = bìa nhỏ + tên đã dịch. Đang lọc loại / NSFW chỉ xếp truyện đang hiện; truyện ghim đang ẩn giữ nguyên chỗ (`applyVisibleOrder`). `ShelfView` chỉ thêm một `@State` + một dòng `.pinnedBooksReorderSheet`.
-- Rủi ro: đổi nguồn **không** mang `isPinned` sang truyện mới (`BookSourceChangeCoordinator` không đặt) ⇒ thứ tự chép sang chưa có tác dụng thấy được cho tới khi ghim lại; khôi phục sao lưu ghi thẳng `UserDefaults` ⇒ thứ tự khôi phục có hiệu lực sau khi mở lại app; Bộ sưu tập vẫn xếp nhóm ghim theo thứ tự đọc.
 - Chưa build (Windows), chưa thử máy.

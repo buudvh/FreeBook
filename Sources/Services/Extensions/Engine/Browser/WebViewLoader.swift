@@ -60,7 +60,11 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
     internal var interceptedUrls: [String] = []
     internal var capturedRequestUrls: [String] = []  // XHR/fetch/media, xem `+NetworkCapture`
     internal var capturedRequestUrlSet = Set<String>()
-    internal var dynamicBlockedPatterns: [String] = []
+    internal var dynamicBlockList = BrowserBlockList()  // `browser.block`, xem `+Contract`
+    /// Tăng mỗi lượt `launch` / `loadHtml` (`startTimedLaunch`); hẹn giờ của lượt cũ lệch token thì bỏ qua.
+    internal var launchToken = 0
+    /// Kho `putVariable` / `getVariable` (`WebPageVariableStore`), xoá mỗi lần launch / launchAsync / loadHtml.
+    internal let pageVariables = WebPageVariableStore()
     /// Chặn QC / chế độ máy tính theo tiện ích, tính một lần lúc tạo browser (đổi cài đặt áp từ browser kế tiếp).
     internal let contentDecision: WebContentDecision
     /// Cổng 11 tên miền (`isEngineDomainBlocked`): theo chặn QC của tiện ích; không có tiện ích thì luôn xét (như cũ).
@@ -101,6 +105,7 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
 
     func cleanUp() {
         detachFromHiddenWindow()
+        uninstallPageVariables()
         if Thread.isMainThread {
             self.webView.navigationDelegate = nil
             self.webView.stopLoading()
@@ -123,7 +128,8 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
 
     /// Chỉ ext loại video / âm thanh mới được autoplay (tắt tiếng, inline) và gắn cửa sổ ẩn với khung khác 0; mọi ext
     /// khác giữ `.all`, khung 0 và không nằm trong window như cũ. `JSExecutor` luôn tạo loader trên main thread.
-    init(extensionLocalPath: String? = nil) {
+    /// `exposesPageVariables`: chỉ `Engine.newBrowser` (cài `_callNativeFunction` cho `putVariable`, xem `+Contract`).
+    init(extensionLocalPath: String? = nil, exposesPageVariables: Bool = false) {
         let allowsAutoplay = extensionLocalPath.map { ExtensionContentKind.resolve(localPath: $0).isPlayable } ?? false
         let config = WKWebViewConfiguration()
         config.mediaTypesRequiringUserActionForPlayback = allowsAutoplay ? [] : .all
@@ -139,6 +145,7 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
         self.webView.navigationDelegate = self
         WebContentConfigurator.apply(contentDecision, to: webView)  // luật chặn QC + UA (mobile/desktop)
         installNetworkCapture(mediaMode: allowsAutoplay)
+        if exposesPageVariables { installPageVariables() }
         if allowsAutoplay { attachToHiddenWindow() }
     }
 
@@ -150,6 +157,7 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
         }
         if let url = navigationAction.request.url {
             let urlString = url.absoluteString
+            // Ghi trước khi chặn (như cũ): điều hướng bị chặn vẫn có trong `urls()` — tiện ích chặn iframe player để đọc URL của nó.
             if !interceptedUrls.contains(urlString) {
                 if interceptedUrls.count < 200 {
                     interceptedUrls.append(urlString)
@@ -164,30 +172,12 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
         decisionHandler(.allow, preferences)
     }
 
-    internal func isDynamicDomainBlocked(_ urlString: String) -> Bool {
-        for pattern in dynamicBlockedPatterns {
-            if !pattern.isEmpty && urlString.contains(pattern) {
-                return true
-            }
-        }
-        return false
-    }
-
-    func block(patterns: [String]) {
-        for pattern in patterns {
-            let trimmed = pattern.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty && !dynamicBlockedPatterns.contains(trimmed) {
-                dynamicBlockedPatterns.append(trimmed)
-            }
-        }
-    }
-
     func load(url: URL, timeout: TimeInterval, completion: @escaping (String?) -> Void) {
-        self.completion = completion
+        let token = startTimedLaunch(completion: completion)
         beginLaunch(URLRequest(url: url))
 
         DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { [weak self] in
-            guard let self = self, let comp = self.completion else { return }
+            guard let self = self, self.launchToken == token, let comp = self.completion else { return }
             self.completion = nil
             self.webView.evaluateJavaScript("document.documentElement.outerHTML") { html, error in
                 comp(html as? String ?? "")
@@ -378,6 +368,7 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         recordNavigationFailure(error)
+        if Self.isSupersededNavigation(error) { return settleAfterCancelledNavigation() }  // -999, xem `+Contract`
         if let comp = self.completion {
             self.completion = nil
             comp("")
@@ -386,6 +377,7 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         recordNavigationFailure(error)
+        if Self.isSupersededNavigation(error) { return settleAfterCancelledNavigation() }
         if let comp = self.completion {
             self.completion = nil
             comp("")

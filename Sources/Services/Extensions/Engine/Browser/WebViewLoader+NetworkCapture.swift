@@ -41,6 +41,7 @@ extension WebViewLoader {
             return
         }
         resetRequestedUrls()
+        pageVariables.removeAll()  // hợp đồng: kho `getVariable` xoá mỗi lần launch / launchAsync
         webView.load(request)
     }
 

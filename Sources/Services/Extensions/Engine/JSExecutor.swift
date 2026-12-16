@@ -422,11 +422,11 @@ public final class JSExecutor: @unchecked Sendable {
             // Script đã bị huỷ thì không tạo WKWebView mới trên main nữa (các lệnh sau tự bỏ qua vì không có loader).
             guard let self = self, !self.isCurrentExecutionCancelled else { return }
             if Thread.isMainThread {
-                let loader = WebViewLoader(extensionLocalPath: self.localPath)
+                let loader = WebViewLoader(extensionLocalPath: self.localPath, exposesPageVariables: true)
                 self.activeBrowsers[browserId] = loader
             } else {
                 DispatchQueue.main.sync {
-                    let loader = WebViewLoader(extensionLocalPath: self.localPath)
+                    let loader = WebViewLoader(extensionLocalPath: self.localPath, exposesPageVariables: true)
                     self.activeBrowsers[browserId] = loader
                 }
             }
@@ -435,7 +435,11 @@ public final class JSExecutor: @unchecked Sendable {
 
         let browserLaunchBlock: @convention(block) (String, String, Double) -> String = { [weak self] browserId, urlString, timeoutMs in
             guard let self = self else { return "" }
-            let url = URL(string: urlString)!
+            // `launch("")` từng làm sập app (ép `!`); URL không có scheme ("undefined", " ") cũng là URL hỏng.
+            guard let url = URL(string: urlString), url.scheme?.isEmpty == false else {
+                AppLogger.shared.log("❌ [Engine.Browser] launch: URL không hợp lệ \"\(urlString.prefix(200))\" ⇒ trả HTML rỗng")
+                return ""
+            }
             var resultHtml = ""
 
             let semaphore = DispatchSemaphore(value: 0)
@@ -638,6 +642,7 @@ public final class JSExecutor: @unchecked Sendable {
             }
         }
         context.setObject(browserCloseBlock, forKeyedSubscript: "_nativeBrowserClose" as NSCopying & NSObjectProtocol)
+        installHiddenBrowserContractBlocks() // `setUserAgent`, `getVariable` — `JSExecutor+HiddenBrowser`
 
         // Native bridge hooks cho Visible Browser (Trình duyệt có giao diện)
         let browserNewVisibleBlock: @convention(block) (String, String) -> Void = { [weak self] browserId, title in
