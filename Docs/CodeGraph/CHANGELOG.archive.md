@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1340] - 2026-12-15
+
+### fix: tốc độ tải vẫn hiện ước tính khi tải chậm hơn một chương mỗi 90 giây
+
+- Lỗi agent soát mã tìm ra (việc "tab Tải hiện tốc độ tải và thời gian còn lại", commit 3d507ce0 + e7e68ce3): cửa sổ 180 s cắt cứng cả lúc ghi lẫn lúc đọc mà cần ≥ 3 mẫu ⇒ tác vụ chậm hơn ~1 chương / 90 s (vd truyện tranh ~100 s / chương) không bao giờ đủ 3 mẫu trong cửa sổ ⇒ không hiện ước tính suốt lượt tải; nhánh "~N chương/giờ" chỉ còn xuất hiện ở ~0,67–1 chương/phút.
+- `DownloadRateEstimator.windowed` (mới, dùng ở cả `record` lẫn `estimate`): bỏ mẫu cũ hơn 180 s nhưng **luôn giữ** 3 mẫu mới nhất. Tác vụ nhanh vẫn trung bình trên 3 phút gần nhất; tác vụ chậm trung bình trên 3 mẫu cuối (mô phỏng 100 s / chương: từ chương thứ 2 hiện "~36 chương/giờ").
+- Rủi ro: tác vụ chậm dùng mẫu cũ hơn 3 phút ⇒ tốc độ đổi chậm hơn khi nguồn nhanh / chậm lại.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1339] - 2026-12-15
 
 ### fix: giọng riêng theo truyện không ghi đè giọng VieNeu chung, theo giọng nhân bản đổi tên / xoá; hẹn phút không to lại khi sang chương

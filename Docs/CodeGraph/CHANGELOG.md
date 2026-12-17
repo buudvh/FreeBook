@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1371] - 2026-12-16
+
+### feat: mục lục Reader — số chương thành badge góc chip, nút đảo thay kính lúp, viên chương đang đọc sang trái và nút lên đầu / xuống cuối
+
+- Anh Bửu duyệt mockup bản 2: "Thêm badge số chương vào chip mục lục", "Bỏ header của tab mục lục, cho nút đảo thứ tự vào ô tìm kiếm", "nút đảo thế chỗ nút kính lúp ấy, kiểu B để tiết kiệm diện tích", "chuyển nút nhảy đến chương đang đọc qua trái, thêm 2 nút top/down bên phải", "nút top/down hàng dọc".
+- Hàng chip: số đếm là badge góc trên phải chip (Mục lục = số chương, Dấu trang, Ghi chú; số 0 không badge), cùng màu chip — chip đang chọn màu nhấn, chip khác màu phụ. Badge nền đặc dưới lớp màu nhấn mờ (luật `WHITE_TINT_FILL`). Truyện chưa lưu vẫn có chip Mục lục. Viên đỏ "↻ Lỗi | 🧭" dời về cuối hàng chip; hàng cao cố định 36.
+- Bỏ hàng "Mục lục (N chương)" của mục lục Reader; ô tìm ngay dưới hàng chip, nút ⇅ thế chỗ kính lúp (`ChapterTOCSearchField.sortToggle`). Mục lục Chi tiết, truyện tranh, sheet nghe… giữ `ChapterTOCPanelHeader`.
+- Đáy danh sách: viên về chương đang đọc sang góc trái (`ChapterTOCCurrentChapterPill.edge`, vẫn chỉ hiện khi chương đó cuộn khuất); góc phải cột dọc ⤒ lên đầu / ⤓ xuống cuối mục lục (đang tìm ⇒ đầu / cuối kết quả), nạp trang đích trước khi cuộn, luôn có mặt khi có chương, neo đĩa nghe. Lề dưới danh sách tăng theo cột nút.
+- Phần mới ở `ReaderChapterListView+TOCHeader.swift` (chip chuyển từ `+Annotations`). `ui-conventions.md` ghi luật.
+- Chưa build tại chỗ (Windows), chỉ kiểm qua CI; chưa thử trên máy.
+
 ## [1.3.1370] - 2026-12-16
 
 ### fix: sheet Tất cả tập của phim — màn Tập đã tải mở từ nút 📁 không bị tự đóng như mục lục truyện tranh
@@ -346,13 +357,4 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `BookSourceChangeCoordinator.run` gọi nó ngay sau khi ghi mốc `.committed` (sau mốc chốt nên không phải lùi; truyện cũ còn trong CSDL tới lượt dọn ~1,2 s sau); lỗi ⇒ log ❌. Bỏ lời gọi `copyPosition` ở `BookSourceMigrator.copyBookScopedSettings` (lúc đó truyện mới chưa ghim; `removeBookScopedSettings` vẫn bỏ thứ tự của truyện bị xoá).
 - `PinnedBookOrderStore.copyPosition`: bỏ mục cũ còn sót của truyện mới trước khi chen; truyện cũ chưa có thứ tự ⇒ truyện mới cũng không (cùng xếp theo đọc gần nhất như truyện cũ).
 - Rủi ro: nhánh không ghi được mốc chốt (giữ cả hai truyện) không ghim truyện mới — như trước.
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1340] - 2026-12-15
-
-### fix: tốc độ tải vẫn hiện ước tính khi tải chậm hơn một chương mỗi 90 giây
-
-- Lỗi agent soát mã tìm ra (việc "tab Tải hiện tốc độ tải và thời gian còn lại", commit 3d507ce0 + e7e68ce3): cửa sổ 180 s cắt cứng cả lúc ghi lẫn lúc đọc mà cần ≥ 3 mẫu ⇒ tác vụ chậm hơn ~1 chương / 90 s (vd truyện tranh ~100 s / chương) không bao giờ đủ 3 mẫu trong cửa sổ ⇒ không hiện ước tính suốt lượt tải; nhánh "~N chương/giờ" chỉ còn xuất hiện ở ~0,67–1 chương/phút.
-- `DownloadRateEstimator.windowed` (mới, dùng ở cả `record` lẫn `estimate`): bỏ mẫu cũ hơn 180 s nhưng **luôn giữ** 3 mẫu mới nhất. Tác vụ nhanh vẫn trung bình trên 3 phút gần nhất; tác vụ chậm trung bình trên 3 mẫu cuối (mô phỏng 100 s / chương: từ chương thứ 2 hiện "~36 chương/giờ").
-- Rủi ro: tác vụ chậm dùng mẫu cũ hơn 3 phút ⇒ tốc độ đổi chậm hơn khi nguồn nhanh / chậm lại.
 - Chưa build (Windows), chưa thử máy.

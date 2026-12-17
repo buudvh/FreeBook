@@ -1,46 +1,15 @@
 import SwiftUI
 
 /// Tab Dấu trang / Ghi chú của sheet mục lục Reader (1.3.1040, anh Bửu: "thêm tab ở ghi chú dấu trang ở mục lục", "bấm
-/// vào ghi chú để đến đoạn ghi chú, bấm vào đánh dấu để đến chương đánh dấu"). Chip kiểu `ExtensionKindFilterBar` (chữ
-/// màu nhấn, nền nhấn ~18%, viền ~60%), màu chữ / vạch theo nền đọc (`tocPalette`). Chạm hàng ⇒ `onOpenAnnotation`
+/// vào ghi chú để đến đoạn ghi chú, bấm vào đánh dấu để đến chương đánh dấu"). Hàng chip (badge góc, 1.3.1371) ở
+/// `ReaderChapterListView+TOCHeader`; màu chữ / vạch theo nền đọc (`tocPalette`). Chạm hàng ⇒ `onOpenAnnotation`
 /// (Reader đóng sheet rồi nhảy); 🗑 xoá; nhấn giữ ghi chú ⇒ Sửa / Xoá. Dữ liệu ở `BookAnnotationRepository`.
 extension ReaderChapterListView {
     /// Chỉ truyện có trong thư viện (cùng điều kiện ghi được của Reader).
     var showsAnnotationTabs: Bool { localBook != nil && onOpenAnnotation != nil }
 
-    private var annotations: BookAnnotations {
+    var annotations: BookAnnotations {
         BookAnnotationRepository.shared.annotations(for: bookId)
-    }
-
-    // MARK: - Chip
-
-    var annotationTabBar: some View {
-        let value = annotations
-        return HStack(spacing: 8) {
-            tabChip(.chapters, title: "Mục lục")
-            tabChip(.bookmarks, title: "Dấu trang", count: value.bookmarks.count)
-            tabChip(.notes, title: "Ghi chú", count: value.notes.count)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, HeaderMetrics.horizontalMargin)
-        .padding(.top, 12)
-    }
-
-    private func tabChip(_ tab: ReaderChapterListTab, title: String, count: Int? = nil) -> some View {
-        let isSelected = selectedTab == tab
-        return Button {
-            selectedTab = tab
-        } label: {
-            Text(count.map { "\(title) \($0)" } ?? title)
-                .font(.subheadline.weight(isSelected ? .semibold : .regular))
-                .foregroundColor(isSelected ? .accentColor : tocPalette.secondaryText)
-                .padding(.horizontal, 12)
-                .frame(height: 32)
-                .background(Capsule().fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear))
-                .overlay(Capsule().stroke(isSelected ? Color.accentColor.opacity(0.6) : tocPalette.divider, lineWidth: 0.5))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: - Dấu trang

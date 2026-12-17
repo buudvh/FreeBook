@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Phần danh sách chương của `ReaderChapterListView`: `List`, cuộn tới chương hiện tại và nạp trang khi
 /// hàng xuất hiện. Tên chương do worker trang (`BackgroundPagingWorker`) chọn sẵn (bản lưu / dịch sống / gốc).
-/// Góc dưới phải có viên "về chương đang đọc" (`ChapterTOCCurrentChapterPill`, 2026-12-10) — `List` chừa lề dưới để
-/// hàng cuối cuộn lên khỏi viên. Viên chỉ hiện khi hàng chương đang đọc đã cuộn khuất (1.3.1267, `ChapterTOCVisibleRows`:
+/// Góc dưới trái có viên "về chương đang đọc" (`ChapterTOCCurrentChapterPill`, 2026-12-10; sang trái 1.3.1371), góc dưới
+/// phải cột ⤒ ⤓ (`tocJumpButtons`) — `List` chừa lề dưới để hàng cuối cuộn lên khỏi chúng. Viên chỉ hiện khi hàng chương đang đọc đã cuộn khuất (1.3.1267, `ChapterTOCVisibleRows`:
 /// hàng báo hiện / khuất, cả danh sách đủ lẫn kết quả tìm); hiện / ẩn tức thì qua `ChapterTOCCurrentChapterPillSlot`
 /// (1.3.1285 — không dựng lại `List`).
 ///
@@ -53,7 +53,7 @@ extension ReaderChapterListView {
                 .listStyle(.plain)
                 // Nằm trong panel Mục lục: nền trong suốt để thấy nền panel (hàng tự đặt nền + màu vạch).
                 .scrollContentBackground(.hidden)
-                .contentMargins(.bottom, ChapterTOCCurrentChapterPill.bottomContentInset, for: .scrollContent)
+                .contentMargins(.bottom, Self.tocBottomContentInset, for: .scrollContent)
 
                 if store.isSearching {
                     Color.black.opacity(0.3)
@@ -62,15 +62,21 @@ extension ReaderChapterListView {
                         .tint(theme.textColor)
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: .bottomLeading) {
                 ChapterTOCCurrentChapterPillSlot(rows: visibleRows, isEnabled: store.totalCount > 0) {
                     ChapterTOCCurrentChapterPill(
                         title: currentChapterTitle,
                         chapterIndex: currentChapterIndex,
                         isDark: theme == .dark,
                         tint: tocPalette.title,
-                        action: { jumpToCurrentChapterFromPill(proxy: proxy) }
+                        action: { jumpToCurrentChapterFromPill(proxy: proxy) },
+                        edge: .leading
                     )
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if store.totalCount > 0 {
+                    tocJumpButtons(proxy: proxy)
                 }
             }
             .onChange(of: searchQuery) { _, newValue in

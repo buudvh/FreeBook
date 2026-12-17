@@ -143,32 +143,13 @@ public struct ReaderChapterListView: View {
             VStack(spacing: 0) {
                 header
 
-                // Panel Mục lục dùng chung với tab Mục lục của Chi tiết / comic, màu theo nền đọc. Chip Mục lục / Dấu trang /
-                // Ghi chú ở đầu panel (1.3.1040) — truyện chưa có trong thư viện thì không có chip.
+                // Panel Mục lục dùng chung với tab Mục lục của Chi tiết / comic, màu theo nền đọc. Hàng chip có badge góc + ô
+                // tìm có nút ⇅ thay hàng tiêu đề (1.3.1371, `ReaderChapterListView+TOCHeader`).
                 VStack(spacing: 0) {
-                    if showsAnnotationTabs {
-                        annotationTabBar
-                    }
+                    chapterTabBar
                     switch selectedTab {
                     case .chapters:
-                        ChapterTOCPanelHeader(
-                            chapterCount: store.totalCount,
-                            searchText: $searchQuery,
-                            isAscending: store.isAscending,
-                            palette: tocPalette,
-                            // Thứ tự đọc thẳng từ store (sống suốt phiên Reader), không giữ bản sao trong view.
-                            onToggleSort: { store.updateSortOrder(isAscending: !store.isAscending) }
-                        ) {
-                            // Cập nhật mục lục lỗi ⇒ nút đỏ gộp "↻ Lỗi | 🧭" trước nút sắp xếp (kiểu B, 1.3.1246); lý do ở toast.
-                            if !errorMessage.isEmpty {
-                                ReaderTOCRefreshErrorPill(
-                                    theme: theme,
-                                    link: tocErrorLink,
-                                    onRetry: refreshChapters,
-                                    onOpenLink: openErrorLink
-                                )
-                            }
-                        }
+                        chapterSearchRow
                         chapterList
                     case .bookmarks:
                         bookmarkList
@@ -214,8 +195,8 @@ public struct ReaderChapterListView: View {
     private static let coverHeight: CGFloat = 120
 
     /// Thanh kéo là của sheet hệ thống (`ReaderView.readerChapterListSheet`) — header không tự vẽ capsule hay bắt cử
-    /// chỉ kéo nữa. Số chương và nút đảo thứ tự nằm ở đầu panel Mục lục (`ChapterTOCPanelHeader`), bìa không còn dải
-    /// số chương; hàng nút dồn phải, sát đáy bìa.
+    /// chỉ kéo nữa. Số chương ở badge chip Mục lục, nút đảo thứ tự trong ô tìm (1.3.1371, `+TOCHeader`), bìa không còn
+    /// dải số chương; hàng nút dồn phải, sát đáy bìa.
     private var header: some View {
         VStack(spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
@@ -340,7 +321,7 @@ public struct ReaderChapterListView: View {
     internal var tocPalette: ChapterTOCPalette { .reader(theme) }
 
     /// Báo Reader **trước** khi trình duyệt che màn (`onDisappear` của `ReaderView` chạy sau khi cover hiện xong).
-    private func openErrorLink(_ link: SourceErrorLink) {
+    func openErrorLink(_ link: SourceErrorLink) {
         onErrorLinkBrowserChange?(true)
         openingErrorLink = link
     }

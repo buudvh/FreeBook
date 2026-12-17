@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Đầu panel Mục lục (dùng chung Chi tiết / Reader / comic): hàng "Mục lục (N chương)" + nút đảo thứ tự ↓↑, dưới là
+/// Đầu panel Mục lục (dùng chung Chi tiết / comic / sheet nghe…; mục lục Reader thôi dùng từ 1.3.1371 — badge chip + ô
+/// tìm có nút ⇅, `ReaderChapterListView+TOCHeader`): hàng "Mục lục (N chương)" + nút đảo thứ tự ↓↑, dưới là
 /// ô tìm `ChapterTOCSearchField` (khi có `searchText`). `accessory` (vd nút tải lại lỗi của Chi tiết) đứng trước nút
 /// sắp xếp. Tự đệm theo lề trong của panel — đặt thẳng trong `.chapterTOCPanel(_:)`, phía trên danh sách.
 struct ChapterTOCPanelHeader<Accessory: View>: View {

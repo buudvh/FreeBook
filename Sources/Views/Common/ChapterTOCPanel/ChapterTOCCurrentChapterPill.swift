@@ -16,7 +16,8 @@ import SwiftUI
 /// - Nền kính `FloatingGlassBackground` dạng `Capsule` như pill của `FloatingActionMenu` (theo Cài đặt › Giao diện); chữ có
 ///   bóng mảnh để còn đọc được khi kính gần trong suốt. Gắn neo `.mediaDiscAnchor(.button)` như mọi nút nổi góc dưới phải.
 /// - Bên gọi đặt viên bằng `overlay(alignment: .bottomTrailing)` và chừa `bottomContentInset` dưới danh sách để hàng cuối
-///   cuộn lên khỏi viên.
+///   cuộn lên khỏi viên. `edge: .leading` (mục lục Reader, 1.3.1371 — anh Bửu: "chuyển nút nhảy đến chương đang đọc qua
+///   trái"; cột nút ⤒ ⤓ đứng bên phải): viên canh trái, `overlay(alignment: .bottomLeading)`.
 struct ChapterTOCCurrentChapterPill: View {
     /// Chiều cao viên — cùng chiều cao pill của `FloatingActionMenu`.
     static let height: CGFloat = 36
@@ -34,6 +35,8 @@ struct ChapterTOCCurrentChapterPill: View {
     /// Màu chữ + viền mảnh.
     let tint: Color
     let action: () -> Void
+    /// Góc dưới đặt viên — mặc định phải.
+    var edge: HorizontalEdge = .trailing
 
     /// Tên hiện trên viên: tên đã dịch, rỗng ⇒ "Chương N".
     static func label(title: String, chapterIndex: Int) -> String {
@@ -60,12 +63,12 @@ struct ChapterTOCCurrentChapterPill: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Về chương đang đọc: \(label)")
         .mediaDiscAnchor(.button)
-        // Khung rộng đúng 60% bề ngang vùng chứa, viên canh phải bên trong: chữ ngắn ⇒ viên co theo chữ, phần trống của
-        // khung không nhận chạm (không có nội dung vẽ) nên hàng phía dưới vẫn chạm được.
-        .containerRelativeFrame(.horizontal, alignment: .trailing) { length, _ in
+        // Khung rộng đúng 60% bề ngang vùng chứa, viên canh về `edge` bên trong: chữ ngắn ⇒ viên co theo chữ, phần trống
+        // của khung không nhận chạm (không có nội dung vẽ) nên hàng phía dưới vẫn chạm được.
+        .containerRelativeFrame(.horizontal, alignment: edge == .leading ? .leading : .trailing) { length, _ in
             length * Self.maxWidthFraction
         }
-        .padding(.trailing, Self.trailingInset)
+        .padding(edge == .leading ? .leading : .trailing, Self.trailingInset)
         .padding(.bottom, Self.bottomInset)
     }
 }
