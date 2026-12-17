@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1368",
+          "buildVersion": "1493",
+          "date": "2026-12-17T02:26:10Z",
+          "localizedDescription": "- feat: mục lục truyện tranh — nút Chương đã tải ở header, nút Tải xuống N chương ở đáy như mục lục Reader",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1493/TangCongCac-1.3.1368-1493.ipa",
+          "size": 31662207,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1367",
           "buildVersion": "1492",
           "date": "2026-12-17T02:09:05Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1489/TangCongCac-1.3.1363-1489.ipa",
           "size": 31578981,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1361",
-          "buildVersion": "1488",
-          "date": "2026-12-16T14:47:02Z",
-          "localizedDescription": "- fix: đoán tên Latin tách được họ tên có dấu ngăn ・ ‧ - － — ． (nút Anh / Nhật và bộ lọc name)",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1488/TangCongCac-1.3.1361-1488.ipa",
-          "size": 31551958,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1367",
-      "versionDate": "2026-12-17T02:09:05Z",
-      "versionDescription": "- feat: màn Tập đã tải cho phim — xoá bản tải từng tập, nhiều tập hoặc tất cả như Chương đã tải\n- feat: Chương đã tải — nút chọn các chương trước chương đang đọc để xoá (truyện chữ, truyện tranh)",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1492/TangCongCac-1.3.1367-1492.ipa",
-      "size": 31663585,
+      "version": "1.3.1368",
+      "versionDate": "2026-12-17T02:26:10Z",
+      "versionDescription": "- feat: mục lục truyện tranh — nút Chương đã tải ở header, nút Tải xuống N chương ở đáy như mục lục Reader",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1493/TangCongCac-1.3.1368-1493.ipa",
+      "size": 31662207,
       "appPermissions": {}
     }
   ],
