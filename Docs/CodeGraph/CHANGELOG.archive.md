@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1342] - 2026-12-15
+
+### fix: khôi phục sao lưu xong, thứ tự nhóm ghim trên Kệ có hiệu lực ngay
+
+- Lỗi agent soát mã tìm ra (việc "Kệ sách — kéo thả tự xếp nhóm truyện đã ghim", commit cdfc5cea): `PinnedBookOrderStore` chỉ đọc `UserDefaults` lúc khởi tạo; khôi phục sao lưu ghi khoá `shelfPinnedOrder` ở bước khôi phục cài đặt cuối ⇒ người dùng ghim / bỏ ghim / xếp / xoá truyện trước khi mở lại app thì `update()` ghi thứ tự cũ trong RAM đè lên bản vừa khôi phục (mất hẳn). Đường dự phòng `BackupLibraryWriter` (`setPinned`) cũng ghi thứ tự cũ trước bước khôi phục cài đặt.
+- `PinnedBookOrderStore.reloadFromDefaults()` (mới): đọc lại khoá vào RAM, đổi thì tăng `revision` ⇒ Kệ vẽ lại theo thứ tự vừa khôi phục.
+- `BackupRestoreWorker.run`: gọi nó trong khối `MainActor.run` có sẵn sau bước khôi phục cài đặt + cấu hình (cạnh lệnh báo `extensionDidUpdate`) — thêm đúng một dòng, file chạm trần 400 dòng.
+- Như các khoá cài đặt khác, bản trong sao lưu ghi đè thứ tự ghim của máy đang khôi phục; truyện đang ghim mà không có trong bản đó đứng sau các truyện có thứ tự (theo đọc gần nhất).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1341] - 2026-12-15
 
 ### fix: Đổi nguồn truyện đang ghim thì truyện mới cũng ghim, đứng đúng chỗ cũ

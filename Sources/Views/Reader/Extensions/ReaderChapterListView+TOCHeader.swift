@@ -13,18 +13,10 @@ import SwiftUI
 ///   lên đầu / ⤓ xuống cuối mục lục (đang tìm ⇒ đầu / cuối kết quả), luôn có mặt khi mục lục có chương.
 extension ReaderChapterListView {
 
-    /// Badge góc chồng ra ngoài chip ⇒ chip cách nhau rộng hơn hàng chip thường (8).
-    private static let chipSpacing: CGFloat = 18
-    private static let jumpButtonSize: CGFloat = 36
-    private static let jumpButtonSpacing: CGFloat = 8
-    /// Lề dưới danh sách: hàng cuối cuộn lên khỏi cột ⤒ ⤓ (cao hơn viên về chương đang đọc).
-    static let tocBottomContentInset: CGFloat =
-        jumpButtonSize * 2 + jumpButtonSpacing + ChapterTOCCurrentChapterPill.bottomInset + 8
-
     // MARK: - Hàng chip
 
     var chapterTabBar: some View {
-        HStack(spacing: Self.chipSpacing) {
+        HStack(spacing: ChapterTOCTabChip.spacing) {
             tabChip(.chapters, title: "Mục lục", count: store.totalCount)
             if showsAnnotationTabs {
                 let value = annotations
@@ -35,7 +27,7 @@ extension ReaderChapterListView {
         }
         .padding(.horizontal, HeaderMetrics.horizontalMargin)
         // Chừa chỗ cho badge chồng lên mép trên chip.
-        .padding(.top, 14)
+        .padding(.top, ChapterTOCTabChip.topPadding)
     }
 
     /// Cập nhật mục lục lỗi ⇒ nút đỏ gộp "↻ Lỗi | 🧭" (kiểu B, 1.3.1246; lý do ở toast) — đứng ở hàng nút header, trước các
@@ -53,50 +45,16 @@ extension ReaderChapterListView {
         }
     }
 
-    /// Chip kiểu `ExtensionKindFilterBar` (chữ màu nhấn, nền nhấn ~18%, viền ~60%), màu chữ / vạch theo nền đọc.
+    /// Chip có badge góc (`ChapterTOCTabChip`, dùng chung với mục lục truyện tranh), màu chữ / vạch theo nền đọc.
     private func tabChip(_ tab: ReaderChapterListTab, title: String, count: Int) -> some View {
-        let isSelected = selectedTab == tab
-        return Button {
-            selectedTab = tab
-        } label: {
-            Text(title)
-                .font(.subheadline.weight(isSelected ? .semibold : .regular))
-                .foregroundColor(isSelected ? .accentColor : tocPalette.secondaryText)
-                .padding(.horizontal, 12)
-                .frame(height: 32)
-                .background(Capsule().fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear))
-                .overlay(Capsule().stroke(isSelected ? Color.accentColor.opacity(0.6) : tocPalette.divider, lineWidth: 0.5))
-                .overlay(alignment: .topTrailing) {
-                    if count > 0 {
-                        countBadge(count, isSelected: isSelected)
-                            .offset(x: 10, y: -9)
-                    }
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(count > 0 ? "\(title), \(count)" : title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// Badge số đếm cùng màu chip. Nền **đặc** (nền đọc + nền panel) dưới lớp màu để viền chip không lộ qua badge; lớp màu
-    /// nhấn chỉ mờ — luật `WHITE_TINT_FILL` không cho tự tô nền màu nhấn đặc.
-    private func countBadge(_ count: Int, isSelected: Bool) -> some View {
-        Text("\(count)")
-            .font(.system(size: 12, weight: .semibold))
-            .monospacedDigit()
-            .foregroundColor(isSelected ? .accentColor : tocPalette.text)
-            .padding(.horizontal, 6)
-            .frame(minWidth: 18, minHeight: 18)
-            .background {
-                ZStack {
-                    Capsule().fill(theme.backgroundColor)
-                    Capsule().fill(tocPalette.panelFill)
-                    Capsule().fill(isSelected ? Color.accentColor.opacity(0.3) : tocPalette.fieldFill)
-                }
-            }
-            .overlay(Capsule().stroke(isSelected ? Color.accentColor.opacity(0.6) : tocPalette.divider, lineWidth: 0.5))
-            .fixedSize()
-            .accessibilityHidden(true)
+        ChapterTOCTabChip(
+            title: title,
+            count: count,
+            isSelected: selectedTab == tab,
+            palette: tocPalette,
+            baseFill: theme.backgroundColor,
+            action: { selectedTab = tab }
+        )
     }
 
     // MARK: - Ô tìm
@@ -120,30 +78,14 @@ extension ReaderChapterListView {
 
     // MARK: - ⤒ ⤓
 
-    /// Cột dọc góc dưới phải danh sách. Neo đĩa nghe như mọi nút nổi góc dưới phải.
+    /// Cột dọc góc dưới phải danh sách (`ChapterTOCJumpButtons`, dùng chung với mục lục truyện tranh).
     func tocJumpButtons(proxy: ScrollViewProxy) -> some View {
-        VStack(spacing: Self.jumpButtonSpacing) {
-            jumpButton(systemName: "arrow.up.to.line", label: "Lên đầu mục lục") { scrollToTOCEdge(top: true, proxy: proxy) }
-            jumpButton(systemName: "arrow.down.to.line", label: "Xuống cuối mục lục") { scrollToTOCEdge(top: false, proxy: proxy) }
-        }
-        .mediaDiscAnchor(.button)
-        .padding(.trailing, ChapterTOCCurrentChapterPill.trailingInset)
-        .padding(.bottom, ChapterTOCCurrentChapterPill.bottomInset)
-    }
-
-    private func jumpButton(systemName: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(tocPalette.title)
-                .frame(width: Self.jumpButtonSize, height: Self.jumpButtonSize)
-                .background {
-                    FloatingGlassBackground(isDark: theme == .dark, outline: tocPalette.title, shape: AnyShape(Circle()))
-                }
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        ChapterTOCJumpButtons(
+            isDark: theme == .dark,
+            tint: tocPalette.title,
+            onTop: { scrollToTOCEdge(top: true, proxy: proxy) },
+            onBottom: { scrollToTOCEdge(top: false, proxy: proxy) }
+        )
     }
 
     /// Cuộn tới hàng đầu / cuối **đang hiển thị** (theo thứ tự đang chọn). Đang tìm ⇒ đầu / cuối kết quả. Mục lục đủ ⇒ nạp

@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1373] - 2026-12-16
+
+### feat: mục lục truyện tranh — chip Mục lục có badge số chương, nút đảo thay kính lúp, viên chương đang đọc bên trái và nút lên đầu / xuống cuối
+
+- Anh Bửu: "Làm mục lục truyện tranh giống vậy luôn" (theo mục lục Reader 1.3.1371–1372).
+- Một chip "Mục lục" (truyện tranh không có Dấu trang / Ghi chú) có badge góc trên phải = số chương đọc được (không tính dòng nhóm); bỏ hàng "Mục lục (N chương)"; ô tìm có nút ⇅ thế chỗ kính lúp.
+- Đáy danh sách: viên về chương đang đọc ở góc trái (mới với truyện tranh — chỉ hiện khi hàng chương đang mở đã cuộn khuất; chạm lúc đang tìm ⇒ xoá chữ tìm rồi cuộn khi hàng dựng xong), góc phải cột dọc ⤒ lên đầu / ⤓ xuống cuối các hàng đang hiện (đang tìm ⇒ đầu / cuối kết quả). Log `📚 [ComicTOC]`.
+- Tách hai mảnh dùng chung ở `Common/ChapterTOCPanel/`: `ChapterTOCTabChip` (chip + badge) và `ChapterTOCJumpButtons` (cột ⤒ ⤓); mục lục Reader chuyển sang dùng chúng, không đổi giao diện.
+- Phần mới của truyện tranh ở `ComicChapterListSheet+TOCNavigation.swift`. `ui-conventions.md`, `comic-video.md` ghi luật.
+- Chưa build tại chỗ (Windows), chỉ kiểm qua CI; chưa thử trên máy.
+
 ## [1.3.1372] - 2026-12-16
 
 ### fix: mục lục Reader — viên lỗi cập nhật mục lục dời lên hàng nút header
@@ -346,13 +357,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - Lỗi agent soát mã tìm ra (việc "màn lỗi của nguồn gợi ý bật DNS mã hoá", commit b397c099): `ExtensionEncryptedDNSToggle.save` đổi sang trả `Bool` ⇒ `MainActor.assumeIsolated { Self.save(...) }` trả `Bool` mà không ai dùng ⇒ trình biên dịch cảnh báo "result unused" (`@discardableResult` của `save` không phủ được kết quả của `assumeIsolated`).
 - `ExtensionEncryptedDNSToggle.swift`: `_ = Self.save(...)` trong closure. Không đổi hành vi.
 - Chưa build (Windows).
-
-## [1.3.1342] - 2026-12-15
-
-### fix: khôi phục sao lưu xong, thứ tự nhóm ghim trên Kệ có hiệu lực ngay
-
-- Lỗi agent soát mã tìm ra (việc "Kệ sách — kéo thả tự xếp nhóm truyện đã ghim", commit cdfc5cea): `PinnedBookOrderStore` chỉ đọc `UserDefaults` lúc khởi tạo; khôi phục sao lưu ghi khoá `shelfPinnedOrder` ở bước khôi phục cài đặt cuối ⇒ người dùng ghim / bỏ ghim / xếp / xoá truyện trước khi mở lại app thì `update()` ghi thứ tự cũ trong RAM đè lên bản vừa khôi phục (mất hẳn). Đường dự phòng `BackupLibraryWriter` (`setPinned`) cũng ghi thứ tự cũ trước bước khôi phục cài đặt.
-- `PinnedBookOrderStore.reloadFromDefaults()` (mới): đọc lại khoá vào RAM, đổi thì tăng `revision` ⇒ Kệ vẽ lại theo thứ tự vừa khôi phục.
-- `BackupRestoreWorker.run`: gọi nó trong khối `MainActor.run` có sẵn sau bước khôi phục cài đặt + cấu hình (cạnh lệnh báo `extensionDidUpdate`) — thêm đúng một dòng, file chạm trần 400 dòng.
-- Như các khoá cài đặt khác, bản trong sao lưu ghi đè thứ tự ghim của máy đang khôi phục; truyện đang ghim mà không có trong bản đó đứng sau các truyện có thứ tự (theo đọc gần nhất).
-- Chưa build (Windows), chưa thử máy.

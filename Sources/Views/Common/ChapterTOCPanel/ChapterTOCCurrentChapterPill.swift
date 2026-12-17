@@ -16,8 +16,9 @@ import SwiftUI
 /// - Nền kính `FloatingGlassBackground` dạng `Capsule` như pill của `FloatingActionMenu` (theo Cài đặt › Giao diện); chữ có
 ///   bóng mảnh để còn đọc được khi kính gần trong suốt. Gắn neo `.mediaDiscAnchor(.button)` như mọi nút nổi góc dưới phải.
 /// - Bên gọi đặt viên bằng `overlay(alignment: .bottomTrailing)` và chừa `bottomContentInset` dưới danh sách để hàng cuối
-///   cuộn lên khỏi viên. `edge: .leading` (mục lục Reader, 1.3.1371 — anh Bửu: "chuyển nút nhảy đến chương đang đọc qua
-///   trái"; cột nút ⤒ ⤓ đứng bên phải): viên canh trái, `overlay(alignment: .bottomLeading)`.
+///   cuộn lên khỏi viên. `edge: .leading` (mục lục Reader 1.3.1371 — anh Bửu: "chuyển nút nhảy đến chương đang đọc qua
+///   trái"; mục lục truyện tranh 1.3.1373; cột nút ⤒ ⤓ `ChapterTOCJumpButtons` đứng bên phải): viên canh trái,
+///   `overlay(alignment: .bottomLeading)`.
 struct ChapterTOCCurrentChapterPill: View {
     /// Chiều cao viên — cùng chiều cao pill của `FloatingActionMenu`.
     static let height: CGFloat = 36

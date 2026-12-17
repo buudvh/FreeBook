@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Mục lục của màn đọc comic — cùng bố cục với mục lục truyện chữ (`ReaderChapterListView`): header bìa + tên + nguồn
-/// + hàng nút (`ComicChapterListSheet+Header.swift`), ô tìm chương, danh sách chương. `ComicReaderView` trình bày bằng
+/// + hàng nút (`ComicChapterListSheet+Header.swift`), chip "Mục lục" có badge số chương, ô tìm có nút đảo ⇅, danh sách
+/// chương với viên về chương đang đọc + cột ⤒ ⤓ ở đáy (1.3.1373, `ComicChapterListSheet+TOCNavigation.swift`). `ComicReaderView` trình bày bằng
 /// sheet gốc (detents 0.88/large, có thanh kéo) nên không có thanh tiêu đề hay nút đóng: kéo xuống để đóng.
 ///
 /// - Màn comic luôn tối (`preferredColorScheme(.dark)`), không có `ReaderTheme` riêng ⇒ dùng màu của `ReaderTheme.dark`.
@@ -39,17 +40,23 @@ struct ComicChapterListSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) var modelContext
-    @State private var searchQuery = ""
+    @State var searchQuery = ""
     @State var showingDownloadOptions = false
     @State var collectionPickerBook: Book? = nil
     /// Công tắc "Hiện số thứ tự chương" — đọc một lần ở danh sách, hàng chỉ nhận số + bề rộng cột.
     @AppStorage(ChapterOrdinalNumbering.showsOrdinalKey)
     private var showsChapterOrdinal = ChapterOrdinalNumbering.showsOrdinalDefault
-    @State private var rows: [ComicChapterEntry] = []
+    @State var rows: [ComicChapterEntry] = []
     @State private var numbering: ChapterOrdinalNumbering?
-    @State private var hasBuiltRows = false
+    @State var hasBuiltRows = false
     @State private var isBuildingRows = false
     @State private var didScrollToCurrent = false
+    /// Bộ đếm hàng đang hiện (khoá = `ComicChapterEntry.index`) cho viên "về chương đang đọc" (1.3.1373).
+    @State var visibleRows = ChapterTOCVisibleRows()
+    /// Chạm viên lúc đang tìm ⇒ chờ hàng của mục lục đủ dựng xong rồi cuộn.
+    @State var pendingScrollToCurrent = false
+    /// Tăng sau mỗi lượt dựng hàng — mốc để kiểm lại viên / chạy lượt cuộn đang chờ.
+    @State private var rowsRevision = 0
     /// Lúc sheet được dựng (≈ lúc bấm ☰) — cho log thời gian mở `📚 [ComicTOC]`.
     @State private var openedAt = Date()
 
@@ -80,15 +87,10 @@ struct ComicChapterListSheet: View {
                 )
                 .frame(maxHeight: .infinity)
             } else {
-                // Panel Mục lục dùng chung với truyện chữ / tab Mục lục của Chi tiết.
+                // Panel Mục lục dùng chung với truyện chữ / tab Mục lục của Chi tiết; đầu panel như mục lục Reader (1.3.1373).
                 VStack(spacing: 0) {
-                    ChapterTOCPanelHeader(
-                        chapterCount: readableChapterCount,
-                        searchText: $searchQuery,
-                        isAscending: isAscending,
-                        palette: Self.palette,
-                        onToggleSort: { isAscending.toggle() }
-                    )
+                    chapterTabBar
+                    chapterSearchRow
                     chapterList
                 }
                 .chapterTOCPanel(Self.palette)
@@ -112,7 +114,7 @@ struct ComicChapterListSheet: View {
 
     // MARK: - Danh sách
 
-    private var trimmedQuery: String {
+    var trimmedQuery: String {
         searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -144,14 +146,24 @@ struct ComicChapterListSheet: View {
                 .id(chapter.index)
                 .listRowBackground(rowBackground(for: chapter))
                 .listRowSeparatorTint(Self.palette.divider)
+                .onAppear { trackRowVisibility(chapter.index, appeared: true) }
+                .onDisappear { trackRowVisibility(chapter.index, appeared: false) }
             }
             .listStyle(.plain)
             // Nằm trong panel Mục lục: nền trong suốt để thấy nền panel (hàng tự đặt nền + màu vạch).
             .scrollContentBackground(.hidden)
+            // Hàng cuối cuộn lên khỏi viên / cột ⤒ ⤓.
+            .contentMargins(.bottom, ChapterTOCJumpButtons.bottomContentInset, for: .scrollContent)
             .overlay {
                 if isBuildingRows && !hasBuiltRows {
                     ProgressView()
                         .tint(Self.theme.textColor)
+                }
+            }
+            .overlay(alignment: .bottomLeading) { currentChapterPillSlot(proxy: proxy) }
+            .overlay(alignment: .bottomTrailing) {
+                if !rows.isEmpty {
+                    jumpButtons(proxy: proxy)
                 }
             }
             .task(id: rowsKey) { await rebuildRows() }
@@ -161,8 +173,10 @@ struct ComicChapterListSheet: View {
                 didScrollToCurrent = true
                 DispatchQueue.main.async {
                     proxy.scrollTo(currentIndex, anchor: .center)
+                    scheduleCurrentRowCheck(delay: 0.3)
                 }
             }
+            .onChange(of: rowsRevision) { _, _ in handleRowsRebuilt(proxy: proxy) }
         }
     }
 
@@ -204,6 +218,7 @@ struct ComicChapterListSheet: View {
         guard !Task.isCancelled else { return }
         rows = result.rows
         numbering = result.numbering
+        rowsRevision &+= 1
         if !hasBuiltRows {
             hasBuiltRows = true
             let elapsed = Int(Date().timeIntervalSince(openedAt) * 1000)

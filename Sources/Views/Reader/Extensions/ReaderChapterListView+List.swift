@@ -53,7 +53,7 @@ extension ReaderChapterListView {
                 .listStyle(.plain)
                 // Nằm trong panel Mục lục: nền trong suốt để thấy nền panel (hàng tự đặt nền + màu vạch).
                 .scrollContentBackground(.hidden)
-                .contentMargins(.bottom, Self.tocBottomContentInset, for: .scrollContent)
+                .contentMargins(.bottom, ChapterTOCJumpButtons.bottomContentInset, for: .scrollContent)
 
                 if store.isSearching {
                     Color.black.opacity(0.3)

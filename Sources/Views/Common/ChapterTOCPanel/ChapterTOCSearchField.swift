@@ -4,7 +4,7 @@ import SwiftUI
 /// cho ô tìm của tab nhãn Khám phá, ngăn kéo chọn nguồn, màn Tìm kiếm và danh sách chương của sheet Hẹn giờ TTS
 /// (`onSubmit` = phím Tìm trên bàn phím, `onClear` = sau khi bấm ⓧ xoá chữ, `focus` = nơi dùng tự bật bàn phím).
 ///
-/// `sortToggle` (mục lục Reader, 1.3.1371 — anh Bửu: "nút đảo thế chỗ nút kính lúp ấy"): nút đảo thứ tự ⇅ đứng **thay**
+/// `sortToggle` (mục lục Reader 1.3.1371, truyện tranh 1.3.1373 — anh Bửu: "nút đảo thế chỗ nút kính lúp ấy"): nút đảo thứ tự ⇅ đứng **thay**
 /// kính lúp ở đầu ô (chữ gợi ý vẫn "Tìm kiếm N chương"), mục lục đó bỏ hàng tiêu đề "Mục lục (N chương)".
 struct ChapterTOCSearchField: View {
     /// Nút đảo thứ tự thế chỗ kính lúp.

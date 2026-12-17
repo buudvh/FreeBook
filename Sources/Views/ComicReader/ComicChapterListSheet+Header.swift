@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Header của `ComicChapterListSheet`, bám header danh sách chương truyện chữ (`ReaderChapterListView.header`):
 /// bìa 86×120 (chạm mở Chi tiết), bên phải tên + tác giả + nhãn nguồn, hàng nút dồn phải sát đáy bìa (kệ, 📁 "Chương đã
-/// tải" — 1.3.1368 thay nút ⤓ tải ảnh offline, nay là nút đáy danh sách —, dịch lại tên chương — 1.3.844). Số chương và nút đảo thứ tự nằm ở đầu panel Mục lục (`ChapterTOCPanelHeader`).
+/// tải" — 1.3.1368 thay nút ⤓ tải ảnh offline, nay là nút đáy danh sách —, dịch lại tên chương — 1.3.844). Số chương ở badge chip Mục lục, nút đảo thứ tự trong ô tìm (1.3.1373, `+TOCNavigation`).
 /// Không có các nút cập nhật mục lục / tải lẻ từng chương của truyện chữ.
 ///
 /// Metadata ưu tiên `Book` (đã có trong thư viện), thiếu thì lấy từ `launch` — sách mở thẳng từ Chi tiết/Khám phá
@@ -182,7 +182,7 @@ extension ComicChapterListSheet {
         ExtensionLibraryRepository.shared.catalogExtension(packageId: launch.extensionPackageId)
     }
 
-    /// Số chương đọc được — không tính dòng tiêu đề nhóm. Đầu panel Mục lục (`ComicChapterListSheet.body`) hiện số này.
+    /// Số chương đọc được — không tính dòng tiêu đề nhóm. Badge chip Mục lục + chữ gợi ý ô tìm hiện số này (`+TOCNavigation`).
     var readableChapterCount: Int {
         chapters.reduce(0) { count, chapter in chapter.isSection ? count : count + 1 }
     }
