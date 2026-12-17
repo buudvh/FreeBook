@@ -108,8 +108,9 @@ public actor BookBinManager {
         guard let data = try fileHandle.read(upToCount: Int(length)) else {
             throw NSError(domain: "BookBinManager", code: 500, userInfo: [NSLocalizedDescriptionKey: "Không thể đọc dữ liệu tại offset \(offset)"])
         }
-        // Vùng đã đục lỗ (`punchHoles`) đọc ra toàn byte 0; chữ chương không bao giờ mở đầu bằng NUL.
-        if data.first == 0 {
+        // Vùng đã đục lỗ (`punchHoles`) đọc ra byte 0. Chỉ phần thẳng khối bị đục ⇒ đầu / đuôi chương đã xoá có thể còn chữ
+        // cũ, nên xét **mọi** byte chứ không chỉ byte đầu; chữ chương không bao giờ chứa NUL.
+        if data.contains(0) {
             throw NSError(domain: "BookBinManager", code: 410, userInfo: [NSLocalizedDescriptionKey: "Chương đã bị xoá khỏi file .bin"])
         }
 
@@ -156,7 +157,7 @@ public actor BookBinManager {
             do {
                 try fileHandle.seek(toOffset: UInt64(range.offset))
                 if let data = try fileHandle.read(upToCount: Int(range.length)) {
-                    if data.first == 0 {
+                    if data.contains(0) {
                         reason = "chương đã bị xoá"
                     } else {
                         content = String(data: data, encoding: .utf8)

@@ -5,14 +5,16 @@ import Foundation
 /// bản tải" của `VideoDownloadsActionRow`.
 ///
 /// Xoá = chương **vẫn ở mục lục**, chỉ mất bản trên máy (mở lại là tải lại từ nguồn, tiến độ đọc giữ). Truyện nhập từ file
-/// không có nguồn để tải lại ⇒ hai lối vào ẩn với nó (`BookActionSheet`, `ReaderChapterListView`); service không tự chặn.
+/// hoặc tiện ích nguồn đã gỡ không tải lại được ⇒ hai lối vào ẩn với nó (`BookActionSheet`, `ReaderChapterListView`);
+/// service không tự chặn.
 ///
 /// Truyện chữ — thứ tự cố ý:
 /// 1. `flush` lệnh ghi chương đang chờ của truyện (ghi sau lúc bỏ cờ là chương sống lại như chưa xoá).
 /// 2. Bỏ cờ đã tải trong **một** transaction (`ChapterStore.markChaptersUncached`, phát sự kiện "đã xoá") + bỏ bản trong RAM.
 /// 3. Đọc lại mục lục, lấy đoạn byte các chương **còn** tải; lỗ = đoạn của chương vừa xoá trừ đoạn còn dùng.
 /// 4. Đục lỗ file `.bin` (`BookBinManager.punchHoles`) — không dời byte nào nên các đường đọc / ghi đang chạy (Reader, TTS,
-///    tải lẻ, AI quét tên) không lệch offset; ai đọc trúng vùng vừa đục nhận lỗi "chương đã bị xoá" (byte 0) rồi tải lại.
+///    tải lẻ, AI quét tên) không lệch offset; ai đọc trúng vùng vừa đục nhận lỗi "chương đã bị xoá" (có byte 0) rồi tải lại.
+///    Chỉ phần thẳng khối bị đục ⇒ đầu / đuôi lẻ của đoạn giữ lại tới khi xoá cả truyện.
 ///    App chết giữa 2 và 4 ⇒ chỉ chưa trả dung lượng, dữ liệu vẫn đúng.
 ///
 /// Đang có tác vụ tải / xuất (chờ hoặc chạy) của truyện ⇒ từ chối (`Failure.busy`): tác vụ xuất đọc chương đang bị xoá.

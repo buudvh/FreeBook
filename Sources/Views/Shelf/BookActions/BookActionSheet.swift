@@ -281,15 +281,18 @@ struct BookActionSheet: View {
         }
     }
 
-    /// Ô "Chương đã tải" (1.3.1364): truyện chữ / tranh có nguồn (nhập từ file thì không — xoá là mất hẳn) và còn bản tải.
-    /// Sheet đo trước chiều cao ⇒ đọc đĩa **đồng bộ** ở đây (một `stat` / một lượt đọc thư mục), không nạp sau khi mở;
-    /// số chương truyện chữ nằm ở `ChapterStore` (actor) nên dòng phụ chỉ ghi dung lượng, đếm chương ở màn đó.
+    /// Ô "Chương đã tải" (1.3.1364): truyện chữ / tranh có nguồn **đang cài** (nhập từ file hay tiện ích nguồn đã gỡ thì
+    /// không — xoá là không tải lại được) và còn bản tải. Sheet đo trước chiều cao ⇒ đọc đĩa **đồng bộ** ở đây (một `stat` /
+    /// một lượt đọc thư mục), không nạp sau khi mở; số chương truyện chữ nằm ở `ChapterStore` (actor) nên dòng phụ chỉ ghi
+    /// dung lượng, đếm chương ở màn đó. File `.bin` ≤ một khối = coi như không còn gì: xoá hết chương vẫn sót khối đuôi lẻ
+    /// không đục được (và byte mồ côi của chương từng ghi lại — truyện chỉ còn mấy byte đó thì ô vẫn hiện, màn báo trống).
     private func downloadedChaptersSubtitle(kind: ExtensionContentKind, isLocalMedia: Bool, isForumNews: Bool) -> String? {
-        guard !book.isLocalBook, !isLocalMedia, !isForumNews else { return nil }
+        guard !book.isLocalBook, !isLocalMedia, !isForumNews,
+              !MissingSourceRebindCoordinator.isMissingSource(book.extensionPackageId) else { return nil }
         switch kind {
         case .text:
             let bytes = BookBinManager.allocatedBinSize(bookId: book.bookId)
-            return bytes > 0 ? DownloadedChapterListing.formattedSize(bytes) : nil
+            return bytes > 4096 ? DownloadedChapterListing.formattedSize(bytes) : nil
         case .comic:
             let count = ComicOfflineStore.downloadedChapterIndexes(bookId: book.bookId).count
             return count > 0 ? "\(count) chương" : nil

@@ -14,9 +14,10 @@ extension ReaderChapterListView {
         !isLocalTXTBook && ext != nil && localBook != nil
     }
 
-    /// Truyện có nguồn (không phải nhập từ file) và đã có trong thư viện ⇒ có bản tải để quản lý.
+    /// Truyện có nguồn **đang cài** (không phải nhập từ file, tiện ích chưa gỡ — xoá xong phải tải lại được) và đã có trong
+    /// thư viện ⇒ có bản tải để quản lý.
     internal var canManageDownloadedChapters: Bool {
-        guard !isLocalTXTBook, let localBook else { return false }
+        guard !isLocalTXTBook, ext != nil, let localBook else { return false }
         return !localBook.isLocalBook
     }
 

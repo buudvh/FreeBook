@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1334] - 2026-12-15
+
+### feat: diễn đàn & tin tức — trình xem ảnh vuốt ngang qua mọi ảnh, đếm "3/12", lưu vào Ảnh, chia sẻ
+
+- Anh Bửu (kế hoạch 2026-12-15 mục 21, phần C): trình xem ảnh chỉ nhận một ảnh; muốn vuốt qua ảnh của cả bài / chủ đề, có số thứ tự, lưu và chia sẻ.
+- `RichImageGallery` (mới, `Services/RichContent/`): bộ ảnh **khối** theo thứ tự (`.image`, `.gallery`, đệ quy trích dẫn / danh sách; bỏ ảnh cỡ chữ và chữ ký), mỗi ảnh kèm header của bài chứa nó, bỏ trùng URL; ảnh chạm không có trong bộ (ảnh to cạnh chữ) ⇒ bộ một ảnh.
+- `ForumNewsReaderScreen+Images` (mới): chủ đề ⇒ ảnh các bài đang hiện (chỉ xem chủ thớt thì chỉ bài chủ thớt); bài báo ⇒ bìa rồi ảnh nội dung. `imageTarget` đổi sang `RichImageGallery`; `ForumNewsMediaTarget` còn cho âm thanh.
+- `RichImageViewer` viết lại: `TabView(.page)` vuốt ngang; thanh trên "3/12" (bộ nhiều ảnh), Lưu (`BrowserPhotoSaver`, quyền chỉ thêm ảnh có sẵn ở `project.yml`; toast "Đã lưu ảnh vào Ảnh" / lỗi kèm `❌` log), Chia sẻ (`ShareSheet` trong `.sheet`, không `ShareLink`), ✕. Lưu / chia sẻ lấy bản đủ cỡ qua `RichImageLoader` (chưa tải xong thì chờ chung lượt tải của trang; nút vòng xoay + khoá tới khi xong).
+- `RichZoomableImagePage` (mới): một trang — chụm 1×–5×, chạm đúp 1× / 2,5×; kéo dời chỉ bật khi đang phóng (ở 1× cú vuốt ngang về `TabView`); rời trang ⇒ về 1×.
+- Rủi ro: ảnh lưu là bản giải mã lại (kẹp 16 MP / cạnh 8192), không phải tệp gốc; chủ đề rất nhiều ảnh ⇒ `TabView` nhiều trang (trang chỉ tải ảnh khi hiện).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1333] - 2026-12-15
 
 ### feat: diễn đàn — công tắc "Chỉ xem chủ thớt", TTS chỉ đọc chủ thớt, dừng quét sau 3 trang không có bài chủ thớt
