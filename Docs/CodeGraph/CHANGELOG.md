@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1370] - 2026-12-16
+
+### fix: sheet Tất cả tập của phim — màn Tập đã tải mở từ nút 📁 không bị tự đóng như mục lục truyện tranh
+
+- Anh Bửu: "Sửa luôn phim đi" — sau bản 1.3.1369 sửa màn Chương đã tải của mục lục truyện tranh mở lên rồi tự đóng.
+- Sheet "Tất cả tập" (`VideoWatchEpisodeSheet`) mở "Tập đã tải" theo đúng kiểu đã lỗi ở truyện tranh: cờ `managedBook` nằm trong sheet "Tất cả tập" và sheet con tự ép `.preferredColorScheme(.dark)` lần nữa. Chưa có báo lỗi từ máy; sửa phòng trước cho cùng cấu trúc.
+- Sửa: cờ `downloadedEpisodesBook` giữ ở `VideoWatchEpisodeStrip` (ngoài cây sheet "Tất cả tập", xoá khi sheet đó đóng); nút 📁 gọi `onOpenDownloadedEpisodes`; sheet gắn ở gốc nội dung sheet "Tất cả tập" bằng `videoDownloadedEpisodesSheet`, bỏ `preferredColorScheme`, phần hệ thống trong màn dùng `environment(\.colorScheme, .dark)`. Sheet tải nhiều tập giữ nguyên.
+- Log `📁 [VideoEpisodes] Mở / Đóng Tập đã tải`.
+- Chưa build tại chỗ (Windows), chỉ kiểm qua CI; chưa thử trên máy.
+
 ## [1.3.1369] - 2026-12-16
 
 ### fix: mục lục truyện tranh — màn Chương đã tải không còn mở lên rồi tự đóng
@@ -345,17 +355,4 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - Lỗi agent soát mã tìm ra (việc "tab Tải hiện tốc độ tải và thời gian còn lại", commit 3d507ce0 + e7e68ce3): cửa sổ 180 s cắt cứng cả lúc ghi lẫn lúc đọc mà cần ≥ 3 mẫu ⇒ tác vụ chậm hơn ~1 chương / 90 s (vd truyện tranh ~100 s / chương) không bao giờ đủ 3 mẫu trong cửa sổ ⇒ không hiện ước tính suốt lượt tải; nhánh "~N chương/giờ" chỉ còn xuất hiện ở ~0,67–1 chương/phút.
 - `DownloadRateEstimator.windowed` (mới, dùng ở cả `record` lẫn `estimate`): bỏ mẫu cũ hơn 180 s nhưng **luôn giữ** 3 mẫu mới nhất. Tác vụ nhanh vẫn trung bình trên 3 phút gần nhất; tác vụ chậm trung bình trên 3 mẫu cuối (mô phỏng 100 s / chương: từ chương thứ 2 hiện "~36 chương/giờ").
 - Rủi ro: tác vụ chậm dùng mẫu cũ hơn 3 phút ⇒ tốc độ đổi chậm hơn khi nguồn nhanh / chậm lại.
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1339] - 2026-12-15
-
-### fix: giọng riêng theo truyện không ghi đè giọng VieNeu chung, theo giọng nhân bản đổi tên / xoá; hẹn phút không to lại khi sang chương
-
-- Session điều phối nhờ sửa 3 lỗi + 2 điểm nhỏ do agent soát mã tìm ra trên hai commit hẹn giờ / giọng riêng theo truyện.
-- B1 `TTSManager+VieNeuVoice.selectVieNeuVoice`: trình đọc chưa là VieNeu thì sao khoá VieNeu (giá trị chung) vào bản dự phòng **trước** khi ghi lựa chọn. Trước đó bản sao chạy trong `tool.didSet`, sau khi lựa chọn mới đã ghi ⇒ đang nghe truyện có giọng riêng (trình đọc vtts) mà chọn giọng VieNeu / lưu giọng nhân bản thì rời truyện giọng VieNeu chung thành giọng vừa chọn.
-- B2 `TTSBookVoiceStore.retargetVieNeuVoice` (mới), gọi từ `VieNeuCustomVoiceActions`: đổi tên / xoá giọng Nano tự tạo ⇒ mọi bản riêng `nano:<tên cũ>` và bản dự phòng khoá chung (`vieneuSelectedVoice`, `vieneuVoice`) chuyển sang tên mới / giọng mặc định; xoá giọng Turbo tự tạo ⇒ `turbo:` (giọng mặc định của manifest) như lựa chọn đang lưu. Trước đó nghe truyện có bản riêng ghi lại tên cũ vào khoá chung (engine xin giọng không còn), hoặc rời truyện trả tên cũ.
-- B3 `TTSManager+SleepFade`: hẹn theo phút không làm lại vệt nhỏ dần khi chỉ số chunk lùi (sang chương kế phát từ chunk 0) và vùng luôn 20 s theo thời gian. Trước đó sang chương khi còn 8 s ⇒ âm lượng nhảy từ ~0,16 về 1 rồi nhỏ lại. Hẹn theo chương giữ luật tua lùi ⇒ làm lại.
-- `TTSBookVoiceStore.setProfile`: literal từ điển nhiều kiểu thêm `as [String: Any]` (gán vào `Any?`).
-- `TTSManager+BookVoice`: rời giọng riêng vì dừng hẳn (1,5 s sau khi dừng) không nạp sẵn engine offline — huỷ lượt nạp sẵn `tool.didSet` vừa hẹn, không hẹn thêm khi giọng đổi (trước đó có thể nạp Nano ~63 MB / Turbo ~188 MB lúc không phát gì, có khi ở nền). Tắt công tắc / bấm nghe vẫn nạp sẵn như cũ.
-- Rủi ro: lần bấm nghe đầu sau khi rời truyện vì dừng hẳn mà trình đọc chung là offline sẽ nạp engine lúc đó (chậm hơn một nhịp); hẹn phút bắt đầu nhỏ dần muộn (phát tiếp khi còn < 20 s) thì âm lượng hạ ngay xuống mức của thời gian còn lại.
 - Chưa build (Windows), chưa thử máy.

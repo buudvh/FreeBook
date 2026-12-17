@@ -22,6 +22,8 @@ struct VideoWatchEpisodeStrip: View {
 
     @State private var selectedGroup = 0
     @State private var showingAll = false
+    /// "Tập đã tải" mở từ nút 📁 của sheet "Tất cả tập" — giữ ngoài cây của sheet đó (1.3.1370).
+    @State private var downloadedEpisodesBook: Book? = nil
     @State private var playlistRequest: PlaylistAddRequest? = nil
 
     private static let cellSize = CGSize(width: 58, height: 46)
@@ -47,7 +49,7 @@ struct VideoWatchEpisodeStrip: View {
         .onAppear(perform: syncGroupToCurrent)
         .onChange(of: currentIndex) { _, _ in syncGroupToCurrent() }
         .onChange(of: episodes) { _, _ in syncGroupToCurrent() }
-        .sheet(isPresented: $showingAll) {
+        .sheet(isPresented: $showingAll, onDismiss: { downloadedEpisodesBook = nil }) {
             Group {
                 VideoWatchEpisodeSheet(
                     episodes: episodes,
@@ -59,10 +61,12 @@ struct VideoWatchEpisodeStrip: View {
                     onSelect: { episode in
                         showingAll = false
                         onSelect(episode)
-                    }
+                    },
+                    onOpenDownloadedEpisodes: { downloadedEpisodesBook = $0 }
                 )
             }
             .appGlassSheet()
+            .videoDownloadedEpisodesSheet(item: $downloadedEpisodesBook)
         }
         .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
     }

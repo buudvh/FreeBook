@@ -11,8 +11,9 @@ import SwiftUI
 ///
 /// Bản tải (1.3.1366, anh Bửu duyệt mockup "Tập đã tải" — khuôn mục lục Reader): có `watchModel` và phim không nhập từ file
 /// ⇒ nút 📁 ở đầu sheet (cạnh nút đổi kiểu) mở màn "Tập đã tải" (`DownloadedChaptersView`, nền đen) và nút "Tải xuống N tập"
-/// ở đáy (`VideoEpisodeDownloadBar`) mở sheet tải nhiều tập như viên "Tải" của màn xem. Hai sheet con gắn ở **gốc** `body`
-/// (luật sheet lồng iOS 26 — màn "Tập đã tải" có ô tìm).
+/// ở đáy (`VideoEpisodeDownloadBar`) mở sheet tải nhiều tập như viên "Tải" của màn xem. Sheet tải gắn ở **gốc** `body`;
+/// màn "Tập đã tải" do dải tập (`VideoWatchEpisodeStrip`) giữ cờ + trình bày (`videoDownloadedEpisodesSheet`, 1.3.1370 —
+/// cùng lỗi "mở lên rồi tự đóng" của mục lục truyện tranh 1.3.1369).
 struct VideoWatchEpisodeSheet: View {
     let episodes: [VideoPlaybackSession.Episode]
     let currentIndex: Int
@@ -24,10 +25,11 @@ struct VideoWatchEpisodeSheet: View {
     /// Model của màn xem — có ⇒ nút 📁 "Tập đã tải" + nút tải ở đáy (cần tra / tạo `Book` của phim).
     let watchModel: VideoWatchModel?
     let onSelect: (VideoPlaybackSession.Episode) -> Void
+    /// Nút 📁: nơi gọi giữ cờ + trình bày "Tập đã tải" — cờ nằm trong sheet này thì sheet con mở lên rồi tự đóng.
+    let onOpenDownloadedEpisodes: (Book) -> Void
 
     @State private var layout: VideoEpisodeLayoutMode
     @State private var playlistRequest: PlaylistAddRequest? = nil
-    @State private var managedBook: Book? = nil
     @State private var downloadBook: Book? = nil
     @State private var isPreparingDownload = false
 
@@ -38,7 +40,8 @@ struct VideoWatchEpisodeSheet: View {
         packageId: String,
         playlistAlbum: PlaylistAlbumInfo? = nil,
         watchModel: VideoWatchModel? = nil,
-        onSelect: @escaping (VideoPlaybackSession.Episode) -> Void
+        onSelect: @escaping (VideoPlaybackSession.Episode) -> Void,
+        onOpenDownloadedEpisodes: @escaping (Book) -> Void = { _ in }
     ) {
         self.episodes = episodes
         self.currentIndex = currentIndex
@@ -47,6 +50,7 @@ struct VideoWatchEpisodeSheet: View {
         self.playlistAlbum = playlistAlbum
         self.watchModel = watchModel
         self.onSelect = onSelect
+        self.onOpenDownloadedEpisodes = onOpenDownloadedEpisodes
         _layout = State(initialValue: VideoEpisodeLayoutMode.load(packageId: packageId))
     }
 
@@ -81,12 +85,6 @@ struct VideoWatchEpisodeSheet: View {
         .modifier(SheetHeight(key: sheetHeight.key, fallback: sheetHeight.fallback))
         .presentationDragIndicator(.visible)
         .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
-        .sheet(item: $managedBook) { book in
-            DownloadedChaptersView(book: book, palette: .reader(.dark), background: .black)
-                .presentationDetents([.fraction(0.88)])
-                .presentationDragIndicator(.visible)
-                .preferredColorScheme(.dark)
-        }
         .sheet(item: $downloadBook) { book in
             Group {
                 TaskOptionsSheet(book: book, taskType: .download)
@@ -103,7 +101,7 @@ struct VideoWatchEpisodeSheet: View {
             ToastManager.shared.show(message: "Phim chưa có tập nào đã tải", type: .info)
             return
         }
-        managedBook = book
+        onOpenDownloadedEpisodes(book)
     }
 
     /// Sheet tải nhiều tập — phim chưa lưu thì tạo trên kệ như viên "Tải" của màn xem (`bookForDownload`).
@@ -252,6 +250,25 @@ struct VideoWatchEpisodeSheet: View {
         ) {
             layout = layout.toggled
             VideoEpisodeLayoutMode.save(layout, packageId: packageId)
+        }
+    }
+}
+
+extension View {
+
+    /// Màn "Tập đã tải" phủ lên sheet "Tất cả tập" (sheet đó đứng yên), nền đen. Gắn ở **gốc nội dung** sheet "Tất cả tập",
+    /// cờ giữ ở `VideoWatchEpisodeStrip` (ngoài cây của sheet đó) — 1.3.1370, anh Bửu: "Sửa luôn phim đi" sau lỗi "mở lên
+    /// rồi tự đóng" của mục lục truyện tranh (1.3.1369). Đừng ép `.preferredColorScheme` ở đây: sheet "Tất cả tập" đã tối,
+    /// sheet con thừa hưởng; phần hệ thống trong màn chỉ cần `environment(\.colorScheme)`. Log `📁 [VideoEpisodes]`.
+    @MainActor
+    func videoDownloadedEpisodesSheet(item: Binding<Book?>) -> some View {
+        sheet(item: item) { book in
+            DownloadedChaptersView(book: book, palette: .reader(.dark), background: .black)
+                .environment(\.colorScheme, .dark)
+                .presentationDetents([.fraction(0.88)])
+                .presentationDragIndicator(.visible)
+                .onAppear { AppLogger.shared.log("📁 [VideoEpisodes] Mở Tập đã tải") }
+                .onDisappear { AppLogger.shared.log("📁 [VideoEpisodes] Đóng Tập đã tải") }
         }
     }
 }
