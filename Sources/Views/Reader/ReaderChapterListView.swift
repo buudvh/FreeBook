@@ -261,6 +261,8 @@ public struct ReaderChapterListView: View {
                     HStack(spacing: 6) {
                         Spacer(minLength: 0)
 
+                        tocRefreshErrorPill // cập nhật mục lục lỗi (1.3.1372, `+TOCHeader`)
+
                         HStack(spacing: 4) {
                             shelfToggleButton
 

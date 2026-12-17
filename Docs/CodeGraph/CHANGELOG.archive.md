@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1341] - 2026-12-15
+
+### fix: Đổi nguồn truyện đang ghim thì truyện mới cũng ghim, đứng đúng chỗ cũ
+
+- Lỗi agent soát mã tìm ra (việc "Kệ sách — kéo thả tự xếp nhóm truyện đã ghim", commit cdfc5cea): `BookSourceMigrator.copyBookScopedSettings` chép vị trí thứ tự (`PinnedBookOrderStore.copyPosition`) nhưng truyện mới tạo do Đổi nguồn không bao giờ được ghim (không chỗ nào trong `Services/Download/SourceChange/` đặt `isPinned`); ghim lại thì `setPinned` thấy `wasPinned == false` ⇒ `moveToFront`, vị trí đã chép mất tác dụng. Thân commit cũ hứa "ghim lại thì đứng đúng chỗ" là sai.
+- `BookTransactionCoordinator.inheritPinnedState(from:to:in:)` (file mới `+SourceChangePin`): truyện cũ đang ghim ⇒ truyện đích đang ở kệ mà chưa ghim được ghim, rồi `copyPosition` chen nó ngay sau truyện cũ (truyện cũ bỏ khỏi thứ tự ở lượt dọn ⇒ truyện mới đứng đúng chỗ cũ). Truyện đích đã ghim sẵn (dùng lại truyện có sẵn) ⇒ giữ ghim và chỗ của nó.
+- `BookSourceChangeCoordinator.run` gọi nó ngay sau khi ghi mốc `.committed` (sau mốc chốt nên không phải lùi; truyện cũ còn trong CSDL tới lượt dọn ~1,2 s sau); lỗi ⇒ log ❌. Bỏ lời gọi `copyPosition` ở `BookSourceMigrator.copyBookScopedSettings` (lúc đó truyện mới chưa ghim; `removeBookScopedSettings` vẫn bỏ thứ tự của truyện bị xoá).
+- `PinnedBookOrderStore.copyPosition`: bỏ mục cũ còn sót của truyện mới trước khi chen; truyện cũ chưa có thứ tự ⇒ truyện mới cũng không (cùng xếp theo đọc gần nhất như truyện cũ).
+- Rủi ro: nhánh không ghi được mốc chốt (giữ cả hai truyện) không ghim truyện mới — như trước.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1340] - 2026-12-15
 
 ### fix: tốc độ tải vẫn hiện ước tính khi tải chậm hơn một chương mỗi 90 giây

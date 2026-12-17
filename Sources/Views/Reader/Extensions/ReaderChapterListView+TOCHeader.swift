@@ -5,7 +5,8 @@ import SwiftUI
 /// top/down hàng dọc"):
 /// - **Hàng chip** Mục lục / Dấu trang / Ghi chú, số đếm là **badge góc trên phải** chip (cùng màu chip: chip đang chọn màu
 ///   nhấn, chip khác màu phụ); số 0 không có badge. Truyện chưa có trong thư viện chỉ còn chip Mục lục (giữ chỗ cho số
-///   chương). Viên đỏ "↻ Lỗi | 🧭" (cập nhật mục lục lỗi) đứng cuối hàng chip.
+///   chương). Viên đỏ "↻ Lỗi | 🧭" (cập nhật mục lục lỗi) ở **hàng nút header** cạnh bìa, trước các nút (`tocRefreshErrorPill`
+///   — anh Bửu: "Dời viên lỗi lên hàng nút của header"; cuối hàng chip thì ba chip + viên rộng ~400 pt, quá bề ngang).
 /// - **Không còn hàng tiêu đề "Mục lục (N chương)"** (`ChapterTOCPanelHeader` — các mục lục khác vẫn dùng): ô tìm ngay dưới
 ///   hàng chip, nút đảo thứ tự ⇅ thế chỗ kính lúp (`ChapterTOCSearchField.sortToggle`).
 /// - **Đáy danh sách**: viên "về chương đang đọc" sang góc trái (`ChapterTOCCurrentChapterPill.edge`), góc phải là cột dọc ⤒
@@ -14,8 +15,6 @@ extension ReaderChapterListView {
 
     /// Badge góc chồng ra ngoài chip ⇒ chip cách nhau rộng hơn hàng chip thường (8).
     private static let chipSpacing: CGFloat = 18
-    /// Hàng chip cao cố định (viên lỗi có vùng chạm 36) ⇒ viên lỗi hiện / ẩn không đẩy ô tìm.
-    private static let chipRowHeight: CGFloat = 36
     private static let jumpButtonSize: CGFloat = 36
     private static let jumpButtonSpacing: CGFloat = 8
     /// Lề dưới danh sách: hàng cuối cuộn lên khỏi cột ⤒ ⤓ (cao hơn viên về chương đang đọc).
@@ -33,19 +32,25 @@ extension ReaderChapterListView {
                 tabChip(.notes, title: "Ghi chú", count: value.notes.count)
             }
             Spacer(minLength: 0)
-            // Cập nhật mục lục lỗi ⇒ nút đỏ gộp "↻ Lỗi | 🧭" (kiểu B, 1.3.1246); lý do ở toast.
-            if !errorMessage.isEmpty {
-                ReaderTOCRefreshErrorPill(
-                    theme: theme,
-                    link: tocErrorLink,
-                    onRetry: refreshChapters,
-                    onOpenLink: openErrorLink
-                )
-            }
         }
-        .frame(height: Self.chipRowHeight)
         .padding(.horizontal, HeaderMetrics.horizontalMargin)
-        .padding(.top, 12)
+        // Chừa chỗ cho badge chồng lên mép trên chip.
+        .padding(.top, 14)
+    }
+
+    /// Cập nhật mục lục lỗi ⇒ nút đỏ gộp "↻ Lỗi | 🧭" (kiểu B, 1.3.1246; lý do ở toast) — đứng ở hàng nút header, trước các
+    /// nút. Khung cao 32 như các nút cạnh nó (vùng chạm 36 của viên tràn ra) ⇒ viên hiện / ẩn không làm header cao lên.
+    @ViewBuilder
+    var tocRefreshErrorPill: some View {
+        if !errorMessage.isEmpty {
+            ReaderTOCRefreshErrorPill(
+                theme: theme,
+                link: tocErrorLink,
+                onRetry: refreshChapters,
+                onOpenLink: openErrorLink
+            )
+            .frame(height: 32)
+        }
     }
 
     /// Chip kiểu `ExtensionKindFilterBar` (chữ màu nhấn, nền nhấn ~18%, viền ~60%), màu chữ / vạch theo nền đọc.

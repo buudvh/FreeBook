@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1372] - 2026-12-16
+
+### fix: mục lục Reader — viên lỗi cập nhật mục lục dời lên hàng nút header
+
+- Anh Bửu: "Dời viên lỗi lên hàng nút của header". Ở 1.3.1371 viên đỏ "↻ Lỗi | 🧭" đứng cuối hàng chip: truyện đã lưu có ba chip (Mục lục, Dấu trang, Ghi chú) + viên ⇒ ~400 pt, quá bề ngang panel (~342 pt trên máy 393 pt) ⇒ chip bị co chữ.
+- Viên nay ở hàng nút header cạnh bìa, ngay trước cụm nút kệ · chương đã tải · dịch lại · cập nhật (`tocRefreshErrorPill`, khung cao 32 như các nút cạnh nó). Hàng nút + viên ~230 pt, vừa cột chữ cạnh bìa kể cả máy 375 pt.
+- Hàng chip bỏ chiều cao cố định 36 (chỉ còn để giữ chỗ cho viên), đệm trên 14 để chip đứng đúng chỗ cũ và chừa chỗ badge.
+- Chưa build tại chỗ (Windows), chỉ kiểm qua CI; chưa thử trên máy.
+
 ## [1.3.1371] - 2026-12-16
 
 ### feat: mục lục Reader — số chương thành badge góc chip, nút đảo thay kính lúp, viên chương đang đọc sang trái và nút lên đầu / xuống cuối
@@ -346,15 +355,4 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `PinnedBookOrderStore.reloadFromDefaults()` (mới): đọc lại khoá vào RAM, đổi thì tăng `revision` ⇒ Kệ vẽ lại theo thứ tự vừa khôi phục.
 - `BackupRestoreWorker.run`: gọi nó trong khối `MainActor.run` có sẵn sau bước khôi phục cài đặt + cấu hình (cạnh lệnh báo `extensionDidUpdate`) — thêm đúng một dòng, file chạm trần 400 dòng.
 - Như các khoá cài đặt khác, bản trong sao lưu ghi đè thứ tự ghim của máy đang khôi phục; truyện đang ghim mà không có trong bản đó đứng sau các truyện có thứ tự (theo đọc gần nhất).
-- Chưa build (Windows), chưa thử máy.
-
-## [1.3.1341] - 2026-12-15
-
-### fix: Đổi nguồn truyện đang ghim thì truyện mới cũng ghim, đứng đúng chỗ cũ
-
-- Lỗi agent soát mã tìm ra (việc "Kệ sách — kéo thả tự xếp nhóm truyện đã ghim", commit cdfc5cea): `BookSourceMigrator.copyBookScopedSettings` chép vị trí thứ tự (`PinnedBookOrderStore.copyPosition`) nhưng truyện mới tạo do Đổi nguồn không bao giờ được ghim (không chỗ nào trong `Services/Download/SourceChange/` đặt `isPinned`); ghim lại thì `setPinned` thấy `wasPinned == false` ⇒ `moveToFront`, vị trí đã chép mất tác dụng. Thân commit cũ hứa "ghim lại thì đứng đúng chỗ" là sai.
-- `BookTransactionCoordinator.inheritPinnedState(from:to:in:)` (file mới `+SourceChangePin`): truyện cũ đang ghim ⇒ truyện đích đang ở kệ mà chưa ghim được ghim, rồi `copyPosition` chen nó ngay sau truyện cũ (truyện cũ bỏ khỏi thứ tự ở lượt dọn ⇒ truyện mới đứng đúng chỗ cũ). Truyện đích đã ghim sẵn (dùng lại truyện có sẵn) ⇒ giữ ghim và chỗ của nó.
-- `BookSourceChangeCoordinator.run` gọi nó ngay sau khi ghi mốc `.committed` (sau mốc chốt nên không phải lùi; truyện cũ còn trong CSDL tới lượt dọn ~1,2 s sau); lỗi ⇒ log ❌. Bỏ lời gọi `copyPosition` ở `BookSourceMigrator.copyBookScopedSettings` (lúc đó truyện mới chưa ghim; `removeBookScopedSettings` vẫn bỏ thứ tự của truyện bị xoá).
-- `PinnedBookOrderStore.copyPosition`: bỏ mục cũ còn sót của truyện mới trước khi chen; truyện cũ chưa có thứ tự ⇒ truyện mới cũng không (cùng xếp theo đọc gần nhất như truyện cũ).
-- Rủi ro: nhánh không ghi được mốc chốt (giữ cả hai truyện) không ghim truyện mới — như trước.
 - Chưa build (Windows), chưa thử máy.
