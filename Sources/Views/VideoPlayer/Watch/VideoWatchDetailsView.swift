@@ -131,7 +131,8 @@ struct VideoWatchDetailsView: View {
     @ViewBuilder
     private var detailErrorRow: some View {
         if let message = model.detailError {
-            HStack(alignment: .top, spacing: 8) {
+            // Hai nút cùng khuôn icon 36×36 (`ErrorRetryIconButton`, 1.3.1375), canh giữa theo khối chữ.
+            HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Lỗi tải thông tin phim: \(message)")
                         .font(.caption)
@@ -141,14 +142,7 @@ struct VideoWatchDetailsView: View {
                 }
                 Spacer(minLength: 0)
                 ErrorLinkButton(link: model.detailErrorLink, presenting: $openingDetailErrorLink, style: .icon)
-                Button {
-                    model.retry()
-                } label: {
-                    Image(systemName: "arrow.clockwise.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.white)
-                }
-                .accessibilityLabel("Thử lại")
+                ErrorRetryIconButton { model.retry() }
             }
             .padding(10)
             .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))

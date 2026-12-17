@@ -71,15 +71,7 @@ struct CommentSectionView: View {
                     }
                     Spacer()
                     ErrorLinkButton(link: errorLink, presenting: $openingErrorLink, style: .icon)
-                    Button(action: {
-                        Task {
-                            await loadComments()
-                        }
-                    }) {
-                        Image(systemName: "arrow.clockwise.circle.fill")
-                            .foregroundColor(.white)
-                            .font(.title3)
-                    }
+                    ErrorRetryIconButton { Task { await loadComments() } }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)

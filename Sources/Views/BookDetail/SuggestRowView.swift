@@ -87,15 +87,7 @@ struct SuggestRowView: View {
                     }
                     Spacer()
                     ErrorLinkButton(link: errorLink, presenting: $openingErrorLink, style: .icon)
-                    Button(action: {
-                        Task {
-                            await loadSuggests()
-                        }
-                    }) {
-                        Image(systemName: "arrow.clockwise.circle.fill")
-                            .foregroundColor(.white)
-                            .font(.title3)
-                    }
+                    ErrorRetryIconButton { Task { await loadSuggests() } }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)

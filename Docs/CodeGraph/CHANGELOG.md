@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1375] - 2026-12-16
+
+### fix: dải lỗi — nút mở trình duyệt và nút thử lại cùng cỡ, thẳng hàng
+
+- Anh Bửu (ảnh màn xem phim, khung "Lỗi tải thông tin phim"): "nút mở brower và reload chỗ lỗi bị lệch".
+- Nguyên nhân: la bàn `ErrorLinkButton(style: .icon)` có khung 36×36, ↻ là `arrow.clockwise.circle.fill` cỡ `.title3` không khung; dải lỗi màn xem phim canh `.top` ⇒ ↻ cao hơn la bàn ~6 pt, một nút đặc một nút viền.
+- Thêm `ErrorRetryIconButton` (Common/ErrorLink): icon viền `arrow.clockwise.circle` 17pt nửa đậm, khung 36×36 như la bàn. Dùng ở dải lỗi thông tin phim (bỏ canh `.top`, canh giữa theo khối chữ) và hai dải lỗi cùng cặp nút ở Chi tiết (bình luận, gợi ý).
+- Chưa build tại chỗ (Windows), chỉ kiểm qua CI; chưa thử trên máy.
+
 ## [1.3.1374] - 2026-12-16
 
 ### fix: sheet tải mở từ mục lục truyện tranh và sheet Tất cả tập của phim không còn tự đóng
@@ -344,18 +353,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - Phân loại file tải xong chạy ngoài main (`Task.detached`) — dò zip đọc tới 4 MB cuối file.
 - Dải tiến độ: máy chủ chưa báo dung lượng thì ghi "0 KB" thay vì "Zero KB" (`allowsNonnumericFormatting = false`).
 - Tên file tải về cắt thêm theo byte (cả tên ≤ 240 byte UTF-8): tên chữ Hán dài (120 chữ × 3 byte) vượt giới hạn 255 byte của tên file nên lượt tải hỏng.
-
-## [1.3.1344] - 2026-12-15
-
-### fix: diễn đàn & tin tức — sửa lỗi soát mã đợt ảnh / video: bù cuộn khi chèn trang ẩn hết, cache riêng cho trình xem ảnh, gộp log ảnh lỗi, tải ảnh không chép từng byte
-
-- Sửa theo lượt soát mã nhánh đợt diễn đàn & tin tức (kế hoạch 2026-12-15), anh Bửu nhờ qua phiên điều phối.
-- `ForumThreadSession`: `prependToken` chỉ tăng khi chèn trang trước làm **thêm hàng hiện ra** (so `rows.count` trước / sau `accept`). Trước: đang "Chỉ xem chủ thớt" mà trang trước không có bài chủ thớt vẫn tăng ⇒ `ForumPrependScrollKeeper` bật 0,8 s, một lần đổi cao khác (ảnh dưới màn từ ô chờ 180pt sang cỡ thật) bị cộng vào offset ⇒ chỗ đọc nhảy.
-- `RichImageLoader`: bản trình xem ảnh (`fullPixelWidth`) ở `NSCache` riêng 40 MB (`viewerCostLimit`) và kẹp ở `viewerMaxPixels` 9,5 MP (≈ 2,5 × màn iPhone lớn nhất) thay vì 16 MP trong cache cột 64 MB — trước mở một ảnh 12–16 MP là đẩy hết ảnh cột ra, đóng trình xem các hàng tải lại; `TabView` giữ trang hai bên nên 2–3 ảnh cỡ này cùng lúc. Lưu / chia sẻ từ trình xem cũng dùng bản này (≤ 9,5 MP).
-- `RichImageLoader`: khoá gộp log `❌ [RichImage]` = host + lý do, số byte chuyển sang phần mô tả (trước mỗi ảnh SVG / hỏng một dòng `❌`, ghi cả khi tắt log). Tải dạng dòng byte gom vào `[UInt8]` đặt sẵn dung lượng, chỉ chép sang `Data` ở mốc dò cỡ và một lần cuối (trước `Data.append` từng byte). Bỏ hằng `glyphPixelWidth` không ai dùng, doc ghi đúng: ảnh cỡ chữ giải mã theo bề ngang cột.
-- `RichRemoteImage`: ảnh đã trong bộ nhớ mà kho cỡ chưa có ⇒ khung lấy tỉ lệ của chính ảnh (lúc dựng và nhánh trả sớm của `load`), không vẽ ảnh trong ô chờ 180pt.
-- `ForumNewsTTSProvider.forumScript`: chỉ xem chủ thớt mà bài chủ thớt của trang chỉ có ảnh / video ⇒ báo "Trang N: bài chủ thớt không có chữ để đọc." (trước báo nhầm "không có bài chủ thớt").
-- `RichQuoteBlockView`: trước khi đo, chỉ trích dẫn chữ quá `foldLength` (`assumesLong`, `RichBlockView` tính) mới vẽ sẵn mờ + hàng "Xem thêm"; trích dẫn `data-fold` ngắn hơn chỉ cắt ở cao gập, đo ra dài mới thêm hàng ⇒ không còn co lại một lần sau `onAppear`.
-- `.claude/rules/extensions-js.md`: dòng đoạn diễn đàn / tin tức đổi "hợp đồng …" sang "hợp đồng tiện ích" (bỏ chữ repo cấm).
-- Rủi ro: ảnh lưu từ trình xem nay ≤ 9,5 MP (ảnh gốc lớn hơn bị thu nhỏ khi lưu); trích dẫn `data-fold` 4–8 dòng thêm hàng "Xem thêm" sau lần đo đầu (cao thêm một hàng).
-- Chưa build (Windows), chưa thử máy.
