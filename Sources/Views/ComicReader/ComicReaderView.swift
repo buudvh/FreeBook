@@ -37,12 +37,12 @@ struct ComicReaderView: View {
     @State private var viewModel: ComicReaderViewModel
     @State private var showsChrome = true
     @State private var showsChapterList = false
+    @State private var showsDownloadedChapters = false // nút 📁 của mục lục — giữ ngoài cây sheet mục lục (1.3.1369)
     /// Thứ tự của mục lục — sheet dựng lại mỗi lần mở nên giữ ở đây: còn nguyên suốt phiên đọc, không lưu đĩa.
     @State private var isChapterListAscending = true
     /// `Book` đọc một lần lúc mở màn — chỉ để mục lục có thể mở `TaskOptionsSheet` (tải ảnh offline).
     @State private var localBook: Book?
-    /// Ảnh đang phóng to — `fullScreenCover(item:)` (1.3.835): cover luôn nhận đúng ảnh ngay lần đầu. Trước đó cờ
-    /// `isPresented` + biến ảnh riêng ⇒ lần đầu cover dựng bằng ảnh cũ (trống) rồi tự đóng.
+    /// Ảnh đang phóng to — `fullScreenCover(item:)` (1.3.835: cờ `isPresented` + biến ảnh riêng làm cover lần đầu tự đóng).
     @State private var zoomTarget: ComicZoomViewer.Target?
     /// Trình duyệt "Mở link lỗi" đang mở (cũng là `fullScreenCover` ⇒ bỏ qua dọn dẹp như trình xem phóng to).
     @State private var openingErrorLink: SourceErrorLink?
@@ -114,6 +114,7 @@ struct ComicReaderView: View {
         .legadoContentRefresh(packageId: launch.extensionPackageId) { viewModel.retry() }
         // Chạm bìa ở mục lục: đẩy Chi tiết khi sheet đã đóng hẳn (đẩy lúc sheet đang đóng có thể mất lượt đẩy).
         .sheet(isPresented: $showsChapterList, onDismiss: {
+            showsDownloadedChapters = false
             if let detailUrl = pendingBookDetailUrl { pendingBookDetailUrl = nil; bookDetailUrl = detailUrl }
         }) {
             // Vỏ `.equatable()` (1.3.843): màn đọc vẽ lại mà đầu vào mục lục không đổi thì mục lục không tính lại.
@@ -127,7 +128,8 @@ struct ComicReaderView: View {
                 launch: launch,
                 isAscending: $isChapterListAscending,
                 onSelect: { viewModel.openChapter($0) },
-                onOpenBookDetail: { pendingBookDetailUrl = $0; showsChapterList = false }
+                onOpenBookDetail: { pendingBookDetailUrl = $0; showsChapterList = false },
+                onOpenDownloadedChapters: { showsDownloadedChapters = true }
             )
             .equatable()
             // Cùng cách trình bày với mục lục truyện chữ (`ReaderView.readerChapterListSheet`): chỉ nấc 0,88 (1.3.1253), kéo xuống để đóng.
@@ -135,6 +137,7 @@ struct ComicReaderView: View {
             .presentationDragIndicator(.visible)
             .presentationBackground(ComicChapterListSheet.theme.backgroundColor)
             .preferredColorScheme(.dark)
+            .comicDownloadedChaptersSheet(isPresented: $showsDownloadedChapters, book: localBook, currentChapterIndex: viewModel.chapterIndex)
         }
         .navigationDestination(item: $bookDetailUrl) { detailUrl in
             BookDetailView(

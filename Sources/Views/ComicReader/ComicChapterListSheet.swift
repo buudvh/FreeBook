@@ -6,7 +6,8 @@ import SwiftUI
 ///
 /// - Màn comic luôn tối (`preferredColorScheme(.dark)`), không có `ReaderTheme` riêng ⇒ dùng màu của `ReaderTheme.dark`.
 /// - `book` (nếu có) dùng cho nút **"Tải xuống N chương"** ở đáy danh sách (`TaskOptionsSheet`, y như nhấn-giữ một truyện
-///   ở Kệ/Lịch sử), nút 📁 **"Chương đã tải"** (1.3.1368, `ComicChapterListSheet+Download.swift`) và nút **thêm/bỏ kệ**
+///   ở Kệ/Lịch sử), nút 📁 **"Chương đã tải"** (1.3.1368, `ComicChapterListSheet+Download.swift`; sheet do màn đọc trình
+///   bày — `onOpenDownloadedChapters`) và nút **thêm/bỏ kệ**
 ///   (`ShelfToggleFlowModifier`). Sách chưa có trong thư viện thì không có hàng `Book` nên các nút đó ẩn; bìa/tên/tác giả
 ///   khi đó lấy từ `launch`.
 /// - Thứ tự sắp xếp là `Binding` từ `ComicReaderView`: giữ suốt phiên đọc, không lưu đĩa.
@@ -32,12 +33,14 @@ struct ComicChapterListSheet: View {
     let onSelect: (Int) -> Void
     /// Chạm bìa (kèm URL chi tiết): màn đọc đóng sheet này rồi đẩy Chi tiết truyện vào `NavigationStack` của nó.
     var onOpenBookDetail: (String) -> Void = { _ in }
+    /// Nút 📁: màn đọc giữ cờ + trình bày "Chương đã tải" (`comicDownloadedChaptersSheet`, 1.3.1369) — cờ nằm trong sheet
+    /// này thì sheet con mở lên rồi tự đóng.
+    var onOpenDownloadedChapters: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) var modelContext
     @State private var searchQuery = ""
     @State var showingDownloadOptions = false
-    @State var showingDownloadedChapters = false
     @State var collectionPickerBook: Book? = nil
     /// Công tắc "Hiện số thứ tự chương" — đọc một lần ở danh sách, hàng chỉ nhận số + bề rộng cột.
     @AppStorage(ChapterOrdinalNumbering.showsOrdinalKey)
@@ -104,7 +107,6 @@ struct ComicChapterListSheet: View {
             }
             .appGlassSheet()
         }
-        .sheet(isPresented: $showingDownloadedChapters) { downloadedChaptersSheet }
         .shelfToggleFlow(collectionPickerBook: $collectionPickerBook)
     }
 

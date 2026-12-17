@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1369] - 2026-12-16
+
+### fix: mục lục truyện tranh — màn Chương đã tải không còn mở lên rồi tự đóng
+
+- Anh Bửu: "mở chương đã tải từ mục lục truyện tranh thì bị lỗi mở lên nó tắt sheet chương đã tải".
+- Nguyên nhân (suy từ code, chưa thử máy): mục lục Reader mở cùng màn mà chạy được, mục lục truyện tranh khác đúng hai chỗ — cờ mở nằm trong `ComicChapterListSheet` (cây của sheet mục lục) và sheet con tự ép `.preferredColorScheme(.dark)` lần nữa (sheet mục lục đã ép tối).
+- Sửa: cờ `showsDownloadedChapters` giữ ở `ComicReaderView` (ngoài cây sheet mục lục, xoá khi mục lục đóng); nút 📁 gọi `onOpenDownloadedChapters` qua `ComicChapterListHost` (không tính vào `==`); sheet gắn ở gốc nội dung sheet mục lục bằng `comicDownloadedChaptersSheet` (`ComicChapterListSheet+Download.swift`), bỏ `preferredColorScheme`, phần hệ thống trong màn dùng `environment(\.colorScheme, .dark)`.
+- Log `📁 [ComicTOC] Mở / Đóng Chương đã tải` — còn lỗi thì bật Ghi log rồi gửi đoạn này.
+- Chưa build tại chỗ (Windows), chỉ kiểm qua CI; chưa thử trên máy.
+
 ## [1.3.1368] - 2026-12-16
 
 ### feat: mục lục truyện tranh — nút Chương đã tải ở header, nút Tải xuống N chương ở đáy như mục lục Reader
@@ -349,12 +359,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `TTSManager+BookVoice`: rời giọng riêng vì dừng hẳn (1,5 s sau khi dừng) không nạp sẵn engine offline — huỷ lượt nạp sẵn `tool.didSet` vừa hẹn, không hẹn thêm khi giọng đổi (trước đó có thể nạp Nano ~63 MB / Turbo ~188 MB lúc không phát gì, có khi ở nền). Tắt công tắc / bấm nghe vẫn nạp sẵn như cũ.
 - Rủi ro: lần bấm nghe đầu sau khi rời truyện vì dừng hẳn mà trình đọc chung là offline sẽ nạp engine lúc đó (chậm hơn một nhịp); hẹn phút bắt đầu nhỏ dần muộn (phát tiếp khi còn < 20 s) thì âm lượng hạ ngay xuống mức của thời gian còn lại.
 - Chưa build (Windows), chưa thử máy.
-
-## [1.3.1338] - 2026-12-15
-
-### fix: phim — tự bỏ qua kết thúc rồi sang tập kế thì báo ngay khi tập mới phát
-
-- Soát lại việc "Tự bỏ qua mở đầu / kết thúc" (1.3.1316): tự bỏ đoạn kết thúc khi phim đang phát ⇒ `advanceAfterEpisodeEnded` thay item lúc `AVPlayer` còn phát nên không có `.paused` ⇒ `wasPlaying` vẫn `true` ⇒ lần `.playing` đầu của tập mới bỏ qua khối bắt đầu phát: dòng "Đã bỏ qua kết thúc tập trước" không hiện, nằm chờ tới lần tạm dừng / phát tiếp sau đó mới hiện lạc chỗ; playlist cũng không nhận `videoItemDidStartPlaying`.
-- `VideoPlaybackSession+AutoSkip`: sau khi sang tập, nếu đã nạp tập mới của chính phim này (`loadGeneration` đổi — đi tập kế thường hoặc playlist cùng phim) ⇒ hạ `wasPlaying` và đặt dòng báo (cả chế độ playlist cùng phim, trước chỉ đặt khi không ở playlist). Playlist sang phim khác: `open` của phim đó tự dựng lại trạng thái, không báo.
-- Còn để ngỏ (hiếm): ở playlist, người dùng vừa bấm mục khác (phim đó đang mở) hoặc playlist vừa bị xoá đúng lúc tới đoạn kết thúc ⇒ không sang, đoạn đã tính là đã xử lý nên phát hết đoạn đó không có chip.
-- Chưa build được (Windows). Chưa thử trên máy.

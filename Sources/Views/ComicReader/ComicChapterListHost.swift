@@ -21,6 +21,7 @@ struct ComicChapterListHost: View, Equatable {
     @Binding var isAscending: Bool
     let onSelect: (Int) -> Void
     let onOpenBookDetail: (String) -> Void
+    let onOpenDownloadedChapters: () -> Void
 
     var body: some View {
         ComicChapterListSheet(
@@ -33,7 +34,8 @@ struct ComicChapterListHost: View, Equatable {
             launch: launch,
             isAscending: $isAscending,
             onSelect: onSelect,
-            onOpenBookDetail: onOpenBookDetail
+            onOpenBookDetail: onOpenBookDetail,
+            onOpenDownloadedChapters: onOpenDownloadedChapters
         )
     }
 

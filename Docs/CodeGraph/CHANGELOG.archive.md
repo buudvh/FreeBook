@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1338] - 2026-12-15
+
+### fix: phim — tự bỏ qua kết thúc rồi sang tập kế thì báo ngay khi tập mới phát
+
+- Soát lại việc "Tự bỏ qua mở đầu / kết thúc" (1.3.1316): tự bỏ đoạn kết thúc khi phim đang phát ⇒ `advanceAfterEpisodeEnded` thay item lúc `AVPlayer` còn phát nên không có `.paused` ⇒ `wasPlaying` vẫn `true` ⇒ lần `.playing` đầu của tập mới bỏ qua khối bắt đầu phát: dòng "Đã bỏ qua kết thúc tập trước" không hiện, nằm chờ tới lần tạm dừng / phát tiếp sau đó mới hiện lạc chỗ; playlist cũng không nhận `videoItemDidStartPlaying`.
+- `VideoPlaybackSession+AutoSkip`: sau khi sang tập, nếu đã nạp tập mới của chính phim này (`loadGeneration` đổi — đi tập kế thường hoặc playlist cùng phim) ⇒ hạ `wasPlaying` và đặt dòng báo (cả chế độ playlist cùng phim, trước chỉ đặt khi không ở playlist). Playlist sang phim khác: `open` của phim đó tự dựng lại trạng thái, không báo.
+- Còn để ngỏ (hiếm): ở playlist, người dùng vừa bấm mục khác (phim đó đang mở) hoặc playlist vừa bị xoá đúng lúc tới đoạn kết thúc ⇒ không sang, đoạn đã tính là đã xử lý nên phát hết đoạn đó không có chip.
+- Chưa build được (Windows). Chưa thử trên máy.
+
 ## [1.3.1337] - 2026-12-15
 
 ### fix: diễn đàn & tin tức — trích dẫn dài gập đúng 3 dòng mờ dần, hàng "Xem thêm" riêng không đè chữ
