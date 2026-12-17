@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1376",
+          "buildVersion": "1501",
+          "date": "2026-12-17T10:26:20Z",
+          "localizedDescription": "- feat: mục lục gọn — tên chương 14pt ở Reader và truyện tranh, chip nhỏ hơn, mục lục sheet nghe có ô tìm kèm nút đảo và viên số chương",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1501/TangCongCac-1.3.1376-1501.ipa",
+          "size": 31694446,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1375",
           "buildVersion": "1500",
           "date": "2026-12-17T08:34:09Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1497/TangCongCac-1.3.1372-1497.ipa",
           "size": 31675389,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1370",
-          "buildVersion": "1495",
-          "date": "2026-12-17T06:08:43Z",
-          "localizedDescription": "- fix: sheet Tất cả tập của phim — màn Tập đã tải mở từ nút 📁 không bị tự đóng như mục lục truyện tranh",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1495/TangCongCac-1.3.1370-1495.ipa",
-          "size": 31665124,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1375",
-      "versionDate": "2026-12-17T08:34:09Z",
-      "versionDescription": "- fix: dải lỗi — nút mở trình duyệt và nút thử lại cùng cỡ, thẳng hàng",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1500/TangCongCac-1.3.1375-1500.ipa",
-      "size": 31688443,
+      "version": "1.3.1376",
+      "versionDate": "2026-12-17T10:26:20Z",
+      "versionDescription": "- feat: mục lục gọn — tên chương 14pt ở Reader và truyện tranh, chip nhỏ hơn, mục lục sheet nghe có ô tìm kèm nút đảo và viên số chương",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1501/TangCongCac-1.3.1376-1501.ipa",
+      "size": 31694446,
       "appPermissions": {}
     }
   ],
