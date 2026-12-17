@@ -2,6 +2,18 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1337] - 2026-12-15
+
+### fix: diễn đàn & tin tức — trích dẫn dài gập đúng 3 dòng mờ dần, hàng "Xem thêm" riêng không đè chữ
+
+- Anh Bửu: "nút xem thêm trong diễn đàn cho nội dung nhìn khá khó chịu" — duyệt kiểu A (kế hoạch 2026-12-15, việc D). Trước: khung gập `fontSize × 6` (108pt ở cỡ 18 ⇒ cắt nửa dòng thứ 5), nút "Xem thêm ⌄" overlay góc dưới trái có nền đè lên chữ, mở ra nút `offset(y: 22)` + đệm 22pt nhảy xuống.
+- `RichQuoteBlockView` (mới): gập cao đúng 3 dòng trọn theo phông / cỡ / giãn dòng đang dùng (3 dòng + 2,5 khoảng giãn — đường cắt rơi vào khe giữa dòng 3 và 4); ~1,25 dòng cuối mờ dần bằng mask (nền thẻ mờ nên không phủ màu lên chữ). Dưới nội dung là hàng riêng: kẻ mảnh `secondaryColor` mờ, "Xem thêm" + chevron xuống căn giữa, 0,8× chữ, nửa đậm, màu link, cả hàng là vùng chạm cao 36; mở ra hàng ở cuối khối, đổi "Thu gọn" + chevron lên — không offset, không đệm nhảy. Nội dung dựng đủ cao rồi mới cắt (ảnh trong trích dẫn không bị ép vào khung gập); đo được không quá 3 dòng rưỡi (`data-fold` ngắn) ⇒ không gập, không có hàng. Giữ ngưỡng gập (`foldLength`, `data-fold`), vạch trái 3pt, nền thẻ.
+- Thu gọn khi đầu khối đã trôi lên khỏi màn: `RichQuoteRevealAction` (môi trường `richQuoteReveal`, mới) — `ForumThreadContentView` / `NewsArticleContentView` gắn theo hàng: hàng chứa trích dẫn là hàng đầu màn hình (`scrollPosition`) ⇒ `scrollTo` đầu hàng trước rồi mới gập; log `📜 [ForumScroll] Thu gọn trích dẫn ⇒ cuộn về đầu …`. Ngoài hai màn đọc (bình luận, chữ ký) chỉ gập.
+- `RichBlockView.quoteBlock` gọi `RichQuoteBlockView`; bỏ `@State isExpanded`. Áp chung diễn đàn + tin tức.
+- `.claude/rules/extensions-js.md`: thêm một câu về khối trích dẫn mới.
+- Rủi ro: trích dẫn mở đầu bằng tiêu đề / trích dẫn lồng / nhiều đoạn ngắn thì đường cắt chỉ gần đúng (phần mờ che); màn bài báo chừa chỗ header bằng hàng trống (không `contentMargins`) nên cuộn về đầu khối đặt khối sát mép trên, dưới header — như mọi lần cuộn tới khối của màn này; mask trên chữ bôi đen được (UITextView) cần xem trên máy.
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1336] - 2026-12-15
 
 ### docs: ghi chú phân hệ diễn đàn & tin tức theo đợt khung ảnh / video cố định, chỉ xem chủ thớt, trình xem ảnh vuốt

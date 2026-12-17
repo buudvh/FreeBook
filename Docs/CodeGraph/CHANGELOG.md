@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1368] - 2026-12-16
+
+### feat: mục lục truyện tranh — nút Chương đã tải ở header, nút Tải xuống N chương ở đáy như mục lục Reader
+
+- Mục lục màn đọc truyện tranh: nút ⤓ "Tải ảnh offline" ở header đổi thành 📁 "Chương đã tải" (màn `DownloadedChaptersView` nền tối, mốc "Chọn N chương trước" = chương đang mở; chỉ hiện khi truyện đã lưu, có nguồn còn cài, không nhập từ file).
+- Đáy danh sách có nút "Tải xuống N chương" (N = chương chưa có ảnh trên máy, không tính dòng nhóm; tải hết ⇒ "Đã tải hết M chương", mờ) mở sheet tải như trước.
+- Phần mới ở `ComicChapterListSheet+Download.swift`.
+- Chưa thử trên máy; build chỉ kiểm qua CI.
+
 ## [1.3.1367] - 2026-12-16
 
 ### feat: Chương đã tải — nút chọn các chương trước chương đang đọc để xoá (truyện chữ, truyện tranh)
@@ -349,15 +358,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `VideoPlaybackSession+AutoSkip`: sau khi sang tập, nếu đã nạp tập mới của chính phim này (`loadGeneration` đổi — đi tập kế thường hoặc playlist cùng phim) ⇒ hạ `wasPlaying` và đặt dòng báo (cả chế độ playlist cùng phim, trước chỉ đặt khi không ở playlist). Playlist sang phim khác: `open` của phim đó tự dựng lại trạng thái, không báo.
 - Còn để ngỏ (hiếm): ở playlist, người dùng vừa bấm mục khác (phim đó đang mở) hoặc playlist vừa bị xoá đúng lúc tới đoạn kết thúc ⇒ không sang, đoạn đã tính là đã xử lý nên phát hết đoạn đó không có chip.
 - Chưa build được (Windows). Chưa thử trên máy.
-
-## [1.3.1337] - 2026-12-15
-
-### fix: diễn đàn & tin tức — trích dẫn dài gập đúng 3 dòng mờ dần, hàng "Xem thêm" riêng không đè chữ
-
-- Anh Bửu: "nút xem thêm trong diễn đàn cho nội dung nhìn khá khó chịu" — duyệt kiểu A (kế hoạch 2026-12-15, việc D). Trước: khung gập `fontSize × 6` (108pt ở cỡ 18 ⇒ cắt nửa dòng thứ 5), nút "Xem thêm ⌄" overlay góc dưới trái có nền đè lên chữ, mở ra nút `offset(y: 22)` + đệm 22pt nhảy xuống.
-- `RichQuoteBlockView` (mới): gập cao đúng 3 dòng trọn theo phông / cỡ / giãn dòng đang dùng (3 dòng + 2,5 khoảng giãn — đường cắt rơi vào khe giữa dòng 3 và 4); ~1,25 dòng cuối mờ dần bằng mask (nền thẻ mờ nên không phủ màu lên chữ). Dưới nội dung là hàng riêng: kẻ mảnh `secondaryColor` mờ, "Xem thêm" + chevron xuống căn giữa, 0,8× chữ, nửa đậm, màu link, cả hàng là vùng chạm cao 36; mở ra hàng ở cuối khối, đổi "Thu gọn" + chevron lên — không offset, không đệm nhảy. Nội dung dựng đủ cao rồi mới cắt (ảnh trong trích dẫn không bị ép vào khung gập); đo được không quá 3 dòng rưỡi (`data-fold` ngắn) ⇒ không gập, không có hàng. Giữ ngưỡng gập (`foldLength`, `data-fold`), vạch trái 3pt, nền thẻ.
-- Thu gọn khi đầu khối đã trôi lên khỏi màn: `RichQuoteRevealAction` (môi trường `richQuoteReveal`, mới) — `ForumThreadContentView` / `NewsArticleContentView` gắn theo hàng: hàng chứa trích dẫn là hàng đầu màn hình (`scrollPosition`) ⇒ `scrollTo` đầu hàng trước rồi mới gập; log `📜 [ForumScroll] Thu gọn trích dẫn ⇒ cuộn về đầu …`. Ngoài hai màn đọc (bình luận, chữ ký) chỉ gập.
-- `RichBlockView.quoteBlock` gọi `RichQuoteBlockView`; bỏ `@State isExpanded`. Áp chung diễn đàn + tin tức.
-- `.claude/rules/extensions-js.md`: thêm một câu về khối trích dẫn mới.
-- Rủi ro: trích dẫn mở đầu bằng tiêu đề / trích dẫn lồng / nhiều đoạn ngắn thì đường cắt chỉ gần đúng (phần mờ che); màn bài báo chừa chỗ header bằng hàng trống (không `contentMargins`) nên cuộn về đầu khối đặt khối sát mép trên, dưới header — như mọi lần cuộn tới khối của màn này; mask trên chữ bôi đen được (UITextView) cần xem trên máy.
-- Chưa build (Windows), chưa thử máy.

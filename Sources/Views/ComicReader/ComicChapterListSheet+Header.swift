@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Header của `ComicChapterListSheet`, bám header danh sách chương truyện chữ (`ReaderChapterListView.header`):
-/// bìa 86×120 (chạm mở Chi tiết), bên phải tên + tác giả + nhãn nguồn, hàng nút dồn phải sát đáy bìa (kệ, tải ảnh
-/// offline, dịch lại tên chương — 1.3.844). Số chương và nút đảo thứ tự nằm ở đầu panel Mục lục (`ChapterTOCPanelHeader`).
+/// bìa 86×120 (chạm mở Chi tiết), bên phải tên + tác giả + nhãn nguồn, hàng nút dồn phải sát đáy bìa (kệ, 📁 "Chương đã
+/// tải" — 1.3.1368 thay nút ⤓ tải ảnh offline, nay là nút đáy danh sách —, dịch lại tên chương — 1.3.844). Số chương và nút đảo thứ tự nằm ở đầu panel Mục lục (`ChapterTOCPanelHeader`).
 /// Không có các nút cập nhật mục lục / tải lẻ từng chương của truyện chữ.
 ///
 /// Metadata ưu tiên `Book` (đã có trong thư viện), thiếu thì lấy từ `launch` — sách mở thẳng từ Chi tiết/Khám phá
@@ -37,7 +37,7 @@ extension ComicChapterListSheet {
 
                     HStack(spacing: 4) {
                         shelfToggleButton
-                        downloadButton
+                        downloadedChaptersButton
                         retranslateButton
                     }
                 }
@@ -105,7 +105,7 @@ extension ComicChapterListSheet {
     // MARK: - Hàng nút (14pt semibold, khung 32×32, cách 4)
 
     /// Đọc `book.isOnShelf` ngay trong view để icon đổi theo Observation. Bỏ kệ ngay (không hỏi) / mời chọn bộ sưu tập
-    /// nằm ở `ShelfToggleFlowModifier` + `.shelfToggleFlow` gắn trong `body`. Chưa có mục lục ⇒ nút tải / dịch lại ẩn,
+    /// nằm ở `ShelfToggleFlowModifier` + `.shelfToggleFlow` gắn trong `body`. Chưa có mục lục ⇒ nút 📁 / dịch lại ẩn,
     /// nút này đứng cuối ⇒ icon canh vào lề (lưới header chung).
     @ViewBuilder
     private var shelfToggleButton: some View {
@@ -123,23 +123,6 @@ extension ComicChapterListSheet {
                     .frame(width: 32, height: 32, alignment: chapters.isEmpty ? .trailing : .center)
             }
             .accessibilityLabel(ShelfToggleFlowModifier.accessibilityLabel(isOnShelf: isOnShelf))
-        }
-    }
-
-    /// Mở **đúng** `TaskOptionsSheet` mà nhấn-giữ một truyện ở Kệ/Lịch sử vẫn mở — sheet cần một `Book` thật. Truyện nhập
-    /// từ file (`LocalMediaPackage`) đã có sẵn mọi ảnh trên máy, không có nút này.
-    @ViewBuilder
-    private var downloadButton: some View {
-        if let book, !chapters.isEmpty, !LocalMediaPackage.isLocalMedia(packageId: book.extensionPackageId) {
-            Button {
-                showingDownloadOptions = true
-            } label: {
-                Image(systemName: "arrow.down.to.line")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Self.theme.textColor)
-                    .frame(width: 32, height: 32)
-            }
-            .accessibilityLabel("Tải ảnh offline")
         }
     }
 

@@ -5,9 +5,10 @@ import SwiftUI
 /// sheet gốc (detents 0.88/large, có thanh kéo) nên không có thanh tiêu đề hay nút đóng: kéo xuống để đóng.
 ///
 /// - Màn comic luôn tối (`preferredColorScheme(.dark)`), không có `ReaderTheme` riêng ⇒ dùng màu của `ReaderTheme.dark`.
-/// - `book` (nếu có) dùng cho nút **tải ảnh offline** (`TaskOptionsSheet`, y như nhấn-giữ một truyện ở Kệ/Lịch sử) và
-///   nút **thêm/bỏ kệ** (`ShelfToggleFlowModifier`). Sách chưa có trong thư viện thì không có hàng `Book` nên hai nút
-///   ẩn; bìa/tên/tác giả khi đó lấy từ `launch`.
+/// - `book` (nếu có) dùng cho nút **"Tải xuống N chương"** ở đáy danh sách (`TaskOptionsSheet`, y như nhấn-giữ một truyện
+///   ở Kệ/Lịch sử), nút 📁 **"Chương đã tải"** (1.3.1368, `ComicChapterListSheet+Download.swift`) và nút **thêm/bỏ kệ**
+///   (`ShelfToggleFlowModifier`). Sách chưa có trong thư viện thì không có hàng `Book` nên các nút đó ẩn; bìa/tên/tác giả
+///   khi đó lấy từ `launch`.
 /// - Thứ tự sắp xếp là `Binding` từ `ComicReaderView`: giữ suốt phiên đọc, không lưu đĩa.
 /// - Hàng đang hiện + số thứ tự dựng **một lần** mỗi khi mục lục / ô tìm / thứ tự / công tắc đổi (`ComicChapterListRows`,
 ///   mục lục dài thì ngoài main) chứ không trong mỗi lượt vẽ; dòng nhóm luôn giữ, kể cả khi tìm hay xếp giảm dần (1.3.843).
@@ -36,6 +37,7 @@ struct ComicChapterListSheet: View {
     @Environment(\.modelContext) var modelContext
     @State private var searchQuery = ""
     @State var showingDownloadOptions = false
+    @State var showingDownloadedChapters = false
     @State var collectionPickerBook: Book? = nil
     /// Công tắc "Hiện số thứ tự chương" — đọc một lần ở danh sách, hàng chỉ nhận số + bề rộng cột.
     @AppStorage(ChapterOrdinalNumbering.showsOrdinalKey)
@@ -87,6 +89,10 @@ struct ComicChapterListSheet: View {
                     chapterList
                 }
                 .chapterTOCPanel(Self.palette)
+
+                if canDownloadChapters {
+                    downloadBar
+                }
             }
         }
         .background(Self.theme.backgroundColor.ignoresSafeArea())
@@ -98,6 +104,7 @@ struct ComicChapterListSheet: View {
             }
             .appGlassSheet()
         }
+        .sheet(isPresented: $showingDownloadedChapters) { downloadedChaptersSheet }
         .shelfToggleFlow(collectionPickerBook: $collectionPickerBook)
     }
 
