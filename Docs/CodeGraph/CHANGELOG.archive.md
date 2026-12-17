@@ -2,6 +2,21 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1345] - 2026-12-15
+
+### fix: trình duyệt — hỏi trước khi cài tiện ích / nhập giọng vtts từ file tải về, khung con không tự tải file
+
+- Lỗi an ninh: trang web nào cũng cài được (hoặc âm thầm thay) một tiện ích JS mà không cần chạm — `location.href = 'x.zip'` hay iframe có link `download` là đủ, vì zip có `plugin.json` được cài thẳng và `upsertExtension` ghi đè tiện ích cùng `packageId`.
+- Anh Bửu chọn "Hỏi trước khi cài": zip có `plugin.json` ⇒ đọc gói ở thư mục tạm, không cài (`ExtensionZipImporter.preview`), rồi hỏi "Cài tiện ích <tên>?" — dòng phụ `packageId · vN`, thêm "Thay bản vM đang cài." nếu đã có. Huỷ ⇒ bỏ file, không đưa vào Kệ. Zip không phải gói tiện ích vẫn về Kệ như cũ.
+- Cách đọc `plugin.json` của `installFromLocalZip` tách thành `ExtensionLocalManifest` dùng chung, để hộp hỏi hiện đúng tên / `packageId` / phiên bản mà bước cài ghi.
+- Giọng `.vtts` cũng hỏi trước: "Nhập giọng <tên>?"; trùng tên một giọng tự nhập đang có thì hộp hỏi nói rõ là thay.
+- Anh Bửu chốt file `.fbbackup` giữ cách đã làm: hỏi "Thêm bản sao lưu này?" rồi chỉ thêm vào danh sách, không khôi phục ngay. Ba hộp hỏi (tiện ích, giọng, sao lưu) dùng chung một khuôn `askBeforeWriting`: trình duyệt đã đóng / không hiện được hộp hỏi ⇒ bỏ file kèm toast; bấm Huỷ ⇒ bỏ file.
+- Truyện / phim vào Kệ vẫn tự nhập, không hỏi.
+- `shouldPerformDownload` chỉ nhận ở khung chính (`targetFrame?.isMainFrame == true`): iframe không còn tự phát lượt tải.
+- Phân loại file tải xong chạy ngoài main (`Task.detached`) — dò zip đọc tới 4 MB cuối file.
+- Dải tiến độ: máy chủ chưa báo dung lượng thì ghi "0 KB" thay vì "Zero KB" (`allowsNonnumericFormatting = false`).
+- Tên file tải về cắt thêm theo byte (cả tên ≤ 240 byte UTF-8): tên chữ Hán dài (120 chữ × 3 byte) vượt giới hạn 255 byte của tên file nên lượt tải hỏng.
+
 ## [1.3.1344] - 2026-12-15
 
 ### fix: diễn đàn & tin tức — sửa lỗi soát mã đợt ảnh / video: bù cuộn khi chèn trang ẩn hết, cache riêng cho trình xem ảnh, gộp log ảnh lỗi, tải ảnh không chép từng byte

@@ -67,7 +67,7 @@ public struct ReaderChapterRowView: View {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 ordinalColumn
                 Text(displayTitle)
-                    .font(.body)
+                    .font(ChapterOrdinalLabel.compactRowFont)
                     // Đang đọc: chữ trắng chỉ ở nền Tối — nền Sáng/Trầm ấm dùng màu chữ của nền (trắng không đọc được).
                     .foregroundColor(isCurrent ? palette.title : (isRead ? theme.textColor.opacity(0.4) : theme.textColor))
                     .fontWeight(isCurrent ? .semibold : .regular)
@@ -139,7 +139,14 @@ public struct ReaderChapterRowView: View {
     @ViewBuilder
     private var ordinalColumn: some View {
         if ordinalDigits > 0 {
-            ChapterOrdinalLabel(ordinal: ordinal, digits: ordinalDigits, palette: palette, isCurrent: isCurrent, isRead: isRead)
+            ChapterOrdinalLabel(
+                ordinal: ordinal,
+                digits: ordinalDigits,
+                palette: palette,
+                isCurrent: isCurrent,
+                isRead: isRead,
+                font: ChapterOrdinalLabel.compactRowFont
+            )
                 .padding(.trailing, 8)
         }
     }

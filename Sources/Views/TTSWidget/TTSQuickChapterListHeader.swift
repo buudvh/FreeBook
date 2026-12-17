@@ -4,6 +4,9 @@ import SwiftUI
 /// (`ReaderChapterListView.header`): bìa 86×120 bo 6, cách cột chữ 12; tên `.headline` 2 dòng, tác giả `.subheadline`
 /// mờ 72%, viên nguồn `.caption2`; cột chữ cao tối thiểu bằng bìa. Chạm bìa ⇒ `onOpenReader` (mở truyện đang đọc).
 ///
+/// Dưới viên nguồn là viên số chương "≡ N chương" cùng kiểu (1.3.1376, anh Bửu: "hiển thị badge số chương ở dưới badge
+/// ext", chọn "giống viên tiện ích") — thay hàng "Mục lục (N chương)" đã bỏ của sheet; 0 chương ⇒ không hiện.
+///
 /// Không còn đồng hồ hẹn giờ trên bìa và nút "Hủy" (2026-12-05, tách sheet Hẹn giờ · mục lục: hẹn giờ ở popup
 /// `TTSSleepTimerPopup` và ở ⏱ + "Hủy" của sheet nghe mini). Lề trên do sheet quyết định; lề ngang = lề header chung
 /// (`HeaderMetrics.horizontalMargin`).
@@ -12,6 +15,8 @@ import SwiftUI
 /// bìa còn phát mỗi giây lúc hẹn giờ đang đếm), danh sách chương của sheet không bị kéo theo. Tác giả / tên nguồn / tiện
 /// ích đọc thẳng `TTSManager.shared` lúc dựng: chỉ đổi khi đổi truyện, mà đổi truyện thì `playingBookId` đã làm header vẽ lại.
 struct TTSQuickChapterListHeader: View {
+    /// Số chương của mục lục phiên TTS (sheet giữ `TTSChapterListReader`).
+    let chapterCount: Int
     let onOpenReader: () -> Void
 
     @StateObject private var ttsState = TTSWidgetStateReader()
@@ -61,12 +66,38 @@ struct TTSQuickChapterListHeader: View {
                     localPath: ext?.localPath ?? "",
                     iconUrl: ext?.iconUrl
                 )
+
+                chapterCountBadge
             }
             .frame(maxWidth: .infinity, minHeight: Self.coverHeight, alignment: .topLeading)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, HeaderMetrics.horizontalMargin)
         .padding(.bottom, 10)
+    }
+
+    /// Viên số chương: cùng khuôn viên nguồn — icon ≡ 12pt + "N chương" `.caption2` nửa đậm, nền xám 12%.
+    @ViewBuilder
+    private var chapterCountBadge: some View {
+        if chapterCount > 0 {
+            HStack(spacing: 4) {
+                Image(systemName: "list.bullet")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 12, height: 12)
+                    .foregroundColor(.secondary)
+                Text("\(chapterCount) chương")
+                    .font(.caption2)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Color.secondary.opacity(0.12), in: Capsule())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(chapterCount) chương")
+        }
     }
 
     /// Viên nguồn như header Reader: icon tiện ích 14pt (thư mục tiện ích rỗng ⇒ icon mảnh ghép) + tên, `.caption2` nửa

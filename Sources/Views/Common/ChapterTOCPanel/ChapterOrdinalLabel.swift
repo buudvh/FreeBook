@@ -6,9 +6,14 @@ import SwiftUI
 ///
 /// Bề rộng đo bằng một `Text` giữ chỗ ẩn gồm `digits` chữ "0" cùng font (chữ số đều nhau nhờ `.monospacedDigit()`) ⇒
 /// mọi hàng của một danh sách cùng bề rộng, không ghi cứng số point, không đo bằng `GeometryReader` (giữ lazy). Số căn
-/// phải, cùng cỡ chữ với tên (`font`, mặc định `.body` của các mục lục; sheet Hẹn giờ TTS truyền 14pt như tên chương),
-/// màu phụ của panel; không đổi độ đậm theo hàng đang đọc để bề rộng không lệch.
+/// phải, cùng cỡ chữ với tên (`font`, mặc định `.body`; mục lục Reader, truyện tranh và sheet nghe truyền
+/// `compactRowFont` như tên chương), màu phụ của panel; không đổi độ đậm theo hàng đang đọc để bề rộng không lệch.
 struct ChapterOrdinalLabel: View {
+    /// Cỡ tên chương + số thứ tự của mục lục Reader, truyện tranh và sheet nghe (1.3.1376, anh Bửu: "giảm size tên chương
+    /// trong mục lục reader, reader truyện tranh bằng size tên chương trong mục lục sheet nghe truyện" — sheet nghe 14pt từ
+    /// trước). Mục lục Chi tiết / tập phim / trang diễn đàn giữ `.body`.
+    static let compactRowFont = Font.system(size: 14)
+
     /// `nil` = hàng không có số nhưng vẫn giữ chỗ để tên thẳng cột.
     let ordinal: Int?
     let digits: Int

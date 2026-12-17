@@ -3,8 +3,9 @@ import UIKit
 
 /// Danh sách chương của sheet Mục lục TTS (`TTSQuickChapterListSheet`, mở từ nút "Mục lục" của sheet nghe mini).
 ///
-/// - Ô tìm + nút đảo thứ tự ↓↑ ở `ChapterTOCPanelHeader` của sheet (2026-12-05, như mục lục Reader — trước đó ô tìm ẩn,
-///   mở bằng nút kính 🔍 nổi góc dưới phải): sheet giữ chữ tìm + thứ tự, danh sách nhận `searchQuery` / `isAscending`.
+/// - Ô tìm + nút đảo thứ tự ⇅ thế chỗ kính lúp ở ô tìm của sheet (2026-12-05 ô tìm luôn hiện — trước đó ẩn, mở bằng nút
+///   kính 🔍 nổi góc dưới phải; 1.3.1376 ⇅ vào ô tìm như mục lục Reader): sheet giữ chữ tìm + thứ tự, danh sách nhận
+///   `searchQuery` / `isAscending`.
 /// - Cột số thứ tự như các mục lục khác (`ChapterOrdinalLabel`, công tắc `ChapterOrdinalNumbering.showsOrdinalKey`):
 ///   `chaptersQueue` là mục lục đủ theo thứ tự gốc (chỉ số = vị trí) ⇒ số = `index + 1`, giữ nguyên khi đang lọc hay đảo
 ///   thứ tự. Bề rộng cột tính một lần cho cả danh sách, không trong từng hàng.
@@ -31,7 +32,7 @@ import UIKit
 struct TTSQuickChapterList: View {
     /// Danh sách chương + chương đang phát của phiên — không theo nhịp đọc từng câu.
     @ObservedObject var reader: TTSChapterListReader
-    /// Chữ trong ô tìm của `ChapterTOCPanelHeader` (chưa cắt khoảng trắng).
+    /// Chữ trong ô tìm của sheet (chưa cắt khoảng trắng).
     let searchQuery: String
     let isAscending: Bool
     /// Chương vừa chọn (sau khi đã gọi `jumpToChapter`).
@@ -50,7 +51,7 @@ struct TTSQuickChapterList: View {
     /// (1.3.1285) ⇒ viên hiện / ẩn không dựng lại danh sách.
     @State private var visibleRows = ChapterTOCVisibleRows()
 
-    private static let rowFont = Font.system(size: 14)
+    private static let rowFont = ChapterOrdinalLabel.compactRowFont
     /// Hai thẻ cách nhau 8 (4 + 4) như `LazyVStack(spacing: 8)` cũ; lề ngang 16.
     private static let rowInsets = EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16)
     /// Tên màn cho dòng `🐢 [MainHang]` (`MainThreadHangMonitor.noteScreen`).

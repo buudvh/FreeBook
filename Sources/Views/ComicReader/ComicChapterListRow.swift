@@ -62,11 +62,12 @@ struct ComicChapterListRow: View {
                             digits: numbering.digits,
                             palette: palette,
                             isCurrent: isCurrent,
-                            isRead: isRead
+                            isRead: isRead,
+                            font: ChapterOrdinalLabel.compactRowFont
                         )
                     }
                     Text(displayTitle)
-                        .font(.body)
+                        .font(ChapterOrdinalLabel.compactRowFont)
                         .foregroundColor(isCurrent ? palette.title : (isRead ? theme.textColor.opacity(0.4) : theme.textColor))
                         .fontWeight(isCurrent ? .semibold : .regular)
                         .lineLimit(2)

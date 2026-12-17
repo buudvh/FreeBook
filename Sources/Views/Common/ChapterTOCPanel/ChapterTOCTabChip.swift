@@ -6,12 +6,14 @@ import SwiftUI
 ///
 /// - Chip kiểu `ExtensionKindFilterBar` (chữ màu nhấn, nền nhấn ~18%, viền ~60%), chip không chọn chữ / viền theo `palette`.
 /// - `count` 0 ⇒ không badge. Badge chồng ra ngoài chip ⇒ hàng chip cách nhau `spacing` và chừa `topPadding` phía trên.
+/// - Cỡ gọn (1.3.1376, anh Bửu: "giảm size các chip mục ghi chú dấu trang nữa"): chữ 13pt (`.footnote`), cao 28, đệm ngang
+///   10; badge 11pt, tối thiểu 16×16 (trước: 15pt / 32 / 12, badge 12pt 18×18).
 /// - Badge cùng màu chip. Nền **đặc** (`baseFill` = nền sheet sau panel, rồi `palette.panelFill`) dưới lớp màu để viền chip
 ///   không lộ qua badge; lớp màu nhấn chỉ mờ — luật `WHITE_TINT_FILL` không cho tự tô nền màu nhấn đặc.
 struct ChapterTOCTabChip: View {
     /// Khoảng giữa hai chip (rộng hơn hàng chip thường 8 vì badge chồng ra ngoài).
     static let spacing: CGFloat = 18
-    /// Đệm trên hàng chip: badge nhô 9 pt khỏi mép trên chip.
+    /// Đệm trên hàng chip: badge nhô 8 pt khỏi mép trên chip.
     static let topPadding: CGFloat = 14
 
     let title: String
@@ -25,15 +27,15 @@ struct ChapterTOCTabChip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                .font(.footnote.weight(isSelected ? .semibold : .regular))
                 .foregroundColor(isSelected ? .accentColor : palette.secondaryText)
-                .padding(.horizontal, 12)
-                .frame(height: 32)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
                 .background(Capsule().fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear))
                 .overlay(Capsule().stroke(isSelected ? Color.accentColor.opacity(0.6) : palette.divider, lineWidth: 0.5))
                 .overlay(alignment: .topTrailing) {
                     if count > 0 {
-                        badge.offset(x: 10, y: -9)
+                        badge.offset(x: 9, y: -8)
                     }
                 }
         }
@@ -44,11 +46,11 @@ struct ChapterTOCTabChip: View {
 
     private var badge: some View {
         Text("\(count)")
-            .font(.system(size: 12, weight: .semibold))
+            .font(.system(size: 11, weight: .semibold))
             .monospacedDigit()
             .foregroundColor(isSelected ? .accentColor : palette.text)
             .padding(.horizontal, 6)
-            .frame(minWidth: 18, minHeight: 18)
+            .frame(minWidth: 16, minHeight: 16)
             .background {
                 ZStack {
                     Capsule().fill(baseFill)

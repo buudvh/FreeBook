@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1376] - 2026-12-16
+
+### feat: mục lục gọn — tên chương 14pt ở Reader và truyện tranh, chip nhỏ hơn, mục lục sheet nghe có ô tìm kèm nút đảo và viên số chương
+
+- Anh Bửu duyệt mockup: "giảm size tên chương trong mục lục reader, reader truyện tranh bằng size tên chương trong mục lục sheet nghe truyện", "giảm size các chip mục ghi chú dấu trang nữa", "bỏ phần Mục lục (xxx chương) trong mục lục sheet nghe truyện", "nút đảo sắp xếp vào search như mục lục của reader", "hiển thị badge số chương ở dưới badge ext".
+- Tên chương + số thứ tự của mục lục Reader và truyện tranh: `.body` (17pt) → 14pt như sheet nghe, chung hằng `ChapterOrdinalLabel.compactRowFont` (sheet nghe dùng lại hằng này). Mục lục Chi tiết / tập phim / trang diễn đàn giữ `.body`.
+- `ChapterTOCTabChip` (Mục lục / Dấu trang / Ghi chú, cả chip Mục lục của truyện tranh): chữ 15 → 13pt, cao 32 → 28, đệm ngang 12 → 10; badge 12 → 11pt, tối thiểu 18 → 16.
+- Mục lục sheet nghe (`TTSQuickChapterListSheet`): bỏ `ChapterTOCPanelHeader` (hàng "Mục lục (N chương)" + ↓↑); ô tìm có nút ⇅ thế chỗ kính lúp, chữ gợi ý "Tìm kiếm N chương" như Reader. Header bìa thêm viên "≡ N chương" dưới viên tiện ích, cùng kiểu viên tiện ích (anh chọn); 0 chương ⇒ không hiện.
+- Chưa build tại chỗ (Windows), chỉ kiểm qua CI; chưa thử trên máy.
+
 ## [1.3.1375] - 2026-12-16
 
 ### fix: dải lỗi — nút mở trình duyệt và nút thử lại cùng cỡ, thẳng hàng
@@ -338,18 +348,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `rulesVersion` 7 ⇒ 8: mọi gói name tạm ghép lại nghĩa một lần (nghĩa đã sửa tay giữ).
 - Bản Python tham chiếu (`name_meaning.py`, `latin_affixed`, bản cũ `name_meaning_before_longest_affix.py` — thư mục chỉ ở máy) sửa trước: 10 truyện × (Latin, Latin + Nới) — 1.887 hàng, 0 hàng đổi nghĩa; thử riêng 梅婶婶 / 贝集团 ⇒ không còn cắt đôi, 古赫密斯语 vẫn "cổ Hermes ngữ".
 - Chưa build tại chỗ (Windows), chưa thử trên máy.
-
-## [1.3.1345] - 2026-12-15
-
-### fix: trình duyệt — hỏi trước khi cài tiện ích / nhập giọng vtts từ file tải về, khung con không tự tải file
-
-- Lỗi an ninh: trang web nào cũng cài được (hoặc âm thầm thay) một tiện ích JS mà không cần chạm — `location.href = 'x.zip'` hay iframe có link `download` là đủ, vì zip có `plugin.json` được cài thẳng và `upsertExtension` ghi đè tiện ích cùng `packageId`.
-- Anh Bửu chọn "Hỏi trước khi cài": zip có `plugin.json` ⇒ đọc gói ở thư mục tạm, không cài (`ExtensionZipImporter.preview`), rồi hỏi "Cài tiện ích <tên>?" — dòng phụ `packageId · vN`, thêm "Thay bản vM đang cài." nếu đã có. Huỷ ⇒ bỏ file, không đưa vào Kệ. Zip không phải gói tiện ích vẫn về Kệ như cũ.
-- Cách đọc `plugin.json` của `installFromLocalZip` tách thành `ExtensionLocalManifest` dùng chung, để hộp hỏi hiện đúng tên / `packageId` / phiên bản mà bước cài ghi.
-- Giọng `.vtts` cũng hỏi trước: "Nhập giọng <tên>?"; trùng tên một giọng tự nhập đang có thì hộp hỏi nói rõ là thay.
-- Anh Bửu chốt file `.fbbackup` giữ cách đã làm: hỏi "Thêm bản sao lưu này?" rồi chỉ thêm vào danh sách, không khôi phục ngay. Ba hộp hỏi (tiện ích, giọng, sao lưu) dùng chung một khuôn `askBeforeWriting`: trình duyệt đã đóng / không hiện được hộp hỏi ⇒ bỏ file kèm toast; bấm Huỷ ⇒ bỏ file.
-- Truyện / phim vào Kệ vẫn tự nhập, không hỏi.
-- `shouldPerformDownload` chỉ nhận ở khung chính (`targetFrame?.isMainFrame == true`): iframe không còn tự phát lượt tải.
-- Phân loại file tải xong chạy ngoài main (`Task.detached`) — dò zip đọc tới 4 MB cuối file.
-- Dải tiến độ: máy chủ chưa báo dung lượng thì ghi "0 KB" thay vì "Zero KB" (`allowsNonnumericFormatting = false`).
-- Tên file tải về cắt thêm theo byte (cả tên ≤ 240 byte UTF-8): tên chữ Hán dài (120 chữ × 3 byte) vượt giới hạn 255 byte của tên file nên lượt tải hỏng.
