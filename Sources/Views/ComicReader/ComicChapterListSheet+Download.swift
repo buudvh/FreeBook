@@ -6,6 +6,17 @@ import SwiftUI
 /// nhân đôi luồng tải / xoá ở đây.
 extension ComicChapterListSheet {
 
+    /// Sheet con mở từ mục lục — màn đọc giữ cờ (`ComicReaderView.tocChildSheet`) và trình bày ở gốc nội dung sheet mục lục
+    /// (`comicChapterListChildSheet`).
+    enum ChildSheet: String, Identifiable {
+        /// Nút 📁 "Chương đã tải" (1.3.1369).
+        case downloadedChapters
+        /// Nút "Tải xuống N chương" ⇒ `TaskOptionsSheet` (1.3.1374).
+        case downloadOptions
+
+        var id: String { rawValue }
+    }
+
     /// Truyện đã lưu (sheet tải cần một `Book` thật), có mục lục, không nhập từ file (ảnh đã sẵn trên máy) — cùng điều kiện
     /// nút ⤓ cũ.
     var canDownloadChapters: Bool {
@@ -24,7 +35,7 @@ extension ComicChapterListSheet {
     var downloadedChaptersButton: some View {
         if canManageDownloadedChapters {
             Button {
-                onOpenDownloadedChapters()
+                onOpenChildSheet(.downloadedChapters)
             } label: {
                 Image(systemName: "folder")
                     .font(.system(size: 14, weight: .semibold))
@@ -43,7 +54,7 @@ extension ComicChapterListSheet {
             chapter.isSection || downloadedIndexes.contains(chapter.index) ? count : count + 1
         }
         return Button {
-            showingDownloadOptions = true
+            onOpenChildSheet(.downloadOptions)
         } label: {
             Text(remaining == 0 ? "Đã tải hết \(total) chương" : "Tải xuống \(remaining) chương")
                 .lineLimit(1)
@@ -59,29 +70,47 @@ extension ComicChapterListSheet {
 
 extension View {
 
-    /// Màn "Chương đã tải" phủ lên mục lục truyện tranh (mục lục đứng yên), nền tối như mục lục; mốc "Chọn N chương trước"
-    /// = chương đang mở của màn đọc. Xoá xong, dấu đã tải của mục lục tự bỏ qua sự kiện của `ComicOfflineStore`.
+    /// Sheet con phủ lên mục lục truyện tranh (mục lục đứng yên):
+    /// - `.downloadedChapters`: màn "Chương đã tải", nền tối như mục lục; mốc "Chọn N chương trước" = chương đang mở của màn
+    ///   đọc. Xoá xong, dấu đã tải của mục lục tự bỏ qua sự kiện của `ComicOfflineStore`.
+    /// - `.downloadOptions`: sheet tải (`TaskOptionsSheet`, như nhấn giữ một truyện ở Kệ / Lịch sử), nền kính.
     ///
-    /// 1.3.1369 (anh Bửu: "mở chương đã tải từ mục lục truyện tranh thì bị lỗi mở lên nó tắt sheet chương đã tải"): gắn
-    /// ở **gốc nội dung** sheet mục lục, cờ giữ ở `ComicReaderView` (ngoài cây của sheet mục lục) — 1.3.1368 giữ cờ trong
+    /// Gắn ở **gốc nội dung** sheet mục lục, cờ giữ ở `ComicReaderView` (ngoài cây của sheet mục lục). 1.3.1369 (anh Bửu:
+    /// "mở chương đã tải từ mục lục truyện tranh thì bị lỗi mở lên nó tắt sheet chương đã tải"): 1.3.1368 giữ cờ trong
     /// `ComicChapterListSheet` và sheet con tự ép `.preferredColorScheme(.dark)` (mục lục Reader chạy được không có lớp
-    /// này). Đừng ép lại bằng `preferredColorScheme` ở đây: sheet mục lục đã tối, sheet con thừa hưởng; phần hệ thống
-    /// trong màn chỉ cần `environment(\.colorScheme)`. Log `📁 [ComicTOC]` lúc mở / đóng.
+    /// này). 1.3.1374 (anh Bửu: "sheet tải của truyện tranh cũng bị lỗi tự đóng khi mở từ mục lục"): sheet tải không ép
+    /// màu mà vẫn tự đóng khi cờ nằm trong mục lục ⇒ nghi phạm chính là chỗ giữ cờ (sheet mục lục của màn đọc tự ép
+    /// `.preferredColorScheme(.dark)`, mục lục Reader không) — suy từ code, chưa xác nhận trên máy. Sheet con mới của mục
+    /// lục này thêm case vào `ChildSheet`, đừng gắn `.sheet` trong `ComicChapterListSheet`. Đừng ép lại bằng
+    /// `preferredColorScheme` ở đây: sheet mục lục đã tối, sheet con thừa hưởng; phần hệ thống trong màn chỉ cần
+    /// `environment(\.colorScheme)`. Log `📁 [ComicTOC]` lúc mở / đóng.
     @MainActor
-    func comicDownloadedChaptersSheet(isPresented: Binding<Bool>, book: Book?, currentChapterIndex: Int) -> some View {
-        sheet(isPresented: isPresented) {
+    func comicChapterListChildSheet(
+        item: Binding<ComicChapterListSheet.ChildSheet?>,
+        book: Book?,
+        currentChapterIndex: Int
+    ) -> some View {
+        sheet(item: item) { child in
             if let book {
-                DownloadedChaptersView(
-                    book: book,
-                    palette: ComicChapterListSheet.palette,
-                    background: ComicChapterListSheet.theme.backgroundColor,
-                    currentChapterIndex: currentChapterIndex
-                )
-                .environment(\.colorScheme, .dark)
-                .presentationDetents([.fraction(0.88)])
-                .presentationDragIndicator(.visible)
-                .onAppear { AppLogger.shared.log("📁 [ComicTOC] Mở Chương đã tải (chương đang mở \(currentChapterIndex + 1))") }
-                .onDisappear { AppLogger.shared.log("📁 [ComicTOC] Đóng Chương đã tải") }
+                switch child {
+                case .downloadedChapters:
+                    DownloadedChaptersView(
+                        book: book,
+                        palette: ComicChapterListSheet.palette,
+                        background: ComicChapterListSheet.theme.backgroundColor,
+                        currentChapterIndex: currentChapterIndex
+                    )
+                    .environment(\.colorScheme, .dark)
+                    .presentationDetents([.fraction(0.88)])
+                    .presentationDragIndicator(.visible)
+                    .onAppear { AppLogger.shared.log("📁 [ComicTOC] Mở Chương đã tải (chương đang mở \(currentChapterIndex + 1))") }
+                    .onDisappear { AppLogger.shared.log("📁 [ComicTOC] Đóng Chương đã tải") }
+                case .downloadOptions:
+                    TaskOptionsSheet(book: book, taskType: .download)
+                        .appGlassSheet()
+                        .onAppear { AppLogger.shared.log("📁 [ComicTOC] Mở sheet tải") }
+                        .onDisappear { AppLogger.shared.log("📁 [ComicTOC] Đóng sheet tải") }
+                }
             }
         }
     }

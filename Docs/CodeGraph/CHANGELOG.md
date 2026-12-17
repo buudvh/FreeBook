@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1374] - 2026-12-16
+
+### fix: sheet tải mở từ mục lục truyện tranh và sheet Tất cả tập của phim không còn tự đóng
+
+- Anh Bửu: "sheet tải của truyện tranh cũng bị lỗi tự đóng khi mở từ mục lục".
+- Truyện tranh: cờ mở sheet tải (nút "Tải xuống N chương") nằm trong `ComicChapterListSheet` như "Chương đã tải" trước 1.3.1369. Gộp hai sheet con thành một cờ `ComicChapterListSheet.ChildSheet` giữ ở `ComicReaderView`, trình bày ở gốc nội dung sheet mục lục qua `comicChapterListChildSheet` (thay `comicDownloadedChaptersSheet`); mục lục chỉ gọi `onOpenChildSheet`.
+- Phim: sheet "Tất cả tập" có cùng khuôn (cờ sheet tải trong sheet, sheet tự ép `.preferredColorScheme(.dark)`) ⇒ sửa luôn: một cờ `VideoWatchEpisodeSheet.ChildSheet` ở `VideoWatchEpisodeStrip`, trình bày qua `videoEpisodeChildSheet` (thay `videoDownloadedEpisodesSheet`).
+- Nguyên nhân suy từ code (mục lục Reader giữ cờ trong sheet mà chạy được; khác ở chỗ sheet mục lục truyện tranh / "Tất cả tập" ép màu tối), chưa xác nhận trên máy. Log `📁 [ComicTOC]` / `📁 [VideoEpisodes]` lúc mở / đóng sheet tải.
+- Chưa build tại chỗ (Windows), chỉ kiểm qua CI.
+
 ## [1.3.1373] - 2026-12-16
 
 ### feat: mục lục truyện tranh — chip Mục lục có badge số chương, nút đảo thay kính lúp, viên chương đang đọc bên trái và nút lên đầu / xuống cuối
@@ -349,11 +359,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `.claude/rules/extensions-js.md`: dòng đoạn diễn đàn / tin tức đổi "hợp đồng …" sang "hợp đồng tiện ích" (bỏ chữ repo cấm).
 - Rủi ro: ảnh lưu từ trình xem nay ≤ 9,5 MP (ảnh gốc lớn hơn bị thu nhỏ khi lưu); trích dẫn `data-fold` 4–8 dòng thêm hàng "Xem thêm" sau lần đo đầu (cao thêm một hàng).
 - Chưa build (Windows), chưa thử máy.
-
-## [1.3.1343] - 2026-12-15
-
-### fix: công tắc DNS mã hoá của nguồn bỏ cảnh báo kết quả không dùng
-
-- Lỗi agent soát mã tìm ra (việc "màn lỗi của nguồn gợi ý bật DNS mã hoá", commit b397c099): `ExtensionEncryptedDNSToggle.save` đổi sang trả `Bool` ⇒ `MainActor.assumeIsolated { Self.save(...) }` trả `Bool` mà không ai dùng ⇒ trình biên dịch cảnh báo "result unused" (`@discardableResult` của `save` không phủ được kết quả của `assumeIsolated`).
-- `ExtensionEncryptedDNSToggle.swift`: `_ = Self.save(...)` trong closure. Không đổi hành vi.
-- Chưa build (Windows).

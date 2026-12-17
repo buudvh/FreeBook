@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1343] - 2026-12-15
+
+### fix: công tắc DNS mã hoá của nguồn bỏ cảnh báo kết quả không dùng
+
+- Lỗi agent soát mã tìm ra (việc "màn lỗi của nguồn gợi ý bật DNS mã hoá", commit b397c099): `ExtensionEncryptedDNSToggle.save` đổi sang trả `Bool` ⇒ `MainActor.assumeIsolated { Self.save(...) }` trả `Bool` mà không ai dùng ⇒ trình biên dịch cảnh báo "result unused" (`@discardableResult` của `save` không phủ được kết quả của `assumeIsolated`).
+- `ExtensionEncryptedDNSToggle.swift`: `_ = Self.save(...)` trong closure. Không đổi hành vi.
+- Chưa build (Windows).
+
 ## [1.3.1342] - 2026-12-15
 
 ### fix: khôi phục sao lưu xong, thứ tự nhóm ghim trên Kệ có hiệu lực ngay

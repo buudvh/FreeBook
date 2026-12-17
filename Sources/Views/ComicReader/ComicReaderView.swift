@@ -37,7 +37,7 @@ struct ComicReaderView: View {
     @State private var viewModel: ComicReaderViewModel
     @State private var showsChrome = true
     @State private var showsChapterList = false
-    @State private var showsDownloadedChapters = false // nút 📁 của mục lục — giữ ngoài cây sheet mục lục (1.3.1369)
+    @State private var tocChildSheet: ComicChapterListSheet.ChildSheet? = nil // sheet con của mục lục — giữ ngoài cây sheet mục lục (1.3.1369, 1.3.1374)
     /// Thứ tự của mục lục — sheet dựng lại mỗi lần mở nên giữ ở đây: còn nguyên suốt phiên đọc, không lưu đĩa.
     @State private var isChapterListAscending = true
     /// `Book` đọc một lần lúc mở màn — chỉ để mục lục có thể mở `TaskOptionsSheet` (tải ảnh offline).
@@ -114,7 +114,7 @@ struct ComicReaderView: View {
         .legadoContentRefresh(packageId: launch.extensionPackageId) { viewModel.retry() }
         // Chạm bìa ở mục lục: đẩy Chi tiết khi sheet đã đóng hẳn (đẩy lúc sheet đang đóng có thể mất lượt đẩy).
         .sheet(isPresented: $showsChapterList, onDismiss: {
-            showsDownloadedChapters = false
+            tocChildSheet = nil
             if let detailUrl = pendingBookDetailUrl { pendingBookDetailUrl = nil; bookDetailUrl = detailUrl }
         }) {
             // Vỏ `.equatable()` (1.3.843): màn đọc vẽ lại mà đầu vào mục lục không đổi thì mục lục không tính lại.
@@ -129,7 +129,7 @@ struct ComicReaderView: View {
                 isAscending: $isChapterListAscending,
                 onSelect: { viewModel.openChapter($0) },
                 onOpenBookDetail: { pendingBookDetailUrl = $0; showsChapterList = false },
-                onOpenDownloadedChapters: { showsDownloadedChapters = true }
+                onOpenChildSheet: { tocChildSheet = $0 }
             )
             .equatable()
             // Cùng cách trình bày với mục lục truyện chữ (`ReaderView.readerChapterListSheet`): chỉ nấc 0,88 (1.3.1253), kéo xuống để đóng.
@@ -137,7 +137,7 @@ struct ComicReaderView: View {
             .presentationDragIndicator(.visible)
             .presentationBackground(ComicChapterListSheet.theme.backgroundColor)
             .preferredColorScheme(.dark)
-            .comicDownloadedChaptersSheet(isPresented: $showsDownloadedChapters, book: localBook, currentChapterIndex: viewModel.chapterIndex)
+            .comicChapterListChildSheet(item: $tocChildSheet, book: localBook, currentChapterIndex: viewModel.chapterIndex)
         }
         .navigationDestination(item: $bookDetailUrl) { detailUrl in
             BookDetailView(
