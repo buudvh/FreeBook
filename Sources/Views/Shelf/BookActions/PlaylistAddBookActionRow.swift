@@ -4,8 +4,7 @@ import SwiftUI
 ///
 /// Tự lo trọn: bấm ⇒ lấy mọi bài / tập của mục lục (`PlaylistAlbumItemsLoader.addRequest`: mục lục trên máy, chưa có thì
 /// tải từ tiện ích — cùng đường với ⋮ của item danh sách; có vòng chờ trên hàng, lỗi thì toast `PlaylistAddFeedback`) ⇒
-/// mở `PlaylistAddSheet` chồng lên sheet nhấn giữ. Sheet nhấn giữ không cần thêm case `BookSheetAction` (cùng kiểu
-/// `VideoDownloadsActionRow`). Từ 1.3.1014 là một ô của lưới thao tác (`BookActionTile`, vòng xoay thay icon khi đang tải).
+/// mở `PlaylistAddSheet` chồng lên sheet nhấn giữ. Sheet nhấn giữ không cần thêm case `BookSheetAction`. Từ 1.3.1014 là một ô của lưới thao tác (`BookActionTile`, vòng xoay thay icon khi đang tải).
 struct PlaylistAddBookActionRow: View {
     let book: Book
     let kind: PlaylistKind

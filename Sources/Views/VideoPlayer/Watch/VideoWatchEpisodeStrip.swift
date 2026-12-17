@@ -16,6 +16,8 @@ struct VideoWatchEpisodeStrip: View {
     let packageId: String
     /// Phim của màn xem — dựng mục playlist cho tập được nhấn giữ; `nil` ⇒ không có mục "Thêm vào playlist".
     let playlistAlbum: PlaylistAlbumInfo?
+    /// Model của màn xem — sheet "Tất cả tập" dùng để mở "Tập đã tải" / tải nhiều tập (1.3.1366).
+    let watchModel: VideoWatchModel?
     let onSelect: (VideoPlaybackSession.Episode) -> Void
 
     @State private var selectedGroup = 0
@@ -53,6 +55,7 @@ struct VideoWatchEpisodeStrip: View {
                     bookId: bookId,
                     packageId: packageId,
                     playlistAlbum: playlistAlbum,
+                    watchModel: watchModel,
                     onSelect: { episode in
                         showingAll = false
                         onSelect(episode)

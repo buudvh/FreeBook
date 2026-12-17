@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1366] - 2026-12-16
+
+### feat: màn Tập đã tải cho phim — xoá bản tải từng tập, nhiều tập hoặc tất cả như Chương đã tải
+
+- Ô đỏ "Xoá bản tải" (huỷ tải rồi xoá cả thư mục phim) của sheet nhấn giữ đổi thành ô "Tập đã tải" (dòng phụ "5 tập · 2,3 GB") mở màn quản lý; phim mất nguồn vẫn có ô để dọn dung lượng, phim nhập từ file không có.
+- Sheet "Tất cả tập" ở màn xem: nút 📁 cạnh nút đổi kiểu mở màn "Tập đã tải" (nền đen), đáy sheet có nút "Tải xuống N tập" (N = tập chưa tải; tải hết ⇒ "Đã tải hết M tập" mờ) mở sheet tải nhiều tập như viên "Tải".
+- Màn dùng chung với "Chương đã tải" (`DownloadedChaptersView` đổi chữ theo loại): mỗi tập một hàng "720p · 450 MB" + 🗑, tập tải dở "Tải dở · 120 MB" (xoá được), tập đang tải "Đang tải" (không chọn / xoá được); chọn nhiều, nhấn giữ chọn cả đoạn, nút đỏ đáy hỏi lại.
+- `DownloadedEpisodeCoordinator`: đang tải phim không chặn xoá tập khác, đang xuất video thì chặn; tập đang phát từ bản tải ⇒ trình phát chuyển trực tuyến trước khi xoá (`VideoPlaybackSession.releaseOfflineCopies`). Xoá nhiều tập qua `VideoOfflineLibrary.deleteEpisodes`; bỏ `deleteAll` và `VideoDownloadsActionRow`.
+- Chưa thử trên máy; build chỉ kiểm qua CI.
+
 ## [1.3.1365] - 2026-12-16
 
 ### fix: Chương đã tải — chặn đọc chữ chương đã đục lỗ, ẩn lối vào khi tiện ích nguồn đã gỡ
@@ -351,12 +361,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `.claude/rules/extensions-js.md`: đoạn "Khung đang phát đứng yên" (bộ neo `RichInlineVideoAnchor`, `richInlineVideoContent()`, `RichImageCache`) đã cũ — các type đó đã gỡ, làm theo sẽ không biên dịch. Thay bằng mô tả hàng lười theo khối `ForumThreadRow`, khung cỡ cố định `RichMediaFrame` (cỡ khai → `RichImageSizeStore` → ô chờ đổi một lần), `RichImageLoader`, chỉ xem chủ thớt + tạm dừng quét, nhảy tới bài gốc, trình xem ảnh vuốt ngang.
 - `.claude/rules/comic-video.md`: đích cuộn của chủ đề nay là các hàng của bài (đầu bài / khối / cuối bài).
 - Không đổi code.
-
-## [1.3.1335] - 2026-12-15
-
-### fix: diễn đàn — Danh sách trang chạm trang đã tải không bỏ các trang khác khi đang chỉ xem chủ thớt
-
-- Lỗi do commit "Chỉ xem chủ thớt" gây ra (tự rà lại diff): lọc chủ thớt bật, chạm ở "Danh sách trang" một trang đã nằm trong dãy mà trang đó không có bài chủ thớt ⇒ rơi xuống `open(pageIndex:)`, bỏ mọi trang đã tải và tải lại từ trang đó.
-- `ForumThreadSession+Pages.jump(toPage:)`: trang trong `firstLoadedPage...lastLoadedPage` ⇒ chỉ cuộn tới bài đang hiện đầu tiên từ trang đó trở đi (không có ⇒ bài hiện cuối cùng); trang ngoài dãy mới dựng lại dãy.
-- `ForumNewsReaderScreen+Images`: `import SwiftUI` (file gán `@State` của màn).
-- Chưa build (Windows), chưa thử máy.

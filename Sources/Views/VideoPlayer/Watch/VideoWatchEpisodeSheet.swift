@@ -8,6 +8,11 @@ import SwiftUI
 /// Tập đã tải có dấu ⬇ (`VideoOfflineLibrary` theo phim của màn xem — cờ `isCached` của `ChapterStore` không đúng cho
 /// video). Chạm tập ⇒ đóng sheet (nơi gọi), phát tập đó; khung phim vẫn phát phía trên suốt lúc mở. Nhấn giữ tập (khi có
 /// `playlistAlbum`) ⇒ "Thêm vào playlist" — sheet `PlaylistAddSheet` mở chồng lên sheet này.
+///
+/// Bản tải (1.3.1366, anh Bửu duyệt mockup "Tập đã tải" — khuôn mục lục Reader): có `watchModel` và phim không nhập từ file
+/// ⇒ nút 📁 ở đầu sheet (cạnh nút đổi kiểu) mở màn "Tập đã tải" (`DownloadedChaptersView`, nền đen) và nút "Tải xuống N tập"
+/// ở đáy (`VideoEpisodeDownloadBar`) mở sheet tải nhiều tập như viên "Tải" của màn xem. Hai sheet con gắn ở **gốc** `body`
+/// (luật sheet lồng iOS 26 — màn "Tập đã tải" có ô tìm).
 struct VideoWatchEpisodeSheet: View {
     let episodes: [VideoPlaybackSession.Episode]
     let currentIndex: Int
@@ -16,10 +21,15 @@ struct VideoWatchEpisodeSheet: View {
     let packageId: String
     /// Phim của màn xem — có ⇒ nhấn giữ tập thêm được vào playlist.
     let playlistAlbum: PlaylistAlbumInfo?
+    /// Model của màn xem — có ⇒ nút 📁 "Tập đã tải" + nút tải ở đáy (cần tra / tạo `Book` của phim).
+    let watchModel: VideoWatchModel?
     let onSelect: (VideoPlaybackSession.Episode) -> Void
 
     @State private var layout: VideoEpisodeLayoutMode
     @State private var playlistRequest: PlaylistAddRequest? = nil
+    @State private var managedBook: Book? = nil
+    @State private var downloadBook: Book? = nil
+    @State private var isPreparingDownload = false
 
     init(
         episodes: [VideoPlaybackSession.Episode],
@@ -27,6 +37,7 @@ struct VideoWatchEpisodeSheet: View {
         bookId: String,
         packageId: String,
         playlistAlbum: PlaylistAlbumInfo? = nil,
+        watchModel: VideoWatchModel? = nil,
         onSelect: @escaping (VideoPlaybackSession.Episode) -> Void
     ) {
         self.episodes = episodes
@@ -34,26 +45,89 @@ struct VideoWatchEpisodeSheet: View {
         self.bookId = bookId
         self.packageId = packageId
         self.playlistAlbum = playlistAlbum
+        self.watchModel = watchModel
         self.onSelect = onSelect
         _layout = State(initialValue: VideoEpisodeLayoutMode.load(packageId: packageId))
     }
 
     private var playableCount: Int { episodes.filter { !$0.isSection }.count }
 
+    /// Nút 📁 + nút tải ở đáy: có model màn xem và phim có nguồn (phim nhập từ file không tải / không xoá bản tải).
+    private var managesDownloads: Bool {
+        watchModel != nil && !LocalMediaPackage.isLocalMedia(packageId: packageId)
+    }
+
     private var downloadedIndexes: Set<Int> {
         VideoOfflineLibrary.shared.summary(bookId: bookId).completedEpisodes
     }
 
     var body: some View {
-        content
-            .onAppear { VideoOfflineLibrary.shared.refresh(bookId: bookId) }
-            .background(Color.black.ignoresSafeArea())
-            .preferredColorScheme(.dark)
-            // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước mở nửa
-            // màn) — khoá + chiều cao lần đầu ở `sheetHeight`; phim nhiều tập (dài hơn màn) giữ nửa màn như cũ.
-            .modifier(SheetHeight(key: sheetHeight.key, fallback: sheetHeight.fallback))
-            .presentationDragIndicator(.visible)
-            .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
+        VStack(spacing: 0) {
+            content
+            if managesDownloads {
+                VideoEpisodeDownloadBar(
+                    bookId: bookId,
+                    episodes: episodes,
+                    isPreparing: isPreparingDownload,
+                    onDownload: openDownload
+                )
+            }
+        }
+        .onAppear { VideoOfflineLibrary.shared.refresh(bookId: bookId) }
+        .background(Color.black.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước mở nửa
+        // màn) — khoá + chiều cao lần đầu ở `sheetHeight`; phim nhiều tập (dài hơn màn) giữ nửa màn như cũ.
+        .modifier(SheetHeight(key: sheetHeight.key, fallback: sheetHeight.fallback))
+        .presentationDragIndicator(.visible)
+        .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
+        .sheet(item: $managedBook) { book in
+            DownloadedChaptersView(book: book, palette: .reader(.dark), background: .black)
+                .presentationDetents([.fraction(0.88)])
+                .presentationDragIndicator(.visible)
+                .preferredColorScheme(.dark)
+        }
+        .sheet(item: $downloadBook) { book in
+            Group {
+                TaskOptionsSheet(book: book, taskType: .download)
+            }
+            .appGlassSheet()
+        }
+    }
+
+    // MARK: - Bản tải
+
+    /// Màn "Tập đã tải". Phim chưa từng lưu (chưa có `Book`) thì chưa có bản tải nào.
+    private func openDownloadedEpisodes() {
+        guard let book = watchModel?.fetchBook() else {
+            ToastManager.shared.show(message: "Phim chưa có tập nào đã tải", type: .info)
+            return
+        }
+        managedBook = book
+    }
+
+    /// Sheet tải nhiều tập — phim chưa lưu thì tạo trên kệ như viên "Tải" của màn xem (`bookForDownload`).
+    private func openDownload() {
+        guard let watchModel, !isPreparingDownload else { return }
+        isPreparingDownload = true
+        Task {
+            defer { isPreparingDownload = false }
+            if let book = await watchModel.bookForDownload() {
+                downloadBook = book
+            } else {
+                ToastManager.shared.show(message: "Chưa tải xong danh sách tập, thử lại sau giây lát.", type: .error)
+            }
+        }
+    }
+
+    private func downloadedEpisodesButton(alignment: Alignment) -> some View {
+        VideoPlayerIconButton(
+            systemName: "folder",
+            label: "Tập đã tải",
+            width: HeaderButtonMetrics.pairIconWidth,
+            alignment: alignment,
+            action: openDownloadedEpisodes
+        )
     }
 
     /// Khoá nhớ chiều cao + chiều cao lần đầu (1.3.1209, tính theo phần tử; N tính trên mọi tập — có nhóm thì chỉ hiện một
@@ -61,17 +135,21 @@ struct VideoWatchEpisodeSheet: View {
     /// một số đã nhớ (kiểu đang chọn lúc mở; bộ nấc dựng một lần ở lượt vẽ đầu).
     /// - Lưới: lề 20 · hàng tiêu đề 38 · cách 14 · N hàng × 46 + (N − 1) × 7 (6 cột) · lề 20 · vạch home 34.
     /// - Danh sách: lề 16 · đầu panel mục lục 104 · N tập × 36 · lề dưới 16 · vạch home 34.
+    /// - Nút tải ở đáy (1.3.1366, `managesDownloads`): + 8 + 44 + 12 = 64, khoá thêm " · nút tải" để số đã nhớ cũ (không có
+    ///   nút) không dùng lại.
     /// Quá 12 hàng lưới / 16 tập ⇒ dài hơn màn ⇒ `fallback == nil` ⇒ giữ nửa màn như trước (`.fittedSheet` sẽ nhớ số đo dài
     /// hơn màn ⇒ toàn màn mãi, trái ý anh Bửu "chỉ làm các sheet không hiển thị full màn hình").
     private var sheetHeight: (key: String, fallback: CGFloat?) {
+        let bar: CGFloat = managesDownloads ? 64 : 0
+        let suffix = managesDownloads ? " · nút tải" : ""
         switch layout {
         case .grid:
             let rows = (playableCount + 5) / 6
             guard rows <= 12 else { return ("Tất cả tập phim · lưới · nhiều tập", nil) }
-            return ("Tất cả tập phim · lưới · \(rows) hàng", CGFloat(126 + rows * 46 + max(rows - 1, 0) * 7))
+            return ("Tất cả tập phim · lưới · \(rows) hàng\(suffix)", CGFloat(126 + rows * 46 + max(rows - 1, 0) * 7) + bar)
         case .list:
             guard playableCount <= 16 else { return ("Tất cả tập phim · danh sách · nhiều tập", nil) }
-            return ("Tất cả tập phim · danh sách · \(playableCount) tập", CGFloat(170 + playableCount * 36))
+            return ("Tất cả tập phim · danh sách · \(playableCount) tập\(suffix)", CGFloat(170 + playableCount * 36) + bar)
         }
     }
 
@@ -111,8 +189,15 @@ struct VideoWatchEpisodeSheet: View {
                 showsTOCHeader: true,
                 onSelect: onSelect,
                 onAddToPlaylist: addToPlaylist,
-                // Đứng trước ↓↑ (không phải nút ngoài cùng) ⇒ icon giữa khung.
-                accessory: { layoutButton(alignment: .center) }
+                // Đứng trước ↓↑ (không phải nút ngoài cùng) ⇒ icon giữa khung; 📁 đứng liền trước (cụm nút cách 2pt).
+                accessory: {
+                    HStack(spacing: HeaderButtonMetrics.pairSpacing) {
+                        if managesDownloads {
+                            downloadedEpisodesButton(alignment: .center)
+                        }
+                        layoutButton(alignment: .center)
+                    }
+                }
             )
             .padding(.top, 16)
         }
@@ -130,7 +215,12 @@ struct VideoWatchEpisodeSheet: View {
                             .lineLimit(1)
                             .truncationMode(.tail)
                         Spacer(minLength: 4)
-                        layoutButton(alignment: .trailing)
+                        HStack(spacing: HeaderButtonMetrics.pairSpacing) {
+                            if managesDownloads {
+                                downloadedEpisodesButton(alignment: .center)
+                            }
+                            layoutButton(alignment: .trailing)
+                        }
                     }
                     .padding(.horizontal, HeaderMetrics.horizontalMargin)
                     VideoEpisodeGridView(

@@ -2,6 +2,15 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1335] - 2026-12-15
+
+### fix: diễn đàn — Danh sách trang chạm trang đã tải không bỏ các trang khác khi đang chỉ xem chủ thớt
+
+- Lỗi do commit "Chỉ xem chủ thớt" gây ra (tự rà lại diff): lọc chủ thớt bật, chạm ở "Danh sách trang" một trang đã nằm trong dãy mà trang đó không có bài chủ thớt ⇒ rơi xuống `open(pageIndex:)`, bỏ mọi trang đã tải và tải lại từ trang đó.
+- `ForumThreadSession+Pages.jump(toPage:)`: trang trong `firstLoadedPage...lastLoadedPage` ⇒ chỉ cuộn tới bài đang hiện đầu tiên từ trang đó trở đi (không có ⇒ bài hiện cuối cùng); trang ngoài dãy mới dựng lại dãy.
+- `ForumNewsReaderScreen+Images`: `import SwiftUI` (file gán `@State` của màn).
+- Chưa build (Windows), chưa thử máy.
+
 ## [1.3.1334] - 2026-12-15
 
 ### feat: diễn đàn & tin tức — trình xem ảnh vuốt ngang qua mọi ảnh, đếm "3/12", lưu vào Ảnh, chia sẻ

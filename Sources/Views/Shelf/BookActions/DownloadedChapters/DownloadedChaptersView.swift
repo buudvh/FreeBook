@@ -12,6 +12,11 @@ import SwiftUI
 ///   tới hàng đó (ngoài chế độ chọn: vào chế độ chọn với hàng đó).
 /// - Nút đỏ ở đáy: chưa chọn gì ⇒ "Xoá tất cả N chương"; có chọn ⇒ "Xoá N chương · dung lượng".
 /// - Truyện đang có tác vụ tải / xuất ⇒ từ chối, toast.
+///
+/// **Phim = màn "Tập đã tải"** (1.3.1366, anh Bửu: "Sửa lại phần video quản lý video đã tải như chương đã tải"): cùng màn,
+/// chữ đổi theo loại (`noun`), danh sách + xoá ở `DownloadedEpisodeCoordinator`. Hàng tập tải dở ghi "Tải dở", tập đang
+/// tải ghi "Đang tải" và không chọn / xoá được; đang tải phim không chặn, chỉ đang xuất video mới chặn. Lối vào: ô "Tập đã
+/// tải" của sheet nhấn giữ (thay ô đỏ "Xoá bản tải") và nút 📁 của sheet "Tất cả tập" ở màn xem (`VideoWatchEpisodeSheet`).
 struct DownloadedChaptersView: View {
     let book: Book
     var palette: ChapterTOCPalette = .system
@@ -29,11 +34,18 @@ struct DownloadedChaptersView: View {
 
     var bookId: String { book.bookId }
 
-    var isComic: Bool {
-        BookContentKindResolver.kind(bookId: book.bookId, packageId: book.extensionPackageId) == .comic
+    var contentKind: ExtensionContentKind {
+        BookContentKindResolver.kind(bookId: book.bookId, packageId: book.extensionPackageId)
     }
 
+    var isComic: Bool { contentKind == .comic }
+    var isVideo: Bool { contentKind == .video }
+    /// "chương" / "tập" (phim).
+    var noun: String { isVideo ? "tập" : "chương" }
+
     var items: [DownloadedChapterListing.Item] { listing?.items ?? [] }
+    /// Hàng chọn / xoá được (tập đang tải thì không).
+    var deletableItems: [DownloadedChapterListing.Item] { items.filter(\.isDeletable) }
 
     /// Hàng đang hiện theo ô tìm.
     var visibleItems: [DownloadedChapterListing.Item] {
@@ -48,7 +60,7 @@ struct DownloadedChaptersView: View {
             bookRow
             ChapterTOCSearchField(
                 text: $searchText,
-                placeholder: items.isEmpty ? "Tìm chương" : "Tìm trong \(items.count) chương",
+                placeholder: items.isEmpty ? "Tìm \(noun)" : "Tìm trong \(items.count) \(noun)",
                 palette: palette
             )
             .padding(.trailing, -6)
@@ -63,7 +75,9 @@ struct DownloadedChaptersView: View {
             Button(confirmButtonTitle, role: .destructive) { deleteConfirmed() }
             Button("Huỷ", role: .cancel) {}
         } message: {
-            Text("Chương vẫn ở mục lục; mở lại sẽ tải lại từ nguồn.")
+            Text(isVideo
+                 ? "Tập vẫn ở danh sách tập; xem lại sẽ phát trực tuyến."
+                 : "Chương vẫn ở mục lục; mở lại sẽ tải lại từ nguồn.")
         }
     }
 
@@ -71,7 +85,7 @@ struct DownloadedChaptersView: View {
 
     private var titleRow: some View {
         HStack(spacing: 8) {
-            Text(isSelecting ? "Đã chọn \(selected.count)" : "Chương đã tải")
+            Text(isSelecting ? "Đã chọn \(selected.count)" : (isVideo ? "Tập đã tải" : "Chương đã tải"))
                 .font(.system(size: HeaderMetrics.rowTitleFontSize, weight: .bold))
                 .foregroundColor(palette.title)
                 .lineLimit(1)
@@ -85,7 +99,7 @@ struct DownloadedChaptersView: View {
             } else {
                 Button("Chọn") { isSelecting = true }
                     .headerTextButton()
-                    .disabled(items.isEmpty || isDeleting)
+                    .disabled(deletableItems.isEmpty || isDeleting)
             }
         }
         .frame(minHeight: HeaderMetrics.rowHeight)
@@ -127,11 +141,12 @@ struct DownloadedChaptersView: View {
         )
     }
 
-    /// "320 / 445 chương · 8,4 MB" — chưa đếm xong thì giữ chỗ cùng một dòng.
+    /// "320 / 445 chương · 8,4 MB" (phim: "5 / 24 tập · 2,3 GB", chỉ đếm tập trọn vẹn; dung lượng gồm cả bản dở) — chưa
+    /// đếm xong thì giữ chỗ cùng một dòng.
     private var summaryText: String {
-        guard let listing else { return "Đang đếm chương đã tải…" }
+        guard let listing else { return "Đang đếm \(noun) đã tải…" }
         let size = DownloadedChapterListing.formattedSize(listing.totalBytes)
-        return "\(listing.items.count) / \(listing.chapterCount) chương · \(size)"
+        return "\(listing.completedCount) / \(listing.chapterCount) \(noun) · \(size)"
     }
 
     // MARK: - Danh sách
@@ -141,14 +156,15 @@ struct DownloadedChaptersView: View {
         if listing == nil {
             stateText(nil, showsProgress: true)
         } else if items.isEmpty {
-            stateText("Chưa có chương nào đã tải", showsProgress: false)
+            stateText("Chưa có \(noun) nào đã tải", showsProgress: false)
         } else if visibleItems.isEmpty {
-            stateText("Không có chương khớp", showsProgress: false)
+            stateText("Không có \(noun) khớp", showsProgress: false)
         } else {
             List {
                 ForEach(visibleItems) { item in
                     DownloadedChapterRow(
                         item: item,
+                        noun: noun,
                         palette: palette,
                         isSelecting: isSelecting,
                         isSelected: selected.contains(item.index),
@@ -192,7 +208,7 @@ struct DownloadedChaptersView: View {
             }
         }
         .buttonStyle(.appFilled(.red))
-        .disabled(items.isEmpty || isDeleting)
+        .disabled(deletableItems.isEmpty || isDeleting)
         .padding(.horizontal, HeaderMetrics.horizontalMargin)
         .padding(.top, 8)
         .padding(.bottom, 12)
@@ -204,15 +220,17 @@ struct DownloadedChaptersView: View {
 
     private var deleteBarTitle: String {
         if isDeleting { return "Đang xoá…" }
-        if selected.isEmpty { return "Xoá tất cả \(items.count) chương" }
-        return "Xoá \(selected.count) chương · \(DownloadedChapterListing.formattedSize(selectedBytes))"
+        if selected.isEmpty { return "Xoá tất cả \(deletableItems.count) \(noun)" }
+        return "Xoá \(selected.count) \(noun) · \(DownloadedChapterListing.formattedSize(selectedBytes))"
     }
 
     private var confirmTitle: String {
-        selected.isEmpty ? "Xoá bản tải của cả \(items.count) chương?" : "Xoá bản tải của \(selected.count) chương?"
+        selected.isEmpty
+            ? "Xoá bản tải của cả \(deletableItems.count) \(noun)?"
+            : "Xoá bản tải của \(selected.count) \(noun)?"
     }
 
     private var confirmButtonTitle: String {
-        selected.isEmpty ? "Xoá tất cả" : "Xoá \(selected.count) chương"
+        selected.isEmpty ? "Xoá tất cả" : "Xoá \(selected.count) \(noun)"
     }
 }

@@ -142,6 +142,20 @@ extension VideoPlaybackSession {
         }
     }
 
+    /// Màn "Tập đã tải" sắp xoá bản tải các tập này: tập đang mở của **phim này** mà đang phát từ bản tải ⇒ chuyển sang
+    /// trực tuyến trước (server nội bộ đang đọc file), như `deleteEpisodeDownload`.
+    func releaseOfflineCopies(bookId: String, episodeIndexes: Set<Int>) {
+        guard launch?.bookId == bookId, episodeIndexes.contains(currentEpisodeIndex), isPlayingOffline else { return }
+        playOnline()
+    }
+
+    /// Đã xoá bản tải các tập này ⇒ tập đang mở không còn bản tải (chip "Bản tải" / "Trực tuyến" ẩn).
+    func noteOfflineCopiesRemoved(bookId: String, episodeIndexes: Set<Int>) {
+        guard launch?.bookId == bookId, episodeIndexes.contains(currentEpisodeIndex) else { return }
+        hasOfflineCopy = false
+        onlineOverrideEpisodeIndex = nil
+    }
+
     // MARK: - Nội bộ
 
     /// Manifest của tập nếu khớp URL tập trong mục lục (nguồn đổi đường dẫn ⇒ coi như chưa tải).

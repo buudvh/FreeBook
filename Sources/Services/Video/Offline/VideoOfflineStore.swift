@@ -94,6 +94,30 @@ enum VideoOfflineStore {
         return BookSummary(completedEpisodes: completed, totalBytes: totalBytes, hasFiles: !completed.isEmpty || totalBytes > 0)
     }
 
+    /// Một thư mục tập của phim cho màn "Tập đã tải" (1.3.1366): có manifest = trọn vẹn, không = bản dở (hoặc đang tải).
+    struct EpisodeEntry: Sendable {
+        let index: Int
+        let manifest: VideoEpisodeManifest?
+        /// Trọn vẹn: `totalBytes` của manifest (cùng số với `summary`); bản dở: kích thước file thật.
+        let bytes: Int64
+    }
+
+    /// Mọi thư mục tập của phim, xếp theo chỉ số. Đọc đĩa — gọi ngoài main.
+    static func episodeEntries(bookId: String) -> [EpisodeEntry] {
+        let bookDirectory = bookDirectoryURL(bookId: bookId)
+        guard (try? validatePathSafety(for: bookDirectory)) != nil,
+              let entries = try? FileManager.default.contentsOfDirectory(atPath: bookDirectory.path) else { return [] }
+        return entries.compactMap { entry -> EpisodeEntry? in
+            guard let index = Int(entry) else { return nil }
+            if let manifest = manifest(bookId: bookId, episodeIndex: index) {
+                return EpisodeEntry(index: index, manifest: manifest, bytes: manifest.totalBytes)
+            }
+            let size = directorySize(bookDirectory.appendingPathComponent(entry, isDirectory: true))
+            return EpisodeEntry(index: index, manifest: nil, bytes: size)
+        }
+        .sorted { $0.index < $1.index }
+    }
+
     /// Dung lượng trống còn dùng được cho dữ liệu quan trọng; `nil` khi hệ điều hành không trả lời.
     static func availableCapacity() -> Int64? {
         let values = try? rootDirectoryURL().deletingLastPathComponent()

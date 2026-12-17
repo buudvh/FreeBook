@@ -6,7 +6,8 @@ import Observation
 /// đều đọc ở đây — `body` không tự đọc đĩa.
 ///
 /// Đĩa chỉ được đọc trong `refresh(bookId:)` (ngoài main). Bộ tải gọi `refresh` sau mỗi tập lưu xong; xoá qua các hàm
-/// ở đây để tóm tắt luôn khớp.
+/// ở đây để tóm tắt luôn khớp. Từ 1.3.1366 xoá nhiều tập / cả phim đi màn "Tập đã tải" (`DownloadedEpisodeCoordinator`
+/// ⇒ `deleteEpisodes`); ô đỏ "Xoá bản tải" (huỷ tác vụ tải rồi xoá cả thư mục phim) đã bỏ.
 @MainActor
 @Observable
 final class VideoOfflineLibrary {
@@ -87,13 +88,29 @@ final class VideoOfflineLibrary {
         refresh(bookId: bookId)
     }
 
-    /// Xoá hết bản tải của một phim (giữ phim trên kệ): huỷ tác vụ tải của phim trước, rồi xoá thư mục.
-    func deleteAll(bookId: String) async throws {
-        DownloadManager.shared.cancelTasksForBook(bookId: bookId)
-        try await Task.detached(priority: .userInitiated) {
-            try VideoOfflineStore.deleteBook(bookId: bookId)
+    /// Xoá bản tải nhiều tập (trọn vẹn hoặc dở) — màn "Tập đã tải". Tập đang được tải bị bỏ qua (tác vụ tải của phim vẫn
+    /// chạy tiếp các tập khác). Trả các tập đã xoá; lỗi giữa chừng ⇒ các tập đã xoá vẫn tính, tóm tắt vẫn đọc lại.
+    func deleteEpisodes(bookId: String, episodeIndexes: [Int]) async throws -> [Int] {
+        let targets = episodeIndexes.filter { !isDownloading(bookId: bookId, episodeIndex: $0) }
+        guard !targets.isEmpty else { return [] }
+        defer { refresh(bookId: bookId) }
+        let result: (removed: [Int], error: Error?) = await Task.detached(priority: .userInitiated) {
+            var removed: [Int] = []
+            for index in targets {
+                do {
+                    try VideoOfflineStore.deleteEpisode(bookId: bookId, episodeIndex: index)
+                    removed.append(index)
+                } catch {
+                    return (removed, error)
+                }
+            }
+            return (removed, nil)
         }.value
-        AppLogger.shared.log("🗑️ [VideoOffline] Xoá hết bản tải của phim")
-        refresh(bookId: bookId)
+        AppLogger.shared.log("🗑️ [VideoOffline] Xoá bản tải \(result.removed.count)/\(targets.count) tập")
+        if let error = result.error {
+            AppLogger.shared.log("❌ [VideoOffline] Xoá bản tải tập lỗi: \(error.localizedDescription)")
+            if result.removed.isEmpty { throw error }
+        }
+        return result.removed
     }
 }

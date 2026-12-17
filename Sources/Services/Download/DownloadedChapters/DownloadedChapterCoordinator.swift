@@ -1,8 +1,8 @@
 import Foundation
 
 /// Liệt kê và xoá **bản tải từng chương** của một truyện — màn "Chương đã tải" (1.3.1364, anh Bửu: "quản lý được các
-/// chương đã tải (có thể xoá từng chương hoặc xoá hết, xoá nhiều chương)"). Truyện chữ lẫn truyện tranh; phim giữ "Xoá
-/// bản tải" của `VideoDownloadsActionRow`.
+/// chương đã tải (có thể xoá từng chương hoặc xoá hết, xoá nhiều chương)"). Truyện chữ lẫn truyện tranh; phim là màn "Tập
+/// đã tải" cùng giao diện, phần dịch vụ ở `DownloadedEpisodeCoordinator` (1.3.1366).
 ///
 /// Xoá = chương **vẫn ở mục lục**, chỉ mất bản trên máy (mở lại là tải lại từ nguồn, tiến độ đọc giữ). Truyện nhập từ file
 /// hoặc tiện ích nguồn đã gỡ không tải lại được ⇒ hai lối vào ẩn với nó (`BookActionSheet`, `ReaderChapterListView`);

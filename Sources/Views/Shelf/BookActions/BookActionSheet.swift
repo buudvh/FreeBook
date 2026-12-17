@@ -58,7 +58,7 @@ struct BookActionSheet: View {
         .padding(.top, 18)
         .padding(.bottom, 16)
         .task(id: book.bookId) {
-            // Hàng "Xoá bản tải" của phim đọc tóm tắt từ `VideoOfflineLibrary`.
+            // Ô "Tập đã tải" của phim đọc tóm tắt từ `VideoOfflineLibrary`.
             if ExtensionContentKind.resolve(packageId: book.extensionPackageId) == .video {
                 VideoOfflineLibrary.shared.refresh(bookId: book.bookId)
             }
@@ -243,7 +243,7 @@ struct BookActionSheet: View {
                          full: kind == .video ? "Tải video offline" : (kind == .comic ? "Tải ảnh offline" : "Tải truyện"))
                 }
                 if let downloads = downloadedChaptersSubtitle(kind: kind, isLocalMedia: isLocalMedia, isForumNews: isForumNews) {
-                    BookActionTile(title: "Chương đã tải", systemImage: "folder", subtitle: downloads) {
+                    BookActionTile(title: kind == .video ? "Tập đã tải" : "Chương đã tải", systemImage: "folder", subtitle: downloads) {
                         emit(.manageDownloadedChapters)
                     }
                 }
@@ -268,10 +268,6 @@ struct BookActionSheet: View {
                     tile(.toggleNsfwMark, marked ? "Bỏ NSFW" : "Gắn NSFW", marked ? "eye" : "eye.slash",
                          full: marked ? "Bỏ đánh dấu NSFW" : "Đánh dấu NSFW")
                 }
-                // Ô đỏ đứng cuối. Kiểm "còn file tải" ở đây (không để ô tự ẩn) để lưới không giữ chỗ cho ô rỗng.
-                if kind == .video, !isLocalMedia, VideoOfflineLibrary.shared.summary(bookId: book.bookId).hasFiles {
-                    VideoDownloadsActionRow(bookId: book.bookId)
-                }
                 if target.mode == .history {
                     tile(.removeFromHistory, "Xoá lịch sử", "clock.badge.xmark", destructive: true)
                 } else {
@@ -286,9 +282,18 @@ struct BookActionSheet: View {
     /// một lượt đọc thư mục), không nạp sau khi mở; số chương truyện chữ nằm ở `ChapterStore` (actor) nên dòng phụ chỉ ghi
     /// dung lượng, đếm chương ở màn đó. File `.bin` ≤ một khối = coi như không còn gì: xoá hết chương vẫn sót khối đuôi lẻ
     /// không đục được (và byte mồ côi của chương từng ghi lại — truyện chỉ còn mấy byte đó thì ô vẫn hiện, màn báo trống).
+    ///
+    /// Phim ⇒ ô "Tập đã tải" (1.3.1366, thay ô đỏ "Xoá bản tải"): dòng phụ "5 tập · 2,3 GB" (chỉ có bản dở ⇒ chỉ dung
+    /// lượng); phim mất nguồn **vẫn** có ô — file phim nặng, cần dọn được dù không tải lại được.
     private func downloadedChaptersSubtitle(kind: ExtensionContentKind, isLocalMedia: Bool, isForumNews: Bool) -> String? {
-        guard !book.isLocalBook, !isLocalMedia, !isForumNews,
-              !MissingSourceRebindCoordinator.isMissingSource(book.extensionPackageId) else { return nil }
+        guard !book.isLocalBook, !isLocalMedia, !isForumNews else { return nil }
+        if kind == .video {
+            let summary = VideoOfflineLibrary.shared.summary(bookId: book.bookId)
+            guard summary.hasFiles else { return nil }
+            let size = DownloadedChapterListing.formattedSize(summary.totalBytes)
+            return summary.completedEpisodes.isEmpty ? size : "\(summary.completedEpisodes.count) tập · \(size)"
+        }
+        guard !MissingSourceRebindCoordinator.isMissingSource(book.extensionPackageId) else { return nil }
         switch kind {
         case .text:
             let bytes = BookBinManager.allocatedBinSize(bookId: book.bookId)

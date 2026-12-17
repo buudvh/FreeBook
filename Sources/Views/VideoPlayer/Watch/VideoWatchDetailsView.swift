@@ -92,6 +92,7 @@ struct VideoWatchDetailsView: View {
                         bookId: model.bookId,
                         packageId: model.request.packageId,
                         playlistAlbum: PlaylistItemMapper.album(of: model),
+                        watchModel: model,
                         onSelect: { model.play(episodeIndex: $0.index) }
                     )
                 }
