@@ -42,9 +42,14 @@ extension ReaderChapterListView {
     @ViewBuilder
     internal var downloadedChaptersSheet: some View {
         if let localBook {
-            DownloadedChaptersView(book: localBook, palette: tocPalette, background: theme.backgroundColor)
-                .presentationDetents([.fraction(0.88)])
-                .presentationDragIndicator(.visible)
+            DownloadedChaptersView(
+                book: localBook,
+                palette: tocPalette,
+                background: theme.backgroundColor,
+                currentChapterIndex: currentChapterIndex
+            )
+            .presentationDetents([.fraction(0.88)])
+            .presentationDragIndicator(.visible)
         }
     }
 

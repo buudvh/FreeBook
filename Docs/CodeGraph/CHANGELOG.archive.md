@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1336] - 2026-12-15
+
+### docs: ghi chú phân hệ diễn đàn & tin tức theo đợt khung ảnh / video cố định, chỉ xem chủ thớt, trình xem ảnh vuốt
+
+- `.claude/rules/extensions-js.md`: đoạn "Khung đang phát đứng yên" (bộ neo `RichInlineVideoAnchor`, `richInlineVideoContent()`, `RichImageCache`) đã cũ — các type đó đã gỡ, làm theo sẽ không biên dịch. Thay bằng mô tả hàng lười theo khối `ForumThreadRow`, khung cỡ cố định `RichMediaFrame` (cỡ khai → `RichImageSizeStore` → ô chờ đổi một lần), `RichImageLoader`, chỉ xem chủ thớt + tạm dừng quét, nhảy tới bài gốc, trình xem ảnh vuốt ngang.
+- `.claude/rules/comic-video.md`: đích cuộn của chủ đề nay là các hàng của bài (đầu bài / khối / cuối bài).
+- Không đổi code.
+
 ## [1.3.1335] - 2026-12-15
 
 ### fix: diễn đàn — Danh sách trang chạm trang đã tải không bỏ các trang khác khi đang chỉ xem chủ thớt

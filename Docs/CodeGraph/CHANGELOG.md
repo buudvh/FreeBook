@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1367] - 2026-12-16
+
+### feat: Chương đã tải — nút chọn các chương trước chương đang đọc để xoá (truyện chữ, truyện tranh)
+
+- Dòng mới cố định dưới tóm tắt: "Đang đọc: <tên chương>" + nút "Chọn N chương trước" ⇒ vào chế độ chọn với các chương đã tải có chỉ số nhỏ hơn chương đang đọc (mục lục đảo ngược cũng vậy); xoá vẫn qua nút đỏ ở đáy, hỏi lại, bỏ tích được. Không có chương nào trước ⇒ "Không có chương đã tải nào trước chương đang đọc".
+- Mốc: mở từ mục lục Reader ⇒ chương đang mở của Reader; từ sheet nhấn giữ ⇒ tiến độ đã lưu. Tên chương đang đọc lấy theo mục lục (`DownloadedChapterCoordinator.listing(currentIndex:)`). Phim không có dòng này.
+- Chưa thử trên máy; build chỉ kiểm qua CI.
+
 ## [1.3.1366] - 2026-12-16
 
 ### feat: màn Tập đã tải cho phim — xoá bản tải từng tập, nhiều tập hoặc tất cả như Chương đã tải
@@ -353,11 +361,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `.claude/rules/extensions-js.md`: thêm một câu về khối trích dẫn mới.
 - Rủi ro: trích dẫn mở đầu bằng tiêu đề / trích dẫn lồng / nhiều đoạn ngắn thì đường cắt chỉ gần đúng (phần mờ che); màn bài báo chừa chỗ header bằng hàng trống (không `contentMargins`) nên cuộn về đầu khối đặt khối sát mép trên, dưới header — như mọi lần cuộn tới khối của màn này; mask trên chữ bôi đen được (UITextView) cần xem trên máy.
 - Chưa build (Windows), chưa thử máy.
-
-## [1.3.1336] - 2026-12-15
-
-### docs: ghi chú phân hệ diễn đàn & tin tức theo đợt khung ảnh / video cố định, chỉ xem chủ thớt, trình xem ảnh vuốt
-
-- `.claude/rules/extensions-js.md`: đoạn "Khung đang phát đứng yên" (bộ neo `RichInlineVideoAnchor`, `richInlineVideoContent()`, `RichImageCache`) đã cũ — các type đó đã gỡ, làm theo sẽ không biên dịch. Thay bằng mô tả hàng lười theo khối `ForumThreadRow`, khung cỡ cố định `RichMediaFrame` (cỡ khai → `RichImageSizeStore` → ô chờ đổi một lần), `RichImageLoader`, chỉ xem chủ thớt + tạm dừng quét, nhảy tới bài gốc, trình xem ảnh vuốt ngang.
-- `.claude/rules/comic-video.md`: đích cuộn của chủ đề nay là các hàng của bài (đầu bài / khối / cuối bài).
-- Không đổi code.

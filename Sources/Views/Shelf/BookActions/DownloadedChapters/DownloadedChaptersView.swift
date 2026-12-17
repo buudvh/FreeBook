@@ -22,6 +22,9 @@ struct DownloadedChaptersView: View {
     var palette: ChapterTOCPalette = .system
     /// Nền đặc (mở từ Reader theo nền đọc); `nil` ⇒ nền kính của nơi trình bày.
     var background: Color? = nil
+    /// Chương đang mở của Reader (mốc "Chọn N chương trước"); `nil` ⇒ tiến độ đã lưu `Book.currentChapterIndex` — Reader
+    /// lưu tiến độ có độ trễ nên mở từ mục lục Reader thì truyền chương đang hiện.
+    var currentChapterIndex: Int? = nil
 
     @State var listing: DownloadedChapterListing? = nil
     @State var searchText = ""
@@ -58,6 +61,7 @@ struct DownloadedChaptersView: View {
         VStack(spacing: 0) {
             titleRow
             bookRow
+            readingRow
             ChapterTOCSearchField(
                 text: $searchText,
                 placeholder: items.isEmpty ? "Tìm \(noun)" : "Tìm trong \(items.count) \(noun)",

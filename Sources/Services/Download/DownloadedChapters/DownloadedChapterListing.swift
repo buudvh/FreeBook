@@ -31,6 +31,9 @@ struct DownloadedChapterListing: Sendable, Equatable {
     let items: [Item]
     /// Số chương của mục lục (không tính dòng nhóm `section`).
     let chapterCount: Int
+    /// Tên chương đang đọc (đã qua pipeline, rỗng ⇒ "Chương N") — dòng "Đang đọc: …" của màn (1.3.1367); `nil` = không hỏi
+    /// (phim) hoặc chương đó không còn trong mục lục.
+    var currentChapterTitle: String? = nil
 
     var totalBytes: Int64 { items.reduce(0) { $0 + $1.bytes } }
     /// Số chương / tập đã tải trọn vẹn (dòng "5 / 24 tập").

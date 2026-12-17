@@ -12,7 +12,8 @@ extension DownloadedChaptersView {
             result = await DownloadedChapterCoordinator.listing(
                 bookId: book.bookId,
                 packageId: book.extensionPackageId,
-                isComic: isComic
+                isComic: isComic,
+                currentIndex: readingIndex
             )
         }
         guard !Task.isCancelled else { return }
@@ -129,7 +130,8 @@ extension DownloadedChaptersView {
                 if let current = listing {
                     listing = DownloadedChapterListing(
                         items: current.items.filter { !removed.contains($0.index) },
-                        chapterCount: current.chapterCount
+                        chapterCount: current.chapterCount,
+                        currentChapterTitle: current.currentChapterTitle
                     )
                 }
                 selected.subtract(removed)

@@ -47,7 +47,8 @@ enum DownloadedChapterCoordinator {
 
     // MARK: - Liệt kê
 
-    static func listing(bookId: String, packageId: String, isComic: Bool) async -> DownloadedChapterListing {
+    /// `currentIndex`: chương đang đọc — kèm tên của nó vào kết quả (dòng "Đang đọc: …").
+    static func listing(bookId: String, packageId: String, isComic: Bool, currentIndex: Int? = nil) async -> DownloadedChapterListing {
         let toc = ((try? await ChapterStore.shared.fetchOrderedTOC(bookId: bookId)) ?? []).filter { !$0.isSection }
         let options = ChineseTextPipeline.options(bookId: bookId, packageId: packageId)
         return await Task.detached(priority: .userInitiated) {
@@ -63,7 +64,13 @@ enum DownloadedChapterCoordinator {
             }
             var items: [DownloadedChapterListing.Item] = []
             items.reserveCapacity(sizes.count)
+            var currentTitle: String? = nil
             for chapter in toc {
+                if chapter.index == currentIndex {
+                    let shown = ChineseTextPipeline.chapterTitle(chapter.title, storedTranslation: chapter.titleTrans, options)
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    currentTitle = shown.isEmpty ? "Chương \(chapter.index + 1)" : shown
+                }
                 guard let bytes = sizes[chapter.index] else { continue }
                 let shown = ChineseTextPipeline.chapterTitle(chapter.title, storedTranslation: chapter.titleTrans, options)
                     .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -73,7 +80,7 @@ enum DownloadedChapterCoordinator {
                     bytes: bytes
                 ))
             }
-            return DownloadedChapterListing(items: items, chapterCount: toc.count)
+            return DownloadedChapterListing(items: items, chapterCount: toc.count, currentChapterTitle: currentTitle)
         }.value
     }
 
