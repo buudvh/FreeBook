@@ -223,8 +223,8 @@ final class DongLaoTTSService: LocalTTSEngine, @unchecked Sendable {
         )
     }
 
-    /// Key mặc định khuôn `auto-<digest>`, tiền tố `donglao-q8_0` (đổi từ `donglao-f16` ở 1.3.1382 để không phát lại tiếng đệm của bản f16) + giọng + route decoder
-    /// (`coreml`/`ggml`, 1.3.1383 — tiếng hai route lệch mức f16, đệm không dùng lẫn khi đo A/B) ⇒ không trùng khoá engine khác / giọng khác / route khác.
+    /// Key mặc định khuôn `auto-<digest>`, tiền tố `donglao-q8_0` (đổi từ `donglao-f16` ở 1.3.1383 để không phát lại tiếng đệm của bản f16) + giọng + route decoder
+    /// (`coreml`/`ggml`, 1.3.1384 — tiếng hai route lệch mức f16, đệm không dùng lẫn khi đo A/B) ⇒ không trùng khoá engine khác / giọng khác / route khác.
     /// Không chứa tốc độ: WAV luôn 1,0× (xem doc type).
     private static func makeDefaultSynthesisKey(
         text: String,

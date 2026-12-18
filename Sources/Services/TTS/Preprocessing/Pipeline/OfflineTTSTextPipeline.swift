@@ -8,6 +8,9 @@ import Foundation
 /// ## Các bước
 /// 1. Chữ rỗng / chỉ khoảng trắng ⇒ rỗng.
 /// 2. **Từ điển phiên âm trên chữ gốc** (`+Dictionary`): cách đọc lấy từ từ điển đi **nguyên văn** — các bước sau không đụng.
+///    Ngoại lệ ViPocket (`Encoding.viPocketText`): cách đọc vẫn qua bước mã hoá của engine (gỡ gạch nối âm tiết Việt,
+///    đơn vị công nghệ, sound-tag) và chữ số trong cách đọc được chuẩn hoá số — để nguyên văn thì tokenizer ViPocket
+///    bỏ cả token có gạch nối / chữ số, cách đọc người dùng thêm không bao giờ nghe được.
 /// 3. Mỗi mẩu chữ còn lại: NFC → móc riêng trước khi đọc số (NghiTTS: kana → romaji; vtts: phiên âm tiếng Nhật) → mọi
 ///    `VietnameseReadingRule` trừ `runtimeReads` (song ngữ: chỉ trong câu tiếng Việt — `VietnameseSentenceGate`).
 /// 4. **Bước mã hoá riêng của engine — luôn cuối** (`OfflineTTSTextProfile.Encoding`).
@@ -91,7 +94,9 @@ enum OfflineTTSTextPipeline {
         var japaneseChanges: [String] = []
         for piece in split.pieces {
             if let reading = piece.reading {
-                outputs.append(reading)
+                outputs.append(profile.encoding == .viPocketText
+                    ? viPocketReading(reading, profile: profile, settings: settings)
+                    : reading)
                 continue
             }
             let normalized = normalizeStage(piece.raw, profile: profile, settings: settings)
@@ -156,6 +161,24 @@ enum OfflineTTSTextPipeline {
             }
         }
         return (e, changes)
+    }
+
+    /// Cách đọc từ điển cho ViPocket: mã hoá engine trước (`50k` ⇒ "50 nghìn", `C++`, gỡ gạch nối
+    /// âm tiết Việt), chữ số còn lại chuẩn hoá số như chữ thường (tokenizer bỏ chữ số), rồi mã hoá
+    /// lần nữa để gỡ gạch nối luật đơn vị vừa sinh ("ki-lô-mét"). Không chữ số ⇒ chỉ mã hoá một lượt.
+    private static func viPocketReading(
+        _ reading: String,
+        profile: OfflineTTSTextProfile,
+        settings: Settings
+    ) -> String {
+        let encoded = ViPocketTextEncoding.encode(reading)
+        guard encoded.rangeOfCharacter(from: .decimalDigits) != nil else { return encoded }
+        let normalized = VietnameseTextNormalizer.normalize(
+            encoded,
+            numericNormalization: settings.numericNormalization,
+            skipping: profile.runtimeReads
+        )
+        return ViPocketTextEncoding.encode(normalized)
     }
 
     private static func encode(

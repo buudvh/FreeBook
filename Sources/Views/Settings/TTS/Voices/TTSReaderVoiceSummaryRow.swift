@@ -17,6 +17,10 @@ struct TTSReaderVoiceSummaryRow: View {
     let onTap: () -> Void
 
     @ObservedObject private var ttsManager = TTSManager.shared
+    /// Tải / xoá model ở nền (sheet chọn giọng, màn khác) ⇒ hàng tóm tắt tự vẽ lại theo trạng thái
+    /// mới, không chờ đổi trình đọc. Đọc `isInstalled` từ đĩa trong `currentSummary` nên chỉ cần
+    /// nghe thay đổi của trung tâm tải.
+    @ObservedObject private var downloads = ModelDownloadCenter.shared
 
     var body: some View {
         let summary = currentSummary
@@ -79,6 +83,7 @@ struct TTSReaderVoiceSummaryRow: View {
             let detail = bytes.map { "Giọng tự nhập · " + VttsImportedVoiceRepository.sizeText($0) } ?? "Giọng tự nhập"
             return (voice.displayName, detail, false)
         case .vipocket:
+            _ = downloads.entries
             if ViPocketModelStore.isInstalled {
                 return (ViPocketModelStore.voiceName, "Đã tải · 40,0 MB", false)
             }

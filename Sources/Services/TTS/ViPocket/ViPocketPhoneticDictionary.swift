@@ -9,8 +9,8 @@ import Foundation
 /// phonemizer ViPocket đọc tiếp như chữ thường.
 ///
 /// File `FreeBook/TTS/phien-am-vipocket.plist` (cùng thư mục các từ điển kia ⇒ màn Dung lượng tự đếm).
-/// Màn sửa từ điển riêng + mục đích lưu ở sheet thêm từ: để sau (giai đoạn 1 chỉ có công tắc Áp dụng ở
-/// mục Phát âm; từ điển chung "Tất cả trình đọc" vẫn áp).
+/// Màn sửa `ViPocketPhoneticDictionaryView` (khuôn vtts), đích lưu "ViPocket" ở sheet thêm từ, chip gợi
+/// ý badge VIP; từ điển chung "Tất cả trình đọc" vẫn áp, riêng thắng chung.
 actor ViPocketPhoneticDictionary {
     static let shared = ViPocketPhoneticDictionary()
 

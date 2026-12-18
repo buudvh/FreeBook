@@ -23,7 +23,7 @@ enum DongLaoModelStore {
     static let voiceDim = 64
 
     static let modelFileName = "student-q8_0.gguf"
-    /// Bản f16 của 1.3.1381 (81.035.584 byte): máy đã tải thì `isInstalled` không nhận
+    /// Bản f16 của 1.3.1382 (81.035.584 byte): máy đã tải thì `isInstalled` không nhận
     /// nữa, tải q8_0 xong `removeLegacyModel()` xoá file này.
     static let legacyModelFileNames = ["student-f16.gguf"]
     /// Kích thước đúng của file q8_0 ở commit ghim (63.340.864 byte = 60,4 MiB).

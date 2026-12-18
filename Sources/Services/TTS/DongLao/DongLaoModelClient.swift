@@ -41,7 +41,7 @@ enum DongLaoModelClient {
     ) async throws {
         let modelURL = try DongLaoModelStore.modelURL()
         let g2pURL = try DongLaoModelStore.g2pURL()
-        // Máy đã tải f16 (1.3.1381) chưa có file q8_0 ⇒ tải lại; file q8_0 sai kích
+        // Máy đã tải f16 (1.3.1382) chưa có file q8_0 ⇒ tải lại; file q8_0 sai kích
         // thước (tải dở / hỏng) cũng tải lại thay vì coi như đã có.
         let modelSize = (try? modelURL.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         let needsModel = Int64(modelSize) != DongLaoModelStore.modelByteCount

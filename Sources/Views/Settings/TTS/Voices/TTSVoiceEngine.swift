@@ -57,7 +57,11 @@ enum TTSVoiceEngine: Hashable, Identifiable {
         case .vtts:
             return ["Giọng vtts có sẵn trong app, chạy trên máy, đọc được tiếng Việt, tiếng Anh và câu trộn hai thứ tiếng — không cần tải."]
         case .vipocket:
-            return ["ViPocket chạy trên máy, một giọng cố định, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 40,0 MB, kèm bộ phiên âm dùng chung với VieNeu nếu máy chưa có)."]
+            // Máy chưa có bộ phiên âm dùng chung thì lượt tải đầu tốn thêm 62,8 MB — nói trước.
+            if ViPocketModelStore.needsG2PDownload {
+                return ["ViPocket chạy trên máy, một giọng cố định, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 40,0 MB, kèm bộ phiên âm sea_g2p.bin dùng chung với VieNeu thêm khoảng 62,8 MB vì máy chưa có)."]
+            }
+            return ["ViPocket chạy trên máy, một giọng cố định, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 40,0 MB; bộ phiên âm dùng chung với VieNeu máy đã có)."]
         case .donglao:
             return ["DongLao chạy trên máy, 40 giọng preset, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 60,4 MB); từng giọng tải thêm khi cần bằng nút ⬇ của giọng đó."]
         case .ext:

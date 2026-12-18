@@ -10,6 +10,8 @@ import Foundation
 /// - Phiên bản `3.12` / `v3.2` ⇒ "3 chấm 12" thay vì thập phân "ba phẩy một hai" — chỉ khi đứng sau
 ///   chữ cái / `v` / từ khoá phiên bản, tránh đụng số thập phân thật.
 /// - `C++` / `C#` / `F#` ⇒ "C cộng cộng" / "C thăng" / "F thăng"; bỏ sound-tag `[...]`.
+/// - Gấp macron `ā ī ū ē ō` về ASCII như VieNeu (`VieNeuJapanesePreprocessor.foldMacrons`): vocab /
+///   từ điển ViPocket không có các ký tự này, để nguyên là token bị bỏ ("Mangekyō" mất đuôi).
 /// - Gạch nối giữa các âm tiết Việt ("ki-lô-mét" do luật đơn vị sinh) ⇒ khoảng trắng: tokenizer
 ///   frontend giữ nguyên một token có gạch nối, tra từ điển không có, bộ tách từ ghép chỉ tách
 ///   được từ con tiếng Anh ⇒ cả token bị bỏ. Gạch nối trong từ tiếng Anh ("fine-tuning") giữ nguyên.
@@ -18,7 +20,7 @@ import Foundation
 /// khớp cả dạng còn chữ số (công tắc "Chuẩn hóa cách đọc số" tắt) lẫn dạng đã đọc.
 enum ViPocketTextEncoding {
     static func encode(_ text: String) -> String {
-        var result = text
+        var result = VieNeuJapanesePreprocessor.foldMacrons(text)
         result = replace(result, pattern: "\\[[^\\]]{0,40}\\]", template: " ")
         result = replace(result, pattern: "\\bC\\+\\+", template: "C cộng cộng")
         result = replace(result, pattern: "\\bC#", template: "C thăng")

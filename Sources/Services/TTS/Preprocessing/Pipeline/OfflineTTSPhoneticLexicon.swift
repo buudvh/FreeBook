@@ -8,6 +8,7 @@ import Foundation
 /// | `NghiTTSPhoneticLexicon` | `TextPreprocessor.wordMap` | hạ chữ thường, thử thêm bản gấp dấu |
 /// | `VieNeuPhoneticLexicon` | `VieNeuJapaneseDictionary` | gấp dấu + hạ chữ thường |
 /// | `VttsPhoneticLexicon` | `VttsPhoneticDictionary` | hạ chữ thường + NFC, **giữ dấu** |
+/// | `ViPocketPhoneticLexicon` | `ViPocketPhoneticDictionary` | hạ chữ thường + NFC, **giữ dấu** |
 ///
 /// Bảng được **chụp một lần** mỗi lượt gọi pipeline (`snapshot`) — tra từng token qua actor sẽ tốn một lượt nhảy actor cho
 /// mỗi token. Trình đọc mới: viết một bản, thêm một case vào `OfflineTTSTextProfile.DictionaryKind`.

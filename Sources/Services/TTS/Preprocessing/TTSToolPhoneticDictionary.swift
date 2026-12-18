@@ -2,10 +2,11 @@ import Foundation
 
 /// Từ điển phiên âm **riêng của từng trình đọc online** — Siri (`system`) và mỗi TTS tiện ích (`packageId`)
 /// — 1.3.1211, anh Bửu: "thêm từ điển phiên âm cho riêng mỗi tts (kiểu giống vieneutts, vtts, nghitts)", chọn khớp "mọi từ,
-/// giữ dấu". Ba trình đọc offline giữ kho riêng (`TextPreprocessor`, `VieNeuJapaneseDictionary`, `VttsPhoneticDictionary`).
+/// giữ dấu". Bốn trình đọc offline giữ kho riêng (`TextPreprocessor`, `VieNeuJapaneseDictionary`,
+/// `VttsPhoneticDictionary`, `ViPocketPhoneticDictionary`).
 ///
 /// ## Lưu
-/// **Một** file `FreeBook/TTS/phien-am-trinh-doc.plist` = `[tool: [khoá: cách đọc]]` (cùng thư mục ba từ điển kia ⇒ màn Dung
+/// **Một** file `FreeBook/TTS/phien-am-trinh-doc.plist` = `[tool: [khoá: cách đọc]]` (cùng thư mục bốn từ điển kia ⇒ màn Dung
 /// lượng tự đếm; sao lưu qua `BackupPaths.ttsDictionaryFiles`). Gỡ TTS tiện ích ⇒ `removeTool` bỏ nhánh của nó
 /// (`TTSToolDataCleaner`). Công tắc "Áp dụng từ điển phiên âm" theo trình đọc ở `UserDefaults`
 /// `ttsPhoneticDictionaryEnabled.<tool>` (thiếu = **bật** — từ điển chỉ chứa mục người dùng tự thêm).
@@ -19,7 +20,7 @@ import Foundation
 /// ## Từ điển chung (1.3.1213)
 /// Nhánh `commonTool` (`*`) của cùng file = **từ điển phiên âm chung** cho **mọi** trình đọc (anh Bửu: "thêm một từ điển chung
 /// khi chọn lưu option tất cả thì lưu vào đó, vẫn ưu tiên từ điển riêng mỗi tts hơn"): Siri / tiện ích tra ở
-/// `speakableText` (riêng trước, chung sau); NghiTTS / VieNeu / vtts tra ở bước 2 của `OfflineTTSTextPipeline` — từ mà từ
+/// `speakableText` (riêng trước, chung sau); NghiTTS / VieNeu / vtts / ViPocket tra ở bước 2 của `OfflineTTSTextPipeline` — từ mà từ
 /// điển riêng của trình đọc có mục thì bỏ qua từ điển chung. Công tắc `ttsPhoneticDictionaryEnabled.*` (thiếu = bật). Màn
 /// quản lý ở Cài đặt › Nghe truyện (TTS).
 ///
@@ -53,7 +54,7 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
         UserDefaults.standard.set(enabled, forKey: enabledKey(forTool: tool))
     }
 
-    /// Trình đọc có từ điển kiểu này: Siri, TTS tiện ích — ba trình đọc offline có kho riêng.
+    /// Trình đọc có từ điển kiểu này: Siri, TTS tiện ích — bốn trình đọc offline có kho riêng.
     static func supports(_ tool: String) -> Bool {
         if tool == TTSJapaneseTransliterationSettings.siriTool {
             return true
@@ -202,7 +203,7 @@ final class TTSToolPhoneticDictionary: @unchecked Sendable {
     }
 
     /// Khôi phục sao lưu: gộp file của bản sao lưu vào bảng hiện có — theo từng trình đọc, mục của bản sao lưu đè mục cùng
-    /// khoá (như ba từ điển kia). File không đọc được ⇒ `false`, không đổi gì.
+    /// khoá (như bốn từ điển kia). File không đọc được ⇒ `false`, không đổi gì.
     func mergeBackup(from url: URL) -> Bool {
         guard let data = try? Data(contentsOf: url),
               let imported = (try? PropertyListSerialization.propertyList(from: data, options: [], format: nil))

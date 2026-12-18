@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import UIKit
 
-/// Route **decoder Core ML** của DongLao (1.3.1383) — chỗ duy nhất quyết định một lượt
+/// Route **decoder Core ML** của DongLao (1.3.1384) — chỗ duy nhất quyết định một lượt
 /// đọc dùng decoder Core ML hay decoder ggml trong `dtts_stream`.
 ///
 /// Công tắc A/B `donglaoCoreMLDecoder` (`auto` mặc định / `on` / `off`, màn chọn giọng

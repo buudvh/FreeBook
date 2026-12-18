@@ -3,7 +3,7 @@ import Foundation
 import DongLao
 #endif
 
-/// Đường decoder Core ML của `DongLaoEngine` (1.3.1383): sinh latent bằng ggml
+/// Đường decoder Core ML của `DongLaoEngine` (1.3.1384): sinh latent bằng ggml
 /// (`dtts_generate_latents`) rồi giải mã bằng `DongLaoCoreMLDecoder`; lỗi thì lui
 /// `dtts_stream` ggml cùng seed. Tách file để `DongLaoEngine.swift` dưới trần 400 dòng.
 #if canImport(DongLao)

@@ -19,7 +19,7 @@
 # `dtts_c`/engine gọi tới nó (chỉ `dtts_cli` dùng) ⇒ script gỡ đúng một file đó khỏi bản clone bằng bản vá tối
 # thiểu bên dưới (không tìm thấy chuỗi cần vá là dừng, không vá mò).
 #
-# Latent API (1.3.1383): `Scripts/ci/donglao_patches/dtts-latent-api.patch` thêm `dtts_generate_latents` /
+# Latent API (1.3.1384): `Scripts/ci/donglao_patches/dtts-latent-api.patch` thêm `dtts_generate_latents` /
 # `dtts_free_latents` / `dtts_latent_dim` vào bản clone để app lấy latent [frames, 64] cho decoder Core ML
 # (`DongLaoCoreMLDecoder`); `dtts_stream` ggml giữ nguyên làm đường lui. Áp bằng `git apply` — không áp sạch
 # là dừng (upstream đổi chỗ vá thì sửa patch, đừng vá mò). Khoá cache CI chỉ hash `build_audiocpp_ios.sh`

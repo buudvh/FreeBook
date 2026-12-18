@@ -57,9 +57,13 @@ extension ModelDownloadCenter {
 
     // MARK: - Truy vấn / huỷ
 
-    /// Có lượt VieNeu nào đang chạy / chờ không.
+    /// Có lượt VieNeu nào đang chạy / chờ không. Tính cả đích ViPocket: hai bên cùng ghi
+    /// `sea_g2p.bin` nên lượt VieNeu phải xếp hàng sau ViPocket và đường xoá dữ liệu VieNeu
+    /// (`VieNeuModelDataRemover`) không được chạy giữa lượt tải ViPocket.
     var isVieNeuBusy: Bool {
-        entries.contains { Self.isVieNeuTarget($0.id) && $0.state.isRunning }
+        entries.contains {
+            (Self.isVieNeuTarget($0.id) || $0.id == Target.viPocketModel) && $0.state.isRunning
+        }
     }
 
     /// Huỷ một lượt tải (VieNeu đang chạy / đang chờ, hoặc một giọng NghiTTS — 1.3.922). Dòng tiến độ biến mất ngay.

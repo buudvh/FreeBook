@@ -130,16 +130,29 @@ struct ViPocketVoicePickerList: View {
         if TTSVoicePreviewPlayer.shared.isActive(previewKey) {
             TTSVoicePreviewPlayer.shared.stop()
         }
-        ViPocketTTSService.shared.releaseRuntime()
-        do {
-            try ViPocketModelStore.deleteModel()
-            isInstalled = ViPocketModelStore.isInstalled
-            ToastManager.shared.show(message: "Đã xoá giọng \(ViPocketModelStore.voiceName).", type: .success)
-        } catch {
-            ToastManager.shared.show(
-                message: "Lỗi xoá giọng \(ViPocketModelStore.voiceName): \(error.localizedDescription)",
-                type: .error
-            )
+        // Đang đọc bằng ViPocket (trình đọc chính hoặc giọng dự phòng của trình đọc online) thì dừng
+        // phiên trước: xoá model dưới chân phiên đang chạy là đoạn kế lỗi từng đoạn. Xoá xong bỏ
+        // tiếng đệm đã tổng hợp — không phát lại tiếng của model vừa xoá.
+        let tts = TTSManager.shared
+        let usesViPocket = tts.tool == ViPocketModelStore.tool
+            || TTSOnlineFallbackSettings.engine == .vipocket
+        if usesViPocket, tts.isPlaying || tts.showFloatingWidget {
+            tts.stop()
+        }
+        Task { @MainActor in
+            // Chờ session nhả xong mới xoá file (nhả ngoài main, không đứng UI).
+            await ViPocketTTSService.shared.releaseRuntimeAndWait()
+            do {
+                try ViPocketModelStore.deleteModel()
+                isInstalled = ViPocketModelStore.isInstalled
+                TTSManager.shared.clearPrefetchCache()
+                ToastManager.shared.show(message: "Đã xoá giọng \(ViPocketModelStore.voiceName).", type: .success)
+            } catch {
+                ToastManager.shared.show(
+                    message: "Lỗi xoá giọng \(ViPocketModelStore.voiceName): \(error.localizedDescription)",
+                    type: .error
+                )
+            }
         }
     }
 }

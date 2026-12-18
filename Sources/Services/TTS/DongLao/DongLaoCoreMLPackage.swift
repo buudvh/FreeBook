@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Gói **decoder Core ML** của DongLao (1.3.1383): graph tĩnh f=8 viết lại bỏ `Sin`/`Pad`
+/// Gói **decoder Core ML** của DongLao (1.3.1384): graph tĩnh f=8 viết lại bỏ `Sin`/`Pad`
 /// (753 node, op đều có builder MLProgram của ORT 1.24 — spike 2026-12-19, SNR ~119 dB so
 /// graph động) + trọng số external + golden tự kiểm. Tải từ kho dữ liệu app
 /// `raikiri1498/TangCongCacData` thư mục `tts/donglao/coreml/` qua `AppDataRepository`,
@@ -19,18 +19,15 @@ import Foundation
 ///   này — app chết giữa biên dịch / golden không qua / partition > 1; xem
 ///   `DongLaoCoreMLRoute`).
 ///
-/// Gói chưa có trên kho ⇒ tải lỗi 404, route giữ ggml như thường, không lỗi đọc. Xoá model
+/// Tải gói lỗi (mạng/kho) ⇒ route giữ ggml như thường, không lỗi đọc. Xoá model
 /// DongLao (`DongLaoModelStore.deleteModel`) xoá luôn gói + cache + marker ở đây.
 final class DongLaoCoreMLPackage: Sendable {
-    /// **Ghim commit kho dữ liệu app** chứa `tts/donglao/coreml/`.
-    ///
-    /// TODO(cập nhật sau khi tải gói lên kho): hiện tạm ghim commit `302ec18e` (commit kho
-    /// gần nhất đã biết, của ViPocket 1.3.1380) — tại commit đó thư mục `tts/donglao/coreml/`
-    /// chưa tồn tại nên tải sẽ 404 và route Core ML tự tắt, đọc ggml như thường. Gói được
-    /// tải lên kho xong thì đổi hằng này sang commit kho chứa gói (một chỗ duy nhất), các
-    /// marker/cache theo revision tự làm mới. File payload đổi nội dung thì đổi cả
-    /// `expectedFiles` (kích thước + sha256) cùng lúc.
-    static let revision = "302ec18eacb99c697885215ae3bb0fe8453bbffa"
+    /// **Ghim commit kho dữ liệu app** chứa `tts/donglao/coreml/` (gói tải lên kho
+    /// 2026-12-19, commit `f5169ab`; payload đối chiếu HF API tại revision này khớp
+    /// `expectedFiles` kích thước + sha256). Đổi gói thì đổi hằng này một chỗ duy nhất,
+    /// marker/cache theo revision tự làm mới; file payload đổi nội dung thì đổi cả
+    /// `expectedFiles` cùng lúc.
+    static let revision = "f5169ab905e719924f5fd8a2c4fe37cdf8b84cd7"
     /// Thư mục gói trong kho dữ liệu app.
     static let remoteDirectory = "tts/donglao/coreml"
     /// Dung lượng tải thêm ước lượng (weights 46,1 MB + graph/golden ~0,3 MB) — nhãn UI.
