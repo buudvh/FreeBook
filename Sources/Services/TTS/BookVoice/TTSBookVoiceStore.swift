@@ -66,6 +66,7 @@ final class TTSBookVoiceStore: @unchecked Sendable {
         case "vieneu": return "vieneuRate"
         case "vtts": return "vttsRate"
         case "vipocket": return "vipocketRate"
+        case "donglao": return "donglaoRate"
         default: return "extRate_\(tool)"
         }
     }
@@ -78,6 +79,7 @@ final class TTSBookVoiceStore: @unchecked Sendable {
         case "vieneu": return [VieNeuVoiceSelection.defaultsKey, VieNeuVoiceSelection.lastNanoVoiceKey]
         case "vtts": return ["vttsVoice"]
         case "vipocket": return ["vipocketVoice"]
+        case "donglao": return ["donglaoVoice"]
         default: return ["extVoice_\(tool)"]
         }
     }

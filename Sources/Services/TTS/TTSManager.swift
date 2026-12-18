@@ -124,7 +124,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
     public var currentPrefetchCount: Int {
         if tool == "vieneu" {
             return vieneuPrefetchCount
-        } else if tool == "nghitts" || tool == ViPocketSettings.tool {
+        } else if tool == "nghitts" || tool == ViPocketSettings.tool || tool == DongLaoSettings.tool {
             return nghittsPrefetchCount
         } else if tool == "system" {
             return 1
@@ -611,7 +611,7 @@ public final class TTSManager: NSObject, ObservableObject, AVAudioPlayerDelegate
             self.chunkLength = UserDefaults.standard.object(forKey: "nghittsChunk") != nil ? UserDefaults.standard.integer(forKey: "nghittsChunk") : 200
             let savedDelay = UserDefaults.standard.object(forKey: "nghittsPrefetchDelay") != nil ? UserDefaults.standard.integer(forKey: "nghittsPrefetchDelay") : 500
             self.prefetchDelayMs = savedDelay >= 300 ? savedDelay : 500
-        } else if tool == "vieneu" || tool == VttsSettings.tool || tool == ViPocketSettings.tool {
+        } else if tool == "vieneu" || tool == VttsSettings.tool || tool == ViPocketSettings.tool || tool == DongLaoSettings.tool {
             applyOfflineModelParamsIfNeeded() // VieNeu / vtts — `TTSManager+Vtts`
         } else {
             self.speed = UserDefaults.standard.double(forKey: "extRate_\(tool)") > 0 ? UserDefaults.standard.double(forKey: "extRate_\(tool)") : defaultRate

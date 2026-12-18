@@ -13,6 +13,7 @@ enum TTSOnlineFallbackSettings {
         case vieneu
         case vtts
         case vipocket
+        case donglao
 
         var id: String { rawValue }
         var title: String {
@@ -21,6 +22,7 @@ enum TTSOnlineFallbackSettings {
             case .vieneu: return "VieNeu"
             case .vtts: return "vtts"
             case .vipocket: return "ViPocket"
+            case .donglao: return "DongLao"
             }
         }
         /// Chữ của Picker — trùng Picker "Trình đọc" của Cài đặt TTS.
@@ -30,6 +32,7 @@ enum TTSOnlineFallbackSettings {
             case .vieneu: return "VieNeu-TTS v3 (Offline)"
             case .vtts: return "vtts Việt–Anh (Offline)"
             case .vipocket: return "ViPocket Việt–Anh (Offline)"
+            case .donglao: return "DongLao Việt–Anh (Offline)"
             }
         }
     }
@@ -53,6 +56,7 @@ enum TTSOnlineFallbackSettings {
         case .vieneu: return TTSManager.VieNeuSettingsKey.rate
         case .vtts: return TTSManager.VttsSettings.rateKey
         case .vipocket: return TTSManager.ViPocketSettings.rateKey
+        case .donglao: return TTSManager.DongLaoSettings.rateKey
         }
     }
 
@@ -102,6 +106,9 @@ enum TTSOnlineFallbackSettings {
             let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.viPocketTool)
             let dictionary = ViPocketPhoneticDictionary.isEnabled
             return "vipocket|\(ViPocketModelStore.voiceID)|\(speed)|\(japanese)|\(dictionary)"
+        case .donglao:
+            let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.dongLaoTool)
+            return "donglao|\(TTSManager.dongLaoVoiceID)|\(speed)|\(japanese)"
         }
     }
 }

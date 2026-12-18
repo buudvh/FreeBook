@@ -36,6 +36,8 @@ struct TTSVoicePickerSheet: View {
             VttsVoicePickerList(query: query)
         case .vipocket:
             ViPocketVoicePickerList(query: query)
+        case .donglao:
+            DongLaoVoicePickerList(query: query)
         case .ext(let packageId):
             ExtensionVoicePickerList(packageId: packageId, query: query)
         }

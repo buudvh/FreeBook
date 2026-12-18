@@ -17,7 +17,7 @@ enum TTSToolDataCleaner {
     ]
 
     static func removeAll(forTool tool: String) {
-        guard !tool.isEmpty, tool != TTSJapaneseTransliterationSettings.vttsTool, tool != TTSJapaneseTransliterationSettings.viPocketTool else { return }
+        guard !tool.isEmpty, tool != TTSJapaneseTransliterationSettings.vttsTool, tool != TTSJapaneseTransliterationSettings.viPocketTool, tool != TTSJapaneseTransliterationSettings.dongLaoTool else { return }
         let defaults = UserDefaults.standard
         for prefix in perToolKeyPrefixes {
             defaults.removeObject(forKey: prefix + tool)

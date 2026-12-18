@@ -18,6 +18,9 @@ DerivedData/
 # audio.cpp dựng bởi Scripts/ci/build_audiocpp_ios.sh (CI), không commit
 /Vendor/AudioCpp/
 
+# DongLao-TTS dựng bởi Scripts/ci/build_donglao_ios.sh (CI), không commit
+/Vendor/DongLao/
+
 # vtts: thư mục tạm + WAV đọc thử của Scripts/ci/check_vtts_assets.sh (tài sản thì commit ở Vendor/vtts/assets)
 /build/vtts/
 /build/vtts-smoke/

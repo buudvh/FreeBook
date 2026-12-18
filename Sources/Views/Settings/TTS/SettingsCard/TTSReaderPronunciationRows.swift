@@ -59,6 +59,10 @@ struct TTSReaderPronunciationRows: View {
             }
             .accessibilityLabel("Áp dụng từ điển phiên âm ViPocket")
             TTSJapaneseTransliterationRow(tool: tool, showsIcon: true)
+        } else if tool == TTSManager.DongLaoSettings.tool {
+            // DongLao chưa có từ điển phiên âm riêng (chủ đích) — từ điển chung "Tất cả trình đọc"
+            // vẫn áp dụng qua pipeline; chỉ hàng phiên âm tiếng Nhật ở đây.
+            TTSJapaneseTransliterationRow(tool: tool, showsIcon: true)
         } else {
             // Siri / TTS tiện ích: từ điển phiên âm riêng (1.3.1211). `.id` ⇒ đổi trình đọc là dựng lại hàng.
             if TTSToolPhoneticDictionary.supports(tool) {
@@ -86,6 +90,8 @@ struct TTSReaderPronunciationRows: View {
                 viPocketDictionaryHelp,
                 TTSJapaneseTransliterationRow.helpParagraph(forTool: tool)
             ]
+        case TTSManager.DongLaoSettings.tool:
+            return [TTSJapaneseTransliterationRow.helpParagraph(forTool: tool)]
         case TTSManager.VttsSettings.tool:
             return [
                 vttsDictionaryHelp,

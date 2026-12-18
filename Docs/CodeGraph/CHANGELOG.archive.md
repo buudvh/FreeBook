@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1350] - 2026-12-15
+
+### fix: browser.callJs trả ngay khi kết quả là chuỗi, ChillAudio TTS đọc được
+
+- Log anh Bửu 2026-12-16: ChillAudio TTS mỗi lượt mất ~11,7 giây (4 lần hỏi "xong chưa" cách nhau 1,1 s, rồi chờ cứng 2,1 s + 5,05 s), quá hạn 8 giây của TTS online ⇒ cả 4 lượt thử đều hụt, 46 giây sau báo lỗi. Máy chủ thật ra trả tiếng trong ~3 giây.
+- Nguyên nhân: `callJs(script, waitTime)` của browser ẩn / hiện luôn chờ đủ `waitTime` sau khi lệnh chạy xong. Hợp đồng tiện ích coi `waitTime` là thời gian chờ tối đa: kết quả là chuỗi thì trả ngay, chỉ kết quả không phải chuỗi mới chờ hết hạn (như Android).
+- Thêm `BrowserCallJsTiming.holdsResult`: chuỗi ⇒ trả ngay; không phải chuỗi (bấm nút trả `undefined`, phần tử DOM, số) ⇒ vẫn chờ hết `waitTime` như cũ. Áp cho `WebViewLoader` và `VisibleWebViewLoader`.
+- Rà tiện ích của anh (leech_story_ext, tangcongcac_ext): chỉ hàm tìm kiếm jpxs123 / kanshuw / shuhaige có lệnh trả chuỗi kèm chờ (`innerHTML +=` rồi `browser.html()`) — giờ đọc trang sớm hơn, cùng giá trị.
+- Tiktok TTS "Text too long": anh chốt app gửi nguyên đoạn ≤ `max_length` là đúng, lỗi do tiện ích khai 500 ⇒ sửa ở Cấu hình tiện ích, không đổi app. Ghi vào `.claude/rules/tts.md`; luật callJs ghi vào `.claude/rules/extensions-js.md`.
+- Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1349] - 2026-12-16
 
 ### feat: giải mã extension vBook định dạng mã hoá mới (v2) — header a7 e4 1d 02

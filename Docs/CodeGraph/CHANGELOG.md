@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1380] - 2026-12-18
+
+### feat: trình đọc offline DongLao Việt–Anh — GGUF f16 81,0 MB tải về, 40 giọng preset, 1+1 luồng tắt spin
+
+- Anh Bửu test ViPocket fp32 "cũng tạm đấy", chốt chưa gộp main và "làm thêm donglaotts vào nhánh này thử xem" ⇒ thêm trình đọc `tool = "donglao"` cạnh ViPocket trên cùng branch `feat/vipocket-tts`. Đường chạy chọn GGUF/C++ thay ONNX: tải ~81,0 MB thay ~152,6 MiB, RAM tác giả đo ~104 MiB thay 434 MiB+, một file mmap thay 9 file external-data, vòng sinh/EOS/decoder đã có trong C API. Bản f16 trước để tách chất lượng model khỏi lượng tử hoá q8_0 (60,4 MiB, để sau nếu nhiệt ổn).
+- Runtime đóng gói dynamic `DongLao.xcframework` theo khuôn AudioCpp: CI `build_donglao_ios.sh` fetch DongLaoAI/donglao-tts tại commit ghim `e83aaef` (`donglao_ref.txt`), cmake iOS arm64 CPU-only, chỉ build target `dtts_c`, gỡ `frontend.cpp` khỏi bản clone, exported symbols list đúng 11 `dtts_*` để ggml không đụng AudioCpp, cache trong `build-ipa.yml`, `Vendor/DongLao/` gitignore. Swift `import DongLao` bọc `#if canImport(DongLao)`.
+- Engine `DongLaoTTSService` conform `LocalTTSEngine` qua `PiperSynthesisCoordinator`, chữ qua `OfflineTTSTextPipeline` profile `.dongLao` (bilingual, tiếng Anh native, số trong câu Việt đọc tiếng Việt, phiên âm Nhật riêng, từ điển chung vẫn áp; không từ điển riêng lượt này), phoneme bằng `SeaG2P` + `sea_g2p.bin` dùng chung VieNeu rồi `dtts_ids_from_phonemes`, chunk ≤180 ký tự. Options bắt buộc `lm_threads=1, dec_threads=1, poll=0` tắt spin, mmap, KV f16, QoS userInitiated, seed cố định, log RTF native/nhiệt/dropped phoneme. Model không có `length_scale`: WAV luôn 1,0×, tốc độ nghe áp ở playback.
+- Model `student-f16.gguf` 81.035.584 byte, SHA-256 `c90f1b21…`, tải thẳng kho gốc `DongLao/DongLao-TTS-v1-f16-gguf` commit ghim `6aefe8bb` qua `ModelDownloadCenter` (đích `donglao-model`, xếp hàng sau VieNeu vì cùng ghi `sea_g2p.bin`, kiểm kích thước + SHA-256) — lệch tạm thời khỏi quy ước kho dữ liệu app như ViPocket, chờ chép vào `tts/donglao/` của `TangCongCacData`. Không encoder clone 312 MiB, không commit weights.
+- 40 giọng preset catalog nhúng (mặc định Lan Anh), file `.npy` tải lười từng giọng từ GitHub DongLaoAI tại commit ghim, parser kiểm header và transpose `fortran_order` sang row-major. Màn chọn giọng khuôn chung `TTSVoiceListRow`: hai tầng tải model/giọng, thử giọng, xoá model, chọn giọng dự phòng qua cùng sheet.
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` PASS và CI Build Unsigned IPA; chưa thử trên iPhone thật (tốc độ/nhiệt ARM, phoneme parity SeaG2P Swift so sea-g2p gốc, chất lượng 40 giọng). Đo trước trên máy phát triển bản q8_0 1+1 luồng poll=0: RTF 0,229, 0,267 CPU-giây/giây tiếng.
+
 ## [1.3.1379] - 2026-12-18
 
 ### fix: ViPocket đổi model fp16 sang fp32 thử chất lượng
@@ -321,15 +332,4 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `Script.execute` lỗi khác trong engine riêng ⇒ log `❌` kèm chữ lỗi, dòng, cột, stack và báo trace debug (`emitDebugException`), rồi ném như cũ (wrapper không ghi lại dòng `❌` lần nữa).
 - `response.header("get")` / `headers.get("get")` trả `""` thay vì chính hàm `get` gắn trên map: chỉ trả giá trị là chuỗi.
 - Đợt rà hợp đồng tiện ích 2026-12-16 (anh Bửu duyệt nhóm 1 + mục chọn thêm). Chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1350] - 2026-12-15
-
-### fix: browser.callJs trả ngay khi kết quả là chuỗi, ChillAudio TTS đọc được
-
-- Log anh Bửu 2026-12-16: ChillAudio TTS mỗi lượt mất ~11,7 giây (4 lần hỏi "xong chưa" cách nhau 1,1 s, rồi chờ cứng 2,1 s + 5,05 s), quá hạn 8 giây của TTS online ⇒ cả 4 lượt thử đều hụt, 46 giây sau báo lỗi. Máy chủ thật ra trả tiếng trong ~3 giây.
-- Nguyên nhân: `callJs(script, waitTime)` của browser ẩn / hiện luôn chờ đủ `waitTime` sau khi lệnh chạy xong. Hợp đồng tiện ích coi `waitTime` là thời gian chờ tối đa: kết quả là chuỗi thì trả ngay, chỉ kết quả không phải chuỗi mới chờ hết hạn (như Android).
-- Thêm `BrowserCallJsTiming.holdsResult`: chuỗi ⇒ trả ngay; không phải chuỗi (bấm nút trả `undefined`, phần tử DOM, số) ⇒ vẫn chờ hết `waitTime` như cũ. Áp cho `WebViewLoader` và `VisibleWebViewLoader`.
-- Rà tiện ích của anh (leech_story_ext, tangcongcac_ext): chỉ hàm tìm kiếm jpxs123 / kanshuw / shuhaige có lệnh trả chuỗi kèm chờ (`innerHTML +=` rồi `browser.html()`) — giờ đọc trang sớm hơn, cùng giá trị.
-- Tiktok TTS "Text too long": anh chốt app gửi nguyên đoạn ≤ `max_length` là đúng, lỗi do tiện ích khai 500 ⇒ sửa ở Cấu hình tiện ích, không đổi app. Ghi vào `.claude/rules/tts.md`; luật callJs ghi vào `.claude/rules/extensions-js.md`.
-- Chưa build (máy Windows), chưa thử trên máy.
 
