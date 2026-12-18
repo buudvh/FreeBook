@@ -82,6 +82,7 @@ extension ModelDownloadCenter {
     /// thì không — đường tải của nó không nhận cancellation.
     static func isCancellable(_ id: String) -> Bool {
         isVieNeuTarget(id) || id.hasPrefix(Target.nghiPrefix) || id == Target.viPocketModel
+            || id == Target.dongLaoModel || id.hasPrefix(Target.dongLaoVoicePrefix)
     }
 
     static func isVieNeuTarget(_ id: String) -> Bool {

@@ -2,6 +2,27 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1351] - 2026-12-15
+
+### fix: fetch của tiện ích đúng hợp đồng (header, bảng mã, json, lỗi mạng 504, Script.execute riêng)
+
+- `options.headers` có giá trị số / bool ⇒ đổi thành chữ (`1` → "1", `true` → "true"); `null` / `undefined` / object chỉ bỏ header đó. Trước đây một giá trị không phải chữ làm ép kiểu cả từ điển thất bại ⇒ không gửi header nào (`JSExecutor.fetchHeaderFields`).
+- `Http` builder: một hàm `headers` duy nhất (có tham số ⇒ gộp header, trả builder; không tham số ⇒ chạy request, trả header phản hồi). Trước có hai khoá `headers`, bản sau đè ⇒ `Http.get(url).headers({...}).string()` gửi request ngay và gãy chuỗi lệnh. Thêm `.timeout(ms)` và `.queries({...})` (luôn vào URL) để chuỗi mẫu của hợp đồng chạy được; `params` giữ cách cũ.
+- `response.header(name)` không có header ⇒ `""` (trước `null`), tra không phân biệt hoa thường; `headers.get` cùng nghĩa.
+- `res.headers` khoá viết thường theo hợp đồng; khoá viết như máy chủ gửi (`Content-Type`) và `get` là thuộc tính không liệt kê ⇒ code cũ đọc `headers["Content-Type"]` vẫn chạy, `JSON.stringify` / `for…in` chỉ thấy khoá viết thường.
+- `text()` / `html()` giải theo `charset` của `Content-Type` khi giải chặt được (khai một byte mà thân là UTF-8 hợp lệ ⇒ UTF-8); không có `charset` hoặc giải hỏng ⇒ đoán như cũ (`JSFetchBodyDecoder`).
+- `text(charset)` / `html(charset)`: bảng tên đầy đủ (bảng của app + IANA hệ thống, họ GBK = GB18030), giải lossy thay vì trả rỗng cả bài khi sai một byte; tên lạ ⇒ đoán như `text()`.
+- `json()` thân rỗng ⇒ ném lỗi theo hợp đồng (trước ra `{}`).
+- Không tới được máy chủ (URL hỏng, lỗi mạng, hết giờ) ⇒ `status: 504`, `ok: false`, `url: ""`, lý do giữ ở `statusText` (trước 400 / 500 / 408). Tự thử lại bằng browser ẩn và nút "Mở link lỗi" giữ nguyên điều kiện.
+- `Script.execute(source, fn, input)` chạy trong `JSContext` riêng (cùng VM, không có helper lõi), tra hàm bằng biểu thức nên thấy cả `const` / `let` / `class`, không đè biến toàn cục của tiện ích (`JSExecutor+IsolatedScript`). Tham số đầu là tên file (`x.js` / chuỗi ngắn) hoặc không phải chuỗi ⇒ giữ đường cũ trong context tiện ích.
+- `text()` / `html()`: header khai bảng mã khác UTF-8 (GBK, Big5, Latin-1, CP125x…, trừ UTF-16/32) mà thân là UTF-8 hợp lệ có byte ngoài ASCII ⇒ đọc UTF-8 như bản đoán cũ. Trước sửa này, JSON UTF-8 dưới header `charset=gbk` khai sai bị GB18030 giải chặt thành chữ sai (cặp byte UTF-8 hợp lệ trong GB18030); giờ mọi thân trước đây ra UTF-8 vẫn ra UTF-8, chỉ thân không phải UTF-8 mới giải theo header.
+- `text()` / `html()`: header khai bảng mã một byte (ISO-8859-*, windows-125x, ASCII…) mà thân có byte ngoài ASCII và không phải UTF-8 ⇒ đoán như cũ (ra GB18030), không nhận Latin-1. Giải chặt một byte không bao giờ hỏng nên trước sửa này trang GBK / Big5 khai `ISO-8859-1` (mặc định Tomcat / Java) ra chữ hỏng.
+- Header khai UTF-16/32 mà thân không có byte 0 và là UTF-8 hợp lệ ⇒ đọc UTF-8.
+- `Script.execute`: engine riêng ném `ReferenceError` hoặc không thấy hàm (mã cào từ trang dùng `atob` / `console` / biến của tiện ích, vd `fuzzySign` của wikidich) ⇒ log `⚠️ [Script.execute] thiếu <tên> trong engine riêng ⇒ chạy lại kiểu cũ` rồi chạy lại bằng `eval` trong context tiện ích như bản cũ.
+- `Script.execute` lỗi khác trong engine riêng ⇒ log `❌` kèm chữ lỗi, dòng, cột, stack và báo trace debug (`emitDebugException`), rồi ném như cũ (wrapper không ghi lại dòng `❌` lần nữa).
+- `response.header("get")` / `headers.get("get")` trả `""` thay vì chính hàm `get` gắn trên map: chỉ trả giá trị là chuỗi.
+- Đợt rà hợp đồng tiện ích 2026-12-16 (anh Bửu duyệt nhóm 1 + mục chọn thêm). Chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1350] - 2026-12-15
 
 ### fix: browser.callJs trả ngay khi kết quả là chuỗi, ChillAudio TTS đọc được

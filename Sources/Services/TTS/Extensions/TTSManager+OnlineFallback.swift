@@ -225,6 +225,9 @@ extension TTSManager {
         case .vipocket:
             guard ViPocketTTSService.shared.isAvailable else { return nil }
             return ViPocketTTSService.shared
+        case .donglao:
+            guard DongLaoTTSService.shared.isAvailable else { return nil }
+            return DongLaoTTSService.shared
         }
     }
 
@@ -236,6 +239,7 @@ extension TTSManager {
         case .vieneu: return effectiveVieNeuVoice()
         case .vtts: return storedVttsVoice
         case .vipocket: return ViPocketModelStore.voiceID
+        case .donglao: return dongLaoVoiceID
         }
     }
 
@@ -292,6 +296,8 @@ extension TTSManager {
             return "\(engine.title) · \(VttsVoice.resolvePlayable(storedVttsVoice).displayName)"
         case .vipocket:
             return "\(engine.title) · \(ViPocketModelStore.voiceName)"
+        case .donglao:
+            return "\(engine.title) · \(DongLaoVoiceCatalog.voice(id: dongLaoVoiceID)?.name ?? dongLaoVoiceID)"
         }
     }
 }

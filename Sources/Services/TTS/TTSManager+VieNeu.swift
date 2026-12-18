@@ -31,7 +31,7 @@ extension TTSManager {
     ///
     /// vtts (2026-11-20) được thêm vào **cùng lúc** ở đây và ở `isLocalEngine` — đúng bài học hai lỗi VieNeu kể trên.
     nonisolated static func isExtensionTool(_ tool: String) -> Bool {
-        tool != "system" && tool != "nghitts" && tool != "vieneu" && tool != "vtts" && tool != "vipocket"
+        tool != "system" && tool != "nghitts" && tool != "vieneu" && tool != "vtts" && tool != "vipocket" && tool != "donglao"
     }
 
     /// `true` khi `tool` là engine chạy **trên máy** và đi chung đường phát của NghiTTS (queue + cửa sổ
@@ -57,7 +57,7 @@ extension TTSManager {
     /// gọi từ cả `MainActor` (View, `TTSManager`) lẫn ngoài (`TTSNextChapterPrefixSynthesizer`,
     /// `TTSNextChapterPrefixCache`).
     nonisolated static func isLocalEngine(_ tool: String) -> Bool {
-        tool == "nghitts" || tool == "vieneu" || tool == "vtts" || tool == "vipocket"
+        tool == "nghitts" || tool == "vieneu" || tool == "vtts" || tool == "vipocket" || tool == "donglao"
     }
 
     /// Engine local đang chọn.
@@ -75,6 +75,7 @@ extension TTSManager {
     internal var localEngine: (any LocalTTSEngine)? {
         if tool == VttsSettings.tool { return VttsTTSService.shared }
         if tool == ViPocketSettings.tool { return ViPocketTTSService.shared }
+        if tool == DongLaoSettings.tool { return DongLaoTTSService.shared }
         guard tool == "vieneu" else { return nghiTTSService }
         if VieNeuHybridRouting.context(voice: selectedVoice) != nil { return VieNeuHybridTTSService.shared }
         return VieNeuModelChoice.current == .turbo ? VieNeuTurboTTSService.shared : VieNeuTTSService.shared
@@ -253,6 +254,10 @@ extension TTSManager {
             // Trùng `applyViPocketParamsIfNeeded()`: 500 ký tự, độ trễ 500 ms, ngưỡng đệm dùng chung NghiTTS.
             chunkLength = ViPocketSettings.defaultChunkLength
             prefetchDelayMs = 500
+        case DongLaoSettings.tool:
+            // Trùng `applyDongLaoParamsIfNeeded()`: độ dài đoạn mặc định của DongLao, độ trễ 500 ms, ngưỡng đệm dùng chung NghiTTS.
+            chunkLength = DongLaoSettings.defaultChunkLength
+            prefetchDelayMs = 500
         case "system":
             chunkLength = 100
             prefetchDelayMs = 350
@@ -281,6 +286,7 @@ extension TTSManager {
         case "vieneu": key = VieNeuSettingsKey.rate
         case VttsSettings.tool: key = VttsSettings.rateKey
         case ViPocketSettings.tool: key = ViPocketSettings.rateKey
+        case DongLaoSettings.tool: key = DongLaoSettings.rateKey
         default: key = "extRate_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -296,6 +302,7 @@ extension TTSManager {
         case "vieneu": key = VieNeuSettingsKey.pitch
         case VttsSettings.tool: key = VttsSettings.pitchKey
         case ViPocketSettings.tool: key = ViPocketSettings.pitchKey
+        case DongLaoSettings.tool: key = DongLaoSettings.pitchKey
         default: key = "extPitch_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -321,6 +328,7 @@ extension TTSManager {
             return
         case VttsSettings.tool: key = VttsSettings.voiceKey
         case ViPocketSettings.tool: key = ViPocketSettings.voiceKey
+        case DongLaoSettings.tool: key = DongLaoSettings.voiceKey
         default: key = "extVoice_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -337,6 +345,7 @@ extension TTSManager {
         case "vieneu": key = VieNeuSettingsKey.chunk
         case VttsSettings.tool: key = VttsSettings.chunkKey
         case ViPocketSettings.tool: key = ViPocketSettings.chunkKey
+        case DongLaoSettings.tool: key = DongLaoSettings.chunkKey
         default: key = "extChunkUser_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)

@@ -73,6 +73,10 @@ targets:
       # `Scripts/ci/build_audiocpp_ios.sh` trước bước `xcodegen generate` (máy Mac chạy script đó trước khi generate).
       - framework: Vendor/AudioCpp/AudioCpp.xcframework
         embed: true
+      # DongLao-TTS (runtime C++ + ggml) — dynamic framework, Swift `import DongLao`. Không commit: CI dựng bằng
+      # `Scripts/ci/build_donglao_ios.sh` trước bước `xcodegen generate` (máy Mac chạy script đó trước khi generate).
+      - framework: Vendor/AudioCpp/DongLao.xcframework
+        embed: true
     info:
       path: Sources/Info.plist
       properties:

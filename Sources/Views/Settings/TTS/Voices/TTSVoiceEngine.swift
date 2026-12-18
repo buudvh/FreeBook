@@ -9,6 +9,8 @@ enum TTSVoiceEngine: Hashable, Identifiable {
     case vtts
     /// ViPocket Việt–Anh: một giọng cố định, model tải về (~40,0 MB + sea_g2p.bin dùng chung).
     case vipocket
+    /// DongLao Việt–Anh: 40 giọng preset, model tải về (~60,4 MB) + giọng tải lười từng giọng.
+    case donglao
     /// Tiện ích TTS — `packageId` là `tool` của trình đọc.
     case ext(packageId: String)
 
@@ -20,6 +22,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
         case "nghitts": self = .nghi
         case TTSManager.VttsSettings.tool: self = .vtts
         case TTSManager.ViPocketSettings.tool: self = .vipocket
+        case TTSManager.DongLaoSettings.tool: self = .donglao
         default: self = .ext(packageId: tool)
         }
     }
@@ -30,6 +33,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
         case .nghi: return "nghitts"
         case .vtts: return TTSManager.VttsSettings.tool
         case .vipocket: return TTSManager.ViPocketSettings.tool
+        case .donglao: return TTSManager.DongLaoSettings.tool
         case .ext(let packageId): return packageId
         }
     }
@@ -38,7 +42,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
     @MainActor
     var badge: TTSVoiceBadge {
         switch self {
-        case .siri, .nghi, .vtts, .vipocket: return .light
+        case .siri, .nghi, .vtts, .vipocket, .donglao: return .light
         case .ext: return .online
         }
     }
@@ -54,6 +58,8 @@ enum TTSVoiceEngine: Hashable, Identifiable {
             return ["Giọng vtts có sẵn trong app, chạy trên máy, đọc được tiếng Việt, tiếng Anh và câu trộn hai thứ tiếng — không cần tải."]
         case .vipocket:
             return ["ViPocket chạy trên máy, một giọng cố định, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 40,0 MB, kèm bộ phiên âm dùng chung với VieNeu nếu máy chưa có)."]
+        case .donglao:
+            return ["DongLao chạy trên máy, 40 giọng preset, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 60,4 MB); từng giọng tải thêm khi cần bằng nút ⬇ của giọng đó."]
         case .ext:
             return ["Danh sách giọng do tiện ích trả về. Thử giọng chạy đúng script của tiện ích."]
         }

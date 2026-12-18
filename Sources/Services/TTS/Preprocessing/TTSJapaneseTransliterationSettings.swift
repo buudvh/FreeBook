@@ -31,6 +31,8 @@ enum TTSJapaneseTransliterationSettings {
     static let vttsTool = "vtts"
     /// = `ViPocketModelStore.tool`; khoá `ttsJapaneseTransliterationEnabled.vipocket`, mặc định tắt.
     static let viPocketTool = "vipocket"
+    /// = `DongLaoModelStore.tool`; khoá `ttsJapaneseTransliterationEnabled.donglao`, mặc định tắt.
+    static let dongLaoTool = "donglao"
 
     static func key(forTool tool: String) -> String {
         keyPrefix + tool

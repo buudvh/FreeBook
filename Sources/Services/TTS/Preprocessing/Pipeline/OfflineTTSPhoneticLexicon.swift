@@ -29,6 +29,7 @@ extension OfflineTTSTextProfile.DictionaryKind {
         case .vieNeu: return VieNeuPhoneticLexicon.isEnabled
         case .vtts: return VttsPhoneticLexicon.isEnabled
         case .viPocket: return ViPocketPhoneticLexicon.isEnabled
+        case .dongLao: return DongLaoPhoneticLexicon.isEnabled
         }
     }
 
@@ -38,6 +39,7 @@ extension OfflineTTSTextProfile.DictionaryKind {
         case .vieNeu: return await VieNeuPhoneticLexicon.snapshot()
         case .vtts: return await VttsPhoneticLexicon.snapshot()
         case .viPocket: return await ViPocketPhoneticLexicon.snapshot()
+        case .dongLao: return await DongLaoPhoneticLexicon.snapshot()
         }
     }
 }

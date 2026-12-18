@@ -37,7 +37,7 @@ struct TTSReaderVoiceSummaryRow: View {
         case .vtts:
             VttsImportedVoiceRepository.shared.reload()
             VttsVoiceDownloadRepository.shared.reload()
-        case .vipocket:
+        case .vipocket, .donglao:
             break
         case .ext(let packageId): ExtensionTTSVoiceList.shared.load(packageId: packageId)
         }
@@ -83,6 +83,15 @@ struct TTSReaderVoiceSummaryRow: View {
                 return (ViPocketModelStore.voiceName, "Đã tải · 40,0 MB", false)
             }
             return (ViPocketModelStore.voiceName, "Chưa tải model", true)
+        case .donglao:
+            let voice = ttsManager.dongLaoDisplayedVoice()
+            guard DongLaoModelStore.isInstalled else {
+                return (voice.name, "Chưa tải model", true)
+            }
+            guard DongLaoModelStore.isVoiceInstalled(voiceID: voice.id) else {
+                return (voice.name, "Chưa tải giọng", true)
+            }
+            return (voice.name, "Đã tải · 60,4 MB", false)
         case .ext(let packageId):
             let list = ExtensionTTSVoiceList.shared
             let isCurrent = list.packageId == packageId
