@@ -1,6 +1,6 @@
 import Foundation
 
-/// Đích tải **ViPocket** của `ModelDownloadCenter`: model fp16 + `sea_g2p.bin` dùng chung nếu thiếu.
+/// Đích tải **ViPocket** của `ModelDownloadCenter`: model fp32 + `sea_g2p.bin` dùng chung nếu thiếu.
 ///
 /// Xếp hàng sau lượt VieNeu đang chạy (`vieNeuTail`) vì hai bên cùng ghi `sea_g2p.bin` vào một chỗ —
 /// hai lượt cùng tải là cùng ghi `.partial`. Huỷ được bằng `cancel(id:)` như đích VieNeu.

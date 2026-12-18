@@ -4,7 +4,7 @@ import SwiftUI
 /// dùng chung `TTSVoiceListRow` như NghiTTS / vtts / Siri (nút tròn 36 pt bên trái, badge Nhẹ,
 /// ✓ giọng đang chọn, 🗑 cuối hàng khi đã tải, hàng kính `glassSheetRows`, ô tìm lọc theo tên).
 ///
-/// - Chưa tải ⇒ ⬇ tải model fp16 (~20,2 MB + `sea_g2p.bin` dùng chung với VieNeu nếu máy chưa có)
+/// - Chưa tải ⇒ ⬇ tải model fp32 (~40,0 MB + `sea_g2p.bin` dùng chung với VieNeu nếu máy chưa có)
 ///   qua `ModelDownloadCenter`; thân hàng mờ, không chọn được.
 /// - Đang tải ⇒ ■ kèm tiến độ theo byte trên hàng, bấm = huỷ tải.
 /// - Đã tải ⇒ ▶ thử giọng (`TTSVoicePreviewPlayer`, bấm nữa = dừng), dòng phụ dung lượng, nút 🗑
@@ -51,7 +51,7 @@ struct ViPocketVoicePickerList: View {
             Button("Xoá giọng", role: .destructive) { commitDeletion() }
             Button("Huỷ", role: .cancel) {}
         } message: {
-            Text("Xoá file model ViPocket (20,2 MB) khỏi máy. Bộ phiên âm dùng chung với VieNeu vẫn giữ; tải lại bằng nút ⬇ của giọng.")
+            Text("Xoá file model ViPocket (40,0 MB) khỏi máy. Bộ phiên âm dùng chung với VieNeu vẫn giữ; tải lại bằng nút ⬇ của giọng.")
         }
     }
 
@@ -95,7 +95,7 @@ struct ViPocketVoicePickerList: View {
         if let entry, case .failed(let message) = entry.state, !isInstalled {
             return "Tải lỗi: \(message)"
         }
-        if isInstalled { return "20,2 MB · Việt + Anh · 24 kHz" }
+        if isInstalled { return "40,0 MB · Việt + Anh · 24 kHz" }
         let missingMB = Double(ViPocketModelStore.missingByteCount) / 1_048_576
         return String(format: "chưa tải · cần tải khoảng %.1f MB", missingMB)
     }

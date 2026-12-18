@@ -7,7 +7,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
     case nghi
     /// vtts Việt–Anh (2026-11-20): 2 giọng có sẵn trong app, không tải / xoá.
     case vtts
-    /// ViPocket Việt–Anh: một giọng cố định, model tải về (~20,2 MB + sea_g2p.bin dùng chung).
+    /// ViPocket Việt–Anh: một giọng cố định, model tải về (~40,0 MB + sea_g2p.bin dùng chung).
     case vipocket
     /// Tiện ích TTS — `packageId` là `tool` của trình đọc.
     case ext(packageId: String)
@@ -53,7 +53,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
         case .vtts:
             return ["Giọng vtts có sẵn trong app, chạy trên máy, đọc được tiếng Việt, tiếng Anh và câu trộn hai thứ tiếng — không cần tải."]
         case .vipocket:
-            return ["ViPocket chạy trên máy, một giọng cố định, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 20,2 MB, kèm bộ phiên âm dùng chung với VieNeu nếu máy chưa có)."]
+            return ["ViPocket chạy trên máy, một giọng cố định, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 40,0 MB, kèm bộ phiên âm dùng chung với VieNeu nếu máy chưa có)."]
         case .ext:
             return ["Danh sách giọng do tiện ích trả về. Thử giọng chạy đúng script của tiện ích."]
         }

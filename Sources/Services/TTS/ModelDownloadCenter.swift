@@ -42,7 +42,7 @@ public final class ModelDownloadCenter: ObservableObject {
         /// Model Turbo không kèm giọng nào (GGUF + `sea_g2p.bin` + manifest, 1.3.900).
         public static let vieNeuTurboModel = "vieNeu-turbo-model"
         public static let vieNeuTurboVoicePrefix = "vieNeu-turbo-voice-"
-        /// Gói ViPocket: model fp16 + `sea_g2p.bin` dùng chung nếu thiếu.
+        /// Gói ViPocket: model fp32 + `sea_g2p.bin` dùng chung nếu thiếu.
         public static let viPocketModel = "vipocket-model"
 
         public static func nghiVoice(_ voiceId: String) -> String { nghiPrefix + voiceId }

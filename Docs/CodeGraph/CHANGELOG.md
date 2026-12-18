@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1379] - 2026-12-18
+
+### fix: ViPocket đổi model fp16 sang fp32 thử chất lượng
+
+- Anh Bửu test bản 1.3.1378: fp16 ổn hơn int8 nhưng nghe ở 1,5× vẫn mất chữ, hỏi còn chất lượng hơn fp16 không và chốt "Thử bản fp32 đi muse" ⇒ đổi model tải về từ fp16 20,2 MB sang **fp32 40,0 MB** (41.953.251 byte, SHA-256 `9bb64de4…`, đối chiếu LFS oid của kho gốc `mahpaoh/ViPocket-TTS-v1` tại cùng commit ghim `5f68276d`). Chỉ đổi độ chính xác trọng số để so chất lượng thuần, không đổi cách tăng tốc (`length_scale = 1/tốc độ`) trong lượt này; chưa đo RTF fp32.
+- Máy đã tải fp16/int8: `isInstalled` chỉ nhận file fp32 đúng kích thước nên app báo chưa tải và tải bản mới; tải + kiểm SHA-256 xong thì `removeLegacyModel()` xoá cả hai file cũ (xoá hỏng chỉ ghi log). Nút xoá giọng xoá cả ba file, không đụng `sea_g2p.bin` dùng chung VieNeu. Khoá tổng hợp đổi tiền tố `vipocket-fp32` để không phát lại tiếng đệm của bản cũ. Mọi nhãn dung lượng đổi 20,2 → 40,0 MB.
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA; chưa thử trên iPhone thật (chất lượng fp32 so fp16, mất chữ ở 1,5×, nhiệt khi đọc dài).
+
 ## [1.3.1378] - 2026-12-18
 
 ### fix: ViPocket đổi model int8 sang fp16, màn chọn giọng đồng bộ khuôn chung
@@ -325,13 +333,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - Tiktok TTS "Text too long": anh chốt app gửi nguyên đoạn ≤ `max_length` là đúng, lỗi do tiện ích khai 500 ⇒ sửa ở Cấu hình tiện ích, không đổi app. Ghi vào `.claude/rules/tts.md`; luật callJs ghi vào `.claude/rules/extensions-js.md`.
 - Chưa build (máy Windows), chưa thử trên máy.
 
-## [1.3.1349] - 2026-12-16
-
-### feat: giải mã extension vBook định dạng mã hoá mới (v2) — header a7 e4 1d 02
-
-- Anh Bửu: "thêm bộ giải mã mới có thể giải mã ext này" (ext `metruyenchu-app` từ `Darkrai9x/vbook-extensions`).
-- Thêm `ExtensionScriptDecoderV2` (`Sources/Services/Extensions/Manager/ExtensionScriptDecoderV2.swift`): nhận header `a7 e4 1d 02`, xác thực HMAC-SHA256 (khoá dẫn xuất từ `pepper` + `source` + `author` + `nonce`), giải AES-256-CTR (counter = nonce, big-endian) rồi XOR stream mask (`maskSecret`), giải nén gzip/zlib nếu có, kiểm JS.
-- Hằng số `pepper` / `maskSecret` / `infoPrefix = "vbook-src-v2"` trích từ `.rodata` của `libscript.so` (vBook 1.3.8), không phụ thuộc chứng thư APK.
-- `ExtensionScriptDecoder.decrypt`: header `a7 e4 1d` + version `0x02` ⇒ gọi decoder v2; version khác vẫn ném `unsupportedFormatErrorCode` (-2) để UI báo "chưa đọc được". Nhánh v1 (AES-256-CBC) giữ nguyên.
-- Đối chứng bằng Python trên 3 extension v2 thật: `metruyenchu-app` 10/10, `wikidich-app` 10/10, `gamomephim` 9/9 file giải ra JS hợp lệ; ext v1 `metruyenchu` vẫn giải bằng nhánh cũ.
-- Chưa build (máy Windows), chưa thử trên máy.

@@ -80,7 +80,7 @@ struct TTSReaderVoiceSummaryRow: View {
             return (voice.displayName, detail, false)
         case .vipocket:
             if ViPocketModelStore.isInstalled {
-                return (ViPocketModelStore.voiceName, "Đã tải · 20,2 MB", false)
+                return (ViPocketModelStore.voiceName, "Đã tải · 40,0 MB", false)
             }
             return (ViPocketModelStore.voiceName, "Chưa tải model", true)
         case .ext(let packageId):
