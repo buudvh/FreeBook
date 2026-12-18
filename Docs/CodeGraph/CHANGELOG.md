@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1378] - 2026-12-18
+
+### fix: ViPocket đổi model int8 sang fp16, màn chọn giọng đồng bộ khuôn chung
+
+- Anh Bửu test bản 1.3.1377: "Int8 dở quá, q cho chạy nhanh tí thì nghe ko rỏ nữa" ⇒ đổi model tải về từ int8 12,3 MB sang **fp16 20,2 MB** (21.201.948 byte, SHA-256 `0fadb852…`, đối chiếu LFS oid của kho gốc `mahpaoh/ViPocket-TTS-v1` tại cùng commit ghim `5f68276d`). Đo trên máy phát triển fp16 1 luồng RTF 0,064 (int8 0,057) — vẫn mát máy. Tốc độ mặc định giữ nguyên: chưa chỉnh thì 1,0×, `length_scale = 1/tốc độ` nên ở 1× đúng 1,0; tăng tốc là lựa chọn của người dùng, model nhỏ đọc nhanh thì mất rõ chữ.
+- Máy đã tải bản int8: `isInstalled` chỉ nhận file fp16 đúng kích thước nên app báo chưa tải và tải bản mới; tải + kiểm SHA-256 xong thì `removeLegacyModel()` xoá file int8 cũ (xoá hỏng chỉ ghi log). Nút xoá giọng xoá cả hai file, không đụng `sea_g2p.bin` dùng chung VieNeu. Khoá tổng hợp đổi tiền tố `vipocket-fp16` để không phát lại tiếng đệm của bản int8.
+- Màn chọn giọng ViPocket viết lại theo khuôn chung NghiTTS / vtts / Siri: hàng `TTSVoiceListRow` (nút tròn 36 pt ⬇ tải / ■ huỷ tải kèm tiến độ theo byte / ▶ thử giọng, badge Nhẹ, ✓, 🗑 cuối hàng + nhấn giữ "Xoá giọng", thân hàng mờ khi chưa tải), nhóm "Giọng trên máy", hàng kính `glassSheetRows`, ô tìm lọc theo tên giọng + mục không khớp, toast khi xoá xong / lỗi xoá, thử giọng qua `TTSVoicePreviewToggle` (báo khi truyện đang phát). Bỏ hàng tự chế cũ (nút "Tải" đặc, icon play/checkmark/trash rời, mục mô tả riêng).
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA; chưa thử trên iPhone thật (chất lượng fp16 so int8, nhiệt, màn chọn giọng mới).
+
 ## [1.3.1377] - 2026-12-18
 
 ### feat: trình đọc offline ViPocket Việt–Anh — model VITS int8 12,3 MB tải về, một giọng cố định, 1 luồng ORT
@@ -326,15 +335,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `ExtensionScriptDecoder.decrypt`: header `a7 e4 1d` + version `0x02` ⇒ gọi decoder v2; version khác vẫn ném `unsupportedFormatErrorCode` (-2) để UI báo "chưa đọc được". Nhánh v1 (AES-256-CBC) giữ nguyên.
 - Đối chứng bằng Python trên 3 extension v2 thật: `metruyenchu-app` 10/10, `wikidich-app` 10/10, `gamomephim` 9/9 file giải ra JS hợp lệ; ext v1 `metruyenchu` vẫn giải bằng nhánh cũ.
 - Chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1348] - 2026-12-15
-
-### fix: hẹn giờ tắt đến giờ là dừng ngay, bỏ nhỏ dần 20 giây cuối (TTS, phim, nhạc)
-
-- Anh Bửu: "Bỏ logic giảm âm lượng khi còn 20s. Đến giờ thì tắt luôn", xác nhận bỏ cả ba chỗ.
-- Gỡ toàn bộ phần nhỏ dần thêm hôm 2026-12-15 (commit 4c3c6ac0): TTS hẹn theo phút (20 giây cuối), TTS hẹn theo chương (đoạn cuối của chương cuối), hẹn giờ phim / nhạc (20 giây cuối). Đến giờ / hết chương ⇒ tạm dừng ngay ở âm lượng bình thường, như trước 2026-12-15.
-- Xoá `TTSManager+SleepFade.swift`; bỏ các móc ở `TTSManager` (nhịp đếm phút, chunk thành tiếng, dừng hẳn, âm lượng trình phát online), `TTSManager+SleepTimer` (trả âm lượng, bỏ câu Siri đang nhỏ lúc hết giờ), trường nhỏ dần của `TTSSleepTimerState` (giữ `chapterStopMark`), `NghiAudioPlayerQueue.setFadeVolume` / `fadeVolume`, `SiriTTSService.utteranceVolume`; `siriService` về lại `private`.
-- `MediaSleepTimer` về đúng bản trước nhỏ dần (nhịp 1 s, không `onFadeVolume`); `VideoPlaybackSession+SleepTimer` / `AudioPlaybackSession+SleepTimer` không gán `player.volume` nữa.
-- Giữ nguyên: "Hết N chương", dấu dừng cuối chương (phát tiếp sau khi dừng là sang chương kế), giao diện popup / sheet hẹn giờ.
-- Chỉ đọc code, chưa build (máy Windows), chưa thử trên máy.
-

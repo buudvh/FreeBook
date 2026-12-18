@@ -1,9 +1,9 @@
 import Foundation
 import OnnxRuntimeBindings
 
-/// Runtime ONNX của ViPocket-TTS v1 (int8+fp16, 12,3 MB): một `ORTSession`, **1 luồng** intra-op,
-/// tắt spinning (`session.intra_op.allow_spinning=0`) — cấu hình mát máy đã đo: RTF 0,057,
-/// 0,057 CPU-giây/giây tiếng ở 1 luồng; thêm luồng nhanh hơn chút nhưng tốn CPU hơn.
+/// Runtime ONNX của ViPocket-TTS v1 (fp16, 20,2 MB): một `ORTSession`, **1 luồng** intra-op,
+/// tắt spinning (`session.intra_op.allow_spinning=0`) — cấu hình mát máy đã đo trên máy phát triển:
+/// fp16 RTF 0,064 ở 1 luồng (int8 0,057 nhưng anh Bửu nghe hơi dở — 1.3.1378); thêm luồng nhanh hơn chút nhưng tốn CPU hơn.
 ///
 /// Đầu vào: `input` int64 token `add_blank`, `input_lengths`, `scales`
 /// `[noise 0.667, length 1/tốc độ, noiseW 0.45]` (khuyến nghị của tác giả — **không** phải 0,8 của

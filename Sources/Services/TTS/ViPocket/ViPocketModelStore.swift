@@ -2,7 +2,7 @@ import Foundation
 
 /// Kho file của trình đọc **ViPocket-TTS v1** (MB-iSTFT-VITS ~10,4M tham số, một giọng cố định, 24 kHz).
 ///
-/// Bố cục: `Application Support/FreeBook/TTS/ViPocket/vipocket_tts_v1_int8_fp16.onnx` (12.862.072 byte).
+/// Bố cục: `Application Support/FreeBook/TTS/ViPocket/vipocket_tts_v1_fp16.onnx` (21.201.948 byte).
 /// Tách thư mục riêng như VieNeu để `ModelStore.getLocalVoiceIDs()` của Piper không nhận nhầm file
 /// `.onnx` này thành một giọng NghiTTS. Bộ phiên âm `sea_g2p.bin` **dùng chung** với VieNeu
 /// (`VieNeuModelStore`, thư mục `Assets/`) — không tải bản thứ hai 62,8 MB.
@@ -21,10 +21,12 @@ enum ViPocketModelStore {
     static let voiceName = "ViPocket"
     static let sampleRate = 24_000
 
-    static let modelFileName = "vipocket_tts_v1_int8_fp16.onnx"
-    /// Kích thước đúng của file int8+fp16 ở commit ghim (đo trên file thật 2026-12-18).
-    static let modelByteCount: Int64 = 12_862_072
-    static let modelSHA256 = "0326c0ac0afda7c76d89a41f581cfde35f8851a421b73003502e876612c12d2b"
+    static let modelFileName = "vipocket_tts_v1_fp16.onnx"
+    /// Bản int8 của 1.3.1377 — anh Bửu nghe thấy hơi dở nên đổi fp16 (1.3.1378); file cũ xoá sau khi tải bản mới.
+    static let legacyModelFileName = "vipocket_tts_v1_int8_fp16.onnx"
+    /// Kích thước đúng của file fp16 ở commit ghim (đo trên file thật + đối chiếu LFS oid của kho gốc 2026-12-18).
+    static let modelByteCount: Int64 = 21_201_948
+    static let modelSHA256 = "0fadb8526f456a669d58a2e03a64dbb17b76d5d1e0ee1447bed5ed79d4509989"
     /// Commit ghim của kho gốc `mahpaoh/ViPocket-TTS-v1` (2026-12-18).
     static let upstreamRevision = "5f68276df9a9e552b12f21535feab70de358e1c0"
 
@@ -77,11 +79,26 @@ enum ViPocketModelStore {
         return total
     }
 
-    /// Xoá model ViPocket. **Không** xoá `sea_g2p.bin` — VieNeu còn dùng chung.
+    /// Xoá model ViPocket (cả bản int8 cũ nếu còn). **Không** xoá `sea_g2p.bin` — VieNeu còn dùng chung.
     static func deleteModel() throws {
-        let url = try modelURL()
-        if FileManager.default.fileExists(atPath: url.path) {
+        for name in [modelFileName, legacyModelFileName] {
+            let url = try directoryURL().appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath: url.path) {
+                try FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+
+    /// Dọn file int8 của 1.3.1377 sau khi bản fp16 đã tải + kiểm SHA-256 xong. Xoá hỏng không
+    /// chặn việc đọc (chỉ tốn dung lượng) nên nuốt lỗi, ghi log.
+    static func removeLegacyModel() {
+        guard let url = try? directoryURL().appendingPathComponent(legacyModelFileName),
+              FileManager.default.fileExists(atPath: url.path) else { return }
+        do {
             try FileManager.default.removeItem(at: url)
+            AppLogger.shared.log("🧹 [ViPocket] Đã xoá model int8 cũ sau khi tải fp16")
+        } catch {
+            AppLogger.shared.log("❌ [ViPocket] Xoá model int8 cũ hỏng: \(error.localizedDescription)")
         }
     }
 }

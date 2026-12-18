@@ -3,7 +3,7 @@ import Foundation
 /// Trình đọc **ViPocket-TTS v1 (Offline)** — `LocalTTSEngine` cho `tool == "vipocket"`.
 /// Model MB-iSTFT-VITS ~10,4M tham số, một giọng cố định, 24 kHz, đọc tiếng Việt + tiếng Anh /
 /// câu trộn (frontend chọn ngôn ngữ từng từ, homograph theo ngữ cảnh ±2 từ). Nhẹ nhất trong các
-/// trình đọc offline: đo trên máy phát triển int8 1 luồng RTF 0,057 — ưu tiên mát máy.
+/// trình đọc offline: đo trên máy phát triển fp16 1 luồng RTF 0,064 — vẫn mát máy, tiếng đỡ dở hơn int8 (1.3.1378).
 ///
 /// Cùng hợp đồng NghiTTS / VieNeu / vtts: qua `PiperSynthesisCoordinator` (4 mức ưu tiên, gộp theo
 /// `synthesisKey`, mỗi lúc một lượt), chữ qua `OfflineTTSTextPipeline` profile `.viPocket` ở tầng
@@ -26,7 +26,7 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
     var isAvailable: Bool { ViPocketModelStore.isInstalled }
 
     var engineStatus: String {
-        "ViPocket-TTS v1 (VITS int8, Việt + Anh, 24 kHz, CPU 1 luồng)"
+        "ViPocket-TTS v1 (VITS fp16, Việt + Anh, 24 kHz, CPU 1 luồng)"
     }
 
     let textProfile: OfflineTTSTextProfile = .viPocket
@@ -194,7 +194,7 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
         speed: Double,
         boundaryKind: TTSBoundaryKind
     ) -> String {
-        let raw = "vipocket|\(ViPocketModelStore.voiceID)|\(String(format: "%.2f", speed))|\(boundaryKind.rawValue)|\(text)"
+        let raw = "vipocket-fp16|\(ViPocketModelStore.voiceID)|\(String(format: "%.2f", speed))|\(boundaryKind.rawValue)|\(text)"
         var hash: UInt64 = 5381
         for byte in raw.utf8 {
             hash = ((hash << 5) &+ hash) &+ UInt64(byte)

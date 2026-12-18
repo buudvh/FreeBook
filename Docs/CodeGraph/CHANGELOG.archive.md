@@ -2,6 +2,17 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1348] - 2026-12-15
+
+### fix: hẹn giờ tắt đến giờ là dừng ngay, bỏ nhỏ dần 20 giây cuối (TTS, phim, nhạc)
+
+- Anh Bửu: "Bỏ logic giảm âm lượng khi còn 20s. Đến giờ thì tắt luôn", xác nhận bỏ cả ba chỗ.
+- Gỡ toàn bộ phần nhỏ dần thêm hôm 2026-12-15 (commit 4c3c6ac0): TTS hẹn theo phút (20 giây cuối), TTS hẹn theo chương (đoạn cuối của chương cuối), hẹn giờ phim / nhạc (20 giây cuối). Đến giờ / hết chương ⇒ tạm dừng ngay ở âm lượng bình thường, như trước 2026-12-15.
+- Xoá `TTSManager+SleepFade.swift`; bỏ các móc ở `TTSManager` (nhịp đếm phút, chunk thành tiếng, dừng hẳn, âm lượng trình phát online), `TTSManager+SleepTimer` (trả âm lượng, bỏ câu Siri đang nhỏ lúc hết giờ), trường nhỏ dần của `TTSSleepTimerState` (giữ `chapterStopMark`), `NghiAudioPlayerQueue.setFadeVolume` / `fadeVolume`, `SiriTTSService.utteranceVolume`; `siriService` về lại `private`.
+- `MediaSleepTimer` về đúng bản trước nhỏ dần (nhịp 1 s, không `onFadeVolume`); `VideoPlaybackSession+SleepTimer` / `AudioPlaybackSession+SleepTimer` không gán `player.volume` nữa.
+- Giữ nguyên: "Hết N chương", dấu dừng cuối chương (phát tiếp sau khi dừng là sang chương kế), giao diện popup / sheet hẹn giờ.
+- Chỉ đọc code, chưa build (máy Windows), chưa thử trên máy.
+
 ## [1.3.1347] - 2026-12-15
 
 ### fix: rule dịch chỉ có token được áp dụng, lưu rule không hợp lệ báo lỗi thay vì "Đã lưu"

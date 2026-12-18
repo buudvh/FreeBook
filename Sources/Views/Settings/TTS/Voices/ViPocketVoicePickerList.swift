@@ -1,10 +1,18 @@
 import SwiftUI
 
-/// Danh sách giọng của sheet chọn giọng **ViPocket Việt–Anh**: một giọng cố định duy nhất.
-/// Chưa tải ⇒ nút tải model qua `ModelDownloadCenter` (model ~12,3 MB + `sea_g2p.bin` dùng chung
-/// với VieNeu nếu máy chưa có); đang tải hiện tiến độ + nút huỷ; đã tải hiện dung lượng + nút xoá
-/// model (không xoá `sea_g2p.bin` vì VieNeu dùng chung).
+/// Danh sách giọng của sheet chọn giọng **ViPocket Việt–Anh** — một giọng cố định duy nhất, hàng
+/// dùng chung `TTSVoiceListRow` như NghiTTS / vtts / Siri (nút tròn 36 pt bên trái, badge Nhẹ,
+/// ✓ giọng đang chọn, 🗑 cuối hàng khi đã tải, hàng kính `glassSheetRows`, ô tìm lọc theo tên).
+///
+/// - Chưa tải ⇒ ⬇ tải model fp16 (~20,2 MB + `sea_g2p.bin` dùng chung với VieNeu nếu máy chưa có)
+///   qua `ModelDownloadCenter`; thân hàng mờ, không chọn được.
+/// - Đang tải ⇒ ■ kèm tiến độ theo byte trên hàng, bấm = huỷ tải.
+/// - Đã tải ⇒ ▶ thử giọng (`TTSVoicePreviewPlayer`, bấm nữa = dừng), dòng phụ dung lượng, nút 🗑
+///   hoặc nhấn giữ ⇒ "Xoá giọng" (hỏi lại; không xoá `sea_g2p.bin` vì VieNeu dùng chung).
 struct ViPocketVoicePickerList: View {
+    /// Chữ ô tìm (chưa chuẩn hoá).
+    let query: String
+
     @ObservedObject private var downloads = ModelDownloadCenter.shared
     @State private var isInstalled = ViPocketModelStore.isInstalled
     @State private var showingDeleteConfirmation = false
@@ -13,97 +21,125 @@ struct ViPocketVoicePickerList: View {
         downloads.entry(id: ModelDownloadCenter.Target.viPocketModel)
     }
 
+    private var previewKey: String { "vipocket:\(ViPocketModelStore.voiceID)" }
+
     var body: some View {
+        let normalized = VoiceNameSearch.normalize(query)
+        let matches = VoiceNameSearch.matches(ViPocketModelStore.voiceName, normalizedQuery: normalized)
         List {
-            Section("Giọng ViPocket") {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(ViPocketModelStore.voiceName)
-                            .font(.body)
-                        Text(detailText)
-                            .font(.caption)
-                            .foregroundStyle(isInstalled ? Color.secondary : Color.orange)
+            Group {
+                if matches {
+                    Section("Giọng trên máy") {
+                        row
                     }
-                    Spacer()
-                    if let entry, entry.state.isRunning {
-                        if let fraction = entry.fraction {
-                            ProgressView(value: fraction)
-                                .frame(width: 72)
-                        } else {
-                            ProgressView()
-                        }
-                        Button {
-                            downloads.cancel(id: ModelDownloadCenter.Target.viPocketModel)
-                        } label: {
-                            Image(systemName: "stop.circle")
-                        }
-                        .accessibilityLabel("Huỷ tải model ViPocket")
-                    } else if isInstalled {
-                        Button {
-                            _ = TTSVoicePreviewPlayer.shared.play(.vipocket, key: ViPocketModelStore.voiceID)
-                        } label: {
-                            Image(systemName: "play.circle")
-                        }
-                        .accessibilityLabel("Thử giọng ViPocket")
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(Color.accentColor)
-                        Button(role: .destructive) {
-                            showingDeleteConfirmation = true
-                        } label: {
-                            Image(systemName: "trash")
-                        }
-                        .accessibilityLabel("Xoá model ViPocket")
-                    } else {
-                        Button("Tải") {
-                            downloads.startViPocketModel()
-                        }
-                        .buttonStyle(.appFilled)
-                    }
+                } else {
+                    TTSVoiceNoMatchSection(query: query)
                 }
-                .padding(.vertical, 4)
             }
-            Section {
-                Text("ViPocket chạy trên máy với một giọng cố định, đọc tiếng Việt, tiếng Anh và câu trộn. Model nhẹ nên ít nóng máy; chất lượng ngữ điệu truyện dài chưa được kiểm chứng như VieNeu.")
-                    .font(.caption)
-                    .foregroundStyle(Color.secondary)
-            }
+            .glassSheetRows()
         }
         .onAppear { isInstalled = ViPocketModelStore.isInstalled }
         .onDisappear { TTSVoicePreviewPlayer.shared.finishSession() }
-        .onChange(of: entry?.state) { _, _ in
+        .onChange(of: downloads.isBusy) { _, _ in
             isInstalled = ViPocketModelStore.isInstalled
         }
         .confirmationDialog(
-            "Xoá model ViPocket?",
+            "Xoá giọng “\(ViPocketModelStore.voiceName)”?",
             isPresented: $showingDeleteConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Xoá model", role: .destructive) {
-                ViPocketTTSService.shared.releaseRuntime()
-                try? ViPocketModelStore.deleteModel()
-                isInstalled = ViPocketModelStore.isInstalled
-            }
+            Button("Xoá giọng", role: .destructive) { commitDeletion() }
             Button("Huỷ", role: .cancel) {}
         } message: {
-            Text("Chỉ xoá file model ViPocket (12,3 MB). Bộ phiên âm dùng chung với VieNeu vẫn giữ.")
+            Text("Xoá file model ViPocket (20,2 MB) khỏi máy. Bộ phiên âm dùng chung với VieNeu vẫn giữ; tải lại bằng nút ⬇ của giọng.")
         }
     }
 
-    private var detailText: String {
-        if let entry, entry.state.isRunning {
-            if entry.isQueued { return "Đang chờ lượt tải khác…" }
-            if entry.totalBytes > 0 {
-                let done = Double(entry.completedBytes) / 1_048_576
-                let total = Double(entry.totalBytes) / 1_048_576
-                return String(format: "Đang tải %.1f / %.1f MB", done, total)
+    // MARK: - Hàng
+
+    @ViewBuilder
+    private var row: some View {
+        let isDownloading = entry?.state.isRunning ?? false
+        let listRow = TTSVoiceListRow(
+            name: ViPocketModelStore.voiceName,
+            detail: detailText,
+            progress: isDownloading ? entry.map { Self.progress(of: $0) } : nil,
+            isReady: isInstalled,
+            isSelected: true,
+            primary: primary(isDownloading: isDownloading),
+            badge: .light,
+            onPrimary: { primaryTapped(isDownloading: isDownloading) },
+            onSelect: {},
+            onDelete: isInstalled && !isDownloading ? { showingDeleteConfirmation = true } : nil
+        )
+        if isInstalled && !isDownloading {
+            listRow.contextMenu {
+                Button(role: .destructive) {
+                    showingDeleteConfirmation = true
+                } label: {
+                    Label("Xoá giọng", systemImage: "trash")
+                }
             }
-            return "Đang tải…"
+        } else {
+            listRow
         }
-        if let entry, case .failed(let message) = entry.state {
+    }
+
+    private func primary(isDownloading: Bool) -> TTSVoiceListRow.Primary {
+        if isDownloading { return .downloading }
+        guard isInstalled else { return .download }
+        return TTSVoicePreviewPlayer.shared.isActive(previewKey) ? .stop : .play
+    }
+
+    private var detailText: String {
+        if let entry, case .failed(let message) = entry.state, !isInstalled {
             return "Tải lỗi: \(message)"
         }
-        if isInstalled { return "Đã tải · 12,3 MB · Việt + Anh · 24 kHz" }
+        if isInstalled { return "20,2 MB · Việt + Anh · 24 kHz" }
         let missingMB = Double(ViPocketModelStore.missingByteCount) / 1_048_576
-        return String(format: "Chưa tải · cần tải khoảng %.1f MB", missingMB)
+        return String(format: "chưa tải · cần tải khoảng %.1f MB", missingMB)
+    }
+
+    /// Tiến độ theo byte như hàng NghiTTS: "Đang tải 37% · 8 / 20 MB"; đang xếp hàng thì nói rõ.
+    private static func progress(of entry: ModelDownloadCenter.Entry) -> TTSVoiceListRow.Progress {
+        if entry.isQueued {
+            return TTSVoiceListRow.Progress(text: "Đang chờ lượt tải khác…", fraction: nil)
+        }
+        if entry.totalBytes > 0 {
+            return TTSVoiceListRow.Progress(text: VieNeuSizeFormatter.progress(entry), fraction: entry.fraction)
+        }
+        return TTSVoiceListRow.Progress(text: "Đang tải…", fraction: entry.fraction)
+    }
+
+    // MARK: - Hành động
+
+    /// Nút tròn: đang tải ⇒ huỷ tải; chưa tải ⇒ tải; đã tải ⇒ thử / dừng thử giọng.
+    private func primaryTapped(isDownloading: Bool) {
+        if isDownloading {
+            downloads.cancel(id: ModelDownloadCenter.Target.viPocketModel)
+            return
+        }
+        guard isInstalled else {
+            downloads.startViPocketModel()
+            return
+        }
+        TTSVoicePreviewToggle.toggle(key: previewKey, request: .vipocket)
+    }
+
+    private func commitDeletion() {
+        if TTSVoicePreviewPlayer.shared.isActive(previewKey) {
+            TTSVoicePreviewPlayer.shared.stop()
+        }
+        ViPocketTTSService.shared.releaseRuntime()
+        do {
+            try ViPocketModelStore.deleteModel()
+            isInstalled = ViPocketModelStore.isInstalled
+            ToastManager.shared.show(message: "Đã xoá giọng \(ViPocketModelStore.voiceName).", type: .success)
+        } catch {
+            ToastManager.shared.show(
+                message: "Lỗi xoá giọng \(ViPocketModelStore.voiceName): \(error.localizedDescription)",
+                type: .error
+            )
+        }
     }
 }
