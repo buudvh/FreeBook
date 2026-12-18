@@ -23,6 +23,8 @@ struct OfflineTTSTextProfile: Sendable {
         case vieNeu
         /// `VttsPhoneticDictionary` (khoá giữ dấu), công tắc `vttsDictionaryEnabled`.
         case vtts
+        /// `ViPocketPhoneticDictionary` (khoá giữ dấu), công tắc `vipocketDictionaryEnabled`.
+        case viPocket
     }
 
     enum DictionaryScope: Sendable {
@@ -67,6 +69,9 @@ struct OfflineTTSTextProfile: Sendable {
         case vieNeuRawPhonemes
         /// Chữ thường, runtime tự lo phần còn lại (vtts).
         case plainText
+        /// ViPocket: bù đơn vị công nghệ / tiền k / phiên bản / C++ / sound-tag, gỡ gạch nối âm
+        /// tiết Việt (`ViPocketTextEncoding`); phonemize + chunk + encode ở tầng engine.
+        case viPocketText
     }
 
     /// `TTSManager.tool` của trình đọc — khoá công tắc "Phiên âm tiếng Nhật" và log.
@@ -115,6 +120,21 @@ extension OfflineTTSTextProfile {
         japanese: .spelling,
         encoding: .plainText,
         runtimeReads: vttsRuntimeReads
+    )
+
+    /// ViPocket Việt–Anh: frontend tự đọc tiếng Anh từng từ, số trong câu Anh vẫn đọc tiếng Việt
+    /// (đúng hành vi bản TS model đã train) ⇒ luật tiếng Việt chạy mọi câu, tiếng Anh giữ nguyên chữ.
+    static let viPocket = OfflineTTSTextProfile(
+        tool: ViPocketModelStore.tool,
+        language: .vietnameseOnly,
+        dictionary: DictionarySpec(kind: .viPocket, scope: .allWords),
+        english: .native,
+        japanese: .spelling,
+        encoding: .viPocketText,
+        runtimeReads: [
+            // Giữ `—`, `…`, `“”` cho vocab ViPocket; pipeline mặc định đổi thành `-`, `...`, `"`.
+            .quotesAndDashes
+        ]
     )
 
     /// Luật runtime vtts tự đọc (hoặc chưa chuyển sang Swift — từng luật một, để revert được):

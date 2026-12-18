@@ -52,6 +52,8 @@ struct TTSJapaneseTransliterationRow: View {
             return "**Phiên âm tiếng Nhật**: tên kiểu Nhật viết hoa (Sasuke, Naruto-kun) đọc theo từng âm tiết thay vì theo luật tiếng Anh. Lưu riêng cho VieNeu, chung Nano và Turbo."
         case TTSJapaneseTransliterationSettings.vttsTool:
             return "**Phiên âm tiếng Nhật**: vtts đọc từ Latin không dấu theo tiếng Anh nên tên Nhật (Sakura, Sasuke) có thể sai. Bật để đổi kana và romaji sang âm tiết Việt (Sakura → Xa cư ra) trước khi đọc. Lưu riêng cho vtts, mặc định tắt."
+        case TTSJapaneseTransliterationSettings.viPocketTool:
+            return "**Phiên âm tiếng Nhật**: ViPocket đọc từ Latin không dấu theo tiếng Anh nên tên Nhật (Sakura, Sasuke) có thể sai. Bật để đổi kana và romaji sang âm tiết Việt trước khi đọc. Lưu riêng cho ViPocket, mặc định tắt."
         default:
             return "**Phiên âm tiếng Nhật**: chữ kana và từ romaji (Sakura → Xa cư ra) được đổi sang âm tiết Việt trước khi đưa cho giọng đọc. Lưu riêng cho từng trình đọc, mặc định tắt ở trình đọc này."
         }

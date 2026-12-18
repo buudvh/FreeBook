@@ -16,6 +16,7 @@ struct TTSReaderPronunciationRows: View {
     /// `TTSManager.tool` của trình đọc — màn Giọng dự phòng truyền `rawValue` của engine dự phòng (trùng tên tool).
     let tool: String
     @ObservedObject var vieNeuFlags: VieNeuJapaneseFlags
+    @AppStorage(ViPocketPhoneticDictionary.enabledKey) private var viPocketDictionaryEnabled = true
 
     init(tool: String, vieNeuFlags: VieNeuJapaneseFlags) {
         self.tool = tool
@@ -51,6 +52,13 @@ struct TTSReaderPronunciationRows: View {
                 VttsPhoneticDictionaryView(showsApplyToggle: true)
             }
             TTSJapaneseTransliterationRow(tool: tool, showsIcon: true)
+        } else if tool == TTSManager.ViPocketSettings.tool {
+            // Từ điển phiên âm ViPocket — công tắc Áp dụng; màn sửa từ điển riêng để sau.
+            Toggle(isOn: $viPocketDictionaryEnabled) {
+                TTSSettingsIconLabel("Từ điển phiên âm ViPocket", icon: .system("book.closed"))
+            }
+            .accessibilityLabel("Áp dụng từ điển phiên âm ViPocket")
+            TTSJapaneseTransliterationRow(tool: tool, showsIcon: true)
         } else {
             // Siri / TTS tiện ích: từ điển phiên âm riêng (1.3.1211). `.id` ⇒ đổi trình đọc là dựng lại hàng.
             if TTSToolPhoneticDictionary.supports(tool) {
@@ -73,6 +81,11 @@ struct TTSReaderPronunciationRows: View {
             ]
         case TTSJapaneseTransliterationSettings.nghiTool:
             return [TTSJapaneseTransliterationRow.helpParagraph(forTool: tool)]
+        case TTSManager.ViPocketSettings.tool:
+            return [
+                viPocketDictionaryHelp,
+                TTSJapaneseTransliterationRow.helpParagraph(forTool: tool)
+            ]
         case TTSManager.VttsSettings.tool:
             return [
                 vttsDictionaryHelp,
@@ -90,6 +103,10 @@ struct TTSReaderPronunciationRows: View {
             ]
         }
     }
+
+
+    static let viPocketDictionaryHelp: LocalizedStringKey =
+        "**Từ điển phiên âm ViPocket**: từ gốc → cách đọc tiếng Việt, riêng cho ViPocket. Thêm nhanh qua từ điển chung \"Tất cả trình đọc\" (bôi đen một từ trong truyện › **Phiên âm**); màn sửa từ điển riêng để sau."
 
     /// Câu giải thích từ điển phiên âm vtts (1.3.1041).
     static let vttsDictionaryHelp: LocalizedStringKey =

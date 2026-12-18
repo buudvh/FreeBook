@@ -7,6 +7,8 @@ enum TTSVoiceEngine: Hashable, Identifiable {
     case nghi
     /// vtts Việt–Anh (2026-11-20): 2 giọng có sẵn trong app, không tải / xoá.
     case vtts
+    /// ViPocket Việt–Anh: một giọng cố định, model tải về (~40,0 MB + sea_g2p.bin dùng chung).
+    case vipocket
     /// Tiện ích TTS — `packageId` là `tool` của trình đọc.
     case ext(packageId: String)
 
@@ -17,6 +19,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
         case "system": self = .siri
         case "nghitts": self = .nghi
         case TTSManager.VttsSettings.tool: self = .vtts
+        case TTSManager.ViPocketSettings.tool: self = .vipocket
         default: self = .ext(packageId: tool)
         }
     }
@@ -26,6 +29,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
         case .siri: return "system"
         case .nghi: return "nghitts"
         case .vtts: return TTSManager.VttsSettings.tool
+        case .vipocket: return TTSManager.ViPocketSettings.tool
         case .ext(let packageId): return packageId
         }
     }
@@ -34,7 +38,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
     @MainActor
     var badge: TTSVoiceBadge {
         switch self {
-        case .siri, .nghi, .vtts: return .light
+        case .siri, .nghi, .vtts, .vipocket: return .light
         case .ext: return .online
         }
     }
@@ -48,6 +52,8 @@ enum TTSVoiceEngine: Hashable, Identifiable {
             return ["Giọng Piper chạy trên máy, mỗi giọng một file khoảng 61 MB. Tải giọng đầu tiên thì tự tải luôn thư viện phiên âm. Xoá giọng đã tải bằng nút 🗑 cuối hàng (hoặc nhấn giữ)."]
         case .vtts:
             return ["Giọng vtts có sẵn trong app, chạy trên máy, đọc được tiếng Việt, tiếng Anh và câu trộn hai thứ tiếng — không cần tải."]
+        case .vipocket:
+            return ["ViPocket chạy trên máy, một giọng cố định, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 40,0 MB, kèm bộ phiên âm dùng chung với VieNeu nếu máy chưa có)."]
         case .ext:
             return ["Danh sách giọng do tiện ích trả về. Thử giọng chạy đúng script của tiện ích."]
         }

@@ -2,6 +2,43 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1380] - 2026-12-19
+
+### feat: gộp ViPocket fp32 vào main, model tải từ kho dữ liệu app
+
+- Anh Bửu test fp32 "cũng tạm đấy" và chốt gộp ViPocket vào main, đưa dữ liệu lên HF trước; DongLao ở lại branch `feat/vipocket-tts`, không vào main. Ba commit ViPocket (1.3.1377–1379) cherry-pick lên main, diff không chứa DongLao.
+- Model fp32 40,0 MB (41.953.251 byte, SHA-256 `9bb64de4…`) đã tải lên kho dữ liệu app `raikiri1498/TangCongCacData` tại `tts/vipocket/vipocket_tts_v1_fp32.onnx`, commit kho `302ec18e`; `ViPocketModelStore.modelDownloadURL` đổi từ kho gốc `mahpaoh/ViPocket-TTS-v1` sang `AppDataRepository.url(path:revision:)` ghim commit kho đó, vẫn kiểm kích thước + SHA-256 trước khi nhận. Máy đã tải fp32 từ nguồn cũ không phải tải lại (cùng file, cùng SHA-256).
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA trên main.
+
+## [1.3.1379] - 2026-12-18
+
+### fix: ViPocket đổi model fp16 sang fp32 thử chất lượng
+
+- Anh Bửu test bản 1.3.1378: fp16 ổn hơn int8 nhưng nghe ở 1,5× vẫn mất chữ, hỏi còn chất lượng hơn fp16 không và chốt "Thử bản fp32 đi muse" ⇒ đổi model tải về từ fp16 20,2 MB sang **fp32 40,0 MB** (41.953.251 byte, SHA-256 `9bb64de4…`, đối chiếu LFS oid của kho gốc `mahpaoh/ViPocket-TTS-v1` tại cùng commit ghim `5f68276d`). Chỉ đổi độ chính xác trọng số để so chất lượng thuần, không đổi cách tăng tốc (`length_scale = 1/tốc độ`) trong lượt này; chưa đo RTF fp32.
+- Máy đã tải fp16/int8: `isInstalled` chỉ nhận file fp32 đúng kích thước nên app báo chưa tải và tải bản mới; tải + kiểm SHA-256 xong thì `removeLegacyModel()` xoá cả hai file cũ (xoá hỏng chỉ ghi log). Nút xoá giọng xoá cả ba file, không đụng `sea_g2p.bin` dùng chung VieNeu. Khoá tổng hợp đổi tiền tố `vipocket-fp32` để không phát lại tiếng đệm của bản cũ. Mọi nhãn dung lượng đổi 20,2 → 40,0 MB.
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA; chưa thử trên iPhone thật (chất lượng fp32 so fp16, mất chữ ở 1,5×, nhiệt khi đọc dài).
+
+## [1.3.1378] - 2026-12-18
+
+### fix: ViPocket đổi model int8 sang fp16, màn chọn giọng đồng bộ khuôn chung
+
+- Anh Bửu test bản 1.3.1377: "Int8 dở quá, q cho chạy nhanh tí thì nghe ko rỏ nữa" ⇒ đổi model tải về từ int8 12,3 MB sang **fp16 20,2 MB** (21.201.948 byte, SHA-256 `0fadb852…`, đối chiếu LFS oid của kho gốc `mahpaoh/ViPocket-TTS-v1` tại cùng commit ghim `5f68276d`). Đo trên máy phát triển fp16 1 luồng RTF 0,064 (int8 0,057) — vẫn mát máy. Tốc độ mặc định giữ nguyên: chưa chỉnh thì 1,0×, `length_scale = 1/tốc độ` nên ở 1× đúng 1,0; tăng tốc là lựa chọn của người dùng, model nhỏ đọc nhanh thì mất rõ chữ.
+- Máy đã tải bản int8: `isInstalled` chỉ nhận file fp16 đúng kích thước nên app báo chưa tải và tải bản mới; tải + kiểm SHA-256 xong thì `removeLegacyModel()` xoá file int8 cũ (xoá hỏng chỉ ghi log). Nút xoá giọng xoá cả hai file, không đụng `sea_g2p.bin` dùng chung VieNeu. Khoá tổng hợp đổi tiền tố `vipocket-fp16` để không phát lại tiếng đệm của bản int8.
+- Màn chọn giọng ViPocket viết lại theo khuôn chung NghiTTS / vtts / Siri: hàng `TTSVoiceListRow` (nút tròn 36 pt ⬇ tải / ■ huỷ tải kèm tiến độ theo byte / ▶ thử giọng, badge Nhẹ, ✓, 🗑 cuối hàng + nhấn giữ "Xoá giọng", thân hàng mờ khi chưa tải), nhóm "Giọng trên máy", hàng kính `glassSheetRows`, ô tìm lọc theo tên giọng + mục không khớp, toast khi xoá xong / lỗi xoá, thử giọng qua `TTSVoicePreviewToggle` (báo khi truyện đang phát). Bỏ hàng tự chế cũ (nút "Tải" đặc, icon play/checkmark/trash rời, mục mô tả riêng).
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA; chưa thử trên iPhone thật (chất lượng fp16 so int8, nhiệt, màn chọn giọng mới).
+
+## [1.3.1377] - 2026-12-18
+
+### feat: trình đọc offline ViPocket Việt–Anh — model VITS int8 12,3 MB tải về, một giọng cố định, 1 luồng ORT
+
+- Anh Bửu duyệt tích hợp ViPocket-TTS-v1 sau khi nghe thử và so hiệu năng/nhiệt với DongLao + VieNeu (ưu tiên không nóng máy): đo trên máy phát triển int8 1 luồng RTF 0,057, 0,057 CPU-giây/giây tiếng.
+- Trình đọc mới `tool = "vipocket"` trong menu Trình đọc (Cài đặt TTS) và Giọng dự phòng: `ViPocketTTSService` conform `LocalTTSEngine`, qua `PiperSynthesisCoordinator`, chữ qua `OfflineTTSTextPipeline` profile `.viPocket` (tiếng Anh đọc native từng từ, số đọc tiếng Việt, phiên âm tiếng Nhật riêng, từ điển phiên âm riêng `phien-am-vipocket.plist` + công tắc Áp dụng, bước mã hoá bù đơn vị công nghệ/tiền k/C++/sound-tag/gỡ gạch nối âm tiết Việt). Thêm vào cả cặp `isExtensionTool`/`isLocalEngine`, `localEngine`, khoá tốc độ/cao độ/giọng/chunk riêng, giọng theo truyện, âm lượng offline riêng, fingerprint dự phòng + `TTSSettingsSnapshot`.
+- Phonemizer port Swift từ frontend TS `vipocket-frontend-v1.0.1` (bản đi kèm model đã train): tra `sea_g2p.bin` dùng chung với VieNeu theo ngữ nghĩa common-trước + ép tiếng Anh homograph thanh phi-ngang (`SeaG2P+ViPocket`, không đụng đường VieNeu), adapt thanh điệu/phụ âm đầu, acronym/compound, chunk trần 240 phoneme/240 ký tự, encode vocab 84 token add_blank theo unicode scalar. Lệch có chủ đích: phoneme lạ bỏ + đếm log thay vì ném lỗi giữa chương; không trần 10.000 ký tự.
+- Engine ONNX int8+fp16, 1 luồng intra-op, tắt spinning, QoS userInitiated, scales `[0.667, 1/tốc độ, 0.45]`, tự đọc nhanh kẹp 1,0–2,0×, 24 kHz, kéo mức +7 dB ghìm đỉnh 0,95. Tải qua `ModelDownloadCenter` (đích `vipocket-model`, xếp hàng sau lượt VieNeu vì cùng ghi `sea_g2p.bin`, huỷ được), kiểm kích thước + SHA-256, sheet Giọng đọc có nút tải/huỷ/xoá model.
+- Nguồn model tạm tải thẳng kho gốc `mahpaoh/ViPocket-TTS-v1` tại commit ghim `5f68276d` vì file chưa có trong kho dữ liệu app `raikiri1498/TangCongCacData` và lượt này không có quyền ghi kho — lệch tạm thời khỏi quy ước 1.3.1256, cần chép vào `tts/vipocket/` rồi đổi URL + ghim commit kho.
+- Để sau: màn sửa từ điển phiên âm riêng + mục đích lưu "ViPocket" ở sheet thêm từ (từ điển chung vẫn áp), port frontend Rust v2.1 (số tiếng Anh), phân loại dung lượng riêng (thư mục `TTS/ViPocket` tạm vào nhóm Khác của TTS).
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` PASS và CI Build Unsigned IPA; chưa thử trên iPhone thật (tốc độ/nhiệt/mức tiếng/ngữ điệu truyện dài chưa chứng minh trên máy).
+
 ## [1.3.1376] - 2026-12-16
 
 ### feat: mục lục gọn — tên chương 14pt ở Reader và truyện tranh, chip nhỏ hơn, mục lục sheet nghe có ô tìm kèm nút đảo và viên số chương
@@ -292,59 +329,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - `Script.execute` lỗi khác trong engine riêng ⇒ log `❌` kèm chữ lỗi, dòng, cột, stack và báo trace debug (`emitDebugException`), rồi ném như cũ (wrapper không ghi lại dòng `❌` lần nữa).
 - `response.header("get")` / `headers.get("get")` trả `""` thay vì chính hàm `get` gắn trên map: chỉ trả giá trị là chuỗi.
 - Đợt rà hợp đồng tiện ích 2026-12-16 (anh Bửu duyệt nhóm 1 + mục chọn thêm). Chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1350] - 2026-12-15
-
-### fix: browser.callJs trả ngay khi kết quả là chuỗi, ChillAudio TTS đọc được
-
-- Log anh Bửu 2026-12-16: ChillAudio TTS mỗi lượt mất ~11,7 giây (4 lần hỏi "xong chưa" cách nhau 1,1 s, rồi chờ cứng 2,1 s + 5,05 s), quá hạn 8 giây của TTS online ⇒ cả 4 lượt thử đều hụt, 46 giây sau báo lỗi. Máy chủ thật ra trả tiếng trong ~3 giây.
-- Nguyên nhân: `callJs(script, waitTime)` của browser ẩn / hiện luôn chờ đủ `waitTime` sau khi lệnh chạy xong. Hợp đồng tiện ích coi `waitTime` là thời gian chờ tối đa: kết quả là chuỗi thì trả ngay, chỉ kết quả không phải chuỗi mới chờ hết hạn (như Android).
-- Thêm `BrowserCallJsTiming.holdsResult`: chuỗi ⇒ trả ngay; không phải chuỗi (bấm nút trả `undefined`, phần tử DOM, số) ⇒ vẫn chờ hết `waitTime` như cũ. Áp cho `WebViewLoader` và `VisibleWebViewLoader`.
-- Rà tiện ích của anh (leech_story_ext, tangcongcac_ext): chỉ hàm tìm kiếm jpxs123 / kanshuw / shuhaige có lệnh trả chuỗi kèm chờ (`innerHTML +=` rồi `browser.html()`) — giờ đọc trang sớm hơn, cùng giá trị.
-- Tiktok TTS "Text too long": anh chốt app gửi nguyên đoạn ≤ `max_length` là đúng, lỗi do tiện ích khai 500 ⇒ sửa ở Cấu hình tiện ích, không đổi app. Ghi vào `.claude/rules/tts.md`; luật callJs ghi vào `.claude/rules/extensions-js.md`.
-- Chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1349] - 2026-12-16
-
-### feat: giải mã extension vBook định dạng mã hoá mới (v2) — header a7 e4 1d 02
-
-- Anh Bửu: "thêm bộ giải mã mới có thể giải mã ext này" (ext `metruyenchu-app` từ `Darkrai9x/vbook-extensions`).
-- Thêm `ExtensionScriptDecoderV2` (`Sources/Services/Extensions/Manager/ExtensionScriptDecoderV2.swift`): nhận header `a7 e4 1d 02`, xác thực HMAC-SHA256 (khoá dẫn xuất từ `pepper` + `source` + `author` + `nonce`), giải AES-256-CTR (counter = nonce, big-endian) rồi XOR stream mask (`maskSecret`), giải nén gzip/zlib nếu có, kiểm JS.
-- Hằng số `pepper` / `maskSecret` / `infoPrefix = "vbook-src-v2"` trích từ `.rodata` của `libscript.so` (vBook 1.3.8), không phụ thuộc chứng thư APK.
-- `ExtensionScriptDecoder.decrypt`: header `a7 e4 1d` + version `0x02` ⇒ gọi decoder v2; version khác vẫn ném `unsupportedFormatErrorCode` (-2) để UI báo "chưa đọc được". Nhánh v1 (AES-256-CBC) giữ nguyên.
-- Đối chứng bằng Python trên 3 extension v2 thật: `metruyenchu-app` 10/10, `wikidich-app` 10/10, `gamomephim` 9/9 file giải ra JS hợp lệ; ext v1 `metruyenchu` vẫn giải bằng nhánh cũ.
-- Chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1348] - 2026-12-15
-
-### fix: hẹn giờ tắt đến giờ là dừng ngay, bỏ nhỏ dần 20 giây cuối (TTS, phim, nhạc)
-
-- Anh Bửu: "Bỏ logic giảm âm lượng khi còn 20s. Đến giờ thì tắt luôn", xác nhận bỏ cả ba chỗ.
-- Gỡ toàn bộ phần nhỏ dần thêm hôm 2026-12-15 (commit 4c3c6ac0): TTS hẹn theo phút (20 giây cuối), TTS hẹn theo chương (đoạn cuối của chương cuối), hẹn giờ phim / nhạc (20 giây cuối). Đến giờ / hết chương ⇒ tạm dừng ngay ở âm lượng bình thường, như trước 2026-12-15.
-- Xoá `TTSManager+SleepFade.swift`; bỏ các móc ở `TTSManager` (nhịp đếm phút, chunk thành tiếng, dừng hẳn, âm lượng trình phát online), `TTSManager+SleepTimer` (trả âm lượng, bỏ câu Siri đang nhỏ lúc hết giờ), trường nhỏ dần của `TTSSleepTimerState` (giữ `chapterStopMark`), `NghiAudioPlayerQueue.setFadeVolume` / `fadeVolume`, `SiriTTSService.utteranceVolume`; `siriService` về lại `private`.
-- `MediaSleepTimer` về đúng bản trước nhỏ dần (nhịp 1 s, không `onFadeVolume`); `VideoPlaybackSession+SleepTimer` / `AudioPlaybackSession+SleepTimer` không gán `player.volume` nữa.
-- Giữ nguyên: "Hết N chương", dấu dừng cuối chương (phát tiếp sau khi dừng là sang chương kế), giao diện popup / sheet hẹn giờ.
-- Chỉ đọc code, chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1347] - 2026-12-15
-
-### fix: rule dịch chỉ có token được áp dụng, lưu rule không hợp lệ báo lỗi thay vì "Đã lưu"
-
-- Anh Bửu: "Tôi muốn rule dịch chỉ có token không có ký tự cố định cũng được áp dụng. Ngoài ra có lỗi rule không hợp lệ không được lưu nhưng lại báo lưu thành công".
-- Rule chỉ có token (`<ho><vp> = {1} {0}`, `<START><n> = …`): `NO_LITERAL_ANCHOR` hạ từ lỗi nặng xuống cảnh báo ⇒ rule được nạp và áp. Engine vốn có danh sách "luôn thử" (`QuickTranslationLiteralIndex.alwaysTry`) cho rule không có chữ cố định nên không thêm cơ chế mới; rule kiểu này thử ở mọi vị trí ⇒ nhiều rule thì dịch chậm hơn (chưa đo trên máy).
-- Mẫu khớp được chuỗi rỗng (`<START>` đứng một mình, `(<n>)?`, mọi phần có `?`) thành lỗi nặng mới `ZERO_WIDTH_PATTERN`: matcher trả match dài 0 ⇒ nếu cho chạy, engine chèn bản dịch trước mọi chữ. Trước đây các mẫu này bị chặn nhờ `NO_LITERAL_ANCHOR`.
-- Rule chỉ có `<any>` vẫn bị chặn (`ANY_WITHOUT_LITERAL`, không đổi).
-- Lưu rule báo thành công dù rule bị bỏ: đường ghi file (`QuickTranslationRuleRecordStore.validRecords`) lặng lẽ bỏ dòng lỗi nặng (cần cho nhập file) rồi trả thành công. Nay `QuickTranslationRuleMutation` `.upsert` (lối lưu duy nhất của màn Sửa rule ở danh sách rule, panel Dịch Reader, truyện tranh) biên dịch riêng rule đó trước (`hardIssues`) ⇒ có lỗi nặng thì trả `.rejected`, không ghi. Màn Sửa rule giữ nguyên + dòng đỏ "Lưu thất bại: rule có lỗi …", toast "Rule không hợp lệ, chưa lưu — MÃ: lời" (bỏ "dòng 1" vì số dòng của bản biên dịch riêng không phải dòng file).
-- Trang Hướng dẫn viết rule (`QuickTranslationRuleGuide`) + `translation.md` sửa theo. Rule chỉ có token đã bị bỏ khỏi file ở lần lưu trước không tự hiện lại.
-- Chỉ đọc code, chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1346] - 2026-12-15
-
-### fix: lọc name local — tên kiểu Latin chỉ bỏ tiền tố / hậu tố dài nhất, không cắt đôi danh xưng (梅婶婶 ra "Mem thẩm")
-
-- Anh Bửu gửi ảnh màn Sửa từ: 梅婶婶 ra "Mem thẩm" (nhãn "đoán") trong khi hàng Hậu báo ● 婶婶 · thẩm thẩm đang dùng; 贝集团 phía sau ra "Beset Đoàn".
-- Nguyên nhân: bước tên kiểu Latin (`LocalNameFilterProperNames.latinAffixed`) chạy trước bước danh xưng và đòi lõi ≥ 2 chữ nên chỉ thử hậu tố dài tới `số chữ − 2`. Name 3 chữ không bao giờ thử 婶婶, lùi về 婶 nằm trong nó ⇒ lõi 梅婶; bật "Nới" (½ số chữ là chữ phiên âm — 梅 có trong bảng) ⇒ mô hình đoán "Mem".
-- Sửa: mỗi phía chỉ thử mục **dài nhất** khớp (`longestMatchingLength`), không lùi về mục ngắn nằm trong nó; mục dài nhất để lõi < 2 chữ ⇒ phía đó coi như không có, name đi tiếp đường danh xưng / đuôi thường ⇒ "Mai thẩm thẩm".
-- `rulesVersion` 7 ⇒ 8: mọi gói name tạm ghép lại nghĩa một lần (nghĩa đã sửa tay giữ).
-- Bản Python tham chiếu (`name_meaning.py`, `latin_affixed`, bản cũ `name_meaning_before_longest_affix.py` — thư mục chỉ ở máy) sửa trước: 10 truyện × (Latin, Latin + Nới) — 1.887 hàng, 0 hàng đổi nghĩa; thử riêng 梅婶婶 / 贝集团 ⇒ không còn cắt đôi, 古赫密斯语 vẫn "cổ Hermes ngữ".
-- Chưa build tại chỗ (Windows), chưa thử trên máy.

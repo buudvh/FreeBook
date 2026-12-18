@@ -17,6 +17,14 @@ extension TTSManager {
     func liveSpeedChangeDidFinish(from oldSpeed: Double) {
         guard abs(oldSpeed - speed) > 0.0001 else { return }
         AppLogger.shared.log("[TTSRoute] popup toc do: \(oldSpeed)x -> \(speed)x (trinh doc=\(tool))")
+        if tool == ViPocketSettings.tool {
+            // ViPocket tự đọc nhanh theo tốc độ nghe như vtts ⇒ tiếng nạp sẵn mang tốc độ cũ.
+            let oldNative = ViPocketTTSService.clampedNativeSpeed(oldSpeed)
+            let newNative = ViPocketTTSService.clampedNativeSpeed(speed)
+            guard abs(oldNative - newNative) > 0.0001 else { return }
+            discardVieNeuAudioAfterCurrent(reason: "vipocket doi toc do tu doc \(oldNative)x -> \(newNative)x")
+            return
+        }
         guard tool == VttsSettings.tool else { return }
         let oldNative = Self.vttsNativeSpeed(forListeningSpeed: oldSpeed)
         let newNative = Self.vttsNativeSpeed(forListeningSpeed: speed)

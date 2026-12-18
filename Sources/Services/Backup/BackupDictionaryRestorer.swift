@@ -214,6 +214,7 @@ public enum BackupDictionaryRestorer {
             Task { await TextPreprocessor.shared.loadResources() }
             // Từ điển vtts (1.3.1041) cũng giữ bản trong RAM — nạp lại cùng lượt (rẻ: một plist nhỏ).
             Task { await VttsPhoneticDictionary.shared.loadResources() }
+            Task { await ViPocketPhoneticDictionary.shared.loadResources() }
         }
         if restoredRules {
             Task { @MainActor in TTSReplacementManager.shared.loadRules() }

@@ -37,6 +37,8 @@ struct TTSReaderVoiceSummaryRow: View {
         case .vtts:
             VttsImportedVoiceRepository.shared.reload()
             VttsVoiceDownloadRepository.shared.reload()
+        case .vipocket:
+            break
         case .ext(let packageId): ExtensionTTSVoiceList.shared.load(packageId: packageId)
         }
     }
@@ -76,6 +78,11 @@ struct TTSReaderVoiceSummaryRow: View {
             let bytes = VttsImportedVoiceRepository.shared.entry(id: voice.id)?.bytes
             let detail = bytes.map { "Giọng tự nhập · " + VttsImportedVoiceRepository.sizeText($0) } ?? "Giọng tự nhập"
             return (voice.displayName, detail, false)
+        case .vipocket:
+            if ViPocketModelStore.isInstalled {
+                return (ViPocketModelStore.voiceName, "Đã tải · 40,0 MB", false)
+            }
+            return (ViPocketModelStore.voiceName, "Chưa tải model", true)
         case .ext(let packageId):
             let list = ExtensionTTSVoiceList.shared
             let isCurrent = list.packageId == packageId

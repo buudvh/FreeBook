@@ -12,6 +12,7 @@ enum TTSOnlineFallbackSettings {
         case nghitts
         case vieneu
         case vtts
+        case vipocket
 
         var id: String { rawValue }
         var title: String {
@@ -19,6 +20,7 @@ enum TTSOnlineFallbackSettings {
             case .nghitts: return "NghiTTS"
             case .vieneu: return "VieNeu"
             case .vtts: return "vtts"
+            case .vipocket: return "ViPocket"
             }
         }
         /// Chữ của Picker — trùng Picker "Trình đọc" của Cài đặt TTS.
@@ -27,6 +29,7 @@ enum TTSOnlineFallbackSettings {
             case .nghitts: return "NghiTTS (Piper Offline)"
             case .vieneu: return "VieNeu-TTS v3 (Offline)"
             case .vtts: return "vtts Việt–Anh (Offline)"
+            case .vipocket: return "ViPocket Việt–Anh (Offline)"
             }
         }
     }
@@ -49,6 +52,7 @@ enum TTSOnlineFallbackSettings {
         case .nghitts: return "nghittsRate"
         case .vieneu: return TTSManager.VieNeuSettingsKey.rate
         case .vtts: return TTSManager.VttsSettings.rateKey
+        case .vipocket: return TTSManager.ViPocketSettings.rateKey
         }
     }
 
@@ -94,6 +98,10 @@ enum TTSOnlineFallbackSettings {
             // Công tắc "Áp dụng từ điển phiên âm vtts" (1.3.1041) đổi chữ đưa vào vtts.
             let dictionary = VttsPhoneticDictionary.isEnabled
             return "vtts|\(TTSManager.storedVttsVoice)|\(speed)|\(TTSManager.vttsNativeSpeedMax)|\(japanese)|\(dictionary)"
+        case .vipocket:
+            let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.viPocketTool)
+            let dictionary = ViPocketPhoneticDictionary.isEnabled
+            return "vipocket|\(ViPocketModelStore.voiceID)|\(speed)|\(japanese)|\(dictionary)"
         }
     }
 }

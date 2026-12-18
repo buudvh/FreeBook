@@ -64,6 +64,7 @@ extension TTSManager {
     nonisolated static func localReaderLabel(_ tool: String) -> String {
         switch tool {
         case VttsSettings.tool: return "vtts"
+        case ViPocketSettings.tool: return "ViPocket"
         case "vieneu": return "VieNeu"
         default: return "NghiTTS"
         }
@@ -96,6 +97,9 @@ extension TTSManager {
     /// phát chỉ kéo phần còn lại (vd tối đa 1,4: 1,8× ⇒ 1,29; 1,2× ⇒ 1,0; 0,8× ⇒ 0,8 — mặc định 1,0 từ 1.3.1049 ⇒ kéo cả tốc độ). NghiTTS / VieNeu giữ `speed` — với VieNeu
     /// tốc độ nghe **cố ý** là tích "Tốc độ tổng hợp" × `speed`.
     var localPlaybackRate: Double {
+        if tool == ViPocketSettings.tool {
+            return speed / ViPocketTTSService.clampedNativeSpeed(speed)
+        }
         guard tool == VttsSettings.tool else { return speed }
         return speed / Self.vttsNativeSpeed(forListeningSpeed: speed)
     }
@@ -138,6 +142,7 @@ extension TTSManager {
     func applyOfflineModelParamsIfNeeded() {
         applyVieNeuParamsIfNeeded()
         applyVttsParamsIfNeeded()
+        applyViPocketParamsIfNeeded()
     }
 
     /// Nạp tham số riêng của vtts khi Picker đổi sang vtts (và lúc mở app — `init` gọi `loadParamsForCurrentTool()` sau
@@ -178,6 +183,9 @@ extension TTSManager {
     func noteReaderToolChanged(from oldTool: String) {
         noteBookVoiceToolChanged() // đang áp giọng riêng theo truyện ⇒ sao khoá của trình đọc mới trước khi nạp (`+BookVoice`)
         AppLogger.shared.log("[TTSRoute] doi engine=\(tool) local=\(TTSManager.isLocalEngine(tool)) extension=\(TTSManager.isExtensionTool(tool))")
+        if oldTool == ViPocketSettings.tool, tool != ViPocketSettings.tool {
+            releaseViPocketRuntimeIfUnused(reason: "Trình đọc chuyển sang \(tool)")
+        }
         guard oldTool == VttsSettings.tool, tool != VttsSettings.tool else { return }
         releaseVttsRuntimeIfUnused(reason: "Trình đọc chuyển sang \(tool)")
     }

@@ -81,7 +81,7 @@ extension ModelDownloadCenter {
     /// Đích huỷ được bằng `cancel(id:)`: mọi đích VieNeu và từng giọng NghiTTS (1.3.922). Từ điển Nghi (`nghiDictionary`)
     /// thì không — đường tải của nó không nhận cancellation.
     static func isCancellable(_ id: String) -> Bool {
-        isVieNeuTarget(id) || id.hasPrefix(Target.nghiPrefix)
+        isVieNeuTarget(id) || id.hasPrefix(Target.nghiPrefix) || id == Target.viPocketModel
     }
 
     static func isVieNeuTarget(_ id: String) -> Bool {

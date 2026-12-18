@@ -29,6 +29,8 @@ enum TTSJapaneseTransliterationSettings {
     static let siriTool = "system"
     /// = `TTSManager.VttsSettings.tool`; khoá `ttsJapaneseTransliterationEnabled.vtts`, không có khoá cũ ⇒ mặc định tắt.
     static let vttsTool = "vtts"
+    /// = `ViPocketModelStore.tool`; khoá `ttsJapaneseTransliterationEnabled.vipocket`, mặc định tắt.
+    static let viPocketTool = "vipocket"
 
     static func key(forTool tool: String) -> String {
         keyPrefix + tool

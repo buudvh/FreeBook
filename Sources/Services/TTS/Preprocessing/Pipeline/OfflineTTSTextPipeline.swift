@@ -171,6 +171,8 @@ enum OfflineTTSTextPipeline {
             return VieNeuJapanesePreprocessor.encode(text, table: table, nameSyllablesEnabled: settings.japaneseEnabled)
         case .plainText:
             return text
+        case .viPocketText:
+            return ViPocketTextEncoding.encode(text)
         }
     }
 }
