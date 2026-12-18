@@ -61,7 +61,8 @@ extension DongLaoEngine {
                 )
             }
         }
-        guard status == 0, let latentsPointer else {
+        guard status == 0, let latentsPointer, frames >= 0 else {
+            if let latentsPointer { dtts_free_latents(latentsPointer) }
             throw Failure.native("dtts_generate_latents", lastError(handle))
         }
         defer { dtts_free_latents(latentsPointer) }
