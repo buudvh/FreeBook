@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1380",
+          "buildVersion": "1506",
+          "date": "2026-12-18T17:50:11Z",
+          "localizedDescription": "- feat: gộp ViPocket fp32 vào main, model tải từ kho dữ liệu app",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1506/TangCongCac-1.3.1380-1506.ipa",
+          "size": 31749535,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1376",
           "buildVersion": "1501",
           "date": "2026-12-17T10:26:20Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1498/TangCongCac-1.3.1373-1498.ipa",
           "size": 31686783,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1372",
-          "buildVersion": "1497",
-          "date": "2026-12-17T06:58:33Z",
-          "localizedDescription": "- feat: mục lục Reader — số chương thành badge góc chip, nút đảo thay kính lúp, viên chương đang đọc sang trái và nút lên đầu / xuống cuối\n- fix: mục lục Reader — viên lỗi cập nhật mục lục dời lên hàng nút header",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1497/TangCongCac-1.3.1372-1497.ipa",
-          "size": 31675389,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1376",
-      "versionDate": "2026-12-17T10:26:20Z",
-      "versionDescription": "- feat: mục lục gọn — tên chương 14pt ở Reader và truyện tranh, chip nhỏ hơn, mục lục sheet nghe có ô tìm kèm nút đảo và viên số chương",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1501/TangCongCac-1.3.1376-1501.ipa",
-      "size": 31694446,
+      "version": "1.3.1380",
+      "versionDate": "2026-12-18T17:50:11Z",
+      "versionDescription": "- feat: gộp ViPocket fp32 vào main, model tải từ kho dữ liệu app",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1506/TangCongCac-1.3.1380-1506.ipa",
+      "size": 31749535,
       "appPermissions": {}
     }
   ],
