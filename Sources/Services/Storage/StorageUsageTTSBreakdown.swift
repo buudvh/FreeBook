@@ -7,7 +7,8 @@ import Foundation
 /// (`JunkPaths`): `TTS/VieNeu/{Models,Assets}` = Nano (kể cả graph nhân bản Nano + gói nhân bản Turbo cất chung `Models/`),
 /// `TTS/VieNeu/CoreML` = Tăng tốc Core ML, `TTS/VieNeuTurbo/{Models,Voices}` = Turbo, hai `CustomVoices/` = giọng nhân bản,
 /// `TTS/Models` = Piper (NghiTTS), `TTS/Vtts` = giọng vtts tự nhập (1.3.1043), `TTS/VttsDownloads` = giọng vtts tải thêm
-/// (1.3.1304), file nằm ngay trong `TTS/` = từ điển (phiên âm NghiTTS / VieNeu, bộ thay thế ký tự, bản
+/// (1.3.1304), `TTS/ViPocket` = model ViPocket, file nằm ngay trong `TTS/` = từ điển (phiên âm NghiTTS / VieNeu / vtts /
+/// ViPocket, bộ thay thế ký tự, bản
 /// phiên âm lại + bản sao lưu của nó), còn lại = "Khác của TTS" (mỗi lần đo ghi một dòng log ~10 mục lớn nhất của nó).
 enum StorageUsageTTSBreakdown {
     struct Result {
@@ -31,7 +32,8 @@ enum StorageUsageTTSBreakdown {
     }
 
     private static let order: [StorageUsageDetail.Kind] = [
-        .vieNeuNano, .vieNeuNanoCoreML, .vieNeuTurbo, .clonedVoices, .nghiTTS, .vttsVoices, .ttsDictionaries, .ttsJunk,
+        .vieNeuNano, .vieNeuNanoCoreML, .vieNeuTurbo, .clonedVoices, .nghiTTS, .vttsVoices, .viPocket, .ttsDictionaries,
+        .ttsJunk,
         .ttsOther
     ]
 
@@ -95,6 +97,7 @@ enum StorageUsageTTSBreakdown {
         if inside("TTS/VieNeuTurbo/Models") || inside("TTS/VieNeuTurbo/Voices") { return .vieNeuTurbo }
         if inside("TTS/Models") { return .nghiTTS }
         if inside("TTS/Vtts") || inside("TTS/VttsDownloads") { return .vttsVoices }
+        if inside("TTS/ViPocket") { return .viPocket }
         if relative.hasPrefix("TTS/"), !relative.dropFirst("TTS/".count).contains("/") { return .ttsDictionaries }
         return .ttsOther
     }

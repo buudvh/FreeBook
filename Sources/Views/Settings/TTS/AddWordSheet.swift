@@ -31,6 +31,8 @@ struct AddWordSheet: View {
         case vieNeu
         /// Màn từ điển phiên âm vtts (1.3.1041).
         case vtts
+        /// Màn từ điển phiên âm ViPocket.
+        case viPocket
         /// Màn từ điển phiên âm riêng của Siri / một TTS tiện ích (1.3.1211).
         case tool(String)
         case chooseAtSave
@@ -190,7 +192,7 @@ struct AddWordSheet: View {
 
     private static let toolPrefix = "tool:"
 
-    /// Ba từ điển offline + Siri + mỗi TTS tiện ích đã cài (theo tên).
+    /// Bốn từ điển offline + Siri + mỗi TTS tiện ích đã cài (theo tên).
     private static func destinationChoices() -> [SaveChoicePopup.Choice] {
         var choices: [SaveChoicePopup.Choice] = [
             .init(
@@ -201,6 +203,7 @@ struct AddWordSheet: View {
             .init(id: "nghiTTS", title: "NghiTTS", detail: "Từ điển phiên âm của giọng NghiTTS"),
             .init(id: "vieNeu", title: "VieNeu-TTS", detail: "Từ điển của giọng VieNeu (cả tên Nhật)"),
             .init(id: "vtts", title: "vtts", detail: "Từ điển của giọng vtts"),
+            .init(id: "viPocket", title: "ViPocket", detail: "Từ điển của giọng ViPocket"),
             .init(id: toolPrefix + TTSJapaneseTransliterationSettings.siriTool, title: "Siri", detail: "Từ điển riêng của Siri")
         ]
         let extensions = ExtensionLibraryRepository.shared.installed
@@ -217,6 +220,7 @@ struct AddWordSheet: View {
         case "nghiTTS": return .nghiTTS
         case "vieNeu": return .vieNeu
         case "vtts": return .vtts
+        case "viPocket": return .viPocket
         default:
             guard id.hasPrefix(toolPrefix) else { return nil }
             return .tool(String(id.dropFirst(toolPrefix.count)))
@@ -230,11 +234,13 @@ struct AddWordSheet: View {
         case .nghiTTS: return "nghiTTS"
         case .vieNeu: return "vieNeu"
         case .vtts: return "vtts"
+        case .viPocket: return "viPocket"
         case .tool(let tool): return Self.toolPrefix + tool
         case .chooseAtSave:
             switch TTSManager.shared.tool {
             case TTSJapaneseTransliterationSettings.vieNeuTool: return "vieNeu"
             case TTSJapaneseTransliterationSettings.vttsTool: return "vtts"
+            case TTSManager.ViPocketSettings.tool: return "viPocket"
             case let tool where TTSToolPhoneticDictionary.supports(tool): return Self.toolPrefix + tool
             default: return "nghiTTS"
             }

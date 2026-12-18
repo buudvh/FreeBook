@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1381] - 2026-12-19
+
+### feat: ViPocket đủ đường từ điển phiên âm riêng + vá lỗi model, dung lượng, huỷ tổng hợp
+
+- Anh Bửu nêu đích danh: bôi đen một từ trong truyện › **Phiên âm** chưa lưu được vào từ điển riêng ViPocket (popup Lưu không có mục ViPocket, trình đọc đang là ViPocket lại tích sẵn NghiTTS), và chưa có màn sửa từ điển riêng. Nay đủ đường như vtts: `PhoneticDictionaryWriter.Target.viPocket`, mục đích lưu "ViPocket" sau vtts + tích sẵn khi trình đọc đang dùng là ViPocket, màn `ViPocketPhoneticDictionaryView` (tìm, nạp 100/lượt, chạm sửa, xoá/vuốt, "+", Nhập/Xuất/Xoá tất cả, công tắc Áp dụng đầu trang) mở từ hàng "Từ điển phiên âm ViPocket · Bật ›" ở Cài đặt TTS + Giọng dự phòng, nhập file `PhoneticDictionaryImporter.importViPocket`, chip gợi ý badge VIP (nhấn giữ xoá đúng kho) ở sheet Thêm từ / Sửa từ.
+- Cách đọc từ điển ViPocket không còn chèn nguyên văn: qua bước mã hoá engine (gỡ gạch nối âm tiết Việt, đơn vị công nghệ, sound-tag, gấp macron āīūēō như VieNeu) và chữ số trong cách đọc chuẩn hoá số — trước đây tokenizer bỏ cả token có gạch nối/chữ số nên cách đọc tự thêm không nghe được. Đoạn rỗng sau pipeline (chỉ sound-tag/URL/ký hiệu) trả im lặng như Piper thay vì tổng hợp dấu chấm.
+- `sea_g2p.bin` dùng chung: xoá VieNeu Nano giữ file khi còn model ViPocket đúng kích thước; lượt tải ViPocket tính vào `isVieNeuBusy` (xếp hàng + chặn xoá dữ liệu VieNeu giữa lượt). Model/`sea_g2p.bin` sai kích thước thì tải lại (predicate chung `needsModelDownload`/`needsG2PDownload` cho nhãn dung lượng lẫn lượt tải), file fp16/int8 cũ dọn ở mốc warm-up khi fp32 đã đủ. Xoá model ViPocket: đang đọc bằng ViPocket (chính/dự phòng) thì dừng phiên, chờ nhả session ngoài main rồi mới xoá file, bỏ tiếng đệm. Lỗi thiếu bộ phiên âm gọi đúng tên `dictionaryMissing` thay vì báo thiếu model.
+- Huỷ giữa chừng cắt được lượt tổng hợp: bỏ `Task.detached` trong `ViPocketTTSService` (detached không thừa hưởng huỷ), chạy thẳng trên task coordinator như vtts, kiểm huỷ giữa chunk; nhả session xếp ngoài main không chặn UI. Khoá tổng hợp gắn `vipocket-fp32`. Hàng tóm tắt giọng tự cập nhật khi tải/xoá nền. Màn Dung lượng có dòng "ViPocket · model" (`TTS/ViPocket`), nhãn từ điển thêm ViPocket. Chữ help âm lượng/tốc độ/sheet chọn giọng nêu ViPocket và sea_g2p.bin 62,8 MB khi máy chưa có.
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA trên main; chưa thử trên iPhone thật (bôi đen thêm phiên âm, màn từ điển, xoá model lúc đang đọc).
+
 ## [1.3.1380] - 2026-12-19
 
 ### feat: gộp ViPocket fp32 vào main, model tải từ kho dữ liệu app
@@ -308,24 +318,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - Kết quả `browser.callJs` vẫn là chuỗi nguyên thuỷ (6 file tiện ích của anh `JSON.parse` / `String(...)` kết quả), nhưng gọi được `.text()`, `.html()`, `.select()`, `.selectFirst()` như HtmlElement theo hợp đồng: getter trên String.prototype chỉ trả hàm với chuỗi trùng một trong 32 kết quả `callJs` gần nhất, mọi chuỗi khác vẫn thấy `undefined`; tiện ích tự gán `String.prototype.text` thì bản của tiện ích thắng.
 - `browser.getVariable(tên)` đọc kho biến của trình duyệt (trước: `callJs(tên, 0)`); trang ghi vào kho bằng `_callNativeFunction(JSON.stringify(['putVariable', tên, giá trị]))`; kho xoá mỗi lần launch / launchAsync / loadHtml, chưa có ⇒ `undefined`. Chỉ cài cho `Engine.newBrowser` (browser dự phòng `fetch` và Legado không có); hàm không ghi đè / xoá được. Code mới ở `WebViewLoader+Contract`, `WebPageVariableStore`, `BrowserBlockList`, `JSExecutor+HiddenBrowser`.
 - Đợt rà hợp đồng tiện ích 2026-12-16 (anh Bửu duyệt). Chưa build (máy Windows), chưa thử trên máy — ChillAudio TTS giờ chạy với UA Chrome máy tính nó tự đặt, cần nghe thử lại.
-
-## [1.3.1351] - 2026-12-15
-
-### fix: fetch của tiện ích đúng hợp đồng (header, bảng mã, json, lỗi mạng 504, Script.execute riêng)
-
-- `options.headers` có giá trị số / bool ⇒ đổi thành chữ (`1` → "1", `true` → "true"); `null` / `undefined` / object chỉ bỏ header đó. Trước đây một giá trị không phải chữ làm ép kiểu cả từ điển thất bại ⇒ không gửi header nào (`JSExecutor.fetchHeaderFields`).
-- `Http` builder: một hàm `headers` duy nhất (có tham số ⇒ gộp header, trả builder; không tham số ⇒ chạy request, trả header phản hồi). Trước có hai khoá `headers`, bản sau đè ⇒ `Http.get(url).headers({...}).string()` gửi request ngay và gãy chuỗi lệnh. Thêm `.timeout(ms)` và `.queries({...})` (luôn vào URL) để chuỗi mẫu của hợp đồng chạy được; `params` giữ cách cũ.
-- `response.header(name)` không có header ⇒ `""` (trước `null`), tra không phân biệt hoa thường; `headers.get` cùng nghĩa.
-- `res.headers` khoá viết thường theo hợp đồng; khoá viết như máy chủ gửi (`Content-Type`) và `get` là thuộc tính không liệt kê ⇒ code cũ đọc `headers["Content-Type"]` vẫn chạy, `JSON.stringify` / `for…in` chỉ thấy khoá viết thường.
-- `text()` / `html()` giải theo `charset` của `Content-Type` khi giải chặt được (khai một byte mà thân là UTF-8 hợp lệ ⇒ UTF-8); không có `charset` hoặc giải hỏng ⇒ đoán như cũ (`JSFetchBodyDecoder`).
-- `text(charset)` / `html(charset)`: bảng tên đầy đủ (bảng của app + IANA hệ thống, họ GBK = GB18030), giải lossy thay vì trả rỗng cả bài khi sai một byte; tên lạ ⇒ đoán như `text()`.
-- `json()` thân rỗng ⇒ ném lỗi theo hợp đồng (trước ra `{}`).
-- Không tới được máy chủ (URL hỏng, lỗi mạng, hết giờ) ⇒ `status: 504`, `ok: false`, `url: ""`, lý do giữ ở `statusText` (trước 400 / 500 / 408). Tự thử lại bằng browser ẩn và nút "Mở link lỗi" giữ nguyên điều kiện.
-- `Script.execute(source, fn, input)` chạy trong `JSContext` riêng (cùng VM, không có helper lõi), tra hàm bằng biểu thức nên thấy cả `const` / `let` / `class`, không đè biến toàn cục của tiện ích (`JSExecutor+IsolatedScript`). Tham số đầu là tên file (`x.js` / chuỗi ngắn) hoặc không phải chuỗi ⇒ giữ đường cũ trong context tiện ích.
-- `text()` / `html()`: header khai bảng mã khác UTF-8 (GBK, Big5, Latin-1, CP125x…, trừ UTF-16/32) mà thân là UTF-8 hợp lệ có byte ngoài ASCII ⇒ đọc UTF-8 như bản đoán cũ. Trước sửa này, JSON UTF-8 dưới header `charset=gbk` khai sai bị GB18030 giải chặt thành chữ sai (cặp byte UTF-8 hợp lệ trong GB18030); giờ mọi thân trước đây ra UTF-8 vẫn ra UTF-8, chỉ thân không phải UTF-8 mới giải theo header.
-- `text()` / `html()`: header khai bảng mã một byte (ISO-8859-*, windows-125x, ASCII…) mà thân có byte ngoài ASCII và không phải UTF-8 ⇒ đoán như cũ (ra GB18030), không nhận Latin-1. Giải chặt một byte không bao giờ hỏng nên trước sửa này trang GBK / Big5 khai `ISO-8859-1` (mặc định Tomcat / Java) ra chữ hỏng.
-- Header khai UTF-16/32 mà thân không có byte 0 và là UTF-8 hợp lệ ⇒ đọc UTF-8.
-- `Script.execute`: engine riêng ném `ReferenceError` hoặc không thấy hàm (mã cào từ trang dùng `atob` / `console` / biến của tiện ích, vd `fuzzySign` của wikidich) ⇒ log `⚠️ [Script.execute] thiếu <tên> trong engine riêng ⇒ chạy lại kiểu cũ` rồi chạy lại bằng `eval` trong context tiện ích như bản cũ.
-- `Script.execute` lỗi khác trong engine riêng ⇒ log `❌` kèm chữ lỗi, dòng, cột, stack và báo trace debug (`emitDebugException`), rồi ném như cũ (wrapper không ghi lại dòng `❌` lần nữa).
-- `response.header("get")` / `headers.get("get")` trả `""` thay vì chính hàm `get` gắn trên map: chỉ trả giá trị là chuỗi.
-- Đợt rà hợp đồng tiện ích 2026-12-16 (anh Bửu duyệt nhóm 1 + mục chọn thêm). Chưa build (máy Windows), chưa thử trên máy.

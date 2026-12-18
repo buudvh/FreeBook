@@ -7,8 +7,8 @@ import SwiftUI
 ///   "Phiên âm tiếng Nhật" (chung Nano và Turbo), "Đọc chậm đoạn có tên" (Nano, `VieNeuNameFrameBoost`), từ điển tiếng Nhật
 ///   (một hàng cao cố định: đã tải ⇒ lối vào, chưa tải ⇒ "Chưa tải · Tải", `VieNeuJapaneseDictionaryRow`);
 /// - NghiTTS: từ điển phiên âm cá nhân, tiền xử lý & ngắt nghỉ, "Phiên âm tiếng Nhật";
-/// - vtts / Siri / TTS tiện ích: hàng gộp "Từ điển phiên âm … · Bật ›" (công tắc Áp dụng ở đầu trang từ điển) + "Phiên âm
-///   tiếng Nhật".
+/// - vtts / ViPocket / Siri / TTS tiện ích: hàng gộp "Từ điển phiên âm … · Bật ›" (công tắc Áp dụng ở đầu trang từ điển)
+///   + "Phiên âm tiếng Nhật".
 ///
 /// Đặt **bên trong** một `Section` (mỗi view con là một hàng). Các công tắc đổi chữ đưa vào engine nằm trong
 /// `TTSSettingsSnapshot` + fingerprint giọng dự phòng ⇒ đổi rồi đóng Cài đặt là dựng lại đoạn.
@@ -16,7 +16,6 @@ struct TTSReaderPronunciationRows: View {
     /// `TTSManager.tool` của trình đọc — màn Giọng dự phòng truyền `rawValue` của engine dự phòng (trùng tên tool).
     let tool: String
     @ObservedObject var vieNeuFlags: VieNeuJapaneseFlags
-    @AppStorage(ViPocketPhoneticDictionary.enabledKey) private var viPocketDictionaryEnabled = true
 
     init(tool: String, vieNeuFlags: VieNeuJapaneseFlags) {
         self.tool = tool
@@ -53,11 +52,10 @@ struct TTSReaderPronunciationRows: View {
             }
             TTSJapaneseTransliterationRow(tool: tool, showsIcon: true)
         } else if tool == TTSManager.ViPocketSettings.tool {
-            // Từ điển phiên âm ViPocket — công tắc Áp dụng; màn sửa từ điển riêng để sau.
-            Toggle(isOn: $viPocketDictionaryEnabled) {
-                TTSSettingsIconLabel("Từ điển phiên âm ViPocket", icon: .system("book.closed"))
+            // Từ điển phiên âm ViPocket — khoá `ViPocketPhoneticDictionary.enabledKey`, mặc định bật.
+            TTSPhoneticDictionaryLinkRow("Từ điển phiên âm ViPocket", isEnabled: { ViPocketPhoneticDictionary.isEnabled }) {
+                ViPocketPhoneticDictionaryView(showsApplyToggle: true)
             }
-            .accessibilityLabel("Áp dụng từ điển phiên âm ViPocket")
             TTSJapaneseTransliterationRow(tool: tool, showsIcon: true)
         } else {
             // Siri / TTS tiện ích: từ điển phiên âm riêng (1.3.1211). `.id` ⇒ đổi trình đọc là dựng lại hàng.
@@ -84,7 +82,8 @@ struct TTSReaderPronunciationRows: View {
         case TTSManager.ViPocketSettings.tool:
             return [
                 viPocketDictionaryHelp,
-                TTSJapaneseTransliterationRow.helpParagraph(forTool: tool)
+                TTSJapaneseTransliterationRow.helpParagraph(forTool: tool),
+                TTSPhoneticDictionaryLinkRow<EmptyView>.switchNote
             ]
         case TTSManager.VttsSettings.tool:
             return [
@@ -106,7 +105,7 @@ struct TTSReaderPronunciationRows: View {
 
 
     static let viPocketDictionaryHelp: LocalizedStringKey =
-        "**Từ điển phiên âm ViPocket**: từ gốc → cách đọc tiếng Việt, riêng cho ViPocket. Thêm nhanh qua từ điển chung \"Tất cả trình đọc\" (bôi đen một từ trong truyện › **Phiên âm**); màn sửa từ điển riêng để sau."
+        "**Từ điển phiên âm ViPocket**: từ gốc → cách đọc tiếng Việt, riêng cho ViPocket (không đụng từ điển NghiTTS / VieNeu / vtts). Áp trước \"Phiên âm tiếng Nhật\" nên mục anh tự thêm luôn thắng. Thêm nhanh: bôi đen một từ trong truyện › **Phiên âm** › **Lưu vào ViPocket**."
 
     /// Câu giải thích từ điển phiên âm vtts (1.3.1041).
     static let vttsDictionaryHelp: LocalizedStringKey =

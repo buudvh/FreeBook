@@ -32,14 +32,37 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
     let textProfile: OfflineTTSTextProfile = .viPocket
 
     func prepare(voice: String) async throws {
-        try await Task.detached(priority: .userInitiated) { [engine] in
-            try engine.prepare()
-        }.value
+        // Mốc warm-up (khởi động / chọn trình đọc / tải xong): fp32 đã đủ mà file fp16/int8 cũ còn
+        // sót (vd chép máy, tải bản mới ngoài app) thì dọn luôn, không chờ lượt tải kế tiếp.
+        if ViPocketModelStore.isModelFileValid {
+            ViPocketModelStore.removeLegacyModel()
+        }
+        // Nạp session là việc đồng bộ nặng và có caller thừa hưởng MainActor (nạp sẵn giọng dự
+        // phòng) ⇒ đưa ra hàng đợi nền, không `Task.detached` (huỷ không truyền vào detached).
+        // Huỷ giữa lúc nạp: chờ nạp xong (có giới hạn) rồi ném CancellationError ở chốt dưới.
+        try Task.checkCancellation()
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            DispatchQueue.global(qos: .userInitiated).async { [engine] in
+                do {
+                    try engine.prepare()
+                    continuation.resume()
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+        try Task.checkCancellation()
     }
 
     /// Nhả session + từ điển khi trình đọc rời ViPocket (và không làm giọng dự phòng).
+    /// Không chặn main — xem `ViPocketEngine.release()`.
     func releaseRuntime() {
         engine.release()
+    }
+
+    /// Chờ nhả session xong rồi mới trả — đường xoá file model dùng bản này.
+    func releaseRuntimeAndWait() async {
+        await engine.releaseAndWait()
     }
 
     func synthesize(
@@ -100,16 +123,23 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
     ) async throws -> PiperSynthesisPayload {
         if PiperTTSService.isUnspeakable(text) { return Self.silencePayload(text: text) }
         guard isAvailable else {
-            AppLogger.shared.log("❌ [ViPocket] Chưa tải đủ model + sea_g2p.bin")
-            throw ViPocketEngine.Failure.modelMissing
+            // Gọi đúng tên thứ thiếu: model đủ mà sea_g2p.bin thiếu / sai kích thước là lỗi bộ phiên âm.
+            let failure: ViPocketEngine.Failure = ViPocketModelStore.isModelFileValid
+                ? .dictionaryMissing : .modelMissing
+            AppLogger.shared.log("❌ [ViPocket] Chưa tải đủ: \(failure.localizedDescription)")
+            throw failure
         }
         let prepared = await OfflineTTSTextPipeline.prepare(text, profile: textProfile)
         try Task.checkCancellation()
+        // Đoạn rỗng sau pipeline (chỉ sound-tag / URL / ký hiệu) ⇒ im lặng như Piper, không tổng
+        // hợp dấu chấm mặc định của phonemizer.
+        if PiperTTSService.isUnspeakable(prepared.text) { return Self.silencePayload(text: text) }
 
         let started = ProcessInfo.processInfo.systemUptime
-        let output = try await Task.detached(priority: .userInitiated) { [engine] in
-            try engine.synthesize(prepared: prepared, speed: speed)
-        }.value
+        // Không `Task.detached`: detached không thừa hưởng huỷ của lượt tổng hợp nên bấm dừng /
+        // tạm dừng vẫn chạy hết đoạn (nóng máy, chặn hàng đợi coordinator). Chạy thẳng trên task
+        // của coordinator như vtts — `Task.checkCancellation()` giữa chunk trong engine cắt được.
+        let output = try engine.synthesize(prepared: prepared, speed: speed)
         let sampleRate = ViPocketModelStore.sampleRate
         let pause = VieNeuTTSEngine.pauseSeconds(for: boundaryKind) / speed
         var samples = output.samples

@@ -103,7 +103,7 @@ struct TTSSpeedPopup: View {
                 accessibilityLabel: "Giải thích tốc độ phát",
                 paragraphs: [
                     "Cùng một giá trị với **Tốc độ** ở Cài đặt TTS — đổi ở đây là đổi ở đó.",
-                    "Đọc bằng file âm thanh (VieNeu, NghiTTS, vtts, tiện ích) đổi ngay ở đoạn đang phát; Siri đổi từ đoạn kế tiếp.",
+                    "Đọc bằng file âm thanh (VieNeu, NghiTTS, vtts, ViPocket, tiện ích) đổi ngay ở đoạn đang phát; Siri đổi từ đoạn kế tiếp.",
                     "VieNeu Nano: tốc độ nghe = tốc độ tổng hợp × tốc độ phát. Nhanh quá (Nano trên khoảng 2,7×, Turbo trên 2,0×) máy có thể đọc không kịp, hụt tiếng."
                 ]
             )

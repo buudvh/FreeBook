@@ -41,7 +41,11 @@ internal enum TTSSynthesisIdentity {
         // `vieneu` có hai model (Nano / Turbo) dưới cùng một `tool` ⇒ gắn model vào tên engine **tại đây** (một chỗ cho
         // mọi nơi tính khoá: refill, prefetch chương kế, prefix chương kế). Thiếu nó thì đổi model vẫn trúng audio cũ của
         // model kia. Nano giữ nguyên `"vieneu"` nên khoá cũ không đổi.
-        appendString(VieNeuModelChoice.synthesisEngineIdentity(forEngine: engine, voice: voice, text: finalText))
+        // ViPocket gắn phiên bản model (`vipocket-fp32`, khuôn VieNeu Turbo): đổi độ chính xác model
+        // là đổi tiếng, khoá cũ không được phát lại. Tiền tố trùng khoá mặc định của service.
+        appendString(engine == ViPocketModelStore.tool
+            ? "vipocket-fp32"
+            : VieNeuModelChoice.synthesisEngineIdentity(forEngine: engine, voice: voice, text: finalText))
         appendString(voice)
 
         // Ô cũ của cao độ Google TTS (đã gỡ — `GoogleTTSRetirement`): giữ số 0 để khoá của mọi engine còn lại không đổi.

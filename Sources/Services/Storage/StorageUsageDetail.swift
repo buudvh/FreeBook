@@ -17,6 +17,8 @@ public struct StorageUsageDetail: Sendable, Codable, Identifiable {
         /// `TTS/Vtts` — giọng vtts tự nhập (`VttsImportedVoiceRepository`, 1.3.1043) + `TTS/VttsDownloads` — giọng vtts tải
         /// thêm (`VttsVoiceDownloadRepository`, 1.3.1304). Giữ tên case cũ: snapshot đã lưu giải được.
         case vttsVoices
+        /// `TTS/ViPocket` — model ViPocket fp32 tải về (một giọng cố định).
+        case viPocket
         case ttsDictionaries
         case ttsJunk
         case ttsOther
@@ -28,7 +30,7 @@ public struct StorageUsageDetail: Sendable, Codable, Identifiable {
 
         public var category: StorageUsageCategory {
             switch self {
-            case .vieNeuNano, .vieNeuNanoCoreML, .vieNeuTurbo, .clonedVoices, .nghiTTS, .vttsVoices, .ttsDictionaries,
+            case .vieNeuNano, .vieNeuNanoCoreML, .vieNeuTurbo, .clonedVoices, .nghiTTS, .vttsVoices, .viPocket, .ttsDictionaries,
                  .ttsJunk, .ttsOther:
                 return .tts
             case .temporary, .systemCaches, .webData, .unknown:
@@ -68,8 +70,10 @@ public struct StorageUsageDetail: Sendable, Codable, Identifiable {
         case .vttsVoices:
             if let count, count > 0 { return "vtts · \(count) giọng tải thêm, tự nhập" }
             return "vtts · giọng tải thêm, tự nhập"
+        case .viPocket:
+            return "ViPocket · model"
         case .ttsDictionaries:
-            return "Từ điển phiên âm (NghiTTS, VieNeu, vtts)"
+            return "Từ điển phiên âm (NghiTTS, VieNeu, vtts, ViPocket)"
         case .ttsJunk:
             return "Không còn dùng · dọn ở Dọn rác"
         case .ttsOther:

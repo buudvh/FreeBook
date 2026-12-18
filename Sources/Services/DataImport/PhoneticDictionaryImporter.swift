@@ -1,6 +1,6 @@
 import Foundation
 
-/// Nhập file vào ba **từ điển phiên âm** (NghiTTS, VieNeu-TTS, vtts — 1.3.1041) theo ba `DataImportMode` (popup chọn cách
+/// Nhập file vào bốn **từ điển phiên âm** (NghiTTS, VieNeu-TTS, vtts — 1.3.1041, ViPocket) theo ba `DataImportMode` (popup chọn cách
 /// nhập).
 ///
 /// Đặt ngoài `Services/TTS/` có chủ ý: chỉ gọi API công khai của hai kho (`TextPreprocessor.replaceAllWords`,
@@ -11,6 +11,7 @@ import Foundation
 ///   nhập cũ ghi khoá .plist / .json nguyên văn ⇒ khoá có chữ hoa là mục chết và "Gộp" sẽ tạo mục trùng.
 /// - VieNeu: `VieNeuJapaneseDictionary.normalizedKey` (cùng hàm, giữ dấu tiếng Việt); mục khoá / cách đọc rỗng bị bỏ.
 /// - vtts: `VttsPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
+/// - ViPocket: `ViPocketPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
 enum PhoneticDictionaryImporter {
     enum Failure: LocalizedError {
         case empty
@@ -70,6 +71,23 @@ enum PhoneticDictionaryImporter {
         let current = await VttsPhoneticDictionary.shared.all()
         let merged = KeyedImportMerger.merge(existing: current, imported: incoming, mode: mode)
         try await VttsPhoneticDictionary.shared.replaceAll(merged.values)
+        return merged.summary
+    }
+
+    /// Nhập vào từ điển ViPocket. `fileWords` là bảng vừa đọc từ file (chưa chuẩn hoá khoá).
+    static func importViPocket(_ fileWords: [String: String], mode: DataImportMode) async throws -> KeyedImportSummary {
+        var incoming: [String: String] = [:]
+        for (rawKey, rawValue) in fileWords {
+            let key = ViPocketPhoneticDictionary.normalizedKey(rawKey)
+            let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !key.isEmpty, !value.isEmpty else { continue }
+            incoming[key] = value
+        }
+        guard !incoming.isEmpty else { throw Failure.empty }
+
+        let current = await ViPocketPhoneticDictionary.shared.all()
+        let merged = KeyedImportMerger.merge(existing: current, imported: incoming, mode: mode)
+        try await ViPocketPhoneticDictionary.shared.replaceAll(merged.values)
         return merged.summary
     }
 

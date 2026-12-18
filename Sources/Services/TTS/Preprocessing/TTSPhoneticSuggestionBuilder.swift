@@ -45,6 +45,7 @@ public enum TTSPhoneticSuggestionBuilder {
         nghiTTSHit: String?,
         vieNeuHit: String?,
         vttsHit: String? = nil,
+        viPocketHit: String? = nil,
         toolHits: [TTSToolPhoneticDictionary.Hit] = [],
         includeEnglish: Bool = true
     ) -> [TTSPhoneticSuggestion] {
@@ -75,6 +76,9 @@ public enum TTSPhoneticSuggestionBuilder {
         if let vttsHit, !vttsHit.isEmpty {
             append(vttsHit, .vttsLibrary, isChoice: true)
         }
+        if let viPocketHit, !viPocketHit.isEmpty {
+            append(viPocketHit, .viPocketLibrary, isChoice: true)
+        }
         // Từ điển riêng của Siri / TTS tiện ích (1.3.1212) — mỗi trình đọc một chip, badge theo trình đọc.
         for hit in toolHits {
             let text = stripSyllableDashes(hit.reading)
@@ -86,7 +90,7 @@ public enum TTSPhoneticSuggestionBuilder {
             ))
         }
         let hasLibrary = !(nghiTTSHit ?? "").isEmpty || !(vieNeuHit ?? "").isEmpty || !(vttsHit ?? "").isEmpty
-            || !toolHits.isEmpty
+            || !(viPocketHit ?? "").isEmpty || !toolHits.isEmpty
 
         // Khoá đã gấp dấu ⇒ báo riêng nguyên âm dài của từ gốc ("Mangekyō", 1.3.1136).
         let isJapanese = ForeignScriptClassifier.isJapaneseRomaji(

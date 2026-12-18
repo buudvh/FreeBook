@@ -191,6 +191,16 @@ final class VieNeuModelStore {
             let shared = Set(["sea_g2p.bin"] + Self.turboCloneGraphNames)
             names.removeAll { shared.contains($0) }
         }
+        // `sea_g2p.bin` còn dùng chung với **ViPocket**: máy còn model ViPocket đúng kích thước thì giữ
+        // lại, xoá đi là ViPocket hỏng ngầm. Kiểm file trực tiếp `TTS/ViPocket/…` (rootURL là
+        // `TTS/VieNeu`) — không dựng `ViPocketModelStore` (nó dựng ngược kho này cho `g2pURL`).
+        let viPocketModel = rootURL.deletingLastPathComponent()
+            .appendingPathComponent("ViPocket", isDirectory: true)
+            .appendingPathComponent(ViPocketModelStore.modelFileName)
+        let viPocketBytes = (try? viPocketModel.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? -1
+        if Int64(viPocketBytes) == ViPocketModelStore.modelByteCount {
+            names.removeAll { $0 == "sea_g2p.bin" }
+        }
         return Array(Set(names))
     }
 

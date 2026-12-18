@@ -38,10 +38,9 @@ final class ViPocketEngine: @unchecked Sendable {
         defer { lock.unlock() }
         if session != nil, phonemizer != nil { return }
         guard ViPocketModelStore.isInstalled else {
-            let modelExists = (try? ViPocketModelStore.modelURL()).map {
-                FileManager.default.fileExists(atPath: $0.path)
-            } ?? false
-            throw modelExists ? Failure.dictionaryMissing : Failure.modelMissing
+            // Gọi đúng tên thứ thiếu / sai kích thước: model chưa đủ ⇒ modelMissing (kể cả khi
+            // sea_g2p.bin cũng thiếu); model đủ mà bộ phiên âm thiếu / sai kích thước ⇒ dictionaryMissing.
+            throw ViPocketModelStore.isModelFileValid ? Failure.dictionaryMissing : Failure.modelMissing
         }
         let started = ProcessInfo.processInfo.systemUptime
         let env = try ORTEnv(loggingLevel: .warning)
@@ -76,8 +75,25 @@ final class ViPocketEngine: @unchecked Sendable {
         ))
     }
 
-    /// Nhả session + từ điển (trình đọc rời ViPocket và không làm giọng dự phòng).
+    /// Nhả session + từ điển (trình đọc rời ViPocket và không làm giọng dự phòng). **Không chặn
+    /// người gọi**: lượt tổng hợp đang chạy giữ `lock` tới hết chunk, chờ nó trên main là đứng UI
+    /// (khuôn `VttsRuntime.releaseAll`) ⇒ việc nhả xếp ngoài main, chờ lượt đó xong mới nhả.
     func release() {
+        DispatchQueue.global(qos: .utility).async { [self] in releaseLocked() }
+    }
+
+    /// Như `release()` nhưng chờ nhả xong — đường xoá file model phải chờ, không xoá dưới chân
+    /// session đang nạp / đang chạy.
+    func releaseAndWait() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async { [self] in
+                releaseLocked()
+                continuation.resume()
+            }
+        }
+    }
+
+    private func releaseLocked() {
         lock.lock()
         defer { lock.unlock() }
         session = nil

@@ -57,26 +57,31 @@ enum ViPocketModelStore {
         try VieNeuModelStore().url(for: "sea_g2p.bin")
     }
 
-    /// Đủ file để đọc chưa: model đúng kích thước + `sea_g2p.bin` có mặt. Chỉ kiểm file ⇒ gọi được từ main.
-    static var isInstalled: Bool {
-        guard let model = try? modelURL(), let g2p = try? g2pURL() else { return false }
-        let size = (try? model.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        return Int64(size) == modelByteCount
-            && FileManager.default.fileExists(atPath: g2p.path)
+    /// Kích thước ghim của `sea_g2p.bin` dùng chung (bảng của VieNeu — một nguồn sự thật).
+    static var g2pByteCount: Int64 { VieNeuModelStore.fileByteCounts["sea_g2p.bin"] ?? 0 }
+
+    private static func byteCount(of url: URL?) -> Int64 {
+        guard let url else { return -1 }
+        return Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? -1)
     }
 
-    /// Dung lượng sẽ tải thêm (model + `sea_g2p.bin` nếu chưa có) — nhãn nút tải nói trước.
+    /// Model fp32 trên đĩa **đúng kích thước ghim** chưa. File sai kích thước (tải dở, chép hỏng) coi như
+    /// chưa có ⇒ đường tải tải lại thay vì kẹt "đã có file" mà không đọc được.
+    static var isModelFileValid: Bool { byteCount(of: try? modelURL()) == modelByteCount }
+
+    /// `sea_g2p.bin` trên đĩa đúng kích thước ghim chưa (cùng luật sai-kích-thước-thì-tải-lại).
+    static var isG2PFileValid: Bool { byteCount(of: try? g2pURL()) == g2pByteCount }
+
+    /// Cần tải model / `sea_g2p.bin` không — predicate chung cho nhãn dung lượng lẫn lượt tải thật.
+    static var needsModelDownload: Bool { !isModelFileValid }
+    static var needsG2PDownload: Bool { !isG2PFileValid }
+
+    /// Đủ file để đọc chưa: model + `sea_g2p.bin` đều đúng kích thước. Chỉ kiểm file ⇒ gọi được từ main.
+    static var isInstalled: Bool { isModelFileValid && isG2PFileValid }
+
+    /// Dung lượng sẽ tải thêm (model + `sea_g2p.bin` nếu thiếu / sai kích thước) — nhãn nút tải nói trước.
     static var missingByteCount: Int64 {
-        var total: Int64 = 0
-        if let model = try? modelURL(),
-           !FileManager.default.fileExists(atPath: model.path) {
-            total += modelByteCount
-        }
-        if let g2p = try? g2pURL(),
-           !FileManager.default.fileExists(atPath: g2p.path) {
-            total += VieNeuModelStore.fileByteCounts["sea_g2p.bin"] ?? 0
-        }
-        return total
+        (needsModelDownload ? modelByteCount : 0) + (needsG2PDownload ? g2pByteCount : 0)
     }
 
     /// Xoá model ViPocket (cả bản fp16/int8 cũ nếu còn). **Không** xoá `sea_g2p.bin` — VieNeu còn dùng chung.

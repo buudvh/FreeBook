@@ -29,9 +29,10 @@ enum ViPocketModelClient {
     static func prefetch(report: @escaping ByteProgress) async throws {
         let modelURL = try ViPocketModelStore.modelURL()
         let g2pURL = try ViPocketModelStore.g2pURL()
-        let needsModel = !FileManager.default.fileExists(atPath: modelURL.path)
-        let needsG2P = !FileManager.default.fileExists(atPath: g2pURL.path)
-        let g2pBytes = VieNeuModelStore.fileByteCounts["sea_g2p.bin"] ?? 0
+        // Sai kích thước cũng tải lại (predicate chung với nhãn dung lượng) — file tải dở không kẹt.
+        let needsModel = ViPocketModelStore.needsModelDownload
+        let needsG2P = ViPocketModelStore.needsG2PDownload
+        let g2pBytes = ViPocketModelStore.g2pByteCount
         let total = (needsModel ? ViPocketModelStore.modelByteCount : 0)
             + (needsG2P ? g2pBytes : 0)
         var completed: Int64 = 0
