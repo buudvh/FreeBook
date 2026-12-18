@@ -128,6 +128,8 @@ struct TTSFallbackVoiceSettingsView: View {
             TTSReaderVoiceSummaryRow(engine: .nghi) { voicePicker = .nghi }
         case .vtts:
             TTSReaderVoiceSummaryRow(engine: .vtts) { voicePicker = .vtts }
+        case .vipocket:
+            TTSReaderVoiceSummaryRow(engine: .vipocket) { voicePicker = .vipocket }
         }
     }
 
@@ -158,7 +160,7 @@ struct TTSFallbackVoiceSettingsView: View {
         switch engine {
         case .vieneu: return VieNeuSynthesisSpeedRow.helpParagraphs
         case .vtts: return VttsNativeSpeedSliderRow.helpParagraphs
-        case .nghitts: return []
+        case .nghitts, .vipocket: return []
         }
     }
 

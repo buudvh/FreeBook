@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1377] - 2026-12-18
+
+### feat: trình đọc offline ViPocket Việt–Anh — model VITS int8 12,3 MB tải về, một giọng cố định, 1 luồng ORT
+
+- Anh Bửu duyệt tích hợp ViPocket-TTS-v1 sau khi nghe thử và so hiệu năng/nhiệt với DongLao + VieNeu (ưu tiên không nóng máy): đo trên máy phát triển int8 1 luồng RTF 0,057, 0,057 CPU-giây/giây tiếng.
+- Trình đọc mới `tool = "vipocket"` trong menu Trình đọc (Cài đặt TTS) và Giọng dự phòng: `ViPocketTTSService` conform `LocalTTSEngine`, qua `PiperSynthesisCoordinator`, chữ qua `OfflineTTSTextPipeline` profile `.viPocket` (tiếng Anh đọc native từng từ, số đọc tiếng Việt, phiên âm tiếng Nhật riêng, từ điển phiên âm riêng `phien-am-vipocket.plist` + công tắc Áp dụng, bước mã hoá bù đơn vị công nghệ/tiền k/C++/sound-tag/gỡ gạch nối âm tiết Việt). Thêm vào cả cặp `isExtensionTool`/`isLocalEngine`, `localEngine`, khoá tốc độ/cao độ/giọng/chunk riêng, giọng theo truyện, âm lượng offline riêng, fingerprint dự phòng + `TTSSettingsSnapshot`.
+- Phonemizer port Swift từ frontend TS `vipocket-frontend-v1.0.1` (bản đi kèm model đã train): tra `sea_g2p.bin` dùng chung với VieNeu theo ngữ nghĩa common-trước + ép tiếng Anh homograph thanh phi-ngang (`SeaG2P+ViPocket`, không đụng đường VieNeu), adapt thanh điệu/phụ âm đầu, acronym/compound, chunk trần 240 phoneme/240 ký tự, encode vocab 84 token add_blank theo unicode scalar. Lệch có chủ đích: phoneme lạ bỏ + đếm log thay vì ném lỗi giữa chương; không trần 10.000 ký tự.
+- Engine ONNX int8+fp16, 1 luồng intra-op, tắt spinning, QoS userInitiated, scales `[0.667, 1/tốc độ, 0.45]`, tự đọc nhanh kẹp 1,0–2,0×, 24 kHz, kéo mức +7 dB ghìm đỉnh 0,95. Tải qua `ModelDownloadCenter` (đích `vipocket-model`, xếp hàng sau lượt VieNeu vì cùng ghi `sea_g2p.bin`, huỷ được), kiểm kích thước + SHA-256, sheet Giọng đọc có nút tải/huỷ/xoá model.
+- Nguồn model tạm tải thẳng kho gốc `mahpaoh/ViPocket-TTS-v1` tại commit ghim `5f68276d` vì file chưa có trong kho dữ liệu app `raikiri1498/TangCongCacData` và lượt này không có quyền ghi kho — lệch tạm thời khỏi quy ước 1.3.1256, cần chép vào `tts/vipocket/` rồi đổi URL + ghim commit kho.
+- Để sau: màn sửa từ điển phiên âm riêng + mục đích lưu "ViPocket" ở sheet thêm từ (từ điển chung vẫn áp), port frontend Rust v2.1 (số tiếng Anh), phân loại dung lượng riêng (thư mục `TTS/ViPocket` tạm vào nhóm Khác của TTS).
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` PASS và CI Build Unsigned IPA; chưa thử trên iPhone thật (tốc độ/nhiệt/mức tiếng/ngữ điệu truyện dài chưa chứng minh trên máy).
+
 ## [1.3.1376] - 2026-12-16
 
 ### feat: mục lục gọn — tên chương 14pt ở Reader và truyện tranh, chip nhỏ hơn, mục lục sheet nghe có ô tìm kèm nút đảo và viên số chương
@@ -326,25 +338,3 @@ Plan `Docs/Plans/2026-12-16-reels-short-feed.md` (anh Bửu duyệt 16/12), đ�
 - Giữ nguyên: "Hết N chương", dấu dừng cuối chương (phát tiếp sau khi dừng là sang chương kế), giao diện popup / sheet hẹn giờ.
 - Chỉ đọc code, chưa build (máy Windows), chưa thử trên máy.
 
-## [1.3.1347] - 2026-12-15
-
-### fix: rule dịch chỉ có token được áp dụng, lưu rule không hợp lệ báo lỗi thay vì "Đã lưu"
-
-- Anh Bửu: "Tôi muốn rule dịch chỉ có token không có ký tự cố định cũng được áp dụng. Ngoài ra có lỗi rule không hợp lệ không được lưu nhưng lại báo lưu thành công".
-- Rule chỉ có token (`<ho><vp> = {1} {0}`, `<START><n> = …`): `NO_LITERAL_ANCHOR` hạ từ lỗi nặng xuống cảnh báo ⇒ rule được nạp và áp. Engine vốn có danh sách "luôn thử" (`QuickTranslationLiteralIndex.alwaysTry`) cho rule không có chữ cố định nên không thêm cơ chế mới; rule kiểu này thử ở mọi vị trí ⇒ nhiều rule thì dịch chậm hơn (chưa đo trên máy).
-- Mẫu khớp được chuỗi rỗng (`<START>` đứng một mình, `(<n>)?`, mọi phần có `?`) thành lỗi nặng mới `ZERO_WIDTH_PATTERN`: matcher trả match dài 0 ⇒ nếu cho chạy, engine chèn bản dịch trước mọi chữ. Trước đây các mẫu này bị chặn nhờ `NO_LITERAL_ANCHOR`.
-- Rule chỉ có `<any>` vẫn bị chặn (`ANY_WITHOUT_LITERAL`, không đổi).
-- Lưu rule báo thành công dù rule bị bỏ: đường ghi file (`QuickTranslationRuleRecordStore.validRecords`) lặng lẽ bỏ dòng lỗi nặng (cần cho nhập file) rồi trả thành công. Nay `QuickTranslationRuleMutation` `.upsert` (lối lưu duy nhất của màn Sửa rule ở danh sách rule, panel Dịch Reader, truyện tranh) biên dịch riêng rule đó trước (`hardIssues`) ⇒ có lỗi nặng thì trả `.rejected`, không ghi. Màn Sửa rule giữ nguyên + dòng đỏ "Lưu thất bại: rule có lỗi …", toast "Rule không hợp lệ, chưa lưu — MÃ: lời" (bỏ "dòng 1" vì số dòng của bản biên dịch riêng không phải dòng file).
-- Trang Hướng dẫn viết rule (`QuickTranslationRuleGuide`) + `translation.md` sửa theo. Rule chỉ có token đã bị bỏ khỏi file ở lần lưu trước không tự hiện lại.
-- Chỉ đọc code, chưa build (máy Windows), chưa thử trên máy.
-
-## [1.3.1346] - 2026-12-15
-
-### fix: lọc name local — tên kiểu Latin chỉ bỏ tiền tố / hậu tố dài nhất, không cắt đôi danh xưng (梅婶婶 ra "Mem thẩm")
-
-- Anh Bửu gửi ảnh màn Sửa từ: 梅婶婶 ra "Mem thẩm" (nhãn "đoán") trong khi hàng Hậu báo ● 婶婶 · thẩm thẩm đang dùng; 贝集团 phía sau ra "Beset Đoàn".
-- Nguyên nhân: bước tên kiểu Latin (`LocalNameFilterProperNames.latinAffixed`) chạy trước bước danh xưng và đòi lõi ≥ 2 chữ nên chỉ thử hậu tố dài tới `số chữ − 2`. Name 3 chữ không bao giờ thử 婶婶, lùi về 婶 nằm trong nó ⇒ lõi 梅婶; bật "Nới" (½ số chữ là chữ phiên âm — 梅 có trong bảng) ⇒ mô hình đoán "Mem".
-- Sửa: mỗi phía chỉ thử mục **dài nhất** khớp (`longestMatchingLength`), không lùi về mục ngắn nằm trong nó; mục dài nhất để lõi < 2 chữ ⇒ phía đó coi như không có, name đi tiếp đường danh xưng / đuôi thường ⇒ "Mai thẩm thẩm".
-- `rulesVersion` 7 ⇒ 8: mọi gói name tạm ghép lại nghĩa một lần (nghĩa đã sửa tay giữ).
-- Bản Python tham chiếu (`name_meaning.py`, `latin_affixed`, bản cũ `name_meaning_before_longest_affix.py` — thư mục chỉ ở máy) sửa trước: 10 truyện × (Latin, Latin + Nới) — 1.887 hàng, 0 hàng đổi nghĩa; thử riêng 梅婶婶 / 贝集团 ⇒ không còn cắt đôi, 古赫密斯语 vẫn "cổ Hermes ngữ".
-- Chưa build tại chỗ (Windows), chưa thử trên máy.

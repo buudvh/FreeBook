@@ -65,6 +65,7 @@ final class TTSBookVoiceStore: @unchecked Sendable {
         case "nghitts": return "nghittsRate"
         case "vieneu": return "vieneuRate"
         case "vtts": return "vttsRate"
+        case "vipocket": return "vipocketRate"
         default: return "extRate_\(tool)"
         }
     }
@@ -76,6 +77,7 @@ final class TTSBookVoiceStore: @unchecked Sendable {
         case "nghitts": return ["nghittsVoice"]
         case "vieneu": return [VieNeuVoiceSelection.defaultsKey, VieNeuVoiceSelection.lastNanoVoiceKey]
         case "vtts": return ["vttsVoice"]
+        case "vipocket": return ["vipocketVoice"]
         default: return ["extVoice_\(tool)"]
         }
     }

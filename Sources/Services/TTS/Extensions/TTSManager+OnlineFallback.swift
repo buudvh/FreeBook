@@ -222,6 +222,9 @@ extension TTSManager {
             // Bản build thiếu dữ liệu vtts ⇒ `nil` ⇒ `engineUnavailable` ("vtts chưa sẵn sàng trên máy").
             guard VttsTTSService.shared.isAvailable else { return nil }
             return VttsTTSService.shared
+        case .vipocket:
+            guard ViPocketTTSService.shared.isAvailable else { return nil }
+            return ViPocketTTSService.shared
         }
     }
 
@@ -232,6 +235,7 @@ extension TTSManager {
         case .nghitts: return TTSOnlineFallbackSettings.nghiVoice
         case .vieneu: return effectiveVieNeuVoice()
         case .vtts: return storedVttsVoice
+        case .vipocket: return ViPocketModelStore.voiceID
         }
     }
 
@@ -265,7 +269,9 @@ extension TTSManager {
     func remotePlaybackRate(for index: Int) -> Double {
         guard let engine = onlineFallbackEngine(forChunk: index) else { return speed }
         let playback = TTSOnlineFallbackSettings.playbackSpeed(for: engine)
-        return engine == .vtts ? playback / Self.vttsSynthesisSpeed : playback
+        if engine == .vtts { return playback / Self.vttsSynthesisSpeed }
+        if engine == .vipocket { return playback / Self.viPocketSynthesisSpeed }
+        return playback
     }
 
     /// Tên trình đọc online cho toast / log: tên tiện ích.
@@ -284,6 +290,8 @@ extension TTSManager {
             return "\(engine.title) · \(name)"
         case .vtts:
             return "\(engine.title) · \(VttsVoice.resolvePlayable(storedVttsVoice).displayName)"
+        case .vipocket:
+            return "\(engine.title) · \(ViPocketModelStore.voiceName)"
         }
     }
 }

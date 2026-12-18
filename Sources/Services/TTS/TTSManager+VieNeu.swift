@@ -31,7 +31,7 @@ extension TTSManager {
     ///
     /// vtts (2026-11-20) được thêm vào **cùng lúc** ở đây và ở `isLocalEngine` — đúng bài học hai lỗi VieNeu kể trên.
     nonisolated static func isExtensionTool(_ tool: String) -> Bool {
-        tool != "system" && tool != "nghitts" && tool != "vieneu" && tool != "vtts"
+        tool != "system" && tool != "nghitts" && tool != "vieneu" && tool != "vtts" && tool != "vipocket"
     }
 
     /// `true` khi `tool` là engine chạy **trên máy** và đi chung đường phát của NghiTTS (queue + cửa sổ
@@ -57,7 +57,7 @@ extension TTSManager {
     /// gọi từ cả `MainActor` (View, `TTSManager`) lẫn ngoài (`TTSNextChapterPrefixSynthesizer`,
     /// `TTSNextChapterPrefixCache`).
     nonisolated static func isLocalEngine(_ tool: String) -> Bool {
-        tool == "nghitts" || tool == "vieneu" || tool == "vtts"
+        tool == "nghitts" || tool == "vieneu" || tool == "vtts" || tool == "vipocket"
     }
 
     /// Engine local đang chọn.
@@ -74,6 +74,7 @@ extension TTSManager {
     /// từng đoạn).
     internal var localEngine: (any LocalTTSEngine)? {
         if tool == VttsSettings.tool { return VttsTTSService.shared }
+        if tool == ViPocketSettings.tool { return ViPocketTTSService.shared }
         guard tool == "vieneu" else { return nghiTTSService }
         if VieNeuHybridRouting.context(voice: selectedVoice) != nil { return VieNeuHybridTTSService.shared }
         return VieNeuModelChoice.current == .turbo ? VieNeuTurboTTSService.shared : VieNeuTTSService.shared
@@ -173,6 +174,7 @@ extension TTSManager {
     /// Turbo **không** có tốc độ tổng hợp ⇒ 1,0 — nếu không thì tốc độ đã lưu của Nano lọt vào khoá tổng hợp của Turbo.
     nonisolated static func localSynthesisSpeed(forTool tool: String) -> Double {
         if tool == VttsSettings.tool { return vttsSynthesisSpeed }
+        if tool == ViPocketSettings.tool { return viPocketSynthesisSpeed }
         return tool == "vieneu" && VieNeuModelChoice.current == .nano ? vieNeuSynthesisSpeed : 1.0
     }
 
@@ -247,6 +249,10 @@ extension TTSManager {
             // Trùng `applyVttsParamsIfNeeded()`: 500 ký tự (1.3.1035), độ trễ 500 ms. Ngưỡng đệm dùng chung NghiTTS (không có hàng riêng).
             chunkLength = VttsSettings.defaultChunkLength
             prefetchDelayMs = 500
+        case ViPocketSettings.tool:
+            // Trùng `applyViPocketParamsIfNeeded()`: 500 ký tự, độ trễ 500 ms, ngưỡng đệm dùng chung NghiTTS.
+            chunkLength = ViPocketSettings.defaultChunkLength
+            prefetchDelayMs = 500
         case "system":
             chunkLength = 100
             prefetchDelayMs = 350
@@ -274,6 +280,7 @@ extension TTSManager {
         case "nghitts": key = "nghittsRate"
         case "vieneu": key = VieNeuSettingsKey.rate
         case VttsSettings.tool: key = VttsSettings.rateKey
+        case ViPocketSettings.tool: key = ViPocketSettings.rateKey
         default: key = "extRate_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -288,6 +295,7 @@ extension TTSManager {
         case "nghitts": key = "nghittsPitch"
         case "vieneu": key = VieNeuSettingsKey.pitch
         case VttsSettings.tool: key = VttsSettings.pitchKey
+        case ViPocketSettings.tool: key = ViPocketSettings.pitchKey
         default: key = "extPitch_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -312,6 +320,7 @@ extension TTSManager {
             AppLogger.shared.logTTSVerbose("[TTSRoute] persistVoice engine=vieneu chon=\(VieNeuVoiceSelection.stored.storageValue) value=\(value)")
             return
         case VttsSettings.tool: key = VttsSettings.voiceKey
+        case ViPocketSettings.tool: key = ViPocketSettings.voiceKey
         default: key = "extVoice_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)
@@ -327,6 +336,7 @@ extension TTSManager {
         case "nghitts": key = "nghittsChunk"
         case "vieneu": key = VieNeuSettingsKey.chunk
         case VttsSettings.tool: key = VttsSettings.chunkKey
+        case ViPocketSettings.tool: key = ViPocketSettings.chunkKey
         default: key = "extChunkUser_\(tool)"
         }
         UserDefaults.standard.set(value, forKey: key)

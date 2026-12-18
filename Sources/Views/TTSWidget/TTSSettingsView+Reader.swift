@@ -21,7 +21,7 @@ extension TTSSettingsView {
     }
 
     private var readerOptions: [String] {
-        ["system", "nghitts", "vieneu", TTSManager.VttsSettings.tool] + ttsExtensions.map(\.packageId)
+        ["system", "nghitts", "vieneu", TTSManager.VttsSettings.tool, TTSManager.ViPocketSettings.tool] + ttsExtensions.map(\.packageId)
     }
 
     /// Nhãn trong menu — giữ chữ của Picker cũ.
@@ -31,6 +31,7 @@ extension TTSSettingsView {
         case "nghitts": return "NghiTTS (Piper Offline)"
         case "vieneu": return "VieNeu-TTS v3 (Offline)"
         case TTSManager.VttsSettings.tool: return "vtts Việt–Anh (Offline)"
+        case TTSManager.ViPocketSettings.tool: return "ViPocket Việt–Anh (Offline)"
         default: return extensionName(tool)
         }
     }
@@ -42,6 +43,7 @@ extension TTSSettingsView {
         case "nghitts": return "NghiTTS (Piper) · Offline"
         case "vieneu": return "VieNeu-TTS v3 · Offline"
         case TTSManager.VttsSettings.tool: return "vtts Việt–Anh · Offline"
+        case TTSManager.ViPocketSettings.tool: return "ViPocket Việt–Anh · Offline"
         default: return extensionName(tool)
         }
     }
@@ -53,6 +55,7 @@ extension TTSSettingsView {
         case "nghitts": return "NghiTTS"
         case "vieneu": return "VieNeu-TTS v3"
         case TTSManager.VttsSettings.tool: return "vtts Việt–Anh"
+        case TTSManager.ViPocketSettings.tool: return "ViPocket Việt–Anh"
         default: return extensionName(ttsManager.tool)
         }
     }

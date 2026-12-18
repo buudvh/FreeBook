@@ -40,6 +40,7 @@ struct TTSSettingsHubView: View {
         case "nghitts": return "NghiTTS"
         case "vieneu": return VieNeuModelChoice.current == .turbo ? "VieNeu Turbo" : "VieNeu"
         case TTSManager.VttsSettings.tool: return "vtts"
+        case TTSManager.ViPocketSettings.tool: return "ViPocket"
         case "system": return "Siri"
         default: return "Extension"
         }

@@ -2,6 +2,28 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1347] - 2026-12-15
+
+### fix: rule dịch chỉ có token được áp dụng, lưu rule không hợp lệ báo lỗi thay vì "Đã lưu"
+
+- Anh Bửu: "Tôi muốn rule dịch chỉ có token không có ký tự cố định cũng được áp dụng. Ngoài ra có lỗi rule không hợp lệ không được lưu nhưng lại báo lưu thành công".
+- Rule chỉ có token (`<ho><vp> = {1} {0}`, `<START><n> = …`): `NO_LITERAL_ANCHOR` hạ từ lỗi nặng xuống cảnh báo ⇒ rule được nạp và áp. Engine vốn có danh sách "luôn thử" (`QuickTranslationLiteralIndex.alwaysTry`) cho rule không có chữ cố định nên không thêm cơ chế mới; rule kiểu này thử ở mọi vị trí ⇒ nhiều rule thì dịch chậm hơn (chưa đo trên máy).
+- Mẫu khớp được chuỗi rỗng (`<START>` đứng một mình, `(<n>)?`, mọi phần có `?`) thành lỗi nặng mới `ZERO_WIDTH_PATTERN`: matcher trả match dài 0 ⇒ nếu cho chạy, engine chèn bản dịch trước mọi chữ. Trước đây các mẫu này bị chặn nhờ `NO_LITERAL_ANCHOR`.
+- Rule chỉ có `<any>` vẫn bị chặn (`ANY_WITHOUT_LITERAL`, không đổi).
+- Lưu rule báo thành công dù rule bị bỏ: đường ghi file (`QuickTranslationRuleRecordStore.validRecords`) lặng lẽ bỏ dòng lỗi nặng (cần cho nhập file) rồi trả thành công. Nay `QuickTranslationRuleMutation` `.upsert` (lối lưu duy nhất của màn Sửa rule ở danh sách rule, panel Dịch Reader, truyện tranh) biên dịch riêng rule đó trước (`hardIssues`) ⇒ có lỗi nặng thì trả `.rejected`, không ghi. Màn Sửa rule giữ nguyên + dòng đỏ "Lưu thất bại: rule có lỗi …", toast "Rule không hợp lệ, chưa lưu — MÃ: lời" (bỏ "dòng 1" vì số dòng của bản biên dịch riêng không phải dòng file).
+- Trang Hướng dẫn viết rule (`QuickTranslationRuleGuide`) + `translation.md` sửa theo. Rule chỉ có token đã bị bỏ khỏi file ở lần lưu trước không tự hiện lại.
+- Chỉ đọc code, chưa build (máy Windows), chưa thử trên máy.
+
+## [1.3.1346] - 2026-12-15
+
+### fix: lọc name local — tên kiểu Latin chỉ bỏ tiền tố / hậu tố dài nhất, không cắt đôi danh xưng (梅婶婶 ra "Mem thẩm")
+
+- Anh Bửu gửi ảnh màn Sửa từ: 梅婶婶 ra "Mem thẩm" (nhãn "đoán") trong khi hàng Hậu báo ● 婶婶 · thẩm thẩm đang dùng; 贝集团 phía sau ra "Beset Đoàn".
+- Nguyên nhân: bước tên kiểu Latin (`LocalNameFilterProperNames.latinAffixed`) chạy trước bước danh xưng và đòi lõi ≥ 2 chữ nên chỉ thử hậu tố dài tới `số chữ − 2`. Name 3 chữ không bao giờ thử 婶婶, lùi về 婶 nằm trong nó ⇒ lõi 梅婶; bật "Nới" (½ số chữ là chữ phiên âm — 梅 có trong bảng) ⇒ mô hình đoán "Mem".
+- Sửa: mỗi phía chỉ thử mục **dài nhất** khớp (`longestMatchingLength`), không lùi về mục ngắn nằm trong nó; mục dài nhất để lõi < 2 chữ ⇒ phía đó coi như không có, name đi tiếp đường danh xưng / đuôi thường ⇒ "Mai thẩm thẩm".
+- `rulesVersion` 7 ⇒ 8: mọi gói name tạm ghép lại nghĩa một lần (nghĩa đã sửa tay giữ).
+- Bản Python tham chiếu (`name_meaning.py`, `latin_affixed`, bản cũ `name_meaning_before_longest_affix.py` — thư mục chỉ ở máy) sửa trước: 10 truyện × (Latin, Latin + Nới) — 1.887 hàng, 0 hàng đổi nghĩa; thử riêng 梅婶婶 / 贝集团 ⇒ không còn cắt đôi, 古赫密斯语 vẫn "cổ Hermes ngữ".
+- Chưa build tại chỗ (Windows), chưa thử trên máy.
 ## [1.3.1345] - 2026-12-15
 
 ### fix: trình duyệt — hỏi trước khi cài tiện ích / nhập giọng vtts từ file tải về, khung con không tự tải file

@@ -37,7 +37,7 @@ struct TTSBufferSettingRows: View {
             return [.prefetchCount, .chunkLength, .cachedThreshold]
         case "nghitts":
             return [.cachedThreshold, .chunkLength]
-        case "system", TTSManager.VttsSettings.tool:
+        case "system", TTSManager.VttsSettings.tool, TTSManager.ViPocketSettings.tool:
             return [.chunkLength]
         default:
             var result: [Kind] = []

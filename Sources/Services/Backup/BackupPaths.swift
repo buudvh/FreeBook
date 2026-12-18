@@ -98,6 +98,8 @@ public enum BackupPaths {
         VieNeuJapaneseDictionary.fileName,
         // Từ điển phiên âm **riêng của vtts** (1.3.1041) — cùng thư mục, cùng nhóm.
         VttsPhoneticDictionary.fileName,
+        // Từ điển phiên âm **riêng của ViPocket** — cùng thư mục, cùng nhóm.
+        ViPocketPhoneticDictionary.fileName,
         // Từ điển phiên âm riêng của Siri / Google / TTS tiện ích (1.3.1211) — plist **lồng** theo trình đọc, khôi phục
         // bằng `TTSToolPhoneticDictionary.mergeBackup` (không qua bộ gộp plist chuỗi–chuỗi).
         TTSToolPhoneticDictionary.fileName
