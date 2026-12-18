@@ -21,14 +21,14 @@
 #
 # Biến môi trường (đều có mặc định):
 #   DONG_LAO_REF   commit đầy đủ (40 hex) / tag / nhánh donglao-tts (mặc định đọc Scripts/ci/donglao_ref.txt)
-#   OUT_DIR        nơi đặt DongLao.xcframework (mặc định Vendor/DongLao — project.yml trỏ vào đây)
+#   OUT_DIR        nơi đặt DongLao.xcframework (mặc định Vendor/AudioCpp — chung thư mục cache CI với AudioCpp, project.yml trỏ vào đây)
 #   WORK_DIR       thư mục tạm (mặc định build/donglao-ios)
 #   ARM_ARCH       cờ -march cho kernel ggml (mặc định armv8.2-a+dotprod+fp16 = A13 trở lên)
 set -euo pipefail
 
 CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DONG_LAO_REF="${DONG_LAO_REF:-$(tr -d '[:space:]' < "$CI_DIR/donglao_ref.txt")}"
-OUT_DIR="${OUT_DIR:-Vendor/DongLao}"
+OUT_DIR="${OUT_DIR:-Vendor/AudioCpp}"
 WORK_DIR="${WORK_DIR:-build/donglao-ios}"
 ARM_ARCH="${ARM_ARCH:-armv8.2-a+dotprod+fp16}"
 DEPLOYMENT_TARGET="17.0"
@@ -203,6 +203,6 @@ echo "✓ Swift import DongLao + link iOS OK"
 
 # ---- xcframework -------------------------------------------------------------------------------------------------
 xcodebuild -create-xcframework -framework "$FW" -output "$OUT_DIR/DongLao.xcframework"
-echo "$DONG_LAO_REF $DONG_LAO_SHA $ARM_ARCH" > "$OUT_DIR/STAMP"
+echo "$DONG_LAO_REF $DONG_LAO_SHA $ARM_ARCH" > "$OUT_DIR/STAMP-DongLao"
 du -sh "$OUT_DIR/DongLao.xcframework"
 echo "✓ $OUT_DIR/DongLao.xcframework"
