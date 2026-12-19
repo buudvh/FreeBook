@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1393] - 2026-12-19
+
+### feat: chuẩn hoá âm lượng TTS offline về mốc ext g.tts −17,8 dBFS
+
+- Anh Bửu duyệt chuẩn hoá sau khi đo lệch giữa các trình so với ext g.tts (RMS tiếng nói −17,6…−17,9 dBFS, −19,3 LUFS): DongLao nhỏ hơn 2,5–3,7 dB, Nano to hơn 0,7–1,0 dB, Turbo nhỏ hơn 0,2–1,8 dB, vtts to hơn ~0,8 dB, ViPocket to hơn ~2,5 LUFS, NghiTTS dao động theo đỉnh. Mốc 100 % nay là RMS tiếng nói **−17,8 dBFS** cho mọi trình offline.
+- `TTSPlaybackVolumeStage` (bước phát chung: hàng đợi offline, đoạn giọng dự phòng, ▶ thử giọng NghiTTS/vtts/ViPocket/DongLao/VieNeu) đo RMS từng đoạn sinh ra theo khung 20 ms bỏ khung dưới −45 dBFS (như `VttsLoudness`), kéo về mốc rồi nhân % người dùng chọn (khác 100 % nhân tương đối quanh mốc như trước); gain bù giới hạn ±12 dB, ghìm đỉnh mềm −1 dBFS (`TTSPeakLimiter`) kể cả khi đỉnh gốc đã cao, đoạn dưới 0,4 s tiếng thật không chuẩn hoá (tránh bơm tiếng thở) chỉ nhân %. vtts giữ bước chỉnh tiếng + kéo về −17 dBFS lúc tổng hợp, bước phát hạ nốt về mốc chung.
+- Chuẩn hoá lúc phát nên tiếng trong bộ đệm/khoá tổng hợp không đổi: đổi % không tổng hợp lại, đoạn đệm dùng lại vẫn đúng mức, không đổi tốc độ. Log `[TTSVolume]` ghi RMS đo được + gain bù + mức ghìm. Chữ hướng dẫn thẻ Âm lượng đổi theo mốc mới.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py`; chưa nghe so trên iPhone thật.
+
 ## [1.3.1392] - 2026-12-19
 
 ### fix: clone giọng VieNeu Nano cắt lặng + khử nhiễu mẫu như upstream

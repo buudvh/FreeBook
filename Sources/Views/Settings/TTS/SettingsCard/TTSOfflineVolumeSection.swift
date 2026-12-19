@@ -11,8 +11,8 @@ struct TTSOfflineVolumeSection: View {
     @AppStorage private var storedPercent: Int
 
     static let helpParagraphs: [LocalizedStringKey] = [
-        "Mức to nhỏ riêng của từng trình đọc offline: vtts, NghiTTS, VieNeu, ViPocket, DongLao mỗi trình đọc nhớ một mức (VieNeu Nano, Turbo và đọc lai chung một mức). **100%** là như trước khi có thẻ này.",
-        "App nhân thẳng từng mẫu tiếng: dưới 100% nhỏ đi, trên 100% to lên và tự ghìm đỉnh để khỏi vỡ tiếng — kéo quá to vẫn có thể rè. Cài đặt TTS và màn Giọng dự phòng dùng chung mức này, nên kéo được cho ngang tai với giọng online.",
+        "Mức to nhỏ riêng của từng trình đọc offline: vtts, NghiTTS, VieNeu, ViPocket, DongLao mỗi trình đọc nhớ một mức (VieNeu Nano, Turbo và đọc lai chung một mức). Ở **100%** app tự kéo tiếng của mọi trình offline về cùng một mốc to nhỏ như giọng online g.tts, nên đổi trình đọc hay giọng dự phòng không còn lệch tiếng.",
+        "Dưới 100% nhỏ đi, trên 100% to lên quanh mốc đó; app tự ghìm đỉnh để khỏi vỡ tiếng — kéo quá to vẫn có thể rè. Cài đặt TTS và màn Giọng dự phòng dùng chung mức này.",
         "Đổi mức không phải tạo lại tiếng: đóng Cài đặt là nghe mức mới từ đoạn kế (đoạn đang đọc dở giữ mức cũ tới hết đoạn). Nút ▶ thử giọng cũng theo mức này."
     ]
 

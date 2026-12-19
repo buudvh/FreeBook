@@ -1,6 +1,6 @@
 import Foundation
 
-/// Âm lượng phát của trình đọc offline (1.3.1294) — nối `TTSPlaybackVolumeStage` vào hai trình phát của `TTSManager`. Ở file
+/// Âm lượng phát của trình đọc offline (1.3.1294; 1.3.1393 chuẩn hoá RMS tiếng nói về mốc ext g.tts −17,8 dBFS ở 100 %) — nối `TTSPlaybackVolumeStage` vào hai trình phát của `TTSManager`. Ở file
 /// riêng để `TTSManager.swift` (sát baseline dòng) chỉ đổi biểu thức tại chỗ đưa tiếng vào trình phát.
 ///
 /// Mức đọc lại **mỗi lần** đưa một đoạn vào trình phát; đóng Cài đặt TTS mà mức đã đổi thì đoạn kế đã nạp sẵn trong hàng đợi
@@ -36,8 +36,10 @@ extension TTSManager {
         let result = TTSPlaybackVolumeStage.apply(data, factor: factor)
         if result.applied, AppLogger.shared.isLoggingEnabled {
             let limit = result.limitDb < 0 ? String(format: " ghìm=%.1fdB", result.limitDb) : ""
+            let measured = result.speechRMSDb.map { String(format: " rms=%.1fdB", $0) } ?? " rms=ngắn"
             AppLogger.shared.log(
-                "🔊 [TTSVolume] Đoạn \(index) \(role) \(tool) ×\(String(format: "%.1f", factor))\(limit) "
+                "🔊 [TTSVolume] Đoạn \(index) \(role) \(tool) ×\(String(format: "%.1f", factor))"
+                    + "\(measured) bù=\(String(format: "%+.1f", result.normalizationGainDb))dB\(limit) "
                     + "mẫu=\(result.sampleCount) \(String(format: "%.1f", result.milliseconds))ms"
             )
         }
