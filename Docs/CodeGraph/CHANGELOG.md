@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1391] - 2026-12-19
+
+### fix: clone giọng DongLao chọn đoạn 5 giây nhiều tiếng nhất + chuẩn hoá âm lượng mẫu
+
+- Anh Bửu báo giọng clone DongLao không giống dù cắt mẫu tối đa, gửi hai mẫu thật (Tuấn Anh 15 s, Google Cloud TTS 57 s bản 1,25×) để kiểm. Đo được: không lỗi transpose/lưu nạp embedding; nguyên nhân chính là app không chuẩn hoá âm lượng mẫu (encoder nhạy mức âm, giọng preset quanh RMS tiếng nói −23 dBFS, hai mẫu của anh to hơn dải đó 5–7 dB — Tuấn Anh −15,6 dBFS, Google −18,4 dBFS) và chỉ lấy đoạn đầu cắt ở chỗ ngắt nên phần giữ chỉ còn ~3,2–3,4 s tiếng thật vì khoảng lặng giữa câu. Clone thử cách mới (chọn đoạn nhiều tiếng nhất + chuẩn hoá −23 dBFS) cho đoạn đọc dài, anh nghe chấm ~70% giống giọng gốc và duyệt sửa theo cách này; cách gộp embedding 15 giây không áp.
+- `DongLaoPromptTrim` viết lại: VAD mức âm khung 25 ms/hop 10 ms (ngưỡng theo percentile 10/90 của chính mẫu), quét toàn mẫu bước 0,25 s chọn cửa sổ 5 s nhiều khung tiếng nhất (kiểm chứng thuật toán trên hai mẫu của anh chọn đúng 9,25 s / 6,25 s như bản thử), cắt lặng đầu giữ 0,1 s / lặng đuôi giữ 0,12 s, căn lưới frame 1920, fade-out 30 ms, chuẩn hoá RMS phần tiếng nói về −23 dBFS với gain giới hạn ±12 dB và đỉnh ghìm ≤ 0,95. Mẫu dài bao nhiêu cũng nhận, tự chọn đoạn tốt nhất; giọng clone đã tạo trước đó không bị đụng.
+- Cảnh báo mẫu kém: tiếng thật dưới 1 s hoặc RMS dưới −40 dBFS thì toast kèm cảnh báo giọng có thể kém giống; gần như không có tiếng (tiếng thật dưới 0,5 s) thì báo mẫu quá ngắn như cũ. Log encode thêm giây tiếng thật/RMS/đỉnh/gain/frames. Chữ hướng dẫn sheet clone đổi sang thu nói liền mạch 8–10 giây, ít ngắt câu dài, app tự chọn đoạn tốt nhất.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử clone lại trên iPhone thật.
+
 ## [1.3.1390] - 2026-12-19
 
 ### feat: sổ đăng ký TTS offline + chia sẻ/nhập từ điển phiên âm giữa các TTS

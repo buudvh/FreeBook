@@ -17,7 +17,7 @@ import OnnxRuntimeBindings
 /// của kho gốc tại revision ghim.
 ///
 /// Mẫu: giải mã mọi định dạng AVFoundation đọc được → mono 24 kHz float32 →
-/// `DongLaoPromptTrim` cắt về tối đa 5 s ở chỗ ngắt → `wave [1, 1, N]` →
+/// `DongLaoPromptTrim` chọn đoạn 5 s nhiều tiếng nhất + chuẩn hoá RMS −23 dBFS → `wave [1, 1, N]` →
 /// `voice_latents [1, frames, 64]`. Session nạp một lượt rồi nhả ngay (312 MiB),
 /// 2 luồng intra-op tắt spinning (lượt một lần, không phải đường đọc truyện).
 enum DongLaoVoiceEncoder {
@@ -193,6 +193,8 @@ enum DongLaoVoiceEncoder {
         let originalSeconds: Double
         let keptSeconds: Double
         let wasTrimmed: Bool
+        /// Cảnh báo mẫu kém (quá nhỏ / ít tiếng) — UI hiện kèm toast đã tạo giọng.
+        let warning: String?
     }
 
     /// Mẫu file → embedding. Chạy ngoài main (giải mã + ORT đồng bộ).
@@ -201,21 +203,25 @@ enum DongLaoVoiceEncoder {
         let wave = try decodeMono24k(sampleURL)
         let originalSeconds = Double(wave.count) / Double(DongLaoModelStore.sampleRate)
         let trimmed = DongLaoPromptTrim.trim(wave)
-        guard trimmed.seconds >= 1.0, trimmed.samples.count >= 1920 else {
+        guard trimmed.seconds >= 1.0, trimmed.samples.count >= 1920,
+              trimmed.speechSeconds >= 0.5 else {
             throw Failure.sampleTooShort
         }
         let started = ProcessInfo.processInfo.systemUptime
         let embedding = try runEncoder(samples: trimmed.samples)
         let ms = (ProcessInfo.processInfo.systemUptime - started) * 1_000
         AppLogger.shared.log(String(
-            format: "🗣️ [DongLao] Encode clone: mẫu %.2fs giữ %.2fs frames=%d %.0fms",
-            originalSeconds, trimmed.seconds, embedding.frames, ms
+            format: "🗣️ [DongLao] Encode clone: mẫu %.2fs giữ %.2fs tiếng thật %.2fs "
+                + "RMS %.1fdB đỉnh %.2f gain %+.1fdB frames=%d %.0fms",
+            originalSeconds, trimmed.seconds, trimmed.speechSeconds,
+            trimmed.speechRMSDB, trimmed.peak, trimmed.gainDB, embedding.frames, ms
         ))
         return EncodedSample(
             embedding: embedding,
             originalSeconds: originalSeconds,
             keptSeconds: trimmed.seconds,
-            wasTrimmed: trimmed.wasTrimmed
+            wasTrimmed: trimmed.wasTrimmed,
+            warning: trimmed.warning
         )
     }
 

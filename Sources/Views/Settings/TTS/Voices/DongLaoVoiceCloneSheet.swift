@@ -7,8 +7,9 @@ import UniformTypeIdentifiers
 /// (`VieNeuVoiceCloneSheet`, anh Bửu 2026-12-19): segmented "Thu âm" | "Chọn file" →
 /// "Mẫu giọng" (thu/chọn file, "Nghe lại mẫu", "Tên giọng") → "Dùng cho" (DongLao +
 /// "Cần tải" encoder nếu thiếu) → tiến trình khi Lưu, nút chữ "Lưu" bên phải.
-/// DongLao dùng tối đa **5 giây** mẫu (`max_voice_prompt_sec`): dài hơn tự cắt ở chỗ
-/// ngắt (`DongLaoPromptTrim`) + báo "Đã cắt", không từ chối; thu tự dừng ở 10 giây.
+/// DongLao dùng tối đa **5 giây** mẫu (`max_voice_prompt_sec`): app tự chọn đoạn 5 giây
+/// nhiều tiếng nhất + chuẩn hoá âm lượng (`DongLaoPromptTrim`, 1.3.1391) + báo "Đã cắt",
+/// không từ chối; thu tự dừng ở 10 giây.
 struct DongLaoVoiceCloneSheet: View {
     enum Source: String, CaseIterable, Identifiable {
         case record = "Thu âm"
@@ -138,7 +139,7 @@ struct DongLaoVoiceCloneSheet: View {
                 .glassSheetCell()
         } header: {
             SectionHelpHeader("Mẫu giọng", paragraphs: [
-                "Đọc tự nhiên ở chỗ yên tĩnh, 3–10 giây là đủ; bấm dừng khi xong. DongLao dùng tối đa 5 giây: mẫu dài hơn thì app tự cắt ở chỗ ngắt hơi gần giây 5 và báo ở hàng \"Đã cắt\".",
+                "Đọc tự nhiên ở chỗ yên tĩnh, nói liền mạch 8–10 giây, ít ngắt câu dài; bấm dừng khi xong. DongLao dùng tối đa 5 giây: app tự chọn đoạn 5 giây nhiều tiếng nhất trong mẫu, chuẩn hoá âm lượng cho giống dải giọng mẫu, và báo ở hàng \"Đã cắt\". Mẫu file dài hơn cũng được.",
                 "Chỉ clone giọng anh có quyền sử dụng."
             ])
         }
@@ -313,7 +314,7 @@ struct DongLaoVoiceCloneSheet: View {
         if let player = try? AVAudioPlayer(contentsOf: url) {
             sampleSeconds = player.duration
             if player.duration > DongLaoPromptTrim.maxSeconds {
-                cutNote = "mẫu \(Self.seconds(player.duration)) → dùng tối đa 5,0 s"
+                cutNote = "mẫu \(Self.seconds(player.duration)) → dùng đoạn tốt nhất tối đa 5,0 s"
             }
         } else {
             sampleSeconds = nil
@@ -355,15 +356,13 @@ struct DongLaoVoiceCloneSheet: View {
                 isSaving = false
                 if encoded.wasTrimmed {
                     cutNote = "\(Self.seconds(encoded.originalSeconds)) → \(Self.seconds(encoded.keptSeconds))"
-                    ToastManager.shared.show(
-                        message: "Đã cắt mẫu \(Self.seconds(encoded.originalSeconds)) còn \(Self.seconds(encoded.keptSeconds)) (tối đa 5 giây) và tạo giọng clone \(voiceName).",
-                        type: .success
-                    )
-                } else {
-                    ToastManager.shared.show(
-                        message: "Đã tạo giọng clone \(voiceName).", type: .success
-                    )
                 }
+                let cutText = encoded.wasTrimmed
+                    ? "Đã chọn đoạn tốt nhất \(Self.seconds(encoded.keptSeconds)) từ mẫu \(Self.seconds(encoded.originalSeconds)) và tạo"
+                    : "Đã tạo"
+                ToastManager.shared.show(
+                    message: "\(cutText) giọng clone \(voiceName)." + (encoded.warning.map { " \($0)" } ?? ""),
+                    type: encoded.warning == nil ? .success : .info)
                 if let voice = DongLaoVoiceCatalog.voice(id: record.id) {
                     onSaved(voice)
                 }
