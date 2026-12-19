@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1396] - 2026-12-19
+
+### fix: crash clone Cả hai Nano/Turbo mẫu dài — khử nhiễu chia khối 8 giây
+
+- Anh Bửu báo crash khi clone Cả hai Nano + Turbo với file mẫu 51,7 s (44,1 kHz mono) trên iPhone 11, bản 1.3.1395; log xuất kèm trống dòng, phiên trước kết thúc ở nền — dấu hiệu app bị hệ thống giết vì bộ nhớ, không phải lỗi Swift ném ra. App không có cơ chế xuất file `.ips` của iOS (chỉ xuất log `.txt` của app); `.ips` nằm trong Cài đặt iPhone → Quyền riêng tư & Bảo mật → Phân tích & Cải tiến → Dữ liệu phân tích.
+- Nguyên nhân: mẫu dài được cắt còn ~29,5 s cho Nano, nhưng khử nhiễu mới thêm ở 1.3.1392 chạy **một khối** trên toàn đoạn đó. Activation graph `denoiser.onnx` phình theo số khung STFT: đo tái hiện trên máy dev với chính file mẫu của anh, khử nhiễu một khối 29,5 s đỉnh RSS ~1,9 GB, chia khối 8 s đỉnh ~0,85 GB. Turbo không dính vì mẫu cắt 7,9 s trước khử nhiễu và mẫu Nano đã tiền xử lý không khử nhiễu lần hai.
+- Sửa `VieNeuReferenceDenoiser`: mẫu dài hơn 8 s chia khối ≤ 8 s chồng lấn 1 s, khử nhiễu từng khối, cộng chồng mờ dần tuyến tính ở vùng chồng; chuẩn hoá đỉnh tính trên toàn mẫu để các khối không lệch mức âm; log số khối. Mẫu ≤ 8 s đi đúng đường một khối như cũ, kết quả không đổi. Áp cho mọi đường dùng denoiser (Nano, Turbo, tạo bản chéo, mẫu từ TTS khác).
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử lại trên iPhone thật với file mẫu 51,7 s clone Cả hai.
+
 ## [1.3.1395] - 2026-12-19
 
 ### feat: tự điền tên clone từ giọng nguồn + đồng bộ nút xoá giọng mọi trình
