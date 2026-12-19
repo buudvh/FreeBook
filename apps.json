@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1391",
+          "buildVersion": "1516",
+          "date": "2026-12-19T09:53:17Z",
+          "localizedDescription": "- fix: clone giọng DongLao chọn đoạn 5 giây nhiều tiếng nhất + chuẩn hoá âm lượng mẫu",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1516/TangCongCac-1.3.1391-1516.ipa",
+          "size": 32653582,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1390",
           "buildVersion": "1515",
           "date": "2026-12-19T03:12:40Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1501/TangCongCac-1.3.1376-1501.ipa",
           "size": 31694446,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1375",
-          "buildVersion": "1500",
-          "date": "2026-12-17T08:34:09Z",
-          "localizedDescription": "- fix: dải lỗi — nút mở trình duyệt và nút thử lại cùng cỡ, thẳng hàng",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1500/TangCongCac-1.3.1375-1500.ipa",
-          "size": 31688443,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1390",
-      "versionDate": "2026-12-19T03:12:40Z",
-      "versionDescription": "- feat: DongLao vào main — kho dữ liệu app, Core ML tự động + badge, tốc độ dự phòng, sổ đăng ký offline, chia sẻ từ điển\n- Merge branch 'main' of https://github.com/buudvh/FreeBook into feat/donglao-coreml",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1515/TangCongCac-1.3.1390-1515.ipa",
-      "size": 32651068,
+      "version": "1.3.1391",
+      "versionDate": "2026-12-19T09:53:17Z",
+      "versionDescription": "- fix: clone giọng DongLao chọn đoạn 5 giây nhiều tiếng nhất + chuẩn hoá âm lượng mẫu",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1516/TangCongCac-1.3.1391-1516.ipa",
+      "size": 32653582,
       "appPermissions": {}
     }
   ],
