@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1394] - 2026-12-19
+
+### feat: tạo mẫu clone giọng từ giọng TTS khác (ext online, Siri, offline)
+
+- Anh Bửu yêu cầu: sheet nhân bản giọng VieNeu Nano/Turbo và DongLao (hai trình có clone) thêm nguồn mẫu "TTS khác" bên cạnh Thu âm/Chọn file. Khối dùng chung `CloneSampleSourceSection`: chọn trình + giọng nguồn, sửa đoạn văn mẫu, bấm tạo ⇒ tổng hợp thành file WAV mẫu (`CloneSampleSynthesizer`), hiện giọng nguồn + độ dài, nghe lại và lưu clone như file chọn tay, đi qua đúng tiền xử lý đích (DongLao chọn đoạn 5 s nhiều tiếng nhất + chuẩn hoá −23 dBFS; Nano cắt lặng + khử nhiễu, style 5 s đầu + x-vector tới 30 s; Turbo cắt lặng + khử nhiễu cắt 7,9 s). Giọng clone cũ, giọng dự phòng và từ điển không đổi.
+- Nguồn giọng (`CloneSampleSourceCatalog`): ext TTS đã cài (online, vd g.tts — danh sách giọng đã nạp thì liệt kê từng giọng, chưa nạp thì một mục giọng mặc định/đã chọn và chỉ nạp khi bấm tạo), Siri/giọng hệ thống ghi thành file bằng `AVSpeechSynthesizer.write` (`SiriSampleWriter`, hạn 60 s, huỷ được), và mọi trình offline theo `OfflineTTSRegistry` (NghiTTS, VieNeu Nano/Turbo, vtts, ViPocket, DongLao; preset + clone + tự nhập) nên trình/giọng mới tự xuất hiện. Giọng chưa tải model/giọng vẫn liệt kê kèm lý do, không tự tải — tải ở sheet Giọng đọc. Online chỉ gọi mạng khi bấm tạo; lỗi mạng/model/giọng báo trong sheet, huỷ được giữa các câu; tạo xong trả engine nguồn về trạng thái trình đọc như đường thử giọng.
+- Đoạn văn mẫu mặc định tiếng Việt giàu âm vị, đủ thanh điệu + phụ âm đầu/cuối, câu kể tự nhiên, tránh số/ký tự đặc biệt/tên riêng: DongLao/Turbo ~44 từ (8–10 s), Nano/Cả hai ~71 từ (15–20 s, câu đầu liền mạch phủ 5 s đầu). Sửa được trong sheet, hiện số từ + ước lượng thời lượng (~4,3 âm tiết/giây), cảnh báo cam nếu ngắn hơn ngưỡng trình đích (35 từ/8 s; Nano 60 từ/15 s), nút về đoạn mặc định, đoạn sửa lần cuối lưu theo trình đích (`cloneSampleText.<đích>`) dùng lại lần sau.
+- Tổng hợp từng câu rồi nối: cắt lặng hai đầu mỗi câu (giữ 0,08 s) + chèn 0,25 s giữa câu; ext online tự chia ≤180 ký tự/request (câu dài chia ở dấu phẩy/khoảng trắng), offline ≤400 ký tự. Truyện đang đọc thì không tạo mẫu.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử trên iPhone thật (ghi Siri thành file, ext g.tts tạo mẫu, chất lượng clone từ tiếng máy).
+
 ## [1.3.1393] - 2026-12-19
 
 ### feat: chuẩn hoá âm lượng TTS offline về mốc ext g.tts −17,8 dBFS

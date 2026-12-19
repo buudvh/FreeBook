@@ -14,6 +14,7 @@ struct DongLaoVoiceCloneSheet: View {
     enum Source: String, CaseIterable, Identifiable {
         case record = "Thu âm"
         case file = "Chọn file"
+        case tts = "TTS khác"
         var id: String { rawValue }
     }
 
@@ -48,9 +49,7 @@ struct DongLaoVoiceCloneSheet: View {
         sampleURL != nil && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !isRecording && !isSaving
     }
-    private var encoderEntry: ModelDownloadCenter.Entry? {
-        downloads.entry(id: ModelDownloadCenter.Target.dongLaoEncoder)
-    }
+    private var encoderEntry: ModelDownloadCenter.Entry? { downloads.entry(id: ModelDownloadCenter.Target.dongLaoEncoder) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -60,9 +59,7 @@ struct DongLaoVoiceCloneSheet: View {
                     .disabled(!canSave)
             }
             Picker("Nguồn mẫu", selection: $source) {
-                ForEach(Source.allCases) { option in
-                    Text(option.rawValue).tag(option)
-                }
+                ForEach(Source.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -100,10 +97,15 @@ struct DongLaoVoiceCloneSheet: View {
             if source == .record {
                 recordBlock
                     .glassSheetCell()
+            } else if source == .tts {
+                CloneSampleSourceSection(target: .donglao, isBusy: isSaving || isRecording,
+                    onSample: { url, _, label in
+                        acceptSample(url: url)
+                        statusMessage = "Đã tạo mẫu từ \(label)."; isError = false
+                    },
+                    onError: { showError($0) })
             } else {
-                Button {
-                    isPickingFile = true
-                } label: {
+                Button { isPickingFile = true } label: {
                     Label(sampleURL == nil ? "Chọn file âm thanh" : "Chọn file khác", systemImage: "folder")
                         .glassSheetCell()
                 }
@@ -148,9 +150,7 @@ struct DongLaoVoiceCloneSheet: View {
     /// Nút tròn lớn (mic ↔ stop), đồng hồ, thanh mức âm — như sheet VieNeu.
     private var recordBlock: some View {
         VStack(spacing: 10) {
-            Button {
-                toggleRecording()
-            } label: {
+            Button { toggleRecording() } label: {
                 ZStack {
                     Circle()
                         .fill(isRecording ? Color.red.opacity(0.85) : Color.accentColor.opacity(0.18))
@@ -386,13 +386,8 @@ struct DongLaoVoiceCloneSheet: View {
             showError("Lỗi xoá gói encoder: \(error.localizedDescription)")
         }
     }
-    private func showError(_ message: String) {
-        statusMessage = message
-        isError = true
-    }
-    private func close() {
-        if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() }
-    }
+    private func showError(_ message: String) { statusMessage = message; isError = true }
+    private func close() { if sheetActions.isPremeasured { sheetActions.dismiss() } else { dismiss() } }
     private static func seconds(_ value: Double) -> String {
         String(format: "%.1f s", value).replacingOccurrences(of: ".", with: ",")
     }

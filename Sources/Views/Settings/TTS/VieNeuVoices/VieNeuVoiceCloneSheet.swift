@@ -77,6 +77,15 @@ struct VieNeuVoiceCloneSheet: View {
             if flow.source == .record {
                 recordBlock
                     .glassSheetCell()
+            } else if flow.source == .tts {
+                CloneSampleSourceSection(
+                    target: flow.target == .nano ? .nano : (flow.target == .turbo ? .turbo : .both),
+                    isBusy: flow.isSaving || flow.isRecording,
+                    onSample: { url, seconds, label in
+                        flow.acceptSynthesizedSample(url, seconds: seconds, sourceLabel: label)
+                    },
+                    onError: { flow.showError($0) }
+                )
             } else {
                 Button {
                     isPickingFile = true
@@ -119,7 +128,7 @@ struct VieNeuVoiceCloneSheet: View {
                 .glassSheetCell()
         } header: {
             SectionHelpHeader("Mẫu giọng", paragraphs: [
-                "Đọc tự nhiên ở chỗ yên tĩnh, 5–15 giây là đủ; bấm dừng khi xong. Mẫu dài bao nhiêu cũng được.",
+                "Đọc tự nhiên ở chỗ yên tĩnh, 5–15 giây là đủ; bấm dừng khi xong. Mẫu dài bao nhiêu cũng được. Nguồn \"TTS khác\": tạo mẫu từ một giọng đọc khác (ext online, Siri, hoặc trình offline đã tải) bằng đoạn văn sửa được.",
                 "Giọng Nano dùng tối đa 30 giây đầu: mẫu dài hơn thì app tự cắt ở chỗ ngắt hơi gần giây 29,5 (hàng \"Đã cắt\"). Giọng Turbo dùng khoảng 8 giây tiếng nói đầu (đã bỏ khoảng lặng), cũng cắt ở chỗ ngắt hơi."
             ])
         }

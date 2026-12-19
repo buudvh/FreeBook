@@ -19,6 +19,7 @@ final class VieNeuVoiceCloneFlow {
     enum Source: String, CaseIterable, Identifiable {
         case record = "Thu âm"
         case file = "Chọn file"
+        case tts = "TTS khác"
 
         var id: String { rawValue }
     }
@@ -214,6 +215,15 @@ final class VieNeuVoiceCloneFlow {
             }
             adoptSample(url, seconds: seconds)
         }
+    }
+
+    /// Mẫu tạo từ giọng TTS khác (1.3.1394) — nhận như file chọn tay, tiền xử lý đích giữ nguyên.
+    func acceptSynthesizedSample(_ url: URL, seconds: Double, sourceLabel: String) {
+        stopSample()
+        discardSample()
+        statusMessage = "Đã tạo mẫu từ \(sourceLabel)."
+        isError = false
+        adoptSample(url, seconds: seconds)
     }
 
     // MARK: - Nhận mẫu (thu âm + file đi chung)
