@@ -7,9 +7,9 @@ import SwiftUI
 ///   hàng Nano cùng hiện tiến độ; Turbo tải model nếu thiếu rồi file của đúng giọng đó ⇒ tiến độ chỉ ở hàng đó.
 /// - Chọn giọng = `TTSManager.selectVieNeuVoice` ⇒ model đi theo giọng (khác model thì trình đọc nạp lại engine).
 /// - Thử giọng qua `VieNeuVoicePreviewPlayer`; sheet đóng thì dừng câu thử.
-/// - Nhấn giữ giọng nhân bản ⇒ Đổi tên / Xoá (thay màn "Giọng của tôi" cũ). Giọng Turbo tải về đã có file ⇒ nút 🗑 cuối
-///   hàng xoá file của riêng giọng đó (`VieNeuModelDataRemover.deleteTurboVoice`, model giữ lại). Giọng Nano có sẵn dùng
-///   chung một gói nên không có nút riêng; xoá cả gói Nano / Turbo ở trang Cài đặt VieNeu TTS ("Xoá tất cả dữ liệu …").
+/// - Xoá giọng theo chuẩn chung (1.3.1395): giọng nhân bản + Turbo tải về đã có file ⇒ 🗑 cuối hàng + nhấn giữ
+///   "Xoá giọng" (nhân bản kèm Đổi tên; Turbo xoá file riêng giọng, model giữ lại); Nano có sẵn chung gói / chưa tải /
+///   đang tải ⇒ mục xoá khoá kèm lý do. Xoá cả gói Nano / Turbo ở trang Cài đặt VieNeu TTS ("Xoá tất cả dữ liệu …").
 /// - Ô tìm theo tên giọng (`VoiceNameSearch`: bỏ dấu, "đ" = "d") lọc trong chip đang chọn; đang tìm thì ẩn hàng
 ///   "Nhân bản giọng đọc", nhóm không còn giọng nào khớp thì ẩn cả nhóm.
 /// - Hàng đầu "Nhân bản giọng đọc" ⇒ `VieNeuVoiceCloneSheet` (1.3.901).
@@ -29,7 +29,6 @@ struct VieNeuVoicePickerSheet: View {
     @State private var renaming: VieNeuVoiceEntry?
     @State private var renameText = ""
     @State private var pendingDeletion: VieNeuVoiceEntry?
-    @State private var pendingTurboVoiceDeletion: VieNeuVoiceEntry?
     @State private var isClonePresented = false
     @State private var pendingSpokenCopy: VieNeuVoiceCopySource?
     @State private var query = ""
@@ -91,19 +90,6 @@ struct VieNeuVoicePickerSheet: View {
             Text("Tên mới phải khác các giọng đang có.")
         }
         .confirmationDialog(
-            "Xoá giọng “\(pendingTurboVoiceDeletion?.name ?? "")”?",
-            isPresented: Binding(
-                get: { pendingTurboVoiceDeletion != nil },
-                set: { if !$0 { pendingTurboVoiceDeletion = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Xoá giọng", role: .destructive) { commitTurboVoiceDeletion() }
-            Button("Huỷ", role: .cancel) { pendingTurboVoiceDeletion = nil }
-        } message: {
-            Text("Xoá file của giọng này (model Turbo giữ lại, tải lại bằng nút ⬇).")
-        }
-        .confirmationDialog(
             "Tạo bản \(pendingSpokenCopy?.target.label ?? "") của “\(pendingSpokenCopy?.name ?? "")”?",
             isPresented: Binding(get: { pendingSpokenCopy != nil }, set: { if !$0 { pendingSpokenCopy = nil } }),
             titleVisibility: .visible
@@ -116,16 +102,16 @@ struct VieNeuVoicePickerSheet: View {
         } message: {
             Text("Giọng này không có mẫu gốc. App cho giọng đọc một đoạn khoảng 15 giây rồi nhân bản từ tiếng đó — bản mới có thể kém giống hơn.")
         }
-        .confirmationDialog(
-            "Xoá giọng “\(pendingDeletion?.name ?? "")”?",
+        .ttsVoiceDeleteConfirmation(
+            name: pendingDeletion?.name ?? "",
             isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button("Xoá giọng", role: .destructive) { commitDeletion() }
-            Button("Huỷ", role: .cancel) { pendingDeletion = nil }
-        } message: {
-            Text("Mẫu âm thanh đã lưu của giọng này cũng bị xoá. Không khôi phục được.")
-        }
+            message: pendingDeletion?.isMine == true
+                ? "Xoá giọng nhân bản này cùng mẫu âm thanh đã lưu. Model và các giọng khác "
+                    + "vẫn giữ; không khôi phục được."
+                : "Xoá file của giọng Turbo này khỏi máy. Model Turbo và giọng nhân bản vẫn "
+                    + "giữ; tải lại bằng nút ⬇ của giọng.",
+            onDelete: { commitDeletion() }
+        )
     }
 
     // MARK: - Nhóm
@@ -258,8 +244,19 @@ struct VieNeuVoicePickerSheet: View {
         // Nano: tải giọng = gói Nano + gói Tăng tốc Core ML (luôn bật, 1.3.919) ⇒ "cần tải" cộng cả gói Core ML còn thiếu.
         let coreMLMissing = entry.model == .nano && !accelerator.isPackageComplete ? VieNeuCoreMLPackage.downloadSizeEstimate : 0
         let download = downloads.entry(id: directory.downloadTarget(for: entry))
-        // Nút 🗑: chỉ giọng Turbo tải về đã có file, không lúc đang tải (giọng Nano chung gói, giọng nhân bản nhấn giữ).
-        let canDeleteVoice = directory.isTurboVoiceDownloaded(entry) && !(download?.state.isRunning ?? false)
+        // Chuẩn xoá chung (1.3.1395): clone + Turbo tải về đã có file ⇒ 🗑 + nhấn giữ; đang
+        // tải ⇒ khoá cả hai; Nano có sẵn chung gói / Turbo chưa tải ⇒ mục xoá khoá kèm lý do.
+        let isDownloading = download?.state.isRunning ?? false
+        let deleteState: TTSVoiceDeleteButton.State
+        if isDownloading {
+            deleteState = .locked(reason: "đang tải")
+        } else if entry.isMine || directory.isTurboVoiceDownloaded(entry) {
+            deleteState = .enabled { pendingDeletion = entry }
+        } else if entry.model == .nano {
+            deleteState = .locked(reason: "dùng chung gói Nano", showsButton: false)
+        } else {
+            deleteState = .locked(reason: "chưa tải giọng này")
+        }
         let listRow = VieNeuVoiceListRow(
             entry: entry,
             isSelected: isSelected,
@@ -270,18 +267,18 @@ struct VieNeuVoicePickerSheet: View {
             coreMLStage: entry.model == .nano && isReady ? accelerator.stageText.map { ($0, accelerator.stageFraction) } : nil,
             onPrimary: { primaryTapped(entry) },
             onSelect: { select(entry) },
-            onDelete: canDeleteVoice ? { pendingTurboVoiceDeletion = entry } : nil
+            deleteState: deleteState
         )
         listRow.modifier(VieNeuVoiceRowMenu(
             entry: entry,
             copySource: directory.copySource(for: entry),
             canCopy: isReady && !VieNeuVoiceCopyRunner.shared.isRunning,
+            deleteState: deleteState,
             onCopy: { startCopy($0) },
             onRename: {
                 renameText = entry.name
                 renaming = entry
-            },
-            onDelete: { pendingDeletion = entry }
+            }
         ))
     }
 
@@ -341,20 +338,6 @@ struct VieNeuVoicePickerSheet: View {
         VieNeuHybridPairProvisioner.shared.voiceSelectedByUser()
     }
 
-    /// Nút 🗑 của giọng Turbo tải về: dừng câu thử của giọng đó (dùng chung runtime Turbo) rồi xoá file của riêng giọng.
-    private func commitTurboVoiceDeletion() {
-        guard let entry = pendingTurboVoiceDeletion else { return }
-        pendingTurboVoiceDeletion = nil
-        if preview.isActive(entry.id) { preview.stop() }
-        Task {
-            do {
-                try await VieNeuModelDataRemover.deleteTurboVoice(voiceId: entry.selection.voiceId)
-                ToastManager.shared.show(message: "Đã xoá giọng \(entry.name).", type: .success)
-            } catch {
-                ToastManager.shared.show(message: "Xoá giọng thất bại: \(error.localizedDescription)", type: .error)
-            }
-        }
-    }
 
     private func commitRename() {
         guard let entry = renaming else { return }
@@ -362,18 +345,34 @@ struct VieNeuVoicePickerSheet: View {
         do {
             try VieNeuCustomVoiceActions.rename(entry, to: renameText)
         } catch {
-            ToastManager.shared.show(message: "Đổi tên thất bại: \(error.localizedDescription)", type: .error)
+            ToastManager.shared.show(
+                message: "Lỗi đổi tên giọng “\(entry.name)”: \(error.localizedDescription)", type: .error
+            )
         }
     }
 
+    /// Xoá giọng nhân bản (kho giọng của model đó) hoặc file giọng Turbo tải về (model giữ
+    /// lại) — dừng câu thử của giọng đó trước (dùng chung runtime).
     private func commitDeletion() {
         guard let entry = pendingDeletion else { return }
         pendingDeletion = nil
         if preview.isActive(entry.id) { preview.stop() }
-        do {
-            try VieNeuCustomVoiceActions.delete(entry)
-        } catch {
-            ToastManager.shared.show(message: "Xoá giọng thất bại: \(error.localizedDescription)", type: .error)
+        if entry.isMine {
+            do {
+                try VieNeuCustomVoiceActions.delete(entry)
+                TTSVoiceDeleteButton.toastDeleted(entry.name)
+            } catch {
+                TTSVoiceDeleteButton.toastDeleteFailed(entry.name, error)
+            }
+        } else {
+            Task {
+                do {
+                    try await VieNeuModelDataRemover.deleteTurboVoice(voiceId: entry.selection.voiceId)
+                    TTSVoiceDeleteButton.toastDeleted(entry.name)
+                } catch {
+                    TTSVoiceDeleteButton.toastDeleteFailed(entry.name, error)
+                }
+            }
         }
     }
 }

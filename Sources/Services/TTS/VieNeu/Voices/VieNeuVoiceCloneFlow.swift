@@ -56,6 +56,8 @@ final class VieNeuVoiceCloneFlow {
     private(set) var isProbing = false
     private(set) var isPlayingSample = false
     var name = ""
+    /// Tự điền tên từ giọng nguồn khi lấy mẫu ở tab "TTS khác" (1.3.1395).
+    @ObservationIgnored private var autoName = CloneVoiceNameSuggester.AutoName()
 
     // MARK: Dùng cho
 
@@ -133,6 +135,44 @@ final class VieNeuVoiceCloneFlow {
 
     func refreshMissingBytes() {
         missingBytes = VieNeuClonePackages.missingBytes(nano: target.includesNano, turbo: target.includesTurbo)
+    }
+
+    // MARK: - Tự điền tên (tab "TTS khác")
+
+    /// Tên đã có của đích hiện tại (clone + preset) — tên tự điền trùng thì thêm hậu tố.
+    private var takenNames: [String] {
+        let directory = VieNeuVoiceDirectory.shared
+        var names: [String] = []
+        if target.includesNano {
+            names += (directory.nanoMine + directory.nanoPresets).map(\.name)
+        }
+        if target.includesTurbo {
+            names += (directory.turboMine + directory.turboFeatured + directory.turboOthers).map(\.name)
+        }
+        return names
+    }
+
+    /// Giọng nguồn đang chọn đổi: tên thật ⇒ tự điền (trùng thêm hậu tố); ext chưa nạp danh
+    /// sách (`isNameResolved == false`) ⇒ không điền tên giả, xoá tên tự điền cũ nếu còn.
+    func sourceSelectionChanged(_ option: CloneSampleSynthesizer.Option?) {
+        guard source == .tts else { return }
+        if let option, option.isNameResolved {
+            autoName.apply(base: option.voiceName, taken: takenNames, name: &name)
+        } else {
+            autoName.clearIfAuto(name: &name)
+        }
+    }
+
+    /// Đổi tab nguồn: rời "TTS khác" mà tên vẫn là tên tự điền ⇒ xoá tên.
+    func sourceChanged() {
+        if source != .tts { autoName.clearIfAuto(name: &name) }
+    }
+
+    /// Đổi đích Nano/Turbo/Cả hai: tính lại dung lượng thiếu + hậu tố tên tự điền theo đích mới.
+    func targetChanged() {
+        refreshMissingBytes()
+        guard source == .tts else { return }
+        autoName.reapply(taken: takenNames, name: &name)
     }
 
     // MARK: - Thu âm
@@ -218,12 +258,14 @@ final class VieNeuVoiceCloneFlow {
     }
 
     /// Mẫu tạo từ giọng TTS khác (1.3.1394) — nhận như file chọn tay, tiền xử lý đích giữ nguyên.
-    func acceptSynthesizedSample(_ url: URL, seconds: Double, sourceLabel: String) {
+    func acceptSynthesizedSample(_ result: CloneSampleSynthesizer.Result) {
         stopSample()
         discardSample()
-        statusMessage = "Đã tạo mẫu từ \(sourceLabel)."
+        statusMessage = "Đã tạo mẫu từ \(result.sourceLabel)."
         isError = false
-        adoptSample(url, seconds: seconds)
+        // Tên thật của giọng nguồn (ext resolve lúc tạo mẫu) ⇒ tự điền tên clone.
+        autoName.apply(base: result.sourceVoiceName, taken: takenNames, name: &name)
+        adoptSample(result.url, seconds: result.seconds)
     }
 
     // MARK: - Nhận mẫu (thu âm + file đi chung)

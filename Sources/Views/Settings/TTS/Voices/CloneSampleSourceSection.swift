@@ -9,7 +9,10 @@ struct CloneSampleSourceSection: View {
     let target: CloneSampleSynthesizer.Target
     /// Sheet đang lưu clone / thu âm ⇒ khoá khối này.
     let isBusy: Bool
-    let onSample: (URL, Double, String) -> Void
+    /// Giọng nguồn đang chọn đổi (nạp danh sách / đổi trình / đổi giọng) — sheet tự điền tên
+    /// clone từ `voiceName` khi `isNameResolved` (ext chưa nạp danh sách thì không điền tên giả).
+    let onSelectionChange: (CloneSampleSynthesizer.Option?) -> Void
+    let onSample: (CloneSampleSynthesizer.Result) -> Void
     let onError: (String) -> Void
 
     @State private var options: [CloneSampleSynthesizer.Option] = []
@@ -18,6 +21,9 @@ struct CloneSampleSourceSection: View {
     @State private var isCreating = false
     @State private var createdLabel = ""
     @State private var createTask: Task<Void, Never>?
+    /// Khoá lựa chọn đã báo lần cuối — nạp lại danh sách mà lựa chọn không đổi thì không báo
+    /// lại (tránh tự điền lại tên anh vừa xoá trắng).
+    @State private var lastNotifiedKey = "\u{0}"
 
     private var engines: [String] {
         var seen: [String] = []
@@ -37,6 +43,7 @@ struct CloneSampleSourceSection: View {
             set: { engine in
                 if let first = options.first(where: { $0.engineTitle == engine }) {
                     selectedId = first.id
+                    notifySelectionChange()
                 }
             }
         )
@@ -45,7 +52,10 @@ struct CloneSampleSourceSection: View {
     private var voiceBinding: Binding<String> {
         Binding(
             get: { selected?.id ?? "" },
-            set: { selectedId = $0 }
+            set: {
+                selectedId = $0
+                notifySelectionChange()
+            }
         )
     }
 
@@ -158,6 +168,7 @@ struct CloneSampleSourceSection: View {
         if selected == nil {
             selectedId = options.first(where: \.isReady)?.id ?? options.first?.id ?? ""
         }
+        notifySelectionChange()
         // Danh mục đọc đĩa ngoài main (Nghi/VieNeu/Siri) — nạp lại một nhịp sau cho đủ giọng.
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 600_000_000)
@@ -166,7 +177,16 @@ struct CloneSampleSourceSection: View {
             if !fresh.contains(where: { $0.id == selectedId }) {
                 selectedId = fresh.first(where: \.isReady)?.id ?? fresh.first?.id ?? ""
             }
+            notifySelectionChange()
         }
+    }
+
+    private func notifySelectionChange() {
+        let current = selected
+        let key = current.map { "\($0.id)|\($0.voiceName)|\($0.isNameResolved)" } ?? ""
+        guard key != lastNotifiedKey else { return }
+        lastNotifiedKey = key
+        onSelectionChange(current)
     }
 
     private func create() {
@@ -188,7 +208,7 @@ struct CloneSampleSourceSection: View {
                 }
                 isCreating = false
                 createdLabel = "\(result.sourceLabel) · \(Self.seconds(result.seconds))"
-                onSample(result.url, result.seconds, result.sourceLabel)
+                onSample(result)
             } catch is CancellationError {
                 isCreating = false
                 onError("Đã huỷ tạo mẫu.")

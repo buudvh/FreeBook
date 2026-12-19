@@ -60,7 +60,8 @@ struct VieNeuVoiceCloneSheet: View {
         // Vuốt xuống đóng thẳng (1.3.1214, không hỏi "Bỏ thay đổi?"); `onDisappear` huỷ lượt lưu dở + xoá mẫu tạm.
         .onAppear { flow.refreshMissingBytes() }
         .onReceive(ticker) { _ in flow.tick() }
-        .onChange(of: flow.target) { _, _ in flow.refreshMissingBytes() }
+        .onChange(of: flow.source) { _, _ in flow.sourceChanged() }
+        .onChange(of: flow.target) { _, _ in flow.targetChanged() }
         .onChange(of: flow.finishToken) { _, _ in close() }
         .onDisappear { flow.cleanUp() }
     }
@@ -81,9 +82,8 @@ struct VieNeuVoiceCloneSheet: View {
                 CloneSampleSourceSection(
                     target: flow.target == .nano ? .nano : (flow.target == .turbo ? .turbo : .both),
                     isBusy: flow.isSaving || flow.isRecording,
-                    onSample: { url, seconds, label in
-                        flow.acceptSynthesizedSample(url, seconds: seconds, sourceLabel: label)
-                    },
+                    onSelectionChange: { flow.sourceSelectionChanged($0) },
+                    onSample: { flow.acceptSynthesizedSample($0) },
                     onError: { flow.showError($0) }
                 )
             } else {

@@ -66,8 +66,14 @@ struct ExtensionVoicePickerList: View {
             primary: TTSVoicePreviewPlayer.shared.isActive(key) ? .stop : .play,
             badge: .online,
             onPrimary: { primaryTapped(voice, key: key) },
-            onSelect: { select(voice) }
+            onSelect: { select(voice) },
+            deleteState: .locked(reason: "giọng của tiện ích online", showsButton: false)
         )
+        .contextMenu {
+            TTSVoiceDeleteButton.MenuItem(
+                state: .locked(reason: "giọng của tiện ích online", showsButton: false)
+            )
+        }
     }
 
     private func primaryTapped(_ voice: ExtensionTTSVoiceList.Item, key: String) {

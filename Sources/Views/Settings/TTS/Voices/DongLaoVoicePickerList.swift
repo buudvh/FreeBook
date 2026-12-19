@@ -13,24 +13,28 @@ import SwiftUI
 ///   giọng qua `TTSManager.selectDongLaoVoice` (trình đọc khác DongLao thì chỉ lưu cho giọng dự
 ///   phòng — mở từ màn Giọng dự phòng). Dòng phụ giọng đã tải là giới tính · tuổi · cao độ
 ///   (`Voice.subtitle` của catalog).
-/// - Xoá model: nút cuối danh sách (hỏi lại) — xoá cả model lẫn các giọng preset đã tải
-///   (`DongLaoModelStore.deleteModel`); giọng clone + gói encoder giữ nguyên.
-/// - Clone giọng: hàng đầu "Nhân bản giọng đọc" (khuôn VieNeu) ⇒ `DongLaoVoiceCloneSheet`;
-///   giọng clone ở mục riêng, thử / chọn như preset, 🗑 xoá từng giọng clone.
+/// - Xoá theo chuẩn chung (1.3.1395): preset đã tải + clone ⇒ 🗑 cuối hàng + nhấn giữ "Xoá giọng" (clone kèm Đổi
+///   tên; preset xoá từng file `DongLaoModelStore.deleteVoice`, giữ model/clone/encoder); đang tải / chưa tải ⇒ khoá
+///   kèm lý do. Xoá model: nút cuối danh sách (hiện cả khi đang tìm, hỏi lại) — xoá model + preset đã tải + decoder
+///   Core ML; giọng clone + gói encoder giữ nguyên.
+/// - Clone giọng: hàng đầu "Nhân bản giọng đọc" (khuôn VieNeu) ⇒ `DongLaoVoiceCloneSheet`; giọng clone ở mục riêng.
 struct DongLaoVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
 
-    @ObservedObject private var downloads = ModelDownloadCenter.shared
-    @ObservedObject private var ttsManager = TTSManager.shared
+    @ObservedObject var downloads = ModelDownloadCenter.shared
+    @ObservedObject var ttsManager = TTSManager.shared
     /// Giọng đang chọn. `@State` vì chọn cho giọng dự phòng chỉ ghi `UserDefaults` (không quan sát
     /// được) ⇒ dấu ✓ phải tự đổi; đọc lại mỗi lần danh sách hiện (khuôn vtts).
-    @State private var selectedID = TTSManager.dongLaoVoiceID
-    @State private var isModelInstalled = DongLaoModelStore.isInstalled
-    @State private var showingDeleteConfirmation = false
+    @State var selectedID = TTSManager.dongLaoVoiceID
+    @State var isModelInstalled = DongLaoModelStore.isInstalled
+    @State var showingDeleteConfirmation = false
     @State private var isClonePresented = false
-    @State private var clonedVoices: [DongLaoVoiceCatalog.Voice] = []
-    @State private var cloneToDelete: DongLaoVoiceCatalog.Voice?
+    @State var clonedVoices: [DongLaoVoiceCatalog.Voice] = []
+    @State var cloneToDelete: DongLaoVoiceCatalog.Voice?
+    @State var presetToDelete: DongLaoVoiceCatalog.Voice?
+    @State var renamingClone: DongLaoVoiceCatalog.Voice?
+    @State var renameText = ""
     /// Hàng đầu danh sách: "Nhân bản giọng đọc" (đũa thần, chữ màu nhấn, chevron) — khuôn VieNeu.
     private var cloneEntryRow: some View {
         Section {
@@ -58,7 +62,7 @@ struct DongLaoVoicePickerList: View {
 
     /// Hàng giọng clone: đủ model ⇒ ▶ thử giọng + chạm chọn như preset; 🗑 xoá giọng clone.
     /// Chưa có model ⇒ ⬇ tải model (giọng clone không cần tải riêng).
-    private func cloneRow(_ voice: DongLaoVoiceCatalog.Voice) -> TTSVoiceListRow {
+    private func cloneRow(_ voice: DongLaoVoiceCatalog.Voice) -> some View {
         let previewKey = Self.previewKey(voice)
         let downloading = modelEntry?.state.isRunning == true
         return TTSVoiceListRow(
@@ -82,27 +86,16 @@ struct DongLaoVoicePickerList: View {
                 }
             },
             onSelect: { select(voice) },
-            onDelete: { cloneToDelete = voice }
+            deleteState: .enabled { cloneToDelete = voice }
         )
-    }
-
-    private func deleteClone(_ voice: DongLaoVoiceCatalog.Voice) {
-        TTSVoicePreviewPlayer.shared.stop()
-        do {
-            try DongLaoClonedVoiceStore.delete(voiceID: voice.id)
-            clonedVoices = DongLaoClonedVoiceStore.voices()
-            // Đang chọn giọng vừa xoá ⇒ về giọng mặc định, không để id chết trong cài đặt.
-            if selectedID == voice.id,
-               let fallback = DongLaoVoiceCatalog.voice(id: DongLaoModelStore.defaultVoiceID) {
-                selectedID = fallback.id
-                ttsManager.selectDongLaoVoice(fallback)
+        .contextMenu {
+            Button {
+                renameText = voice.name
+                renamingClone = voice
+            } label: {
+                Label("Đổi tên", systemImage: "pencil")
             }
-            ToastManager.shared.show(message: "Đã xoá giọng clone \(voice.name).", type: .success)
-        } catch {
-            ToastManager.shared.show(
-                message: "Lỗi xoá giọng clone \(voice.name): \(error.localizedDescription)",
-                type: .error
-            )
+            TTSVoiceDeleteButton.MenuItem(state: .enabled { cloneToDelete = voice })
         }
     }
 
@@ -135,8 +128,10 @@ struct DongLaoVoicePickerList: View {
                         ForEach(voices) { voice in row(voice) }
                     }
                 }
-                if isModelInstalled, normalized.isEmpty {
-                    coreMLSection
+                if isModelInstalled {
+                    if normalized.isEmpty {
+                        coreMLSection
+                    }
                     Section {
                         Button(role: .destructive) {
                             showingDeleteConfirmation = true
@@ -160,21 +155,40 @@ struct DongLaoVoicePickerList: View {
                 select(voice)
             }
         }
-        .confirmationDialog(
-            "Xoá giọng clone \"\(cloneToDelete?.name ?? "")\"?",
+        .ttsVoiceDeleteConfirmation(
+            name: cloneToDelete?.name ?? "",
             isPresented: Binding(
                 get: { cloneToDelete != nil },
                 set: { if !$0 { cloneToDelete = nil } }
             ),
-            titleVisibility: .visible
-        ) {
-            Button("Xoá giọng clone", role: .destructive) {
-                if let cloneToDelete { deleteClone(cloneToDelete) }
+            message: "Xoá giọng clone này khỏi máy. Model, giọng preset và gói encoder vẫn "
+                + "giữ; không khôi phục được.",
+            onDelete: {
+                if let cloneToDelete { deleteDongLaoVoice(cloneToDelete, isClone: true) }
                 cloneToDelete = nil
             }
-            Button("Huỷ", role: .cancel) { cloneToDelete = nil }
+        )
+        .ttsVoiceDeleteConfirmation(
+            name: presetToDelete?.name ?? "",
+            isPresented: Binding(
+                get: { presetToDelete != nil },
+                set: { if !$0 { presetToDelete = nil } }
+            ),
+            message: "Xoá file của giọng preset này khỏi máy. Model, giọng clone và gói "
+                + "encoder vẫn giữ; tải lại bằng nút ⬇ của giọng.",
+            onDelete: {
+                if let presetToDelete { deleteDongLaoVoice(presetToDelete, isClone: false) }
+                presetToDelete = nil
+            }
+        )
+        .alert("Đổi tên giọng", isPresented: Binding(
+            get: { renamingClone != nil }, set: { if !$0 { renamingClone = nil } }
+        )) {
+            TextField("Tên giọng", text: $renameText)
+            Button("Lưu") { commitRenameClone() }
+            Button("Huỷ", role: .cancel) { renamingClone = nil }
         } message: {
-            Text("Chỉ xoá giọng clone này khỏi máy; model, giọng preset và gói encoder vẫn giữ.")
+            Text("Tên mới phải khác các giọng đang có.")
         }
         .onDisappear { TTSVoicePreviewPlayer.shared.finishSession() }
         .onChange(of: downloads.isBusy) { _, _ in
@@ -188,7 +202,7 @@ struct DongLaoVoicePickerList: View {
             Button("Xoá model", role: .destructive) { commitDeletion() }
             Button("Huỷ", role: .cancel) {}
         } message: {
-            Text("Xoá model DongLao (60,4 MB), các giọng đã tải và gói decoder Core ML khỏi máy. Bộ phiên âm dùng chung với VieNeu / ViPocket vẫn giữ; tải lại bằng nút ⬇ của một giọng bất kỳ.")
+            Text("Xoá model DongLao (60,4 MB), các giọng preset đã tải và gói decoder Core ML khỏi máy. Giọng clone, gói encoder và bộ phiên âm dùng chung với VieNeu / ViPocket vẫn giữ; tải lại bằng nút ⬇ của một giọng bất kỳ.")
         }
     }
 
@@ -236,9 +250,22 @@ struct DongLaoVoicePickerList: View {
         return DongLaoModelStore.isVoiceInstalled(voiceID: voice.id) ? .ready : .voiceMissing
     }
 
-    private func row(_ voice: DongLaoVoiceCatalog.Voice) -> TTSVoiceListRow {
+    private func row(_ voice: DongLaoVoiceCatalog.Voice) -> some View {
         let state = state(of: voice)
         let previewKey = Self.previewKey(voice)
+        // Chuẩn xoá chung: file giọng đã tải ⇒ 🗑 + nhấn giữ xoá từng giọng preset; đang tải
+        // model/giọng ⇒ khoá cả hai; chưa tải giọng ⇒ mục xoá khoá kèm lý do.
+        let deleteState: TTSVoiceDeleteButton.State
+        switch state {
+        case .downloadingModel, .downloadingVoice:
+            deleteState = .locked(reason: "đang tải")
+        case .ready:
+            deleteState = .enabled { presetToDelete = voice }
+        case .modelMissing where DongLaoModelStore.isVoiceInstalled(voiceID: voice.id):
+            deleteState = .enabled { presetToDelete = voice }
+        case .modelMissing, .voiceMissing:
+            deleteState = .locked(reason: "chưa tải giọng này")
+        }
         return TTSVoiceListRow(
             name: voice.name,
             detail: detailText(voice, state: state),
@@ -248,8 +275,10 @@ struct DongLaoVoicePickerList: View {
             primary: primary(state, previewKey: previewKey),
             badge: .light,
             onPrimary: { primaryTapped(voice, state: state, previewKey: previewKey) },
-            onSelect: { select(voice) }
+            onSelect: { select(voice) },
+            deleteState: deleteState
         )
+        .contextMenu { TTSVoiceDeleteButton.MenuItem(state: deleteState) }
     }
 
     private func isReady(_ state: RowState) -> Bool {
@@ -309,7 +338,7 @@ struct DongLaoVoicePickerList: View {
         return TTSVoiceListRow.Progress(text: "Đang tải…", fraction: entry.fraction)
     }
 
-    private static func previewKey(_ voice: DongLaoVoiceCatalog.Voice) -> String {
+    static func previewKey(_ voice: DongLaoVoiceCatalog.Voice) -> String {
         "donglao:\(voice.id)"
     }
 
@@ -332,7 +361,7 @@ struct DongLaoVoicePickerList: View {
         }
     }
 
-    private func select(_ voice: DongLaoVoiceCatalog.Voice) {
+    func select(_ voice: DongLaoVoiceCatalog.Voice) {
         guard selectedID != voice.id else { return }
         selectedID = voice.id
         ttsManager.selectDongLaoVoice(voice)

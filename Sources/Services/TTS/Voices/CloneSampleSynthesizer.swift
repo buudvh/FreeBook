@@ -86,6 +86,10 @@ enum CloneSampleSynthesizer {
         /// Lý do chưa dùng được (chưa tải model/giọng…); `nil` = sẵn sàng.
         let notReadyReason: String?
         let kind: Kind
+        /// `false` = ext chưa nạp danh sách giọng, `voiceName` chỉ là tên giả ("Giọng mặc
+        /// định/đã chọn") — sheet không tự điền tên clone từ tên giả; tên thật lấy lúc tạo
+        /// mẫu (`Result.sourceVoiceName`, 1.3.1395).
+        var isNameResolved = true
 
         var isReady: Bool { notReadyReason == nil }
         var label: String { "\(engineTitle) · \(voiceName)" }
@@ -111,6 +115,9 @@ enum CloneSampleSynthesizer {
         let url: URL
         let seconds: Double
         let sourceLabel: String
+        /// Tên thật của giọng nguồn (ext chưa nạp danh sách ⇒ tên sau khi resolve lúc tạo
+        /// mẫu) — sheet tự điền tên clone từ tên này.
+        let sourceVoiceName: String
     }
 
     // MARK: - Tổng hợp
@@ -123,6 +130,9 @@ enum CloneSampleSynthesizer {
         let readerPlaying = await TTSManager.shared.isPlaying
         guard !readerPlaying else { throw Failure.readerPlaying }
         let started = ProcessInfo.processInfo.systemUptime
+        // Ext chưa nạp danh sách giọng: resolve giọng thật một lần trước vòng chunk (chỉ
+        // tới đây, đã bấm tạo, mới chạy script giọng của tiện ích — có thể gọi mạng).
+        let option = try await resolvedOption(option)
         let chunks = chunks(of: trimmed, maxCharacters: option.isOnline ? 180 : 400)
         var samples: [Float] = []
         var sampleRate = 0.0
@@ -155,7 +165,40 @@ enum CloneSampleSynthesizer {
             "🎙️ [CloneSample] Mẫu từ \(option.label): \(String(format: "%.1f", seconds)) s, "
                 + "\(chunks.count) đoạn, \(String(format: "%.0f", (ProcessInfo.processInfo.systemUptime - started) * 1_000)) ms"
         )
-        return Result(url: url, seconds: seconds, sourceLabel: option.label)
+        return Result(
+            url: url, seconds: seconds, sourceLabel: option.label,
+            sourceVoiceName: option.voiceName
+        )
+    }
+
+    /// Ext chưa resolve (`resolveVoice`): nạp danh sách giọng, lấy giọng đã chọn còn trong
+    /// danh sách, không thì giọng đầu tiên; tên thật = `name` của giọng, thiếu ⇒ `id`.
+    /// Giọng khác trả nguyên `option`.
+    private static func resolvedOption(_ option: Option) async throws -> Option {
+        guard case .ext(let packageId, let localPath, let configJson, let voiceId, true) = option.kind else {
+            return option
+        }
+        let catalog = await ExtensionLibraryRepository.shared.catalog
+        let ext = catalog.first { $0.packageId == packageId }
+        let raw = try await ExtensionManager.shared.ttsVoices(
+            localPath: localPath, downloadUrl: ext?.downloadUrl ?? "", configJson: configJson
+        )
+        let voices = raw.compactMap { dict -> (id: String, name: String)? in
+            guard let id = dict["id"], !id.isEmpty else { return nil }
+            let name = dict["name"].flatMap { $0.isEmpty ? nil : $0 } ?? id
+            return (id, name)
+        }
+        let picked = voices.first { $0.id == voiceId } ?? voices.first
+        return Option(
+            id: option.id, engineTitle: option.engineTitle,
+            voiceName: picked?.name ?? voiceId, detail: option.detail,
+            isOnline: option.isOnline, notReadyReason: option.notReadyReason,
+            kind: .ext(
+                packageId: packageId, localPath: localPath, configJson: configJson,
+                voiceId: picked?.id ?? voiceId, resolveVoice: false
+            ),
+            isNameResolved: true
+        )
     }
 
     /// Trả engine nguồn về trạng thái trình đọc như đường thử giọng: VieNeu nạp lại model của trình
@@ -187,18 +230,8 @@ enum CloneSampleSynthesizer {
         switch option.kind {
         case .siri(let identifier):
             return try await SiriSampleWriter.write(text: text, identifier: identifier)
-        case .ext(let packageId, let localPath, let configJson, let voiceId, let resolveVoice):
-            var voice = voiceId
-            if resolveVoice {
-                // Chỉ tới đây (đã bấm tạo) mới chạy script giọng của tiện ích — có thể gọi mạng.
-                let catalog = await ExtensionLibraryRepository.shared.catalog
-                let ext = catalog.first { $0.packageId == packageId }
-                let raw = try await ExtensionManager.shared.ttsVoices(
-                    localPath: localPath, downloadUrl: ext?.downloadUrl ?? "", configJson: configJson
-                )
-                let ids = raw.compactMap { $0["id"] }.filter { !$0.isEmpty }
-                if !ids.contains(voice) { voice = ids.first ?? voice }
-            }
+        case .ext(_, let localPath, let configJson, let voice, _):
+            // Giọng ext đã resolve một lần ở `resolvedOption` trước vòng chunk.
             let extService = await TTSManager.shared.extService
             let data = try await RemoteTTSAttemptPolicy.withRetry(maxAttempts: 2) {
                 try await extService.synthesizeData(

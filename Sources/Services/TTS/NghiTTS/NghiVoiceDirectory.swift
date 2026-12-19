@@ -113,17 +113,30 @@ final class NghiVoiceDirectory {
         }
     }
 
-    /// Xoá file model của giọng (như "Xóa" của màn quản lý model cũ). Giọng đang chọn của trình đọc NghiTTS ⇒ bỏ chọn.
+    /// Xoá file model của giọng (như "Xóa" của màn quản lý model cũ). Giọng đang chọn của
+    /// trình đọc NghiTTS hoặc đang lưu cho giọng dự phòng (`nghittsVoice`) ⇒ trỏ về giọng
+    /// mặc định, không để khoá trỏ giọng đã xoá (1.3.1395).
     func delete(_ voice: Voice) throws {
         let tts = TTSManager.shared
-        // Xoá đúng giọng trình đọc đang dùng (kể cả đang tạm dừng) ⇒ dừng phiên trước, kẻo đọc tiếp nạp lại file vừa xoá rồi lỗi.
-        if tts.tool == "nghitts", Self.sameName(tts.selectedVoice, voice.name), tts.isPlaying || tts.showFloatingWidget {
+        let stored = UserDefaults.standard.string(forKey: Self.voiceDefaultsKey)
+        let usesVoice = (tts.tool == "nghitts" && Self.sameName(tts.selectedVoice, voice.name))
+            || (TTSOnlineFallbackSettings.engine == .nghitts
+                && stored.map { Self.sameName($0, voice.name) } == true)
+        // Xoá đúng giọng đang đọc (trình đọc chính hoặc dự phòng, kể cả đang tạm dừng) ⇒ dừng
+        // phiên + bỏ đệm trước, kẻo đọc tiếp nạp lại file vừa xoá rồi lỗi.
+        if usesVoice, tts.isPlaying || tts.showFloatingWidget {
             AppLogger.shared.log("⏹️ [NghiTTS] Dừng TTS trước khi xoá giọng đang đọc")
             tts.stop()
+            tts.clearPrefetchCache()
         }
         try ModelStore().deleteModel(for: voice.id)
+        if let stored, Self.sameName(stored, voice.name) {
+            UserDefaults.standard.set(
+                NghiTTSClient.defaultVietnameseVoice.name, forKey: Self.voiceDefaultsKey
+            )
+        }
         if tts.tool == "nghitts", Self.sameName(tts.selectedVoice, voice.name) {
-            tts.selectedVoice = ""
+            tts.selectedVoice = NghiTTSClient.defaultVietnameseVoice.name
         }
         selectionRevision += 1
         reload()
@@ -149,8 +162,14 @@ final class NghiVoiceDirectory {
                 return ids.count
             }
         }.value
-        if case .success = outcome, tts.tool == "nghitts" {
-            tts.selectedVoice = ""
+        if case .success = outcome {
+            // Mọi giọng đã xoá ⇒ lựa chọn trình đọc + khoá giọng dự phòng về mặc định.
+            UserDefaults.standard.set(
+                NghiTTSClient.defaultVietnameseVoice.name, forKey: Self.voiceDefaultsKey
+            )
+            if tts.tool == "nghitts" {
+                tts.selectedVoice = NghiTTSClient.defaultVietnameseVoice.name
+            }
         }
         selectionRevision += 1
         reload()

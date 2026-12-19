@@ -136,6 +136,18 @@ enum DongLaoModelStore {
         }
     }
 
+    /// Xoá file của **một** giọng preset đã tải (`Voices/<id>.npy`, 1.3.1395) — giữ model,
+    /// `sea_g2p.bin`, giọng clone và gói encoder; tải lại bằng nút ⬇ của giọng. Id clone /
+    /// id lạ bị bỏ qua (giọng clone xoá qua `DongLaoClonedVoiceStore`).
+    static func deleteVoice(voiceID: String) throws {
+        guard DongLaoVoiceCatalog.voices.contains(where: { $0.id == voiceID }) else { return }
+        let url = try voicesDirectoryURL().appendingPathComponent("\(voiceID).npy")
+        if FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
+        }
+        AppLogger.shared.log("🗑️ [DongLao] Đã xoá file giọng preset \(voiceID)")
+    }
+
     /// Dọn file f16 cũ sau khi bản q8_0 đã tải + kiểm SHA-256 xong. Xoá hỏng không
     /// chặn việc đọc (chỉ tốn dung lượng) nên nuốt lỗi, ghi log — khuôn ViPocket.
     static func removeLegacyModel() {

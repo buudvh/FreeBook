@@ -30,7 +30,9 @@ enum CloneSampleSourceCatalog {
                     detail: "Online · nạp giọng khi bấm tạo",
                     isOnline: true, notReadyReason: nil,
                     kind: .ext(packageId: ext.packageId, localPath: ext.localPath,
-                               configJson: ext.configJson, voiceId: stored, resolveVoice: true)
+                               configJson: ext.configJson, voiceId: stored, resolveVoice: true),
+                    // Tên giả — sheet không tự điền tên clone; tên thật lấy lúc tạo mẫu.
+                    isNameResolved: false
                 ))
             }
         }

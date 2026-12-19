@@ -7,8 +7,8 @@ import SwiftUI
 /// - Chưa tải ⇒ ⬇ tải model fp32 (~40,0 MB + `sea_g2p.bin` dùng chung với VieNeu nếu máy chưa có)
 ///   qua `ModelDownloadCenter`; thân hàng mờ, không chọn được.
 /// - Đang tải ⇒ ■ kèm tiến độ theo byte trên hàng, bấm = huỷ tải.
-/// - Đã tải ⇒ ▶ thử giọng (`TTSVoicePreviewPlayer`, bấm nữa = dừng), dòng phụ dung lượng, nút 🗑
-///   hoặc nhấn giữ ⇒ "Xoá giọng" (hỏi lại; không xoá `sea_g2p.bin` vì VieNeu dùng chung).
+/// - Đã tải ⇒ ▶ thử giọng (`TTSVoicePreviewPlayer`, bấm nữa = dừng), dòng phụ dung lượng, 🗑 cuối hàng + nhấn giữ
+///   "Xoá giọng" theo chuẩn chung (hỏi lại; không xoá `sea_g2p.bin` vì VieNeu dùng chung); đang tải / chưa tải khoá kèm lý do.
 struct ViPocketVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
@@ -43,16 +43,13 @@ struct ViPocketVoicePickerList: View {
         .onChange(of: downloads.isBusy) { _, _ in
             isInstalled = ViPocketModelStore.isInstalled
         }
-        .confirmationDialog(
-            "Xoá giọng “\(ViPocketModelStore.voiceName)”?",
+        .ttsVoiceDeleteConfirmation(
+            name: ViPocketModelStore.voiceName,
             isPresented: $showingDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Xoá giọng", role: .destructive) { commitDeletion() }
-            Button("Huỷ", role: .cancel) {}
-        } message: {
-            Text("Xoá file model ViPocket (40,0 MB) khỏi máy. Bộ phiên âm dùng chung với VieNeu vẫn giữ; tải lại bằng nút ⬇ của giọng.")
-        }
+            message: "Xoá file model ViPocket (40,0 MB) khỏi máy. Bộ phiên âm dùng chung với "
+                + "VieNeu vẫn giữ; tải lại bằng nút ⬇ của giọng.",
+            onDelete: { commitDeletion() }
+        )
     }
 
     // MARK: - Hàng
@@ -60,7 +57,12 @@ struct ViPocketVoicePickerList: View {
     @ViewBuilder
     private var row: some View {
         let isDownloading = entry?.state.isRunning ?? false
-        let listRow = TTSVoiceListRow(
+        let deleteState: TTSVoiceDeleteButton.State = isDownloading
+            ? .locked(reason: "đang tải")
+            : (isInstalled
+                ? .enabled { showingDeleteConfirmation = true }
+                : .locked(reason: "chưa tải giọng này"))
+        TTSVoiceListRow(
             name: ViPocketModelStore.voiceName,
             detail: detailText,
             progress: isDownloading ? entry.map { Self.progress(of: $0) } : nil,
@@ -70,19 +72,9 @@ struct ViPocketVoicePickerList: View {
             badge: .light,
             onPrimary: { primaryTapped(isDownloading: isDownloading) },
             onSelect: {},
-            onDelete: isInstalled && !isDownloading ? { showingDeleteConfirmation = true } : nil
+            deleteState: deleteState
         )
-        if isInstalled && !isDownloading {
-            listRow.contextMenu {
-                Button(role: .destructive) {
-                    showingDeleteConfirmation = true
-                } label: {
-                    Label("Xoá giọng", systemImage: "trash")
-                }
-            }
-        } else {
-            listRow
-        }
+        .contextMenu { TTSVoiceDeleteButton.MenuItem(state: deleteState) }
     }
 
     private func primary(isDownloading: Bool) -> TTSVoiceListRow.Primary {
@@ -146,12 +138,9 @@ struct ViPocketVoicePickerList: View {
                 try ViPocketModelStore.deleteModel()
                 isInstalled = ViPocketModelStore.isInstalled
                 TTSManager.shared.clearPrefetchCache()
-                ToastManager.shared.show(message: "Đã xoá giọng \(ViPocketModelStore.voiceName).", type: .success)
+                TTSVoiceDeleteButton.toastDeleted(ViPocketModelStore.voiceName)
             } catch {
-                ToastManager.shared.show(
-                    message: "Lỗi xoá giọng \(ViPocketModelStore.voiceName): \(error.localizedDescription)",
-                    type: .error
-                )
+                TTSVoiceDeleteButton.toastDeleteFailed(ViPocketModelStore.voiceName, error)
             }
         }
     }

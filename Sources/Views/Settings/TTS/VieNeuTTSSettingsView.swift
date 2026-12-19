@@ -156,7 +156,7 @@ struct VieNeuTTSSettingsView: View {
                 }
                 ToastManager.shared.show(message: "Đã xoá tất cả dữ liệu \(model.label).", type: .success)
             } catch {
-                ToastManager.shared.show(message: "Xoá dữ liệu \(model.label) thất bại: \(error.localizedDescription)", type: .error)
+                ToastManager.shared.show(message: "Lỗi xoá dữ liệu \(model.label): \(error.localizedDescription)", type: .error)
             }
             accelerator.refresh()
             await reloadSnapshot()

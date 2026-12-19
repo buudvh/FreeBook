@@ -45,7 +45,10 @@ struct VttsVoicePickerList: View {
                     }
                     if !bundled.isEmpty {
                         Section("Có sẵn trong app") {
-                            ForEach(bundled) { voice in row(voice, detail: voice.rowDetail) }
+                            ForEach(bundled) { voice in
+                                row(voice, detail: voice.rowDetail,
+                                    deleteState: .locked(reason: "giọng đóng sẵn trong app", showsButton: false))
+                            }
                         }
                     }
                     if !downloadable.isEmpty {
@@ -87,20 +90,15 @@ struct VttsVoicePickerList: View {
             repository.reload()
             downloads.reload()
         }
-        .confirmationDialog(
-            "Xoá giọng “\(pendingDeletion?.displayName ?? "")”?",
+        .ttsVoiceDeleteConfirmation(
+            name: pendingDeletion?.displayName ?? "",
             isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button("Xoá giọng", role: .destructive) { commitDeletion() }
-            Button("Huỷ", role: .cancel) { pendingDeletion = nil }
-        } message: {
-            Text(
-                pendingDeletion?.isImported == false
-                    ? "Giọng tải thêm — muốn dùng lại phải tải lần nữa."
-                    : "Giọng tự nhập — muốn dùng lại phải nhập file lần nữa."
-            )
-        }
+            message: pendingDeletion?.isImported == false
+                ? "Xoá file giọng tải thêm khỏi máy. Giọng đóng sẵn và giọng tự nhập vẫn giữ; "
+                    + "tải lại bằng nút ⬇ của giọng."
+                : "Giọng tự nhập — xoá file khỏi máy, muốn dùng lại phải nhập file lần nữa.",
+            onDelete: { commitDeletion() }
+        )
     }
 
     // MARK: - Hàng
@@ -134,32 +132,22 @@ struct VttsVoicePickerList: View {
         row(
             entry.voice,
             detail: "Tự nhập · " + VttsImportedVoiceRepository.sizeText(entry.bytes),
-            onDelete: { pendingDeletion = entry.voice }
+            deleteState: .enabled { pendingDeletion = entry.voice }
         )
-        .contextMenu {
-            Button(role: .destructive) {
-                pendingDeletion = entry.voice
-            } label: {
-                Label("Xoá giọng", systemImage: "trash")
-            }
-        }
     }
 
     /// Hàng giọng tải thêm: đã tải ⇒ như hàng giọng có sẵn + 🗑; đang tải ⇒ ■ + tiến độ; chưa tải ⇒ ⬇, thân hàng mờ.
     @ViewBuilder
     private func downloadableRow(_ voice: VttsVoice) -> some View {
         if downloads.isInstalled(id: voice.id) {
-            row(voice, detail: voice.rowDetail, onDelete: { pendingDeletion = voice })
-                .contextMenu {
-                    Button(role: .destructive) {
-                        pendingDeletion = voice
-                    } label: {
-                        Label("Xoá giọng", systemImage: "trash")
-                    }
-                }
+            row(voice, detail: voice.rowDetail,
+                deleteState: .enabled { pendingDeletion = voice })
         } else {
             let isDownloading = downloads.isDownloading(id: voice.id)
             let fraction = downloads.progress[voice.id] ?? nil
+            let deleteState: TTSVoiceDeleteButton.State = isDownloading
+                ? .locked(reason: "đang tải")
+                : .locked(reason: "chưa tải giọng này")
             TTSVoiceListRow(
                 name: voice.displayName,
                 detail: voice.rowDetail,
@@ -169,8 +157,10 @@ struct VttsVoicePickerList: View {
                 primary: isDownloading ? .downloading : .download,
                 badge: .light,
                 onPrimary: { isDownloading ? downloads.cancel(voice) : startDownload(voice) },
-                onSelect: {}
+                onSelect: {},
+                deleteState: deleteState
             )
+            .contextMenu { TTSVoiceDeleteButton.MenuItem(state: deleteState) }
         }
     }
 
@@ -179,7 +169,9 @@ struct VttsVoicePickerList: View {
         return TTSVoiceListRow.Progress(text: "Đang tải… \(Int((fraction * 100).rounded()))%", fraction: fraction)
     }
 
-    private func row(_ voice: VttsVoice, detail: String, onDelete: (() -> Void)? = nil) -> TTSVoiceListRow {
+    private func row(
+        _ voice: VttsVoice, detail: String, deleteState: TTSVoiceDeleteButton.State
+    ) -> some View {
         let key = Self.previewKey(voice)
         return TTSVoiceListRow(
             name: voice.displayName,
@@ -190,8 +182,9 @@ struct VttsVoicePickerList: View {
             badge: .light,
             onPrimary: { TTSVoicePreviewToggle.toggle(key: key, request: .vtts(voiceId: voice.id)) },
             onSelect: { select(voice) },
-            onDelete: onDelete
+            deleteState: deleteState
         )
+        .contextMenu { TTSVoiceDeleteButton.MenuItem(state: deleteState) }
     }
 
     private static func previewKey(_ voice: VttsVoice) -> String {
@@ -217,9 +210,9 @@ struct VttsVoicePickerList: View {
                 try downloads.delete(voice)
             }
             selected = ttsManager.vttsDisplayedVoice()
-            ToastManager.shared.show(message: "Đã xoá giọng \(voice.displayName).", type: .success)
+            TTSVoiceDeleteButton.toastDeleted(voice.displayName)
         } catch {
-            ToastManager.shared.show(message: "Lỗi xoá giọng \(voice.displayName): \(error.localizedDescription)", type: .error)
+            TTSVoiceDeleteButton.toastDeleteFailed(voice.displayName, error)
         }
     }
 

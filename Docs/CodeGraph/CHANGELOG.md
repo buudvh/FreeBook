@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1395] - 2026-12-19
+
+### feat: tự điền tên clone từ giọng nguồn + đồng bộ nút xoá giọng mọi trình
+
+- **Tự điền tên clone khi lấy mẫu từ giọng TTS khác** (anh Bửu báo): tab "TTS khác" của sheet nhân bản VieNeu + DongLao chọn giọng nguồn là ô "Tên giọng" tự điền tên giọng đó (`CloneVoiceNameSuggester` + trạng thái `AutoName` dùng chung hai sheet); trùng tên giọng đã có của trình đích (clone + preset; VieNeu theo đích Nano/Turbo/Cả hai, đổi đích tính lại hậu tố; DongLao clone + 40 preset) thì thêm ` (2)`, ` (3)`… so không phân biệt hoa thường, tên gốc đã có ` (n)` thì tăng `n`. Anh tự sửa tên thì khoá tự điền (đổi giọng nguồn không ghi đè), xoá trắng thì mở lại; rời tab sang Thu âm/Chọn file mà tên vẫn là tên tự điền thì xoá tên. Ext chưa nạp danh sách giọng (`Option.isNameResolved = false`, tên giả "Giọng mặc định/đã chọn") không tự điền lúc chọn; lúc bấm tạo mẫu mới resolve giọng ext một lần trước vòng chunk, lấy tên thật (`name ?? id`) vào `Result.sourceVoiceName` + nhãn nguồn, tạo xong sheet mới tự điền tên thật.
+- **Đồng bộ nút xoá giọng mọi trình** (anh Bửu chỉ rõ nút xoá đang khác nhau): chuẩn chung `TTSVoiceDeleteButton.State` — giọng xoá được có **cả** 🗑 cuối hàng **lẫn** nhấn giữ "Xoá giọng" (thêm 🗑 cho clone VieNeu, nhấn giữ cho Turbo preset + clone DongLao); giọng không xoá được (Nano preset chung gói, vtts đóng sẵn, Siri, tiện ích online) nhấn giữ hiện mục xoá khoá kèm lý do ngắn, chưa tải/đang tải cũng khoá cả 🗑 lẫn nhấn giữ kèm lý do (sửa NghiTTS nhấn giữ vẫn xoá được lúc đang tải). Một khuôn xác nhận `ttsVoiceDeleteConfirmation` (tiêu đề Xoá giọng "X"?, nút Xoá giọng/Huỷ, câu phụ nói xoá gì/giữ gì/lấy lại thế nào), dấu nháy “ ” và toast `Đã xoá giọng "X".` / `Lỗi xoá giọng "X": …` thống nhất mọi trình.
+- **Xoá từng giọng preset DongLao đã tải** (`DongLaoModelStore.deleteVoice` xoá `Voices/<id>.npy`, giữ model/clone/encoder): đang chọn/dự phòng thì trỏ lựa chọn về preset đã tải (ưu tiên mặc định), đang đọc bằng giọng đó thì dừng phiên + nhả runtime + bỏ đệm như xoá model; clone DongLao xoá lúc đang đọc bằng giọng đó cũng dừng phiên + bỏ đệm như vậy, và nhấn giữ clone có thêm Đổi tên như VieNeu (`DongLaoClonedVoiceStore.rename`, trùng tên clone/preset thì báo lỗi). Xoá gói encoder DongLao (~312 MB) nay hỏi lại; hàng "Xoá model DongLao" hiện cả khi đang tìm kiếm, câu xác nhận nhắc giọng clone/gói encoder được giữ. NghiTTS xoá giọng đang lưu cho dự phòng thì khoá `nghittsVoice` trỏ về giọng mặc định (cả "Xoá tất cả giọng NghiTTS"), đang đọc bằng giọng đó (chính/dự phòng) thì dừng phiên + bỏ đệm.
+- Chưa làm (rà nút khác trên hàng, ghi nhận): tạo bản chéo trên hàng chỉ VieNeu Nano↔Turbo có (trình khác lấy mẫu qua tab "TTS khác" của sheet clone), đổi tên chỉ giọng clone VieNeu/DongLao (giọng tự nhập NghiTTS/vtts tên gắn với file), từ điển phiên âm Siri/tiện ích không có. Nghe thử/chọn/badge các hàng đã chung khuôn sẵn.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử trên iPhone thật (tự điền tên ext chưa nạp danh sách, xoá preset DongLao đang chọn/đang đọc, mục xoá khoá nhấn giữ).
+
 ## [1.3.1394] - 2026-12-19
 
 ### feat: tạo mẫu clone giọng từ giọng TTS khác (ext online, Siri, offline)

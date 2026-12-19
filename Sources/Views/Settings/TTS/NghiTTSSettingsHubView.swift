@@ -52,7 +52,7 @@ struct NghiTTSSettingsHubView: View {
                 selectionToken += 1
                 ToastManager.shared.show(message: "Đã xoá \(removed) giọng NghiTTS.", type: .success)
             } catch {
-                ToastManager.shared.show(message: "Xoá giọng NghiTTS thất bại: \(error.localizedDescription)", type: .error)
+                ToastManager.shared.show(message: "Lỗi xoá tất cả giọng NghiTTS: \(error.localizedDescription)", type: .error)
             }
             await reloadSnapshot()
             isWiping = false

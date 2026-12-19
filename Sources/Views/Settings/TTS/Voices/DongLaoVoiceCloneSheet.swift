@@ -20,19 +20,22 @@ struct DongLaoVoiceCloneSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.premeasuredSheetActions) private var sheetActions
-    @ObservedObject private var downloads = ModelDownloadCenter.shared
+    @ObservedObject var downloads = ModelDownloadCenter.shared
 
     /// Giọng clone vừa lưu — màn chọn giọng chọn + nạp lại danh sách.
     let onSaved: (DongLaoVoiceCatalog.Voice) -> Void
 
     @State private var source: Source = .record
     @State private var name = ""
+    /// Tự điền tên từ giọng nguồn khi lấy mẫu ở tab "TTS khác" (1.3.1395).
+    @State private var autoName = CloneVoiceNameSuggester.AutoName()
+    @State private var showingDeleteEncoderConfirmation = false
     @State private var sampleURL: URL?
     @State private var sampleSeconds: Double?
     @State private var isPickingFile = false
-    @State private var isSaving = false
-    @State private var statusMessage = ""
-    @State private var isError = false
+    @State var isSaving = false
+    @State var statusMessage = ""
+    @State var isError = false
     @State private var cutNote = ""
     @State private var recorder: VieNeuVoiceRecorder?
     @State private var isRecording = false
@@ -49,7 +52,11 @@ struct DongLaoVoiceCloneSheet: View {
         sampleURL != nil && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !isRecording && !isSaving
     }
-    private var encoderEntry: ModelDownloadCenter.Entry? { downloads.entry(id: ModelDownloadCenter.Target.dongLaoEncoder) }
+    /// Tên đã có của DongLao (clone + 40 preset) — tên tự điền trùng thì thêm hậu tố.
+    private var takenNames: [String] {
+        DongLaoClonedVoiceStore.voices().map(\.name) + DongLaoVoiceCatalog.voices.map(\.name)
+    }
+    var encoderEntry: ModelDownloadCenter.Entry? { downloads.entry(id: ModelDownloadCenter.Target.dongLaoEncoder) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -85,6 +92,21 @@ struct DongLaoVoiceCloneSheet: View {
             )
         )
         .onReceive(ticker) { _ in tick() }
+        .onChange(of: source) { _, newSource in
+            // Rời tab "TTS khác" mà tên vẫn là tên tự điền ⇒ xoá tên.
+            if newSource != .tts { autoName.clearIfAuto(name: &name) }
+        }
+        .confirmationDialog(
+            "Xoá gói encoder clone?",
+            isPresented: $showingDeleteEncoderConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Xoá gói encoder", role: .destructive) { deleteEncoderPack() }
+            Button("Huỷ", role: .cancel) {}
+        } message: {
+            Text("Xoá gói encoder (~312 MB) khỏi máy. Giọng clone đã tạo vẫn đọc được; "
+                + "clone giọng mới sẽ tải lại gói này.")
+        }
         .onDisappear {
             saveTask?.cancel()
             if isRecording { recorder?.discard() }
@@ -99,9 +121,19 @@ struct DongLaoVoiceCloneSheet: View {
                     .glassSheetCell()
             } else if source == .tts {
                 CloneSampleSourceSection(target: .donglao, isBusy: isSaving || isRecording,
-                    onSample: { url, _, label in
-                        acceptSample(url: url)
-                        statusMessage = "Đã tạo mẫu từ \(label)."; isError = false
+                    onSelectionChange: { option in
+                        // Tên thật ⇒ tự điền (trùng clone/preset thêm hậu tố); ext chưa nạp
+                        // danh sách ⇒ không điền tên giả, xoá tên tự điền cũ nếu còn.
+                        if let option, option.isNameResolved {
+                            autoName.apply(base: option.voiceName, taken: takenNames, name: &name)
+                        } else {
+                            autoName.clearIfAuto(name: &name)
+                        }
+                    },
+                    onSample: { result in
+                        acceptSample(url: result.url)
+                        statusMessage = "Đã tạo mẫu từ \(result.sourceLabel)."; isError = false
+                        autoName.apply(base: result.sourceVoiceName, taken: takenNames, name: &name)
                     },
                     onError: { showError($0) })
             } else {
@@ -187,7 +219,7 @@ struct DongLaoVoiceCloneSheet: View {
                 .glassSheetCell()
             } else {
                 Button(role: .destructive) {
-                    deleteEncoderPack()
+                    showingDeleteEncoderConfirmation = true
                 } label: {
                     Label("Xoá gói encoder clone (~312 MB)", systemImage: "trash")
                         .glassSheetCell()
@@ -200,49 +232,6 @@ struct DongLaoVoiceCloneSheet: View {
                 "Giọng clone dùng như giọng preset DongLao: chọn trong danh sách giọng, thử giọng, làm giọng dự phòng. Lần clone đầu cần tải gói encoder khoảng 312 MB; giọng đã clone không cần gói này để đọc."
             ])
         }
-    }
-    // MARK: - Tiến trình
-    private var progressSection: some View {
-        GlassSheetSection {
-            if isSaving {
-                HStack(spacing: 10) {
-                    ProgressView()
-                        .frame(width: 22)
-                    Text(downloadTitle)
-                        .font(.subheadline)
-                        .monospacedDigit()
-                }
-                .glassSheetCell()
-                if encoderEntry?.state.isRunning == true {
-                    Button(role: .destructive) {
-                        downloads.cancel(id: ModelDownloadCenter.Target.dongLaoEncoder)
-                    } label: {
-                        Label("Huỷ tải", systemImage: "stop.fill")
-                            .glassSheetCell()
-                    }
-                    .buttonStyle(.borderless)
-                }
-            }
-            if !statusMessage.isEmpty {
-                Text(statusMessage)
-                    .font(.footnote)
-                    .foregroundColor(isError ? .red : .secondary)
-                    .glassSheetCell()
-            }
-        }
-    }
-    private var downloadTitle: String {
-        if let entry = encoderEntry, entry.state.isRunning {
-            if entry.isQueued { return "Đang chờ lượt tải khác…" }
-            if entry.totalBytes > 0 {
-                let percent = Int(Double(entry.completedBytes) / Double(entry.totalBytes) * 100)
-                return String(format: "Đang tải gói encoder %d%% · %.0f / %.0f MB",
-                              percent, Double(entry.completedBytes) / 1_000_000,
-                              Double(entry.totalBytes) / 1_000_000)
-            }
-            return "Đang tải gói encoder…"
-        }
-        return "Đang tạo giọng clone…"
     }
     // MARK: - Hành động
     private func tick() {

@@ -7,8 +7,8 @@ import UniformTypeIdentifiers
 /// - "Giọng đặc sắc" (4 giọng), "Giọng khác" (phần còn lại của danh mục, đã tải lên trước), "Giọng của tôi" (giọng tự nhập).
 /// - Đã tải ⇒ ▶ thử giọng (`TTSVoicePreviewPlayer`, engine của trình đọc), dòng phụ dung lượng; chưa tải ⇒ ⬇ tải qua
 ///   `ModelDownloadCenter` (kèm thư viện phiên âm nếu máy chưa có), tiến độ trên hàng; đích NghiTTS không huỷ được.
-/// - Giọng đã tải (danh mục lẫn tự nhập, không lúc đang tải) có nút 🗑 cuối hàng; nút đó hoặc nhấn giữ ⇒ "Xoá giọng" (hỏi
-///   lại). Chạm hàng đã tải = chọn giọng (`NghiVoiceDirectory.select`).
+/// - Xoá giọng theo chuẩn chung (1.3.1395): đã tải ⇒ 🗑 cuối hàng + nhấn giữ "Xoá giọng" (hỏi lại); đang tải / chưa
+///   tải ⇒ khoá cả hai kèm lý do. Chạm hàng đã tải = chọn giọng (`NghiVoiceDirectory.select`).
 /// - Đang tìm thì ẩn hàng nhập file; nhóm không còn giọng khớp thì ẩn cả nhóm.
 struct NghiVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
@@ -72,20 +72,17 @@ struct NghiVoicePickerList: View {
         // Lượt giọng tự đọc lại đĩa khi xong (`NghiVoiceDirectory.startDownload`); đây là lưới dự phòng. Theo `isBusy`
         // (Bool), **không** theo `entries`: `entries` đổi ở mỗi nhịp tiến độ.
         .onChange(of: downloads.isBusy) { _, _ in directory.reload() }
-        .confirmationDialog(
-            "Xoá giọng “\(pendingDeletion?.name ?? "")”?",
+        .ttsVoiceDeleteConfirmation(
+            name: pendingDeletion?.name ?? "",
             isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button("Xoá giọng", role: .destructive) { commitDeletion() }
-            Button("Huỷ", role: .cancel) { pendingDeletion = nil }
-        } message: {
-            if let voice = pendingDeletion, !directory.isCatalogVoice(voice) {
-                Text("Giọng tự nhập — muốn dùng lại phải nhập file lần nữa.")
-            } else {
-                Text("Xoá file model của giọng này khỏi máy. Tải lại bằng nút ⬇ của giọng.")
-            }
-        }
+            message: pendingDeletion.map { voice in
+                directory.isCatalogVoice(voice)
+                    ? "Xoá file model của giọng này khỏi máy. Thư viện phiên âm vẫn giữ; "
+                        + "tải lại bằng nút ⬇ của giọng."
+                    : "Giọng tự nhập — xoá file model khỏi máy, muốn dùng lại phải nhập file lần nữa."
+            } ?? "",
+            onDelete: { commitDeletion() }
+        )
     }
 
     // MARK: - Hàng
@@ -135,7 +132,13 @@ struct NghiVoicePickerList: View {
         let primary: TTSVoiceListRow.Primary = isDownloading
             ? .downloading
             : (bytes == nil ? .download : (preview.isActive(key) ? .stop : .play))
-        let listRow = TTSVoiceListRow(
+        // Chuẩn xoá chung: đã tải ⇒ 🗑 + nhấn giữ; đang tải / chưa tải ⇒ khoá cả hai kèm lý do.
+        let deleteState: TTSVoiceDeleteButton.State = isDownloading
+            ? .locked(reason: "đang tải")
+            : (bytes != nil
+                ? .enabled { pendingDeletion = voice }
+                : .locked(reason: "chưa tải giọng này"))
+        return TTSVoiceListRow(
             name: voice.name,
             detail: bytes.map { NghiVoiceDirectory.sizeText($0) } ?? "chưa tải",
             progress: isDownloading ? download.map { Self.progress(of: $0) } : nil,
@@ -145,19 +148,9 @@ struct NghiVoicePickerList: View {
             badge: .light,
             onPrimary: { primaryTapped(voice) },
             onSelect: { select(voice) },
-            onDelete: bytes != nil && !isDownloading ? { pendingDeletion = voice } : nil
+            deleteState: deleteState
         )
-        if bytes != nil {
-            listRow.contextMenu {
-                Button(role: .destructive) {
-                    pendingDeletion = voice
-                } label: {
-                    Label("Xoá giọng", systemImage: "trash")
-                }
-            }
-        } else {
-            listRow
-        }
+        .contextMenu { TTSVoiceDeleteButton.MenuItem(state: deleteState) }
     }
 
     private static func previewKey(_ voice: Voice) -> String {
@@ -204,9 +197,9 @@ struct NghiVoicePickerList: View {
         if preview.isActive(Self.previewKey(voice)) { preview.stop() }
         do {
             try directory.delete(voice)
-            ToastManager.shared.show(message: "Đã xoá giọng \(voice.name).", type: .success)
+            TTSVoiceDeleteButton.toastDeleted(voice.name)
         } catch {
-            ToastManager.shared.show(message: "Lỗi xoá giọng \(voice.name): \(error.localizedDescription)", type: .error)
+            TTSVoiceDeleteButton.toastDeleteFailed(voice.name, error)
         }
     }
 

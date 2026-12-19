@@ -55,8 +55,14 @@ struct SiriVoicePickerList: View {
             primary: TTSVoicePreviewPlayer.shared.isActive(key) ? .stop : .play,
             badge: .light,
             onPrimary: { TTSVoicePreviewToggle.toggle(key: key, request: .siri(identifier: voice.id)) },
-            onSelect: { select(voice) }
+            onSelect: { select(voice) },
+            deleteState: .locked(reason: "giọng của iOS", showsButton: false)
         )
+        .contextMenu {
+            TTSVoiceDeleteButton.MenuItem(
+                state: .locked(reason: "giọng của iOS", showsButton: false)
+            )
+        }
     }
 
     /// Sheet chỉ mở khi trình đọc là Siri; chặn thêm để không ghi giọng Siri vào khoá của engine khác.

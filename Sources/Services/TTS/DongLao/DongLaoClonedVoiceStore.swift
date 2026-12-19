@@ -72,6 +72,37 @@ enum DongLaoClonedVoiceStore {
         return record
     }
 
+    /// Đổi tên giọng clone (chỉ mục index; id không đổi nên lựa chọn đang trỏ không đụng).
+    /// Tên trùng giọng clone / preset khác (không phân biệt hoa thường) ⇒ ném lỗi.
+    static func rename(voiceID: String, to name: String) throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isClonedVoiceID(voiceID), !trimmed.isEmpty else {
+            throw RenameError.invalidName
+        }
+        var index = loadIndex()
+        guard let position = index.firstIndex(where: { $0.id == voiceID }) else { return }
+        let taken = index.filter { $0.id != voiceID }.map(\.name)
+            + DongLaoVoiceCatalog.voices.map(\.name)
+        guard !taken.contains(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) else {
+            throw RenameError.duplicateName(trimmed)
+        }
+        index[position].name = trimmed
+        try saveIndex(index)
+        AppLogger.shared.log("🗣️ [DongLao] Đã đổi tên giọng clone \(voiceID) thành \(trimmed)")
+    }
+
+    enum RenameError: LocalizedError {
+        case invalidName
+        case duplicateName(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidName: return "Tên giọng không hợp lệ."
+            case .duplicateName(let name): return "Đã có giọng tên “\(name)”. Đặt tên khác."
+            }
+        }
+    }
+
     /// Xoá một giọng clone (file embedding + mục index). Không đụng encoder / model.
     static func delete(voiceID: String) throws {
         guard isClonedVoiceID(voiceID) else { return }
