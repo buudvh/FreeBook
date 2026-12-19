@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1392",
+          "buildVersion": "1517",
+          "date": "2026-12-19T10:41:21Z",
+          "localizedDescription": "- fix: clone giọng VieNeu Nano cắt lặng + khử nhiễu mẫu như upstream",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1517/TangCongCac-1.3.1392-1517.ipa",
+          "size": 32652635,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1391",
           "buildVersion": "1516",
           "date": "2026-12-19T09:53:17Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1506/TangCongCac-1.3.1380-1506.ipa",
           "size": 31749535,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1376",
-          "buildVersion": "1501",
-          "date": "2026-12-17T10:26:20Z",
-          "localizedDescription": "- feat: mục lục gọn — tên chương 14pt ở Reader và truyện tranh, chip nhỏ hơn, mục lục sheet nghe có ô tìm kèm nút đảo và viên số chương",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1501/TangCongCac-1.3.1376-1501.ipa",
-          "size": 31694446,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1391",
-      "versionDate": "2026-12-19T09:53:17Z",
-      "versionDescription": "- fix: clone giọng DongLao chọn đoạn 5 giây nhiều tiếng nhất + chuẩn hoá âm lượng mẫu",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1516/TangCongCac-1.3.1391-1516.ipa",
-      "size": 32653582,
+      "version": "1.3.1392",
+      "versionDate": "2026-12-19T10:41:21Z",
+      "versionDescription": "- fix: clone giọng VieNeu Nano cắt lặng + khử nhiễu mẫu như upstream",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1517/TangCongCac-1.3.1392-1517.ipa",
+      "size": 32652635,
       "appPermissions": {}
     }
   ],
