@@ -4,7 +4,7 @@ import SwiftUI
 /// 400 dòng (khuôn `X+Feature.swift`).
 extension DongLaoVoiceCloneSheet {
     // MARK: - Tiến trình
-    private var progressSection: some View {
+    var progressSection: some View {
         GlassSheetSection {
             if isSaving {
                 HStack(spacing: 10) {
@@ -33,7 +33,7 @@ extension DongLaoVoiceCloneSheet {
             }
         }
     }
-    private var downloadTitle: String {
+    var downloadTitle: String {
         if let entry = encoderEntry, entry.state.isRunning {
             if entry.isQueued { return "Đang chờ lượt tải khác…" }
             if entry.totalBytes > 0 {
