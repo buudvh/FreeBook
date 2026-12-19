@@ -55,7 +55,7 @@ extension VieNeuVoiceCloneFlow {
                 try Task.checkCancellation()
                 if wantsNano {
                     step = .nano
-                    nanoRecordId = try await createNanoVoice(name: voiceName, sampleURL: sampleURL)
+                    nanoRecordId = try await createNanoVoice(name: voiceName, sampleURL: sampleURL, denoise: denoise)
                     created.append(VieNeuVoiceSelection(model: .nano, voiceId: voiceName))
                     completedSteps.insert(.nano)
                 }
@@ -87,10 +87,10 @@ extension VieNeuVoiceCloneFlow {
         }
     }
 
-    /// Đường Nano **giữ nguyên** (`VieNeuNanoVoiceCreator`, dùng chung với "Tạo bản Nano").
-    private func createNanoVoice(name: String, sampleURL: URL) async throws -> String {
+    /// Đường Nano (`VieNeuNanoVoiceCreator`, dùng chung với "Tạo bản Nano"); khử nhiễu theo công tắc chung.
+    private func createNanoVoice(name: String, sampleURL: URL, denoise: Bool) async throws -> String {
         nanoStage = nil
-        let record = try await VieNeuNanoVoiceCreator.create(name: name, sampleURL: sampleURL) { stage in
+        let record = try await VieNeuNanoVoiceCreator.create(name: name, sampleURL: sampleURL, denoise: denoise) { stage in
             Task { @MainActor [weak self] in self?.nanoStage = stage }
         }
         return record.id

@@ -8,6 +8,8 @@ enum VieNeuCloneStageText {
     static func nano(_ stage: VieNeuVoiceCloner.Stage?) -> String? {
         switch stage {
         case .some(.decoding): return "Đang đọc file audio mẫu…"
+        case .some(.trimming): return "Đang cắt khoảng lặng…"
+        case .some(.denoising): return "Đang khử nhiễu…"
         case .some(.features): return "Đang trích fbank 80-mel…"
         case .some(.loadingGraphs): return "Đang nạp 3 graph nhân bản (~91 MB)…"
         case .some(.speaker): return "Đang tạo x-vector (192 số)…"

@@ -186,7 +186,8 @@ final class VieNeuVoiceCopyRunner {
             try await VieNeuNanoVoiceCreator.create(
                 name: source.name,
                 sampleURL: sampleURL,
-                sourceTurboVoiceId: source.selection.voiceId
+                sourceTurboVoiceId: source.selection.voiceId,
+                denoise: !isSpoken
             ) { stage in
                 Task { @MainActor in VieNeuVoiceCopyRunner.shared.nanoStage = stage }
             }

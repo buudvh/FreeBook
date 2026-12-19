@@ -127,7 +127,8 @@ final class VieNeuTurboVoiceCloneCoordinator {
         return try await run(
             sampleURL: sampleURL,
             name: chosenName.isEmpty ? record.name : chosenName,
-            denoise: denoise,
+            // Mẫu Nano mới đã cắt lặng + khử nhiễu sẵn (1.3.1392) ⇒ không khử nhiễu lần hai.
+            denoise: denoise && record.samplePreprocessed != true,
             keepsSample: false,
             keepsIntermediate: false,
             sourceNanoVoiceId: record.id,

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Khử nhiễu mẫu giọng trước khi nhân bản cho VieNeu Turbo — chép `OnnxDenoiser.denoise` của upstream
+/// Khử nhiễu mẫu giọng trước khi nhân bản cho VieNeu Nano (1.3.1392) và Turbo — chép `OnnxDenoiser.denoise` của upstream
 /// (`src/vieneu/_v3_turbo_engine/onnx_denoiser.py`). Upstream ghi lý do: mẫu có nhiễu đẩy speaker embedding ra ngoài
 /// phân bố huấn luyện (dữ liệu huấn luyện đã khử nhiễu), dễ làm model "nói mãi không dừng" lúc đọc.
 ///
@@ -15,7 +15,7 @@ import Foundation
 /// o = istft(sep_mag · (sep_cos + i·sep_sin), out_len = len(x))
 /// return o[:length] · abs_max                   # mono 44,1 kHz
 /// ```
-/// Upstream chạy một khối (≤ ~30 s) — mẫu ở đây ≤ 8 giây.
+/// Upstream chạy một khối (≤ ~30 s) — mẫu Turbo ≤ 8 giây, mẫu Nano ≤ 30 giây.
 enum VieNeuReferenceDenoiser {
     static let sampleRate = 44_100.0
     /// `npad = 441` của `inference_chunk` (resemble-enhance).

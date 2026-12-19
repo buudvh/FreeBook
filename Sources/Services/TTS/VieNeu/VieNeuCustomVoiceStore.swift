@@ -38,6 +38,9 @@ final class VieNeuCustomVoiceStore {
         /// Giọng Turbo (id manifest hoặc `custom_…`) mà giọng Nano này được nhân bản từ đó ("Tạo bản Nano", 1.3.937) —
         /// cặp Nano ↔ Turbo của đọc lai (`VieNeuVoicePairing`). `nil` ở mọi giọng cũ / tạo từ mẫu của người dùng.
         var sourceTurboVoiceId: String?
+        /// Mẫu đã lưu là đoạn **đã cắt lặng + khử nhiễu** (1.3.1392) ⇒ tạo bản Turbo từ mẫu này
+        /// không khử nhiễu lần hai. `nil` = giọng cũ, mẫu gốc chưa tiền xử lý.
+        var samplePreprocessed: Bool?
     }
 
     enum StoreError: LocalizedError {
@@ -129,7 +132,8 @@ final class VieNeuCustomVoiceStore {
         speakerEmbedding: [Float],
         style: [Float],
         sampleSourceURL: URL?,
-        sourceTurboVoiceId: String? = nil
+        sourceTurboVoiceId: String? = nil,
+        samplePreprocessed: Bool = false
     ) throws -> Record {
         let trimmed = name.trimmed
         guard !trimmed.isEmpty else { throw StoreError.emptyName }
@@ -149,7 +153,8 @@ final class VieNeuCustomVoiceStore {
             sampleFileName: sampleFileName,
             speakerEmbedding: speakerEmbedding,
             style: style,
-            sourceTurboVoiceId: sourceTurboVoiceId
+            sourceTurboVoiceId: sourceTurboVoiceId,
+            samplePreprocessed: samplePreprocessed ? true : nil
         )
         records.append(record)
         do {

@@ -2,7 +2,13 @@ import Foundation
 
 /// Nhân bản giọng: từ **một file audio mẫu** ra đúng hai mảng số của một giọng VieNeu-TTS v3 Nano.
 ///
-/// Chép **nguyên văn** `OnnxV3NanoEngine.prepare_reference()` của upstream (`v3nano.py:194-223`):
+/// Tiền xử lý mẫu theo `prepare_reference` upstream (1.3.1392): cắt lặng hai đầu
+/// (`VieNeuSilenceTrimmer`, tương đương librosa trim top_db=30 như Turbo) → khử nhiễu
+/// `denoiser.onnx` mặc định bật (công tắc chung Nano/Turbo, tắt được) → style lấy 5 giây đầu
+/// của đoạn đã tiền xử lý, x-vector trên đoạn đó tối đa 30 giây. Không chuẩn hoá âm lượng:
+/// encoder VieNeu tự triệt tiêu gain (đo cosine 0,985–0,998 khi lệch ±12 dB).
+///
+/// Phần sinh embedding chép `OnnxV3NanoEngine.prepare_reference()` của upstream (`v3nano.py:194-223`):
 ///
 /// ```text
 /// wav, sr = load_mono(ref_audio)                 # mono
@@ -45,6 +51,13 @@ enum VieNeuVoiceCloner {
         /// 50 × 256 = 12.800 phần tử, đã làm phẳng theo hàng.
         let style: [Float]
         let sampleSeconds: Double
+        /// Đoạn mẫu **đã tiền xử lý** (cắt lặng + khử nhiễu nếu bật) — kho Nano giữ đoạn này làm mẫu,
+        /// để tạo bản Turbo / tạo lại embedding từ cùng một đoạn nhất quán.
+        let processedSamples: [Float]
+        let processedSampleRate: Double
+        let isDenoised: Bool
+        let leadingTrimSeconds: Double
+        let trailingTrimSeconds: Double
         let fbankFrames: Int
         let codecChannels: Int
         let codecFrames: Int
@@ -84,6 +97,8 @@ enum VieNeuVoiceCloner {
     /// hiển thị cho người dùng.
     enum Stage: Sendable {
         case decoding
+        case trimming
+        case denoising
         case features
         case loadingGraphs
         case speaker
@@ -109,6 +124,7 @@ enum VieNeuVoiceCloner {
         sampleURL: URL,
         modelStore: VieNeuModelStore,
         threadCount: Int32,
+        denoise: Bool = true,
         onStage: (@Sendable (Stage) -> Void)? = nil
     ) throws -> Enrollment {
         let config = try VieNeuConfig.load(modelStore: modelStore)
@@ -127,13 +143,46 @@ enum VieNeuVoiceCloner {
             throw CloneError.audioTooLong(decoded.duration)
         }
 
-        // Cắt ≤ 30 s **trước** mọi bước — đúng `wav = wav[: int(max_seconds * sr)]` của upstream.
-        let limited = Array(decoded.samples.prefix(Int(maximumSampleSeconds * decoded.sampleRate)))
+        // Tiền xử lý như upstream (1.3.1392): cắt lặng hai đầu, rồi khử nhiễu nếu bật.
+        // Ngữ cảnh khử nhiễu (speaker_encoder + denoiser) mở riêng và nhả trước ngữ cảnh clone
+        // 3 graph để hai đỉnh bộ nhớ không chồng nhau.
+        onStage?(.trimming)
+        let kept = VieNeuSilenceTrimmer.nonSilentRange(of: decoded.samples)
+        guard !kept.isEmpty else { throw CloneError.audioTooShort(0) }
+        var processed = Array(decoded.samples[kept])
+        var processedRate = decoded.sampleRate
+        let leadingTrim = Double(kept.lowerBound) / decoded.sampleRate
+        let trailingTrim = Double(decoded.samples.count - kept.upperBound) / decoded.sampleRate
+        if denoise {
+            onStage?(.denoising)
+            let output = try {
+                let denoiseRuntime = try VieNeuONNXRuntime(
+                    turboCloneModelStore: modelStore,
+                    threadCount: threadCount,
+                    loadsDenoiser: true
+                )
+                return try VieNeuReferenceDenoiser.denoise(
+                    processed, sampleRate: processedRate, runtime: denoiseRuntime
+                )
+            }()
+            processed = output.samples
+            processedRate = VieNeuReferenceDenoiser.sampleRate
+        }
+        let processedSeconds = Double(processed.count) / processedRate
+        guard processedSeconds >= 1.0 else { throw CloneError.audioTooShort(processedSeconds) }
+        AppLogger.shared.log(
+            "🎙️ [VieNeuNanoClone] Mẫu \(String(format: "%.1f", decoded.duration)) s → cắt lặng đầu " +
+            "\(String(format: "%.1f", leadingTrim)) s / đuôi \(String(format: "%.1f", trailingTrim)) s, " +
+            "khử nhiễu \(denoise ? "bật" : "tắt"), còn \(String(format: "%.1f", processedSeconds)) s"
+        )
+
+        // Cắt ≤ 30 s **trước** mọi bước embedding — đúng `wav = wav[: int(max_seconds * sr)]` của upstream.
+        let limited = Array(processed.prefix(Int(maximumSampleSeconds * processedRate)))
 
         // 1. x-vector: 16 kHz → fbank 80-mel Kaldi → trừ trung bình theo bin → speaker_encoder
         let pcm16 = try VieNeuAudioResampler.resample(
             limited,
-            from: decoded.sampleRate,
+            from: processedRate,
             to: Double(VieNeuFbank.targetSampleRate)
         )
         onStage?(.features)
@@ -146,7 +195,7 @@ enum VieNeuVoiceCloner {
         // 2. latent: 24 kHz → cắt 5 giây đầu → codec_encoder
         let pcm24 = try VieNeuAudioResampler.resample(
             limited,
-            from: decoded.sampleRate,
+            from: processedRate,
             to: Double(config.sampleRate)
         )
         let refSampleCount = min(pcm24.count, Int(Double(config.sampleRate) * refSeconds))
@@ -229,7 +278,12 @@ enum VieNeuVoiceCloner {
         return Enrollment(
             speakerEmbedding: speaker,
             style: style,
-            sampleSeconds: decoded.duration,
+            sampleSeconds: processedSeconds,
+            processedSamples: limited,
+            processedSampleRate: processedRate,
+            isDenoised: denoise,
+            leadingTrimSeconds: leadingTrim,
+            trailingTrimSeconds: trailingTrim,
             fbankFrames: features.frames,
             codecChannels: channels,
             codecFrames: codecFrames,

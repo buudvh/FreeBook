@@ -4,7 +4,7 @@ import SwiftUI
 /// **Sheet "Nhân bản giọng"** (1.3.901, mockup anh Bửu duyệt) — mở từ hàng "Nhân bản giọng đọc" của sheet chọn giọng.
 ///
 /// Segmented "Thu âm" | "Chọn file" → section "Mẫu giọng" (khối thu / chọn file, "Nghe lại mẫu", "Tên giọng") → section
-/// "Dùng cho" (chip Nano | Turbo | Cả hai, "Khử nhiễu mẫu (Turbo)", số liệu "Cần tải") → tiến trình từng bước khi Lưu.
+/// "Dùng cho" (chip Nano | Turbo | Cả hai, "Khử nhiễu mẫu", số liệu "Cần tải") → tiến trình từng bước khi Lưu.
 /// Giải thích chỉ nằm sau nút "?" của hai section. Nút chữ "Lưu" bên phải; vuốt xuống đóng thẳng (không hỏi "Bỏ thay đổi?" từ
 /// 1.3.1214; dọn ở `onDisappear`); đóng lúc đang lưu ⇒ huỷ lượt lưu (chỉ các lượt tải nó khởi tạo), mẫu tạm xoá sau khi lượt dở dừng
 /// hẳn (`VieNeuVoiceCloneFlow.cleanUp`). Logic ở `VieNeuVoiceCloneFlow`. **Sheet đo trước** (1.3.1199,
@@ -169,18 +169,16 @@ struct VieNeuVoiceCloneSheet: View {
             )
             .disabled(flow.isSaving)
             .glassSheetCell()
-            if flow.target.includesTurbo {
-                Toggle("Khử nhiễu mẫu (Turbo)", isOn: Bindable(flow).denoise)
-                    .disabled(flow.isSaving)
-                    .glassSheetCell()
-            }
+            Toggle("Khử nhiễu mẫu", isOn: Bindable(flow).denoise)
+                .disabled(flow.isSaving)
+                .glassSheetCell()
             if flow.missingBytes > 0 {
                 LabeledContent("Cần tải", value: VieNeuSizeFormatter.megabytes(flow.missingBytes))
                     .glassSheetCell()
             }
         } header: {
             SectionHelpHeader("Dùng cho", paragraphs: [
-                "Cả hai: app tạo một giọng Nano và một giọng Turbo từ cùng mẫu. Nano dùng gói nhân bản Nano; Turbo cần thêm bộ khử nhiễu. Thiếu gói nào thì Lưu sẽ tải gói đó trước."
+                "Cả hai: app tạo một giọng Nano và một giọng Turbo từ cùng mẫu. Mẫu được cắt khoảng lặng hai đầu và khử nhiễu (mặc định bật) trước khi nhân bản cho cả Nano lẫn Turbo. Thiếu gói nào thì Lưu sẽ tải gói đó trước."
             ])
         }
     }

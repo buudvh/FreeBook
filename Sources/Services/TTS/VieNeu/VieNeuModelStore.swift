@@ -38,14 +38,17 @@ final class VieNeuModelStore {
     static let cloneGraphNames = [
         "speaker_encoder.onnx",
         "codec_encoder.onnx",
-        "reference_encoder.onnx"
+        "reference_encoder.onnx",
+        // Khử nhiễu mẫu Nano như upstream (1.3.1392) — dùng chung với gói nhân bản Turbo.
+        // Luôn tải cùng gói kể cả khi tắt công tắc khử nhiễu, như gói Turbo.
+        "denoiser.onnx"
     ]
 
     /// Dung lượng gói clone **khi tải đủ**, đo trên file thật: 28.303.423 + 56.419.417 + 10.778.145 byte.
     ///
     /// Là hằng số chứ không phải `cloneTotalBytes` vì nhãn nút tải phải nói trước sẽ tốn bao nhiêu —
     /// lúc đó chưa có file nào để đo, nên `cloneTotalBytes` trả 0.
-    static let cloneApproximateBytes: Int64 = 95_500_985
+    static let cloneApproximateBytes: Int64 = 138_162_399
 
     /// Gói **nhân bản giọng VieNeu Turbo** (1.3.893, tuỳ chọn): `speaker_encoder.onnx` (chung với gói clone Nano ở trên)
     /// + `denoiser.onnx` (khử nhiễu mẫu, resemble-enhance). Hai file cùng ở `common/` của kho mirror, cất chung `Models/`
@@ -221,8 +224,10 @@ final class VieNeuModelStore {
     /// còn (`denoiser.onnx` trên đĩa) thì giữ `speaker_encoder.onnx`: hai gói dùng chung file đó.
     func deleteCloneGraphs() throws {
         var names = Self.cloneGraphNames
+        // `speaker_encoder` + `denoiser` dùng chung với gói nhân bản Turbo: còn gói Turbo
+        // (denoiser trên đĩa) thì giữ cả hai, chỉ xoá graph riêng của Nano.
         if exists("denoiser.onnx") {
-            names.removeAll { $0 == "speaker_encoder.onnx" }
+            names.removeAll { Self.turboCloneGraphNames.contains($0) }
         }
         try delete(names: names)
     }
@@ -231,9 +236,13 @@ final class VieNeuModelStore {
     /// graph khác (`codec_encoder` / `reference_encoder`) — xoá đi là nhân bản giọng Nano hỏng ngầm.
     func deleteTurboCloneGraphs() throws {
         var names = Self.turboCloneGraphNames
-        let nanoCloneInUse = Self.cloneGraphNames.contains { $0 != "speaker_encoder.onnx" && exists($0) }
+        // Gói clone Nano còn (codec/reference) thì giữ cả `speaker_encoder` lẫn `denoiser`:
+        // Nano khử nhiễu mẫu bằng chính hai file này (1.3.1392).
+        let nanoCloneInUse = Self.cloneGraphNames.contains {
+            !Self.turboCloneGraphNames.contains($0) && exists($0)
+        }
         if nanoCloneInUse {
-            names.removeAll { $0 == "speaker_encoder.onnx" }
+            names.removeAll { Self.cloneGraphNames.contains($0) }
         }
         try delete(names: names)
     }

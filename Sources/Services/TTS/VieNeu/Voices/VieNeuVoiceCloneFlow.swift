@@ -8,8 +8,8 @@ import Observation
 /// - **Mẫu**: thu âm (`VieNeuVoiceRecorder`, người dùng tự dừng; chốt an toàn 5 phút) hoặc file (`DocumentPickerPresenter`
 ///   ở View, URL đã chép vào thư mục tạm). Không có giới hạn tối đa (1.3.936): mẫu dài hơn 30 giây được **cắt ngay khi
 ///   nhận** ở chỗ ngắt hơi gần 29,5 s (`VieNeuCloneSampleCutter.cutForNano`) — nghe lại mẫu, nhân bản Nano, kho Nano, "Cả
-///   hai" và "Tạo bản Turbo" đều dùng bản đã cắt. Đường Nano **giữ nguyên** (`VieNeuTTSService.enrollVoice`, không khử
-///   nhiễu), chỉ còn sàn 3 giây; Turbo tự cắt im lặng + lấy khoảng 8 giây đầu (`VieNeuTurboReferencePreparer`).
+///   hai" và "Tạo bản Turbo" đều dùng bản đã cắt. Nano cắt lặng hai đầu + khử nhiễu như upstream (1.3.1392,
+///   công tắc chung mặc định bật), sàn 3 giây; Turbo tự cắt im lặng + lấy khoảng 8 giây đầu (`VieNeuTurboReferencePreparer`).
 /// - **Dùng cho** Nano / Turbo / Cả hai (mặc định model đang đọc). "Cả hai": tạo Nano trước rồi Turbo từ chính mẫu Nano
 ///   đã lưu (`createVoice(fromNanoVoiceId:)`) ⇒ hai bản liên kết qua `sourceNanoVoiceId`.
 /// - **Lưu** (`VieNeuVoiceCloneFlow+Save`): tải gói thiếu (có %) → Nano → Turbo → chọn giọng vừa tạo + đọc thử câu mẫu.

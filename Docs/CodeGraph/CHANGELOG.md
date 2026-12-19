@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1392] - 2026-12-19
+
+### fix: clone giọng VieNeu Nano cắt lặng + khử nhiễu mẫu như upstream
+
+- Anh Bửu báo Nano clone hên xui lúc giống lúc không, duyệt sửa theo upstream sau khi nghe A/B trên hai mẫu thật (Tuấn Anh gốc 117,5 Hz: app cũ 130,0 Hz, upstream 120,2 Hz; Google gốc 208,3 Hz: app 207,4 Hz, upstream 207,6 Hz). Nguyên nhân: Nano lấy style từ 5 giây đầu nguyên thô, không cắt lặng, không khử nhiễu, trong khi `prepare_reference` upstream mặc định cắt lặng hai đầu + khử nhiễu; Turbo trong app đã có hai bước này, Nano bị bỏ sót. Chuẩn hoá âm lượng không áp cho VieNeu (encoder tự triệt tiêu gain, đo cosine 0,985–0,998 khi lệch ±12 dB); không chọn cửa sổ 5 giây nhiều tiếng nhất (kết quả trái chiều), không cố định seed — độ trôi cao độ theo đoạn do seed ngẫu nhiên là trần model.
+- `VieNeuVoiceCloner.enroll` tiền xử lý mẫu: cắt lặng hai đầu (`VieNeuSilenceTrimmer`, tương đương librosa trim top_db=30 như Turbo) → khử nhiễu `denoiser.onnx` (ngữ cảnh ORT riêng nhả trước ngữ cảnh clone 3 graph, hai đỉnh bộ nhớ không chồng) → style 5 giây đầu của đoạn đã tiền xử lý, x-vector trên đoạn đó tối đa 30 giây. Công tắc "Khử nhiễu mẫu" trên sheet dùng chung Nano/Turbo, mặc định bật, tắt được; "Tạo bản Nano" từ mẫu gốc khử nhiễu, từ tiếng máy đọc thì không (như đường Turbo).
+- Mẫu giữ lại trong kho Nano là đoạn đã tiền xử lý (WAV), cờ `samplePreprocessed` trên bản ghi để "Tạo bản Turbo" / lượt "Cả hai" không khử nhiễu lần hai; giọng clone cũ và mẫu cũ giữ nguyên. Gói graph clone Nano thêm `denoiser.onnx` dùng chung gói Turbo (luôn tải cùng gói như Turbo); xoá gói clone Nano/Turbo giữ `speaker_encoder` + `denoiser` khi gói còn lại đang dùng. Log lượt clone Nano ghi giây mẫu gốc/cắt lặng đầu/đuôi/khử nhiễu/giây còn lại.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử clone lại trên iPhone thật.
+
 ## [1.3.1391] - 2026-12-19
 
 ### fix: clone giọng DongLao chọn đoạn 5 giây nhiều tiếng nhất + chuẩn hoá âm lượng mẫu

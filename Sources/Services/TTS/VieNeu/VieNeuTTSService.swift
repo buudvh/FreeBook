@@ -161,6 +161,7 @@ final class VieNeuTTSService: LocalTTSEngine, @unchecked Sendable {
     /// `VieNeuVoiceCloner` để biết vì sao không dùng chung ngữ cảnh với engine.
     func enrollVoice(
         sampleURL: URL,
+        denoise: Bool = true,
         onStage: (@Sendable (VieNeuVoiceCloner.Stage) -> Void)? = nil
     ) async throws -> VieNeuVoiceCloner.Enrollment {
         let store = self.store
@@ -170,6 +171,7 @@ final class VieNeuTTSService: LocalTTSEngine, @unchecked Sendable {
                 sampleURL: sampleURL,
                 modelStore: store,
                 threadCount: threads,
+                denoise: denoise,
                 onStage: onStage
             )
         }.value
