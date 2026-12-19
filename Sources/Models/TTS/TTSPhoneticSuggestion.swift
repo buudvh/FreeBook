@@ -23,6 +23,8 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
         case vttsLibrary
         /// Lấy từ từ điển phiên âm của **ViPocket** (`phien-am-vipocket.plist`).
         case viPocketLibrary
+        /// Lấy từ từ điển phiên âm của **DongLao** (`phien-am-donglao.plist`).
+        case dongLaoLibrary
         /// Lấy từ từ điển phiên âm riêng của **Siri / một TTS tiện ích** (`phien-am-trinh-doc.plist`, 1.3.1212) —
         /// trình đọc nào ở `TTSPhoneticSuggestion.tool`, badge / tên ở `toolBadge` / `toolName`.
         case toolLibrary
@@ -39,6 +41,7 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
             case .vieNeuLibrary: return "VIE"
             case .vttsLibrary: return "VTT"
             case .viPocketLibrary: return "VIP"
+            case .dongLaoLibrary: return "DLA"
             case .toolLibrary: return "TTS"
             case .japanese: return "JP"
             case .englishIPA, .englishRule: return "EN"
@@ -49,7 +52,7 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
         /// Chip JP/EN là kết quả phiên âm tự động, không nằm trong từ điển nào nên không có gì để xoá.
         public var isDictionaryEntry: Bool {
             switch self {
-            case .nghiTTSLibrary, .vieNeuLibrary, .vttsLibrary, .viPocketLibrary, .toolLibrary: return true
+            case .nghiTTSLibrary, .vieNeuLibrary, .vttsLibrary, .viPocketLibrary, .dongLaoLibrary, .toolLibrary: return true
             case .japanese, .englishIPA, .englishRule: return false
             }
         }
@@ -61,6 +64,7 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
             case .vieNeuLibrary: return "Đã có trong từ điển phiên âm VieNeu-TTS"
             case .vttsLibrary: return "Đã có trong từ điển phiên âm vtts"
             case .viPocketLibrary: return "Đã có trong từ điển phiên âm ViPocket"
+            case .dongLaoLibrary: return "Đã có trong từ điển phiên âm DongLao"
             case .toolLibrary: return "Đã có trong từ điển phiên âm của trình đọc"
             case .japanese: return "Đọc theo âm tiết tiếng Nhật"
             case .englishIPA: return "Đọc theo IPA của espeak, giống lúc TTS đọc thật"
@@ -73,7 +77,7 @@ public struct TTSPhoneticSuggestion: Identifiable, Hashable, Sendable {
         /// phân biệt nhau bằng **chữ** `NGI` / `VIE`, đúng yêu cầu người dùng.
         public var tint: Color {
             switch self {
-            case .nghiTTSLibrary, .vieNeuLibrary, .vttsLibrary, .viPocketLibrary, .toolLibrary, .japanese, .englishIPA, .englishRule: return .white
+            case .nghiTTSLibrary, .vieNeuLibrary, .vttsLibrary, .viPocketLibrary, .dongLaoLibrary, .toolLibrary, .japanese, .englishIPA, .englishRule: return .white
             }
         }
     }

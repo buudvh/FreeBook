@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Chip gợi ý phiên âm của `AddWordSheet` — dựng ngoài main thread, nhấn giữ chip NGI / VIE / VTT / VIP để xoá mục khỏi đúng từ
+/// Chip gợi ý phiên âm của `AddWordSheet` — dựng ngoài main thread, nhấn giữ chip NGI / VIE / VTT / VIP / DLA để xoá mục khỏi đúng từ
 /// điển. Tách khỏi `AddWordSheet.swift` ở 1.3.1210 (bố cục thẻ kiểu panel Dịch làm file chính vượt 400 dòng); logic giữ
 /// nguyên. Thành viên `internal` vì `private` của Swift chỉ có hiệu lực trong một file.
 extension AddWordSheet {
@@ -40,8 +40,10 @@ extension AddWordSheet {
                     pendingDeletion = PendingDeletion(
                         origin: suggestion.origin,
                         text: suggestion.text,
-                        // vtts / ViPocket / từ điển trình đọc khác giữ cả macron trong khoá ⇒ khoá của chính từ điển đó.
-                        lookupKey: suggestion.origin == .viPocketLibrary
+                        // vtts / ViPocket / DongLao / từ điển trình đọc khác giữ cả macron trong khoá ⇒ khoá của chính từ điển đó.
+                        lookupKey: suggestion.origin == .dongLaoLibrary
+                            ? DongLaoPhoneticDictionary.normalizedKey(trimmedKey)
+                            : suggestion.origin == .viPocketLibrary
                             ? ViPocketPhoneticDictionary.normalizedKey(trimmedKey)
                             : suggestion.origin == .vttsLibrary || suggestion.origin == .toolLibrary
                                 ? VttsPhoneticDictionary.normalizedKey(trimmedKey)
@@ -96,6 +98,7 @@ extension AddWordSheet {
             let vieNeuHit = hits.vieNeu
             let vttsHit = hits.vtts
             let viPocketHit = hits.viPocket
+            let dongLaoHit = hits.dongLao
             let toolHits = hits.tools
 
             // Đích VieNeu **không** có nhánh tiếng Anh/IPA ⇒ bỏ hẳn chip EN (và bỏ luôn lượt espeak).
@@ -107,6 +110,7 @@ extension AddWordSheet {
                     vieNeuHit: vieNeuHit,
                     vttsHit: vttsHit,
                     viPocketHit: viPocketHit,
+                    dongLaoHit: dongLaoHit,
                     toolHits: toolHits,
                     includeEnglish: includeEnglish
                 )
@@ -119,7 +123,7 @@ extension AddWordSheet {
     }
 
     /// Tra **mọi** từ điển phiên âm (vtts từ 1.3.1041, Siri / TTS tiện ích từ 1.3.1212 — một chip mỗi trình đọc có
-    /// mục, ViPocket), **không** phụ thuộc `target`. vtts, ViPocket và từ điển trình đọc khác tra bằng chữ gốc (`rawWord`, giữ cả macron), hai
+    /// mục, ViPocket, DongLao), **không** phụ thuộc `target`. vtts, ViPocket, DongLao và từ điển trình đọc khác tra bằng chữ gốc (`rawWord`, giữ cả macron), hai
     /// từ điển kia bằng khoá `PhoneticDictionaryKey`.
     ///
     /// Từ 1.3.462 chip gợi ý hiện cả `NGI` lẫn `VIE` để người dùng thấy mục đã có ở đâu — hai từ điển độc
@@ -128,14 +132,15 @@ extension AddWordSheet {
     static func libraryHits(
         for lookupKey: String,
         rawWord: String
-    ) async -> (nghiTTS: String?, vieNeu: String?, vtts: String?, viPocket: String?, tools: [TTSToolPhoneticDictionary.Hit]) {
-        guard !lookupKey.isEmpty else { return (nil, nil, nil, nil, []) }
+    ) async -> (nghiTTS: String?, vieNeu: String?, vtts: String?, viPocket: String?, dongLao: String?, tools: [TTSToolPhoneticDictionary.Hit]) {
+        guard !lookupKey.isEmpty else { return (nil, nil, nil, nil, nil, []) }
         let nghiTTS = await TextPreprocessor.shared.lookupWord(lookupKey)
         let vieNeu = await VieNeuJapaneseDictionary.shared.lookup(lookupKey)
         let vtts = await VttsPhoneticDictionary.shared.lookup(rawWord)
         let viPocket = await ViPocketPhoneticDictionary.shared.lookup(rawWord)
+        let dongLao = await DongLaoPhoneticDictionary.shared.lookup(rawWord)
         let tools = TTSToolPhoneticDictionary.shared.hits(for: rawWord)
-        return (nghiTTS, vieNeu, vtts, viPocket, tools)
+        return (nghiTTS, vieNeu, vtts, viPocket, dongLao, tools)
     }
 
     /// Xoá mục khỏi **đúng** từ điển mà chip trỏ tới, rồi gỡ chip đó khỏi danh sách.
@@ -156,6 +161,8 @@ extension AddWordSheet {
                     try await VttsPhoneticDictionary.shared.delete(key: pending.lookupKey)
                 case .viPocketLibrary:
                     try await ViPocketPhoneticDictionary.shared.delete(key: pending.lookupKey)
+                case .dongLaoLibrary:
+                    try await DongLaoPhoneticDictionary.shared.delete(key: pending.lookupKey)
                 case .toolLibrary:
                     guard let tool = pending.tool else { return }
                     try TTSToolPhoneticDictionary.shared.delete(tool: tool, key: pending.lookupKey)
@@ -180,6 +187,7 @@ extension AddWordSheet {
         case .vieNeuLibrary: return "từ điển VieNeu-TTS"
         case .vttsLibrary: return "từ điển vtts"
         case .viPocketLibrary: return "từ điển ViPocket"
+        case .dongLaoLibrary: return "từ điển DongLao"
         case .toolLibrary: return "từ điển " + (tool.map(TTSToolPhoneticDictionary.displayName(forTool:)) ?? "trình đọc")
         case .japanese, .englishIPA, .englishRule: return "từ điển"
         }

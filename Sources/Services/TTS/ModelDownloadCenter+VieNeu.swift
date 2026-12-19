@@ -57,12 +57,13 @@ extension ModelDownloadCenter {
 
     // MARK: - Truy vấn / huỷ
 
-    /// Có lượt VieNeu nào đang chạy / chờ không. Tính cả đích ViPocket: hai bên cùng ghi
-    /// `sea_g2p.bin` nên lượt VieNeu phải xếp hàng sau ViPocket và đường xoá dữ liệu VieNeu
-    /// (`VieNeuModelDataRemover`) không được chạy giữa lượt tải ViPocket.
+    /// Có lượt VieNeu nào đang chạy / chờ không. Tính cả đích ViPocket / DongLao: các bên
+    /// cùng ghi `sea_g2p.bin` nên lượt VieNeu phải xếp hàng sau và đường xoá dữ liệu VieNeu
+    /// (`VieNeuModelDataRemover`) không được chạy giữa lượt tải ViPocket / DongLao.
     var isVieNeuBusy: Bool {
         entries.contains {
-            (Self.isVieNeuTarget($0.id) || $0.id == Target.viPocketModel) && $0.state.isRunning
+            (Self.isVieNeuTarget($0.id) || $0.id == Target.viPocketModel
+                || $0.id == Target.dongLaoModel) && $0.state.isRunning
         }
     }
 
@@ -86,6 +87,8 @@ extension ModelDownloadCenter {
     /// thì không — đường tải của nó không nhận cancellation.
     static func isCancellable(_ id: String) -> Bool {
         isVieNeuTarget(id) || id.hasPrefix(Target.nghiPrefix) || id == Target.viPocketModel
+            || id == Target.dongLaoModel || id.hasPrefix(Target.dongLaoVoicePrefix)
+            || id == Target.dongLaoEncoder
     }
 
     static func isVieNeuTarget(_ id: String) -> Bool {

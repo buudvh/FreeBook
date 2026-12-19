@@ -3,7 +3,7 @@ import Foundation
 /// Ghi một mục `từ gốc = cách đọc` vào **các** từ điển phiên âm người dùng tích ở popup Lưu của `AddWordSheet`.
 ///
 /// Từ 1.3.1211 (anh Bửu: "popup lưu phiên âm, cho chọn nhiều option", "thêm từ điển phiên âm cho riêng mỗi tts") đích là
-/// **tập** `Target`: bốn từ điển offline (NghiTTS, VieNeu-TTS, vtts, ViPocket) + từ điển riêng của Siri / từng TTS tiện ích
+/// **tập** `Target`: năm từ điển offline (NghiTTS, VieNeu-TTS, vtts, ViPocket, DongLao) + từ điển riêng của Siri / từng TTS tiện ích
 /// (`TTSToolPhoneticDictionary`). Thay enum `Destination` một đích / "tất cả" cũ.
 enum PhoneticDictionaryWriter {
     /// Một từ điển phiên âm.
@@ -12,6 +12,7 @@ enum PhoneticDictionaryWriter {
         case vieNeu
         case vtts
         case viPocket
+        case dongLao
         /// Từ điển riêng của trình đọc `system` / `packageId` của TTS tiện ích.
         case tool(String)
     }
@@ -35,7 +36,7 @@ enum PhoneticDictionaryWriter {
         }
     }
 
-    /// Ghi `key=value` vào từng đích của `targets` (thứ tự: NghiTTS, VieNeu-TTS, vtts, ViPocket, rồi trình đọc khác theo tên).
+    /// Ghi `key=value` vào từng đích của `targets` (thứ tự: NghiTTS, VieNeu-TTS, vtts, ViPocket, DongLao, rồi trình đọc khác theo tên).
     ///
     /// Lỗi của từng từ điển được bắt **riêng**: gộp vào một `do/catch` là mất một phần kết quả mà không có dấu hiệu nào.
     /// Không log giá trị `key` (nội dung người dùng nhập).
@@ -78,6 +79,15 @@ enum PhoneticDictionaryWriter {
                 names.append("ViPocket")
             } catch {
                 AppLogger.shared.log("❌ [PhoneticDictionaryWriter] Lỗi ghi từ điển ViPocket: \(error.localizedDescription)")
+            }
+        }
+
+        if targets.contains(.dongLao) {
+            do {
+                try await DongLaoPhoneticDictionary.shared.update(key: key, value: value)
+                names.append("DongLao")
+            } catch {
+                AppLogger.shared.log("❌ [PhoneticDictionaryWriter] Lỗi ghi từ điển DongLao: \(error.localizedDescription)")
             }
         }
 

@@ -13,6 +13,7 @@ enum TTSOnlineFallbackSettings {
         case vieneu
         case vtts
         case vipocket
+        case donglao
 
         var id: String { rawValue }
         var title: String {
@@ -21,16 +22,13 @@ enum TTSOnlineFallbackSettings {
             case .vieneu: return "VieNeu"
             case .vtts: return "vtts"
             case .vipocket: return "ViPocket"
+            case .donglao: return "DongLao"
             }
         }
-        /// Chữ của Picker — trùng Picker "Trình đọc" của Cài đặt TTS.
+        /// Chữ của Picker — từ sổ đăng ký offline, trùng menu Trình đọc.
         var pickerTitle: String {
-            switch self {
-            case .nghitts: return "NghiTTS (Piper Offline)"
-            case .vieneu: return "VieNeu-TTS v3 (Offline)"
-            case .vtts: return "vtts Việt–Anh (Offline)"
-            case .vipocket: return "ViPocket Việt–Anh (Offline)"
-            }
+            OfflineTTSRegistry.descriptor(tool: rawValue)?.menuTitle ?? title
+        }
         }
     }
 
@@ -53,6 +51,7 @@ enum TTSOnlineFallbackSettings {
         case .vieneu: return TTSManager.VieNeuSettingsKey.rate
         case .vtts: return TTSManager.VttsSettings.rateKey
         case .vipocket: return TTSManager.ViPocketSettings.rateKey
+        case .donglao: return TTSManager.DongLaoSettings.rateKey
         }
     }
 
@@ -88,7 +87,7 @@ enum TTSOnlineFallbackSettings {
             return "nghitts|\(nghiVoice)|\(speed)|\(japanese)"
         case .vieneu:
             let synthesis = VieNeuSynthesisPolicy.synthesisSpeed(from: defaults)
-            let dictionary = defaults.bool(forKey: VieNeuJapanesePreprocessor.dictionaryEnabledKey)
+            let dictionary = VieNeuPhoneticLexicon.isEnabled
             let names = VieNeuJapaneseNameReader.isEnabled
             let nameBoost = VieNeuNameFrameBoost.mode.rawValue
             return "vieneu|\(VieNeuVoiceSelection.stored.storageValue)|\(speed)|\(synthesis)|\(dictionary)|\(names)|\(nameBoost)"
@@ -102,6 +101,10 @@ enum TTSOnlineFallbackSettings {
             let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.viPocketTool)
             let dictionary = ViPocketPhoneticDictionary.isEnabled
             return "vipocket|\(ViPocketModelStore.voiceID)|\(speed)|\(japanese)|\(dictionary)"
+        case .donglao:
+            let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.dongLaoTool)
+            let dictionary = DongLaoPhoneticDictionary.isEnabled
+            return "donglao|\(TTSManager.dongLaoVoiceID)|\(speed)|\(japanese)|\(dictionary)"
         }
     }
 }

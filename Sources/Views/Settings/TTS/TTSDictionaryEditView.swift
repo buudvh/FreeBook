@@ -10,6 +10,8 @@ struct TTSDictionaryEditView: View {
 
     @ObservedObject var ttsManager = TTSManager.shared
     @State private var allWords: [String: String] = [:]
+    @State private var sharePendingSource: OfflineTTSRegistry.Descriptor?
+    @State private var shareShowingModePopup = false
     @State private var sortedKeys: [String] = []
     @State private var searchText = ""
     @State private var showingAddSheet = false
@@ -61,6 +63,12 @@ struct TTSDictionaryEditView: View {
             }
             .sideDrawerMenu(isPresented: $showingOptionsMenu, title: "Từ điển phiên âm NghiTTS") {
                 SideDrawerActionRow("Nhập từ điển", systemImage: "square.and.arrow.down") { showingFileImporter = true }
+            PhoneticDictionaryShareRows(
+                destinationTool: "nghitts",
+                onImported: { Task { await loadDictionary() } },
+                pendingSource: $sharePendingSource,
+                showingModePopup: $shareShowingModePopup
+            )
                 // Menu con "Xuất từ điển" cũ ⇒ một nhóm ba hàng, mỗi định dạng một hàng.
                 SideDrawerDivider()
                 SideDrawerSectionHeader("Xuất từ điển")
@@ -118,6 +126,12 @@ struct TTSDictionaryEditView: View {
                     updateWord(key: entry.key, value: newVal)
                 }
             }
+        .modifier(PhoneticDictionarySharePopup(
+            isPresented: $shareShowingModePopup,
+            destinationTool: "nghitts",
+            source: sharePendingSource,
+            onImported: { Task { await loadDictionary() } }
+        ))
             .task {
                 await loadDictionary()
             }

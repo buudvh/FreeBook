@@ -49,6 +49,7 @@ struct TTSSettingsSnapshot: Equatable {
     let vttsDictionaryEnabled: Bool
     let vieneuDictionaryEnabled: Bool
     let viPocketDictionaryEnabled: Bool
+    let dongLaoDictionaryEnabled: Bool
 
     /// Đọc các khoá `UserDefaults` **tại thời điểm gọi** (hai thời điểm: `prepareForSettings`, `resumeAfterSettings`).
     static func capture(
@@ -86,7 +87,8 @@ struct TTSSettingsSnapshot: Equatable {
             vttsNativeSpeedMax: TTSManager.vttsNativeSpeedMax,
             vttsDictionaryEnabled: VttsPhoneticDictionary.isEnabled,
             vieneuDictionaryEnabled: VieNeuPhoneticLexicon.isEnabled,
-            viPocketDictionaryEnabled: ViPocketPhoneticDictionary.isEnabled
+            viPocketDictionaryEnabled: ViPocketPhoneticDictionary.isEnabled,
+            dongLaoDictionaryEnabled: DongLaoPhoneticDictionary.isEnabled
         )
     }
 }

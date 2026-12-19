@@ -24,6 +24,8 @@ struct VieNeuJapaneseDictionaryView: View {
     }
 
     @State private var allWords: [String: String] = [:]
+    @State private var sharePendingSource: OfflineTTSRegistry.Descriptor?
+    @State private var shareShowingModePopup = false
     @State private var sortedKeys: [String] = []
     @State private var searchText = ""
     @State private var isLoading = false
@@ -74,6 +76,12 @@ struct VieNeuJapaneseDictionaryView: View {
         .sideDrawerMenu(isPresented: $showingOptionsMenu, title: "Từ điển phiên âm VieNeu-TTS") {
             SideDrawerActionRow("Tải từ điển từ HuggingFace", systemImage: "arrow.down.circle") { showingDownloadConfirmation = true }
             SideDrawerActionRow("Nhập từ file…", systemImage: "square.and.arrow.down") { showingFileImporter = true }
+            PhoneticDictionaryShareRows(
+                destinationTool: "vieneu",
+                onImported: { Task { await loadDictionary() } },
+                pendingSource: $sharePendingSource,
+                showingModePopup: $shareShowingModePopup
+            )
             SideDrawerActionRow("Xuất .plist", systemImage: "square.and.arrow.up") { export(asJSON: false) }
             SideDrawerActionRow("Xuất .json", systemImage: "square.and.arrow.up") { export(asJSON: true) }
             SideDrawerDivider()
@@ -136,6 +144,12 @@ struct VieNeuJapaneseDictionaryView: View {
         } message: {
             Text("Bản tải về được **trộn** với bản dưới máy; mục bạn đã thêm hoặc sửa **không** bị ghi đè.")
         }
+                .modifier(PhoneticDictionarySharePopup(
+            isPresented: $shareShowingModePopup,
+            destinationTool: "vieneu",
+            source: sharePendingSource,
+            onImported: { Task { await loadDictionary() } }
+        ))
         .task { await loadDictionary() }
         .confirmationDialog(
             "Phiên âm lại toàn bộ từ điển?",

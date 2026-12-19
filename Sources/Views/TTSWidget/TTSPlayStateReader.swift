@@ -9,7 +9,10 @@ struct TTSWidgetSnapshot: Equatable {
     var timerMode: TTSManager.SleepTimerMode = .off
     var sleepTimerBadgeText = ""
     /// Tốc độ phát (`TTSManager.speed`) — số trên nút "Tốc độ" của sheet nghe mini và popup Tốc độ phát.
+    /// Đoạn đang phát do giọng dự phòng đọc ⇒ tốc độ dự phòng của engine đó (1.3.1389).
     var speed = 1.0
+    /// Engine dự phòng của đoạn đang phát — `nil` ⇒ tốc độ của trình đọc chính.
+    var fallbackEngine: TTSOnlineFallbackSettings.Engine?
 }
 
 /// Projects only the state rendered by the floating widget. Paragraph/highlight,
@@ -47,6 +50,14 @@ final class TTSWidgetStateReader: ObservableObject {
         manager.$speed.map { _ in () }.receive(on: RunLoop.main).sink { [weak self, weak manager] in
             self?.refresh(from: manager)
         }.store(in: &cancellables)
+        // Đổi đoạn ⇒ có thể sang đoạn dự phòng / về đoạn online, số tốc độ đổi theo.
+        manager.$currentParagraphIndex.map { _ in () }.receive(on: RunLoop.main).sink { [weak self, weak manager] in
+            self?.refresh(from: manager)
+        }.store(in: &cancellables)
+        manager.$playbackSnapshot.map { $0.preparingParentParagraphIndex == nil }
+            .removeDuplicates().receive(on: RunLoop.main).sink { [weak self, weak manager] _ in
+                self?.refresh(from: manager)
+            }.store(in: &cancellables)
     }
 
     private func refresh(from manager: TTSManager?) {
@@ -64,7 +75,10 @@ final class TTSWidgetStateReader: ObservableObject {
             playingCoverUrl: manager.playingCoverUrl,
             timerMode: manager.timerMode,
             sleepTimerBadgeText: manager.sleepTimerBadgeText,
-            speed: manager.speed
+            speed: manager.currentFallbackEngine.map {
+                TTSOnlineFallbackSettings.playbackSpeed(for: $0)
+            } ?? manager.speed,
+            fallbackEngine: manager.currentFallbackEngine
         )
     }
 }

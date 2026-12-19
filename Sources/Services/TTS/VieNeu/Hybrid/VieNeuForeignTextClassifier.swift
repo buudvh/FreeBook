@@ -67,7 +67,7 @@ final class VieNeuForeignTextClassifier: @unchecked Sendable {
     /// Nạp lại khoá từ điển tiếng Nhật (engine bọc gọi lúc chuẩn bị). Từ điển tắt ⇒ tập rỗng.
     func refreshJapaneseDictionary() async {
         var keys: Set<String> = []
-        if UserDefaults.standard.bool(forKey: VieNeuJapanesePreprocessor.dictionaryEnabledKey) {
+        if VieNeuPhoneticLexicon.isEnabled {
             let table = await VieNeuJapaneseDictionary.shared.all()
             keys = Set(table.keys)
         }

@@ -201,6 +201,14 @@ final class VieNeuModelStore {
         if Int64(viPocketBytes) == ViPocketModelStore.modelByteCount {
             names.removeAll { $0 == "sea_g2p.bin" }
         }
+        // Cùng lý do với **DongLao**: còn model DongLao đúng kích thước thì giữ `sea_g2p.bin`.
+        let dongLaoModel = rootURL.deletingLastPathComponent()
+            .appendingPathComponent("DongLao", isDirectory: true)
+            .appendingPathComponent(DongLaoModelStore.modelFileName)
+        let dongLaoBytes = (try? dongLaoModel.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? -1
+        if Int64(dongLaoBytes) == DongLaoModelStore.modelByteCount {
+            names.removeAll { $0 == "sea_g2p.bin" }
+        }
         return Array(Set(names))
     }
 

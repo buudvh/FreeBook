@@ -44,11 +44,19 @@ public final class ModelDownloadCenter: ObservableObject {
         public static let vieNeuTurboVoicePrefix = "vieNeu-turbo-voice-"
         /// Gói ViPocket: model fp32 + `sea_g2p.bin` dùng chung nếu thiếu.
         public static let viPocketModel = "vipocket-model"
+        /// Gói DongLao: GGUF q8_0 (~60,4 MB) + `sea_g2p.bin` dùng chung nếu thiếu + giọng mặc định.
+        public static let dongLaoModel = "donglao-model"
+        public static let dongLaoVoicePrefix = "donglao-voice-"
+        public static let dongLaoEncoder = "donglao-encoder"
 
         public static func nghiVoice(_ voiceId: String) -> String { nghiPrefix + voiceId }
 
         /// Một giọng Turbo (1.3.900): model nếu thiếu + cặp file của giọng — mỗi giọng một dòng tiến độ.
         public static func vieNeuTurboVoice(_ voiceId: String) -> String { vieNeuTurboVoicePrefix + voiceId }
+
+
+        /// Một giọng preset DongLao tải lười — mỗi giọng một dòng tiến độ.
+        public static func dongLaoVoice(_ voiceId: String) -> String { dongLaoVoicePrefix + voiceId }
     }
 
     public enum State: Equatable {

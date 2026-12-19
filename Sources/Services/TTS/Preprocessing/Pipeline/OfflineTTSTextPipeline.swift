@@ -10,7 +10,9 @@ import Foundation
 /// 2. **Từ điển phiên âm trên chữ gốc** (`+Dictionary`): cách đọc lấy từ từ điển đi **nguyên văn** — các bước sau không đụng.
 ///    Ngoại lệ ViPocket (`Encoding.viPocketText`): cách đọc vẫn qua bước mã hoá của engine (gỡ gạch nối âm tiết Việt,
 ///    đơn vị công nghệ, sound-tag) và chữ số trong cách đọc được chuẩn hoá số — để nguyên văn thì tokenizer ViPocket
-///    bỏ cả token có gạch nối / chữ số, cách đọc người dùng thêm không bao giờ nghe được.
+///    bỏ cả token có gạch nối / chữ số, cách đọc người dùng thêm không bao giờ nghe được. Ngoại lệ DongLao tương tự:
+///    SeaG2P không đọc chữ số và coi gạch nối là dấu câu, nên cách đọc được chuẩn hoá số, gạch nối âm tiết thành
+///    khoảng trắng, gấp macron āīūēō (`dongLaoReading`).
 /// 3. Mỗi mẩu chữ còn lại: NFC → móc riêng trước khi đọc số (NghiTTS: kana → romaji; vtts: phiên âm tiếng Nhật) → mọi
 ///    `VietnameseReadingRule` trừ `runtimeReads` (song ngữ: chỉ trong câu tiếng Việt — `VietnameseSentenceGate`).
 /// 4. **Bước mã hoá riêng của engine — luôn cuối** (`OfflineTTSTextProfile.Encoding`).
@@ -96,7 +98,9 @@ enum OfflineTTSTextPipeline {
             if let reading = piece.reading {
                 outputs.append(profile.encoding == .viPocketText
                     ? viPocketReading(reading, profile: profile, settings: settings)
-                    : reading)
+                    : profile.dictionary.kind == .dongLao
+                        ? dongLaoReading(reading, profile: profile, settings: settings)
+                        : reading)
                 continue
             }
             let normalized = normalizeStage(piece.raw, profile: profile, settings: settings)
@@ -179,6 +183,42 @@ enum OfflineTTSTextPipeline {
             skipping: profile.runtimeReads
         )
         return ViPocketTextEncoding.encode(normalized)
+    }
+
+    /// Cách đọc từ điển cho DongLao: SeaG2P phonemize chữ thường nhưng **không** đọc chữ số
+    /// (token số rơi vào nhánh OOV) và gạch nối âm tiết ("ki-lô-mét", "u-chi-ha") thành dấu câu
+    /// bị `dtts_ids_from_phonemes` bỏ ⇒ chữ số chuẩn hoá số như chữ thường (tôn trọng công tắc
+    /// "Chuẩn hóa cách đọc số"), gạch nối giữa hai chữ thành khoảng trắng, gấp macron
+    /// āīūēō về aeiou (SeaG2P không tra được). Áp cả cách đọc từ điển chung khi đọc DongLao.
+    private static func dongLaoReading(
+        _ reading: String,
+        profile: OfflineTTSTextProfile,
+        settings: Settings
+    ) -> String {
+        var text = reading
+        for (macron, plain) in [("ā", "a"), ("ī", "i"), ("ū", "u"), ("ē", "e"), ("ō", "o"),
+                                ("Ā", "A"), ("Ī", "I"), ("Ū", "U"), ("Ē", "E"), ("Ō", "O")] {
+            text = text.replacingOccurrences(of: macron, with: plain)
+        }
+        if text.rangeOfCharacter(from: .decimalDigits) != nil {
+            text = VietnameseTextNormalizer.normalize(
+                text,
+                numericNormalization: settings.numericNormalization,
+                skipping: profile.runtimeReads
+            )
+        }
+        // Gạch nối kẹp giữa hai chữ là ranh giới âm tiết trong cách đọc, không phải dấu câu.
+        let characters = Array(text)
+        var result = ""
+        for (index, character) in characters.enumerated() {
+            if character == "-", index > 0, index + 1 < characters.count,
+               characters[index - 1].isLetter, characters[index + 1].isLetter {
+                result.append(" ")
+            } else {
+                result.append(character)
+            }
+        }
+        return result
     }
 
     private static func encode(

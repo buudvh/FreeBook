@@ -9,6 +9,7 @@ import Foundation
 /// | `VieNeuPhoneticLexicon` | `VieNeuJapaneseDictionary` | gấp dấu + hạ chữ thường |
 /// | `VttsPhoneticLexicon` | `VttsPhoneticDictionary` | hạ chữ thường + NFC, **giữ dấu** |
 /// | `ViPocketPhoneticLexicon` | `ViPocketPhoneticDictionary` | hạ chữ thường + NFC, **giữ dấu** |
+/// | `DongLaoPhoneticLexicon` | `DongLaoPhoneticDictionary` | hạ chữ thường + NFC, **giữ dấu** |
 ///
 /// Bảng được **chụp một lần** mỗi lượt gọi pipeline (`snapshot`) — tra từng token qua actor sẽ tốn một lượt nhảy actor cho
 /// mỗi token. Trình đọc mới: viết một bản, thêm một case vào `OfflineTTSTextProfile.DictionaryKind`.
@@ -30,6 +31,7 @@ extension OfflineTTSTextProfile.DictionaryKind {
         case .vieNeu: return VieNeuPhoneticLexicon.isEnabled
         case .vtts: return VttsPhoneticLexicon.isEnabled
         case .viPocket: return ViPocketPhoneticLexicon.isEnabled
+        case .dongLao: return DongLaoPhoneticLexicon.isEnabled
         }
     }
 
@@ -39,6 +41,7 @@ extension OfflineTTSTextProfile.DictionaryKind {
         case .vieNeu: return await VieNeuPhoneticLexicon.snapshot()
         case .vtts: return await VttsPhoneticLexicon.snapshot()
         case .viPocket: return await ViPocketPhoneticLexicon.snapshot()
+        case .dongLao: return await DongLaoPhoneticLexicon.snapshot()
         }
     }
 }

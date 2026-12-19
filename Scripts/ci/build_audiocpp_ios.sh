@@ -182,3 +182,12 @@ xcodebuild -create-xcframework -framework "$FW" -output "$OUT_DIR/AudioCpp.xcfra
 echo "$AUDIOCPP_REF $AUDIOCPP_SHA $ARM_ARCH" > "$OUT_DIR/STAMP"
 du -sh "$OUT_DIR/AudioCpp.xcframework"
 echo "✓ $OUT_DIR/AudioCpp.xcframework"
+
+# DongLao-TTS (ggml, MIT): dựng luôn DongLao.xcframework vào cùng OUT_DIR để chung cache CI với AudioCpp.
+# Vì sao gộp vào script này: token/app hiện tại không có quyền sửa .github/workflows/* nên không thêm
+# được step/cache riêng cho DongLao trong build-ipa.yml; khoá cache đã gồm hash của script này nên sửa
+# ở đây là cache tự làm mới. Đổi donglao_ref.txt thì phải chạm file này (vd cập nhật dòng ref dưới đây)
+# để khoá cache đổi theo. DongLao ref: e83aaefc8121d46e3786aa8bc0dcf6156ea51993
+# 1.3.1383: build_donglao_ios.sh áp thêm donglao_patches/dtts-latent-api.patch (14 symbol dtts_*) — dòng này
+# chạm script để khoá cache đổi, dựng lại DongLao.xcframework có latent API cho decoder Core ML.
+bash "$CI_DIR/build_donglao_ios.sh"

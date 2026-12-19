@@ -20,9 +20,19 @@ struct TTSSpeedPopup: View {
     /// Đóng popup (chỗ trình bày đóng `fullScreenCover`, không hiệu ứng trượt).
     let onClose: () -> Void
 
-    @State private var speed: Double = TTSSpeedPolicy.clampPlayback(TTSManager.shared.speed)
+    /// Engine dự phòng của đoạn đang phát lúc mở popup — có thì popup chỉnh tốc độ
+    /// dự phòng của engine đó thay vì tốc độ trình đọc chính (1.3.1389).
+    private let fallbackEngine: TTSOnlineFallbackSettings.Engine? =
+        TTSManager.shared.currentFallbackEngine
+    @State private var speed: Double = TTSSpeedPolicy.clampPlayback(
+        TTSManager.shared.currentFallbackEngine.map {
+            TTSOnlineFallbackSettings.playbackSpeed(for: $0)
+        } ?? TTSManager.shared.speed
+    )
     /// Tốc độ lúc mở popup — so lúc đóng (`liveSpeedChangeDidFinish`).
-    @State private var openingSpeed: Double = TTSManager.shared.speed
+    @State private var openingSpeed: Double = TTSManager.shared.currentFallbackEngine.map {
+        TTSOnlineFallbackSettings.playbackSpeed(for: $0)
+    } ?? TTSManager.shared.speed
     @State private var appeared = false
 
     /// Các mức của hàng "Mức nhanh" (mockup duyệt 2026-12-05).
@@ -58,7 +68,9 @@ struct TTSSpeedPopup: View {
             withAnimation(.easeOut(duration: 0.18)) { appeared = true }
         }
         .onDisappear {
-            TTSManager.shared.liveSpeedChangeDidFinish(from: openingSpeed)
+            if fallbackEngine == nil {
+                TTSManager.shared.liveSpeedChangeDidFinish(from: openingSpeed)
+            }
         }
         .appAccentTint()
     }
@@ -99,11 +111,27 @@ struct TTSSpeedPopup: View {
             Text("Tốc độ phát")
                 .font(.system(size: 15, weight: .semibold))
                 .lineLimit(1)
+            if let fallbackEngine {
+                Text("Dự phòng")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Color.orange)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color.orange.opacity(0.18), in: Capsule())
+                Text(fallbackEngine.title)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Color.cyan)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color.cyan.opacity(0.18), in: Capsule())
+            }
             SectionHelpButton(
                 accessibilityLabel: "Giải thích tốc độ phát",
                 paragraphs: [
-                    "Cùng một giá trị với **Tốc độ** ở Cài đặt TTS — đổi ở đây là đổi ở đó.",
-                    "Đọc bằng file âm thanh (VieNeu, NghiTTS, vtts, ViPocket, tiện ích) đổi ngay ở đoạn đang phát; Siri đổi từ đoạn kế tiếp.",
+                    fallbackEngine == nil
+                        ? "Cùng một giá trị với **Tốc độ** ở Cài đặt TTS — đổi ở đây là đổi ở đó."
+                        : "Đoạn đang phát do giọng dự phòng đọc — popup này chỉnh **tốc độ dự phòng** của \(fallbackEngine?.title ?? ""), chung với màn Giọng dự phòng.",
+                    "Đọc bằng file âm thanh (VieNeu, NghiTTS, vtts, ViPocket, DongLao, tiện ích) đổi ngay ở đoạn đang phát; Siri đổi từ đoạn kế tiếp.",
                     "VieNeu Nano: tốc độ nghe = tốc độ tổng hợp × tốc độ phát. Nhanh quá (Nano trên khoảng 2,7×, Turbo trên 2,0×) máy có thể đọc không kịp, hụt tiếng."
                 ]
             )
@@ -261,6 +289,11 @@ struct TTSSpeedPopup: View {
         guard abs(rounded - speed) > 0.0001 else { return }
         UISelectionFeedbackGenerator().selectionChanged()
         speed = rounded
-        TTSManager.shared.speed = rounded
+        if let fallbackEngine {
+            TTSOnlineFallbackSettings.setPlaybackSpeed(rounded, for: fallbackEngine)
+            TTSManager.shared.applyFallbackSpeedChange()
+        } else {
+            TTSManager.shared.speed = rounded
+        }
     }
 }

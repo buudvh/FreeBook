@@ -28,7 +28,7 @@ extension VieNeuJapaneseDictionaryView {
     /// Đọc thẳng `UserDefaults` mỗi lần vẽ — cờ này do màn Cài đặt TTS ghi, không phải `@State` ở đây.
     private enum JapaneseFlags {
         static var dictionaryEnabled: Bool {
-            UserDefaults.standard.bool(forKey: VieNeuJapanesePreprocessor.dictionaryEnabledKey)
+            VieNeuPhoneticLexicon.isEnabled
         }
     }
 }

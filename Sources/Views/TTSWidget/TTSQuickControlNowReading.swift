@@ -92,7 +92,8 @@ final class TTSQuickControlNowReading: ObservableObject {
                 to: paragraphs[index].text, bookId: manager.playingBookId
             )
             // Badge "model · tăng tốc": tra theo đúng chữ engine nhận — một lần mỗi đoạn.
-            if manager.tool == "vieneu" || next.fallbackEngine == .vieneu {
+            if manager.tool == "vieneu" || manager.tool == "donglao"
+                || next.fallbackEngine == .vieneu || next.fallbackEngine == .donglao {
                 next.engineLabel = VieNeuEngineBadgeStore.shared.label(for: spoken)
             }
             // RTF của đoạn đang phát (1.3.954) — VieNeu và Piper đều ghi vào cùng khoá. Chỉ khi tiếng đoạn này do engine

@@ -100,6 +100,8 @@ public enum BackupPaths {
         VttsPhoneticDictionary.fileName,
         // Từ điển phiên âm **riêng của ViPocket** — cùng thư mục, cùng nhóm.
         ViPocketPhoneticDictionary.fileName,
+        // Từ điển phiên âm **riêng của DongLao** — cùng thư mục, cùng nhóm.
+        DongLaoPhoneticDictionary.fileName,
         // Từ điển phiên âm riêng của Siri / Google / TTS tiện ích (1.3.1211) — plist **lồng** theo trình đọc, khôi phục
         // bằng `TTSToolPhoneticDictionary.mergeBackup` (không qua bộ gộp plist chuỗi–chuỗi).
         TTSToolPhoneticDictionary.fileName

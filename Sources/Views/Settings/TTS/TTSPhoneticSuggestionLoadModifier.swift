@@ -66,13 +66,15 @@ struct TTSPhoneticSuggestionLoadModifier: ViewModifier {
             let vttsHit = await VttsPhoneticDictionary.shared.lookup(trimmed)
             // ViPocket giữ dấu trong khoá như vtts ⇒ tra bằng chữ gốc.
             let viPocketHit = await ViPocketPhoneticDictionary.shared.lookup(trimmed)
+            // DongLao giữ dấu trong khoá như vtts ⇒ tra bằng chữ gốc.
+            let dongLaoHit = await DongLaoPhoneticDictionary.shared.lookup(trimmed)
             // Từ điển riêng của Siri / TTS tiện ích (1.3.1212).
             let toolHits = TTSToolPhoneticDictionary.shared.hits(for: trimmed)
             guard !Task.isCancelled else { return }
             built = await Task.detached(priority: .userInitiated) {
                 TTSPhoneticSuggestionBuilder.suggestions(
                     for: trimmed, nghiTTSHit: nghiTTSHit, vieNeuHit: vieNeuHit, vttsHit: vttsHit,
-                    viPocketHit: viPocketHit, toolHits: toolHits
+                    viPocketHit: viPocketHit, dongLaoHit: dongLaoHit, toolHits: toolHits
                 )
             }.value
         }

@@ -19,12 +19,14 @@ struct OfflineTTSTextProfile: Sendable {
     enum DictionaryKind: Sendable {
         /// `TextPreprocessor.wordMap` (`non-vietnamese-words.plist`, ~30k mục), công tắc `preprocessorDictionaryReplacementEnabled`.
         case nghiTTS
-        /// `VieNeuJapaneseDictionary`, công tắc `vieneuDictionaryEnabled` (mặc định tắt).
+        /// `VieNeuJapaneseDictionary`, công tắc `vieneuDictionaryEnabled` (thiếu = bật, 1.3.1386).
         case vieNeu
         /// `VttsPhoneticDictionary` (khoá giữ dấu), công tắc `vttsDictionaryEnabled`.
         case vtts
         /// `ViPocketPhoneticDictionary` (khoá giữ dấu), công tắc `vipocketDictionaryEnabled`.
         case viPocket
+        /// `DongLaoPhoneticDictionary` (khoá giữ dấu), công tắc `donglaoDictionaryEnabled`.
+        case dongLao
     }
 
     enum DictionaryScope: Sendable {
@@ -67,7 +69,7 @@ struct OfflineTTSTextProfile: Sendable {
         /// VieNeu: gấp macron, từ điển theo token, tên Nhật → phiên âm bọc `\u{E000}…\u{E001}` cho sea-g2p
         /// (`VieNeuJapanesePreprocessor.encode`).
         case vieNeuRawPhonemes
-        /// Chữ thường, runtime tự lo phần còn lại (vtts).
+        /// Chữ thường, runtime tự lo phần còn lại (vtts, DongLao).
         case plainText
         /// ViPocket: bù đơn vị công nghệ / tiền k / phiên bản / C++ / sound-tag, gỡ gạch nối âm
         /// tiết Việt (`ViPocketTextEncoding`); phonemize + chunk + encode ở tầng engine.
@@ -135,6 +137,21 @@ extension OfflineTTSTextProfile {
             // Giữ `—`, `…`, `“”` cho vocab ViPocket; pipeline mặc định đổi thành `-`, `...`, `"`.
             .quotesAndDashes
         ]
+    )
+
+    /// DongLao Việt–Anh: song ngữ như vtts (luật tiếng Việt chỉ chạy trong câu tiếng Việt, câu
+    /// tiếng Anh giữ nguyên cho frontend đọc), số trong câu Việt do pipeline đọc tiếng Việt —
+    /// `runtimeReads` rỗng (tối thiểu): chưa có bằng chứng runtime tự đọc đúng luật nào, thêm
+    /// từng luật kèm lý do khi đo được. Từ điển riêng `.allWords`; không bước mã hoá riêng
+    /// (cách đọc từ điển được pipeline chuẩn hoá số / gạch nối / macron cho SeaG2P).
+    static let dongLao = OfflineTTSTextProfile(
+        tool: DongLaoModelStore.tool,
+        language: .bilingual,
+        dictionary: DictionarySpec(kind: .dongLao, scope: .allWords),
+        english: .native,
+        japanese: .spelling,
+        encoding: .plainText,
+        runtimeReads: []
     )
 
     /// Luật runtime vtts tự đọc (hoặc chưa chuyển sang Swift — từng luật một, để revert được):

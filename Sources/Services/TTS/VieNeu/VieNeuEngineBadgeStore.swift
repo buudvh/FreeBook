@@ -12,13 +12,19 @@ import Foundation
 /// Chỉ một lần tra từ điển mỗi khi câu đang phát đổi lúc sheet mở — không theo dõi gì thêm, không tốn hiệu năng đọc.
 final class VieNeuEngineBadgeStore: @unchecked Sendable {
     struct Label: Equatable, Sendable {
-        let model: VieNeuModelChoice
+        let title: String
         let accelerated: Bool
 
-        var title: String {
+        init(model: VieNeuModelChoice, accelerated: Bool) {
             let modelName = model == .turbo ? "Turbo" : "Nano"
             let acceleration = accelerated ? (model == .turbo ? "AMX" : "Core ML") : "CPU"
-            return "\(modelName) · \(acceleration)"
+            title = "\(modelName) · \(acceleration)"
+            self.accelerated = accelerated
+        }
+
+        init(title: String, accelerated: Bool) {
+            self.title = title
+            self.accelerated = accelerated
         }
     }
 
@@ -30,12 +36,24 @@ final class VieNeuEngineBadgeStore: @unchecked Sendable {
     private let capacity = 64
 
     func record(text: String, model: VieNeuModelChoice, accelerated: Bool) {
+        record(text: text, label: Label(model: model, accelerated: accelerated))
+    }
+
+    /// DongLao: "DongLao · Core ML" khi decoder Core ML chạy, "DongLao · ggml" khi lui.
+    func recordDongLao(text: String, coreML: Bool) {
+        record(
+            text: text,
+            label: Label(title: coreML ? "DongLao · Core ML" : "DongLao · ggml", accelerated: coreML)
+        )
+    }
+
+    private func record(text: String, label: Label) {
         let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { return }
         lock.lock()
         defer { lock.unlock() }
         if labels[key] == nil { order.append(key) }
-        labels[key] = Label(model: model, accelerated: accelerated)
+        labels[key] = label
         if order.count > capacity {
             labels[order.removeFirst()] = nil
         }

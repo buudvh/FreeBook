@@ -1,0 +1,124 @@
+--- a/cpp/src/dtts.h
++++ b/cpp/src/dtts.h
+@@ -117,8 +117,15 @@
+     std::vector<int32_t> ids_from_phonemes(const std::string& utf8, int* dropped = nullptr) const;
+     // voice: [nv, 64] row-major float32 (nv <= max_voice_prompt_frames). `sink` gets audio pieces in order (called from the decoder thread when overlap).
+     SynthStats stream(const int32_t* tokens, int nt, const float* voice, int nv, const SynthParams& p, const std::function<void(const float*, size_t)>& sink);
++    // Latent-only generation (LM + flow head, no decoder, no fades): appends frames * latent_dim
++    // normalised latents [frames, 64] row-major to `latents_out`. For an external decoder
++    // (e.g. ONNX/Core ML); the ggml Decoder in stream() stays the fallback path.
++    SynthStats generate_latents(const int32_t* tokens, int nt, const float* voice, int nv, const SynthParams& p, std::vector<float>& latents_out);
+     std::vector<float> synthesize(const int32_t* tokens, int nt, const float* voice, int nv, const SynthParams& p, SynthStats* stats = nullptr);
+ private:
++    // latents_out != nullptr: collect latent chunks instead of decoding (overlap forced off, fades skipped).
++    SynthStats stream_impl(const int32_t* tokens, int nt, const float* voice, int nv, const SynthParams& p,
++                           const std::function<void(const float*, size_t)>& sink, std::vector<float>* latents_out);
+     std::unique_ptr<Weights> w_;
+     std::unique_ptr<LM> lm_;
+     std::unique_ptr<Decoder> dec_;
+--- a/cpp/src/engine.cpp
++++ b/cpp/src/engine.cpp
+@@ -68,6 +68,14 @@
+ }
+ 
+ SynthStats Engine::stream(const int32_t* tokens, int nt, const float* voice, int nv, const SynthParams& p, const std::function<void(const float*, size_t)>& sink) {
++    return stream_impl(tokens, nt, voice, nv, p, sink, nullptr);
++}
++
++SynthStats Engine::generate_latents(const int32_t* tokens, int nt, const float* voice, int nv, const SynthParams& p, std::vector<float>& latents_out) {
++    return stream_impl(tokens, nt, voice, nv, p, [](const float*, size_t) {}, &latents_out);
++}
++
++SynthStats Engine::stream_impl(const int32_t* tokens, int nt, const float* voice, int nv, const SynthParams& p, const std::function<void(const float*, size_t)>& sink, std::vector<float>* latents_out) {
+     const HParams& hp = w_->hp();
+     const int ld = hp.latent_dim, fs = hp.frame_size;
+     const float temp = p.temp >= 0 ? p.temp : hp.temp;
+@@ -82,7 +90,7 @@
+     const int hold = (int)(hp.sample_rate * hp.fade_out_ms / 1000.f), fade_in = (int)(hp.sample_rate * hp.fade_in_ms / 1000.f);
+     SynthStats st;
+     SynthParams pp = p;
+-    const bool overlap = pp.overlap;
++    const bool overlap = pp.overlap && !latents_out;
+     auto t_start = clk::now();
+     bool first_out = true;
+     std::vector<float> tail, buf;
+@@ -112,6 +120,7 @@
+     std::exception_ptr werr;
+     dec_->reset();
+     auto decode_chunk = [&](Chunk& c) {
++        if (latents_out) { latents_out->insert(latents_out->end(), c.lat.begin(), c.lat.end()); return; }
+         std::vector<float> y((size_t)c.n * fs);
+         dec_->decode(c.lat.data(), c.n, y.data());
+         emit_piece(y);
+@@ -172,7 +181,7 @@
+     st.wait_ms = msec(t_wait, clk::now());
+     if (lerr) std::rethrow_exception(lerr);
+     if (werr) std::rethrow_exception(werr);
+-    if (st.frames >= 2 && !tail.empty()) {  // final fade-out of the held-back tail
++    if (!latents_out && st.frames >= 2 && !tail.empty()) {  // final fade-out of the held-back tail
+         const int n = (int)tail.size();
+         if (p.apply_fades && n > 1 && n <= hold) for (int i = 0; i < n; i++) tail[i] *= 0.5f * (1.f + std::cos(3.14159265358979f * i / (n - 1)));
+         if (first_out) { st.first_audio_ms = msec(t_start, clk::now()); first_out = false; }
+--- a/cpp/src/dtts_c.h
++++ b/cpp/src/dtts_c.h
+@@ -58,6 +58,14 @@
+ /* streaming synthesis. voice: [nv, 64] float32 row-major. Returns 0 on success. */
+ DTTS_API int dtts_stream(dtts_engine* e, const int32_t* ids, int n_ids, const float* voice, int nv, const dtts_params* p,
+                          dtts_audio_cb cb, void* user, dtts_stats* stats);
++/* latent-only synthesis for an external decoder (e.g. ONNX/Core ML): LM + flow head, no ggml decoder, no fades.
++ * *out_latents = malloc'd [frames * dtts_latent_dim] float32 row-major normalised latents (free with
++ * dtts_free_latents); *out_frames = frames (80 ms each, dtts_frame_size samples at dtts_sample_rate).
++ * chunk_frames/first_chunk/overlap in params are ignored. Returns 0 on success. */
++DTTS_API int dtts_latent_dim(const dtts_engine* e);        /* 64 */
++DTTS_API int dtts_generate_latents(dtts_engine* e, const int32_t* ids, int n_ids, const float* voice, int nv,
++                                   const dtts_params* p, float** out_latents, int* out_frames, dtts_stats* stats);
++DTTS_API void dtts_free_latents(float* latents);
+ #ifdef __cplusplus
+ }
+ #endif
+--- a/cpp/src/dtts_c.cpp
++++ b/cpp/src/dtts_c.cpp
+@@ -1,6 +1,8 @@
+ #include "dtts_c.h"
+ 
+ #include <cmath>
++#include <cstdlib>
++#include <vector>
+ #include <cstring>
+ #include <exception>
+ #include <string>
+@@ -38,6 +40,7 @@
+ int dtts_sample_rate(const dtts_engine* e) { return e->eng.hp().sample_rate; }
+ int dtts_frame_size(const dtts_engine* e) { return e->eng.hp().frame_size; }
+ int dtts_voice_dim(const dtts_engine* e) { return e->eng.hp().latent_dim; }
++int dtts_latent_dim(const dtts_engine* e) { return e->eng.hp().latent_dim; }
+ int dtts_max_voice_frames(const dtts_engine* e) { return e->eng.hp().max_voice_prompt_frames; }
+ 
+ int dtts_ids_from_phonemes(const dtts_engine* e, const char* utf8, int32_t* out, int cap, int* dropped) {
+@@ -70,4 +73,26 @@
+     } catch (const std::exception& ex) { e->err = ex.what(); g_err = e->err; return -1; }
+ }
+ 
++int dtts_generate_latents(dtts_engine* e, const int32_t* ids, int n_ids, const float* voice, int nv,
++                          const dtts_params* p, float** out_latents, int* out_frames, dtts_stats* stats) {
++    try {
++        dtts_params q = p ? *p : dtts_default_params();
++        dtts::SynthParams sp;
++        sp.temp = q.temp; sp.eos_threshold = q.eos_threshold; sp.max_sec = q.max_sec; sp.eos_countdown = q.eos_countdown;
++        sp.seed = q.seed; sp.chunk_frames = 16; sp.first_chunk = 16; sp.overlap = false; sp.apply_fades = false;
++        if (nv > e->eng.hp().max_voice_prompt_frames) nv = e->eng.hp().max_voice_prompt_frames;
++        std::vector<float> latents;
++        dtts::SynthStats st = e->eng.generate_latents(ids, n_ids, voice, nv, sp, latents);
++        float* buf = (float*)std::malloc(latents.empty() ? sizeof(float) : latents.size() * sizeof(float));
++        if (!buf) { e->err = "malloc latents failed"; g_err = e->err; return -1; }
++        std::memcpy(buf, latents.data(), latents.size() * sizeof(float));
++        *out_latents = buf;
++        *out_frames = st.frames;
++        if (stats) *stats = dtts_stats{st.frames, st.eos ? 1 : 0, st.prefill_ms, st.generate_ms, st.wait_ms, st.total_ms, st.first_audio_ms, st.audio_sec, st.rtf};
++        e->err.clear();
++        return 0;
++    } catch (const std::exception& ex) { e->err = ex.what(); g_err = e->err; return -1; }
++}
++void dtts_free_latents(float* latents) { std::free(latents); }
++
+ }  // extern "C"

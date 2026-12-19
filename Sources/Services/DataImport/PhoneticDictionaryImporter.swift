@@ -1,6 +1,6 @@
 import Foundation
 
-/// Nhập file vào bốn **từ điển phiên âm** (NghiTTS, VieNeu-TTS, vtts — 1.3.1041, ViPocket) theo ba `DataImportMode` (popup chọn cách
+/// Nhập file vào năm **từ điển phiên âm** (NghiTTS, VieNeu-TTS, vtts — 1.3.1041, ViPocket, DongLao) theo ba `DataImportMode` (popup chọn cách
 /// nhập).
 ///
 /// Đặt ngoài `Services/TTS/` có chủ ý: chỉ gọi API công khai của hai kho (`TextPreprocessor.replaceAllWords`,
@@ -12,6 +12,7 @@ import Foundation
 /// - VieNeu: `VieNeuJapaneseDictionary.normalizedKey` (cùng hàm, giữ dấu tiếng Việt); mục khoá / cách đọc rỗng bị bỏ.
 /// - vtts: `VttsPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
 /// - ViPocket: `ViPocketPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
+/// - DongLao: `DongLaoPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
 enum PhoneticDictionaryImporter {
     enum Failure: LocalizedError {
         case empty
@@ -91,6 +92,23 @@ enum PhoneticDictionaryImporter {
         return merged.summary
     }
 
+    /// Nhập vào từ điển DongLao. `fileWords` là bảng vừa đọc từ file (chưa chuẩn hoá khoá).
+    static func importDongLao(_ fileWords: [String: String], mode: DataImportMode) async throws -> KeyedImportSummary {
+        var incoming: [String: String] = [:]
+        for (rawKey, rawValue) in fileWords {
+            let key = DongLaoPhoneticDictionary.normalizedKey(rawKey)
+            let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !key.isEmpty, !value.isEmpty else { continue }
+            incoming[key] = value
+        }
+        guard !incoming.isEmpty else { throw Failure.empty }
+
+        let current = await DongLaoPhoneticDictionary.shared.all()
+        let merged = KeyedImportMerger.merge(existing: current, imported: incoming, mode: mode)
+        try await DongLaoPhoneticDictionary.shared.replaceAll(merged.values)
+        return merged.summary
+    }
+
     /// Nhập vào từ điển phiên âm riêng của Siri / Google / một TTS tiện ích (`TTSToolPhoneticDictionary`, 1.3.1211) — khoá
     /// như vtts (giữ dấu).
     static func importTool(_ fileWords: [String: String], tool: String, mode: DataImportMode) throws -> KeyedImportSummary {
@@ -107,5 +125,37 @@ enum PhoneticDictionaryImporter {
         let merged = KeyedImportMerger.merge(existing: store.all(tool: tool), imported: incoming, mode: mode)
         try store.replaceAll(tool: tool, merged.values)
         return merged.summary
+    }
+}
+
+extension PhoneticDictionaryImporter {
+    /// **Chia sẻ/nhập từ điển phiên âm giữa các TTS** (1.3.1390, anh Bửu): đọc bảng
+    /// của trình nguồn rồi nhập vào trình đích theo đúng ba `DataImportMode` như nhập
+    /// file, khoá chuẩn hoá theo đích (đường `import…` của đích lo). Danh sách trình
+    /// lấy từ `OfflineTTSRegistry` — thêm trình offline mới là tự có trong danh sách.
+    static func words(tool: String) async -> [String: String] {
+        switch tool {
+        case "nghitts": return await TextPreprocessor.shared.getWordMap()
+        case "vieneu": return await VieNeuJapaneseDictionary.shared.all()
+        case TTSManager.VttsSettings.tool: return await VttsPhoneticDictionary.shared.all()
+        case TTSManager.ViPocketSettings.tool: return await ViPocketPhoneticDictionary.shared.all()
+        case TTSManager.DongLaoSettings.tool: return await DongLaoPhoneticDictionary.shared.all()
+        default: return [:]
+        }
+    }
+
+    static func importFromTTS(
+        sourceTool: String, to destinationTool: String, mode: DataImportMode
+    ) async throws -> KeyedImportSummary {
+        let sourceWords = await words(tool: sourceTool)
+        guard !sourceWords.isEmpty else { throw Failure.empty }
+        switch destinationTool {
+        case "nghitts": return try await importNghiTTS(sourceWords, mode: mode)
+        case "vieneu": return try await importVieNeu(sourceWords, mode: mode)
+        case TTSManager.VttsSettings.tool: return try await importVtts(sourceWords, mode: mode)
+        case TTSManager.ViPocketSettings.tool: return try await importViPocket(sourceWords, mode: mode)
+        case TTSManager.DongLaoSettings.tool: return try await importDongLao(sourceWords, mode: mode)
+        default: throw Failure.empty
+        }
     }
 }

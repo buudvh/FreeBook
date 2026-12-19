@@ -37,6 +37,8 @@ struct ViPocketPhoneticDictionaryView: View {
     @State private var showingFileImporter = false
     @State private var showingDeleteAllConfirmation = false
     @State private var showingOptionsMenu = false
+    @State private var sharePendingSource: OfflineTTSRegistry.Descriptor?
+    @State private var shareShowingModePopup = false
     @State private var exportDocumentToShare: ExportDocument?
     @State private var visibleCount = Self.pageSize
     @State private var editingKey: String?
@@ -78,6 +80,12 @@ struct ViPocketPhoneticDictionaryView: View {
         }
         .sideDrawerMenu(isPresented: $showingOptionsMenu, title: "Từ điển phiên âm ViPocket") {
             SideDrawerActionRow("Nhập từ file…", systemImage: "square.and.arrow.down") { showingFileImporter = true }
+            PhoneticDictionaryShareRows(
+                destinationTool: TTSManager.ViPocketSettings.tool,
+                onImported: { Task { await loadDictionary() } },
+                pendingSource: $sharePendingSource,
+                showingModePopup: $shareShowingModePopup
+            )
             SideDrawerActionRow("Xuất .plist", systemImage: "square.and.arrow.up") { export(asJSON: false) }
             SideDrawerActionRow("Xuất .json", systemImage: "square.and.arrow.up") { export(asJSON: true) }
             SideDrawerDivider()
@@ -130,6 +138,12 @@ struct ViPocketPhoneticDictionaryView: View {
         } message: {
             Text("Chỉ xoá từ điển của ViPocket, **không** đụng từ điển của NghiTTS, VieNeu hay vtts. Không khôi phục được.")
         }
+                .modifier(PhoneticDictionarySharePopup(
+            isPresented: $shareShowingModePopup,
+            destinationTool: TTSManager.ViPocketSettings.tool,
+            source: sharePendingSource,
+            onImported: { Task { await loadDictionary() } }
+        ))
         .task { await loadDictionary() }
     }
 

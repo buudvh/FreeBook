@@ -7,8 +7,8 @@ import Foundation
 /// (`JunkPaths`): `TTS/VieNeu/{Models,Assets}` = Nano (kể cả graph nhân bản Nano + gói nhân bản Turbo cất chung `Models/`),
 /// `TTS/VieNeu/CoreML` = Tăng tốc Core ML, `TTS/VieNeuTurbo/{Models,Voices}` = Turbo, hai `CustomVoices/` = giọng nhân bản,
 /// `TTS/Models` = Piper (NghiTTS), `TTS/Vtts` = giọng vtts tự nhập (1.3.1043), `TTS/VttsDownloads` = giọng vtts tải thêm
-/// (1.3.1304), `TTS/ViPocket` = model ViPocket, file nằm ngay trong `TTS/` = từ điển (phiên âm NghiTTS / VieNeu / vtts /
-/// ViPocket, bộ thay thế ký tự, bản
+/// (1.3.1304), `TTS/ViPocket` = model ViPocket, `TTS/DongLao` = model + giọng + gói Core ML DongLao, file nằm ngay trong `TTS/` = từ điển (phiên âm NghiTTS / VieNeu / vtts /
+/// ViPocket / DongLao, bộ thay thế ký tự, bản
 /// phiên âm lại + bản sao lưu của nó), còn lại = "Khác của TTS" (mỗi lần đo ghi một dòng log ~10 mục lớn nhất của nó).
 enum StorageUsageTTSBreakdown {
     struct Result {
@@ -32,7 +32,7 @@ enum StorageUsageTTSBreakdown {
     }
 
     private static let order: [StorageUsageDetail.Kind] = [
-        .vieNeuNano, .vieNeuNanoCoreML, .vieNeuTurbo, .clonedVoices, .nghiTTS, .vttsVoices, .viPocket, .ttsDictionaries,
+        .vieNeuNano, .vieNeuNanoCoreML, .vieNeuTurbo, .clonedVoices, .nghiTTS, .vttsVoices, .viPocket, .dongLao, .ttsDictionaries,
         .ttsJunk,
         .ttsOther
     ]
@@ -41,7 +41,7 @@ enum StorageUsageTTSBreakdown {
     private static let knownFolders = [
         "TTS/VieNeu/CustomVoices", "TTS/VieNeuTurbo/CustomVoices", "TTS/VieNeu/CoreML", "TTS/VieNeu/Models",
         "TTS/VieNeu/Assets", "TTS/VieNeuTurbo/Models", "TTS/VieNeuTurbo/Voices", "TTS/Models", "TTS/Vtts",
-        "TTS/VttsDownloads", "TTS/ViPocket"
+        "TTS/VttsDownloads", "TTS/ViPocket", "TTS/DongLao"
     ]
 
     /// `root` = thư mục của loại TTS (`StorageUsageCategory.tts`); `junk` = lượt quét rác cùng lần đo.
@@ -76,7 +76,8 @@ enum StorageUsageTTSBreakdown {
             .vieNeuNano: nanoVoiceCount(),
             .vieNeuTurbo: turboVoiceCount(),
             .nghiTTS: piperVoiceCount(),
-            .vttsVoices: vttsVoiceCount()
+            .vttsVoices: vttsVoiceCount(),
+            .dongLao: dongLaoVoiceCount()
         ]
         let counts = rawCounts.compactMapValues { $0 }
         let details = order.compactMap { kind -> StorageUsageDetail? in
@@ -98,6 +99,7 @@ enum StorageUsageTTSBreakdown {
         if inside("TTS/Models") { return .nghiTTS }
         if inside("TTS/Vtts") || inside("TTS/VttsDownloads") { return .vttsVoices }
         if inside("TTS/ViPocket") { return .viPocket }
+        if inside("TTS/DongLao") { return .dongLao }
         if relative.hasPrefix("TTS/"), !relative.dropFirst("TTS/".count).contains("/") { return .ttsDictionaries }
         return .ttsOther
     }
@@ -152,6 +154,18 @@ enum StorageUsageTTSBreakdown {
             + JunkScanner.children(of: downloaded)
             .filter { VttsVoiceDownloadRepository.isCatalogFileName($0.lastPathComponent) }
             .count
+        return count > 0 ? count : nil
+    }
+
+    /// Mỗi giọng DongLao đã tải / clone là một file `<id>.npy` trong `TTS/DongLao/Voices/`
+    /// (preset tải lười) hoặc `TTS/DongLao/ClonedVoices/` (giọng clone).
+    private static func dongLaoVoiceCount() -> Int? {
+        let root = JunkPaths.ttsRoot.appendingPathComponent("DongLao", isDirectory: true)
+        let count = ["Voices", "ClonedVoices"].reduce(0) { total, folder in
+            total + JunkScanner.children(of: root.appendingPathComponent(folder, isDirectory: true))
+                .filter { $0.pathExtension == "npy" }
+                .count
+        }
         return count > 0 ? count : nil
     }
 }

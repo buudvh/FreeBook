@@ -65,6 +65,7 @@ extension TTSManager {
         switch tool {
         case VttsSettings.tool: return "vtts"
         case ViPocketSettings.tool: return "ViPocket"
+        case DongLaoSettings.tool: return "DongLao"
         case "vieneu": return "VieNeu"
         default: return "NghiTTS"
         }
@@ -143,6 +144,7 @@ extension TTSManager {
         applyVieNeuParamsIfNeeded()
         applyVttsParamsIfNeeded()
         applyViPocketParamsIfNeeded()
+        applyDongLaoParamsIfNeeded()
     }
 
     /// Nạp tham số riêng của vtts khi Picker đổi sang vtts (và lúc mở app — `init` gọi `loadParamsForCurrentTool()` sau
@@ -185,6 +187,9 @@ extension TTSManager {
         AppLogger.shared.log("[TTSRoute] doi engine=\(tool) local=\(TTSManager.isLocalEngine(tool)) extension=\(TTSManager.isExtensionTool(tool))")
         if oldTool == ViPocketSettings.tool, tool != ViPocketSettings.tool {
             releaseViPocketRuntimeIfUnused(reason: "Trình đọc chuyển sang \(tool)")
+        }
+        if oldTool == DongLaoSettings.tool, tool != DongLaoSettings.tool {
+            releaseDongLaoRuntimeIfUnused(reason: "Trình đọc chuyển sang \(tool)")
         }
         guard oldTool == VttsSettings.tool, tool != VttsSettings.tool else { return }
         releaseVttsRuntimeIfUnused(reason: "Trình đọc chuyển sang \(tool)")

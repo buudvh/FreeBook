@@ -54,8 +54,8 @@ extension TTSSettingsView {
 /// tab Cài đặt thì luôn hiển thị giá trị mặc định dù đã thay đổi cài đặt rồi"*: `@State` chỉ khởi tạo
 /// **một lần** lúc View dựng, nên phải làm mới trong `.onAppear` (đi qua `refreshVieNeuSettings()`).
 final class VieNeuJapaneseFlags: ObservableObject, @unchecked Sendable {
-    /// "Áp dụng từ điển phiên âm VieNeu" — mặc định **TẮT**.
-    @Published var dictionaryEnabled: Bool = false {
+    /// "Áp dụng từ điển phiên âm VieNeu" — mặc định **BẬT** (1.3.1386, thiếu khoá = bật).
+    @Published var dictionaryEnabled: Bool = true {
         didSet { UserDefaults.standard.set(dictionaryEnabled, forKey: VieNeuJapanesePreprocessor.dictionaryEnabledKey) }
     }
 
@@ -73,7 +73,7 @@ final class VieNeuJapaneseFlags: ObservableObject, @unchecked Sendable {
 
     func refresh() {
         let defaults = UserDefaults.standard
-        dictionaryEnabled = defaults.bool(forKey: VieNeuJapanesePreprocessor.dictionaryEnabledKey)
+        dictionaryEnabled = defaults.object(forKey: VieNeuJapanesePreprocessor.dictionaryEnabledKey) as? Bool ?? true
         nameFrameBoost = VieNeuNameFrameBoost.mode
         dictionaryDownloaded = VieNeuJapaneseDictionary.existsOnDisk()
     }
