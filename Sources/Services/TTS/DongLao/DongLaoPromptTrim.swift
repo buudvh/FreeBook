@@ -90,7 +90,7 @@ enum DongLaoPromptTrim {
         let levels = candidates.map { smooth[min($0 / hop, smooth.count - 1)] }
         let quietest = levels.min() ?? 0
         // Trong các điểm lặng ngang nhau (chỗ ngắt), lấy điểm muộn nhất: giữ nhiều tiếng nhất.
-        let chosen = zip(candidates, levels).last { $0.1 <= quietest + pauseMarginDB }?.0
+        let chosen = Array(zip(candidates, levels)).last { $0.1 <= quietest + pauseMarginDB }?.0
         return chosen ?? last
     }
 
