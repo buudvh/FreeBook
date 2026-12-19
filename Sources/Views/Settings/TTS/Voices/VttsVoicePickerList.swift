@@ -15,11 +15,6 @@ import UniformTypeIdentifiers
 struct VttsVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
-    /// `true` ⇒ nhúng trong sheet Giọng đọc offline gom (1.3.1397): không `List` riêng,
-    /// không hàng nhập file / mục không khớp (sheet gom lo), tiêu đề mục có tiền tố
-    /// "vtts", ✓ chỉ khi trình đọc là vtts, chạm giọng = đổi trình + giọng nguyên tử.
-    /// Bộ chọn file nhập giọng do sheet gom trình bày qua `handleImportPick` dùng chung.
-    var isEmbedded = false
 
     @ObservedObject private var ttsManager = TTSManager.shared
     /// Giọng đang chọn. `@State` vì chọn cho giọng dự phòng chỉ ghi `UserDefaults` (không quan sát được) ⇒ dấu ✓ phải tự
@@ -34,39 +29,61 @@ struct VttsVoicePickerList: View {
     private var preview: TTSVoicePreviewPlayer { .shared }
 
     var body: some View {
-        Group {
-            if isEmbedded {
-                sections
-            } else {
-                ZStack {
-                    List {
-                        Group { sections }
-                            .glassSheetRows()
+        let normalized = VoiceNameSearch.normalize(query)
+        let bundled = VttsVoice.bundled.filter { VoiceNameSearch.matches($0.displayName, normalizedQuery: normalized) }
+        let downloadable = VttsVoice.downloadable.filter {
+            VoiceNameSearch.matches($0.displayName, normalizedQuery: normalized)
+        }
+        let mine = repository.entries.filter {
+            VoiceNameSearch.matches($0.voice.displayName, normalizedQuery: normalized)
+        }
+        ZStack {
+            List {
+                Group {
+                    if normalized.isEmpty {
+                        importEntryRow
                     }
-                    if isImporting {
-                        Color.black.opacity(0.3)
-                            .ignoresSafeArea()
-                        ProgressView("Đang nhập giọng...")
-                            .padding(20)
-                            .background(.ultraThinMaterial)
-                            .cornerRadius(12)
+                    if !bundled.isEmpty {
+                        Section("Có sẵn trong app") {
+                            ForEach(bundled) { voice in
+                                row(voice, detail: voice.rowDetail,
+                                    deleteState: .locked(reason: "giọng đóng sẵn trong app", showsButton: false))
+                            }
+                        }
+                    }
+                    if !downloadable.isEmpty {
+                        Section("Tải thêm") {
+                            ForEach(downloadable) { voice in downloadableRow(voice) }
+                        }
+                    }
+                    if !mine.isEmpty {
+                        Section("Giọng của tôi") {
+                            ForEach(mine) { entry in importedRow(entry) }
+                        }
+                    }
+                    if bundled.isEmpty, downloadable.isEmpty, mine.isEmpty, !normalized.isEmpty {
+                        TTSVoiceNoMatchSection(query: query)
                     }
                 }
+                .glassSheetRows()
+            }
+            if isImporting {
+                Color.black.opacity(0.3)
+                    .ignoresSafeArea()
+                ProgressView("Đang nhập giọng...")
+                    .padding(20)
+                    .background(.ultraThinMaterial)
+                    .cornerRadius(12)
             }
         }
         .background {
-            if !isEmbedded {
-                DocumentPickerPresenter(
-                    isPresented: $isShowingFileImporter,
-                    allowedContentTypes: [.data],
-                    allowsMultipleSelection: false,
-                    onPick: { urls in
-                        isShowingFileImporter = false
-                        Self.handleImportPick(urls, isImporting: $isImporting)
-                    },
-                    onCancel: nil
-                )
-            }
+            DocumentPickerPresenter(
+                isPresented: $isShowingFileImporter,
+                allowedContentTypes: [.data],
+                allowsMultipleSelection: false,
+                onPick: { urls in handleImportPick(urls) },
+                onCancel: nil
+            )
         }
         .onAppear {
             selected = ttsManager.vttsDisplayedVoice()
@@ -82,54 +99,6 @@ struct VttsVoicePickerList: View {
                 : "Giọng tự nhập — xoá file khỏi máy, muốn dùng lại phải nhập file lần nữa.",
             onDelete: { commitDeletion() }
         )
-    }
-
-    /// Các mục giọng — thân của `List` riêng (sheet vtts) hoặc nhúng thẳng vào
-    /// `List` của sheet gom.
-    @ViewBuilder
-    private var sections: some View {
-        let normalized = VoiceNameSearch.normalize(query)
-        let bundled = VttsVoice.bundled.filter { VoiceNameSearch.matches($0.displayName, normalizedQuery: normalized) }
-        let downloadable = VttsVoice.downloadable.filter {
-            VoiceNameSearch.matches($0.displayName, normalizedQuery: normalized)
-        }
-        let mine = repository.entries.filter {
-            VoiceNameSearch.matches($0.voice.displayName, normalizedQuery: normalized)
-        }
-        if normalized.isEmpty, !isEmbedded {
-            importEntryRow
-        }
-        if !bundled.isEmpty {
-            Section {
-                ForEach(bundled) { voice in
-                    row(voice, detail: voice.rowDetail,
-                        deleteState: .locked(reason: "giọng đóng sẵn trong app", showsButton: false))
-                }
-            } header: { Text(sectionTitle("Có sẵn trong app")) }
-        }
-        if !downloadable.isEmpty {
-            Section {
-                ForEach(downloadable) { voice in downloadableRow(voice) }
-            } header: { Text(sectionTitle("Tải thêm")) }
-        }
-        if !mine.isEmpty {
-            Section {
-                ForEach(mine) { entry in importedRow(entry) }
-            } header: { Text(sectionTitle("Giọng của tôi")) }
-        }
-        if bundled.isEmpty, downloadable.isEmpty, mine.isEmpty, !normalized.isEmpty, !isEmbedded {
-            TTSVoiceNoMatchSection(query: query)
-        }
-    }
-
-    private func sectionTitle(_ title: String) -> String {
-        isEmbedded ? "vtts · \(title)" : title
-    }
-
-    /// ✓ của hàng: sheet gom chỉ hiện khi trình đọc đang là vtts; sheet riêng (kể cả
-    /// mở từ giọng dự phòng) giữ ✓ ở giọng vtts đã lưu như cũ.
-    private func isSelected(_ voice: VttsVoice) -> Bool {
-        selected.id == voice.id && (!isEmbedded || ttsManager.tool == TTSManager.VttsSettings.tool)
     }
 
     // MARK: - Hàng
@@ -184,7 +153,7 @@ struct VttsVoicePickerList: View {
                 detail: voice.rowDetail,
                 progress: isDownloading ? Self.progress(fraction) : nil,
                 isReady: false,
-                isSelected: isSelected(voice),
+                isSelected: selected.id == voice.id,
                 primary: isDownloading ? .downloading : .download,
                 badge: .light,
                 onPrimary: { isDownloading ? downloads.cancel(voice) : startDownload(voice) },
@@ -208,7 +177,7 @@ struct VttsVoicePickerList: View {
             name: voice.displayName,
             detail: detail,
             isReady: true,
-            isSelected: isSelected(voice),
+            isSelected: selected.id == voice.id,
             primary: preview.isActive(key) ? .stop : .play,
             badge: .light,
             onPrimary: { TTSVoicePreviewToggle.toggle(key: key, request: .vtts(voiceId: voice.id)) },
@@ -225,17 +194,9 @@ struct VttsVoicePickerList: View {
     // MARK: - Hành động
 
     private func select(_ voice: VttsVoice) {
-        // Sheet gom: giọng đã lưu mà trình đọc chưa phải vtts thì chạm vẫn phải đổi trình.
-        let switchesTool = isEmbedded && ttsManager.tool != TTSManager.VttsSettings.tool
-        guard selected.id != voice.id || switchesTool else { return }
+        guard selected.id != voice.id else { return }
         selected = voice
-        if switchesTool {
-            ttsManager.selectOfflineVoice(tool: TTSManager.VttsSettings.tool) {
-                ttsManager.selectVttsVoice(voice)
-            }
-        } else {
-            ttsManager.selectVttsVoice(voice)
-        }
+        ttsManager.selectVttsVoice(voice)
     }
 
     private func commitDeletion() {
@@ -272,14 +233,13 @@ struct VttsVoicePickerList: View {
         }
     }
 
-    /// Xử lý file người dùng chọn để nhập giọng vtts — dùng chung sheet riêng và
-    /// sheet gom (sheet gom trình bày bộ chọn file ở thân chính rồi gọi vào đây).
-    static func handleImportPick(_ urls: [URL], isImporting: Binding<Bool>) {
+    private func handleImportPick(_ urls: [URL]) {
+        isShowingFileImporter = false
         guard let url = urls.first else { return }
-        isImporting.wrappedValue = true
+        isImporting = true
         Task { @MainActor in
-            let outcome = await VttsImportedVoiceRepository.shared.importVoice(from: url)
-            isImporting.wrappedValue = false
+            let outcome = await repository.importVoice(from: url)
+            isImporting = false
             switch outcome {
             case .success(let voice):
                 ToastManager.shared.show(message: "Đã nhập giọng \(voice.displayName).", type: .success)

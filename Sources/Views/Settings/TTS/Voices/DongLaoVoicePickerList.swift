@@ -21,13 +21,6 @@ import SwiftUI
 struct DongLaoVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
-    /// `true` ⇒ nhúng trong sheet Giọng đọc offline gom (1.3.1397): không `List` riêng,
-    /// không hàng nhân bản / mục không khớp (sheet gom lo), tiêu đề mục có tiền tố
-    /// "DongLao", ✓ chỉ khi trình đọc là DongLao, chạm giọng = đổi trình + giọng
-    /// nguyên tử. Nhân bản từ hàng "Thêm giọng" của sheet gom xong thì sheet gom tăng
-    /// `refreshToken` để danh sách giọng clone đọc lại.
-    var isEmbedded = false
-    var refreshToken = 0
 
     @ObservedObject var downloads = ModelDownloadCenter.shared
     @ObservedObject var ttsManager = TTSManager.shared
@@ -43,7 +36,7 @@ struct DongLaoVoicePickerList: View {
     @State var renamingClone: DongLaoVoiceCatalog.Voice?
     @State var renameText = ""
     /// Hàng đầu danh sách: "Nhân bản giọng đọc" (đũa thần, chữ màu nhấn, chevron) — khuôn VieNeu.
-    var cloneEntryRow: some View {
+    private var cloneEntryRow: some View {
         Section {
             Button {
                 TTSVoicePreviewPlayer.shared.stop()
@@ -69,7 +62,7 @@ struct DongLaoVoicePickerList: View {
 
     /// Hàng giọng clone: đủ model ⇒ ▶ thử giọng + chạm chọn như preset; 🗑 xoá giọng clone.
     /// Chưa có model ⇒ ⬇ tải model (giọng clone không cần tải riêng).
-    func cloneRow(_ voice: DongLaoVoiceCatalog.Voice) -> some View {
+    private func cloneRow(_ voice: DongLaoVoiceCatalog.Voice) -> some View {
         let previewKey = Self.previewKey(voice)
         let downloading = modelEntry?.state.isRunning == true
         return TTSVoiceListRow(
@@ -77,7 +70,7 @@ struct DongLaoVoicePickerList: View {
             detail: isModelInstalled ? voice.subtitle : "chưa tải model",
             progress: downloading ? modelEntry.map { Self.progress(of: $0) } : nil,
             isReady: isModelInstalled,
-            isSelected: isSelected(voice),
+            isSelected: selectedID == voice.id,
             primary: downloading ? .downloading
                 : isModelInstalled
                     ? (TTSVoicePreviewPlayer.shared.isActive(previewKey) ? .stop : .play)
@@ -92,7 +85,7 @@ struct DongLaoVoicePickerList: View {
                     downloads.startDongLaoModel(voiceID: DongLaoModelStore.defaultVoiceID)
                 }
             },
-            onSelect: { select(voice, switchesReaderTool: isEmbedded) },
+            onSelect: { select(voice) },
             deleteState: .enabled { cloneToDelete = voice }
         )
         .contextMenu {
@@ -111,15 +104,44 @@ struct DongLaoVoicePickerList: View {
     }
 
     var body: some View {
-        Group {
-            if isEmbedded {
-                sections
-            } else {
-                List {
-                    Group { sections }
-                        .glassSheetRows()
+        let normalized = VoiceNameSearch.normalize(query)
+        let voices = DongLaoVoiceCatalog.voices.filter {
+            VoiceNameSearch.matches($0.name, normalizedQuery: normalized)
+        }
+        let clones = clonedVoices.filter {
+            VoiceNameSearch.matches($0.name, normalizedQuery: normalized)
+        }
+        List {
+            Group {
+                if normalized.isEmpty {
+                    cloneEntryRow
+                }
+                if !clones.isEmpty {
+                    Section("Giọng clone") {
+                        ForEach(clones) { voice in cloneRow(voice) }
+                    }
+                }
+                if voices.isEmpty && clones.isEmpty {
+                    TTSVoiceNoMatchSection(query: query)
+                } else if !voices.isEmpty {
+                    Section("Giọng trên máy") {
+                        ForEach(voices) { voice in row(voice) }
+                    }
+                }
+                if isModelInstalled {
+                    if normalized.isEmpty {
+                        coreMLSection
+                    }
+                    Section {
+                        Button(role: .destructive) {
+                            showingDeleteConfirmation = true
+                        } label: {
+                            Label("Xoá model DongLao", systemImage: "trash")
+                        }
+                    }
                 }
             }
+            .glassSheetRows()
         }
         .onAppear {
             selectedID = ttsManager.dongLaoDisplayedVoice().id
@@ -168,14 +190,9 @@ struct DongLaoVoicePickerList: View {
         } message: {
             Text("Tên mới phải khác các giọng đang có.")
         }
-        .onDisappear { if !isEmbedded { TTSVoicePreviewPlayer.shared.finishSession() } }
+        .onDisappear { TTSVoicePreviewPlayer.shared.finishSession() }
         .onChange(of: downloads.isBusy) { _, _ in
             isModelInstalled = DongLaoModelStore.isInstalled
-        }
-        .onChange(of: refreshToken) { _, _ in
-            selectedID = ttsManager.dongLaoDisplayedVoice().id
-            isModelInstalled = DongLaoModelStore.isInstalled
-            clonedVoices = DongLaoClonedVoiceStore.voices()
         }
         .confirmationDialog(
             "Xoá model DongLao?",
@@ -191,13 +208,13 @@ struct DongLaoVoicePickerList: View {
 
     /// Trạng thái decoder Core ML: luôn tự động tải gói (~46,4 MB) + biên dịch + tự
     /// kiểm ở nền khi đọc DongLao, xong mới dùng; chưa sẵn sàng / lỗi thì đọc ggml.
-    var coreMLSection: some View {
+    private var coreMLSection: some View {
         Section {
             Text(DongLaoCoreMLRoute.shared.statusLine)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         } header: {
-            Text(isEmbedded ? "DongLao · Decoder Core ML" : "Decoder Core ML")
+            Text("Decoder Core ML")
         } footer: {
             Text("Tự động: tải gói decoder (~46,4 MB) + biên dịch + tự kiểm ở nền, qua mới dùng, lỗi thì đọc ggml như thường.")
         }
@@ -233,7 +250,7 @@ struct DongLaoVoicePickerList: View {
         return DongLaoModelStore.isVoiceInstalled(voiceID: voice.id) ? .ready : .voiceMissing
     }
 
-    func row(_ voice: DongLaoVoiceCatalog.Voice) -> some View {
+    private func row(_ voice: DongLaoVoiceCatalog.Voice) -> some View {
         let state = state(of: voice)
         let previewKey = Self.previewKey(voice)
         // Chuẩn xoá chung: file giọng đã tải ⇒ 🗑 + nhấn giữ xoá từng giọng preset; đang tải
@@ -254,11 +271,11 @@ struct DongLaoVoicePickerList: View {
             detail: detailText(voice, state: state),
             progress: progress(state),
             isReady: isReady(state),
-            isSelected: isSelected(voice),
+            isSelected: selectedID == voice.id,
             primary: primary(state, previewKey: previewKey),
             badge: .light,
             onPrimary: { primaryTapped(voice, state: state, previewKey: previewKey) },
-            onSelect: { select(voice, switchesReaderTool: isEmbedded) },
+            onSelect: { select(voice) },
             deleteState: deleteState
         )
         .contextMenu { TTSVoiceDeleteButton.MenuItem(state: deleteState) }
@@ -344,26 +361,10 @@ struct DongLaoVoicePickerList: View {
         }
     }
 
-    /// Chọn giọng; `switchesReaderTool` (chạm hàng trong sheet gom) thì đổi trình đọc
-    /// sang DongLao nguyên tử — kể cả khi giọng đã là giọng DongLao đã lưu. Đường nội
-    /// bộ (xoá giọng đang chọn ⇒ trỏ về giọng dự phòng) không đổi trình đọc.
-    func select(_ voice: DongLaoVoiceCatalog.Voice, switchesReaderTool: Bool = false) {
-        let switchesTool = switchesReaderTool && ttsManager.tool != DongLaoModelStore.tool
-        guard selectedID != voice.id || switchesTool else { return }
+    func select(_ voice: DongLaoVoiceCatalog.Voice) {
+        guard selectedID != voice.id else { return }
         selectedID = voice.id
-        if switchesTool {
-            ttsManager.selectOfflineVoice(tool: DongLaoModelStore.tool) {
-                ttsManager.selectDongLaoVoice(voice)
-            }
-        } else {
-            ttsManager.selectDongLaoVoice(voice)
-        }
-    }
-
-    /// ✓ của hàng: sheet gom chỉ hiện khi trình đọc đang là DongLao; sheet riêng (kể
-    /// cả mở từ giọng dự phòng) giữ ✓ ở giọng DongLao đã lưu như cũ.
-    func isSelected(_ voice: DongLaoVoiceCatalog.Voice) -> Bool {
-        selectedID == voice.id && (!isEmbedded || ttsManager.tool == DongLaoModelStore.tool)
+        ttsManager.selectDongLaoVoice(voice)
     }
 
     private func commitDeletion() {
