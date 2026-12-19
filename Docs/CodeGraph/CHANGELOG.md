@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1397] - 2026-12-19
+
+### feat: sheet Giọng đọc offline gom mọi trình, lọc Loại/Cỡ + Thêm giọng xổ (phương án C)
+
+- Anh Bửu duyệt phương án C (mockup 19/12): hàng "Giọng đọc" ở Cài đặt TTS khi trình đọc là trình offline mở **một sheet gom** mọi giọng NghiTTS, VieNeu Nano/Turbo, vtts, ViPocket, DongLao trên vỏ sheet kính cũ — không phải đổi trình trước mới thấy giọng. Hai menu thả xuống nhỏ "Loại: Tất cả" (Nghi/Nano/Turbo/vtts/ViPocket/DongLao) và "Cỡ: Tất cả" (Có sẵn/Nhẹ <100 MB/Vừa 100–250 MB/Nặng >250 MB) luôn hiện giá trị đang chọn, lọc kết hợp ô tìm bỏ dấu; lọc/tìm không còn giọng khớp thì hiện hướng dẫn + nút "Bỏ lọc". Hàng "Thêm giọng" bấm xổ Nhân bản giọng đọc (chọn đích VieNeu/DongLao) / Nhập giọng Nghi / Nhập giọng vtts, đang tìm thì ẩn như hàng thêm giọng cũ. Siri và tiện ích online giữ đường cũ; các điểm vào chuyên biệt (hub NghiTTS, giọng dự phòng, Cài đặt VieNeu) giữ hành vi cũ.
+- Chỉ thay UI picker: mỗi trình trả khối mục giọng của sheet cũ (`isEmbedded`) với nguyên hàng giọng/badge/nút nghe thử/tải + tiến độ/xoá/đổi tên/menu nhấn giữ chuẩn 1.3.1395, badge route Core ML/AMX/ggml; tổng hợp, clone, nhập, giọng dự phòng + tốc độ dự phòng, từ điển, chuẩn hoá âm lượng −17,8 dBFS không đổi. Tiêu đề mục trong sheet gom có tiền tố trình (vd "VieNeu Nano · Giọng của tôi"), ✓ chỉ ở giọng trình đọc đang dùng. Chạm giọng đã tải của trình khác đổi trình + giọng nguyên tử (`TTSManager.selectOfflineVoice`: sao khoá giọng riêng theo truyện trước, ghi lựa chọn của trình đích theo đường chọn cũ, rồi gán `tool` nạp tham số + nạp sẵn engine; VieNeu qua `selectVieNeuVoice` sẵn có). Xoá giọng đang chọn của trình không phải trình đọc chỉ trỏ lại lựa chọn đã lưu, không tự đổi trình.
+- Metadata loại/cỡ vào `OfflineTTSRegistry`: mỗi trình khai `pickerKinds` (VieNeu tách Nano 347 MB/Nặng và Turbo 188 MB/Vừa; Nghi 61 MB, ViPocket 42 MB, DongLao 63 MB đều Nhẹ; vtts Có sẵn) — menu lọc dựng từ registry nên trình/giọng mới tự xuất hiện. `VieNeuVoicePickerSheet` tách khối mục thành `VieNeuVoicePickerSections` dùng chung sheet riêng + sheet gom; bộ chọn file nhập Nghi/vtts trình bày ở thân chính sheet gom, xử lý nhập dùng chung `handleImportPick` với sheet riêng.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử trên iPhone thật (lọc Loại/Cỡ kết hợp tìm, Thêm giọng xổ + nhân bản/nhập từ sheet gom, chạm giọng khác trình đổi trình, xoá/đổi tên/nghe thử trong sheet gom).
+
 ## [1.3.1396] - 2026-12-19
 
 ### fix: crash clone Cả hai Nano/Turbo mẫu dài — khử nhiễu chia khối 8 giây

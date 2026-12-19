@@ -41,11 +41,12 @@ struct TTSSettingsView: View {
     /// Cờ từ điển phiên âm + chế độ đọc chậm của VieNeu + trạng thái "đã tải từ điển", gom vào **một**
     /// `ObservableObject` — xem `VieNeuJapaneseFlags`. "Phiên âm tiếng Nhật" tự giữ trạng thái (`TTSJapaneseTransliterationRow`).
     @StateObject var vieNeuJapaneseFlags = VieNeuJapaneseFlags()
-    /// Sheet chọn giọng VieNeu (1.3.900) — gắn ở gốc `Form`, mở từ hàng giọng đọc.
-    @State var showingVieNeuVoicePicker = false
-    /// Tăng khi sheet chọn giọng VieNeu đóng ⇒ mục "Đọc lai Nano · Turbo" đọc lại trạng thái cặp giọng.
+    /// Sheet Giọng đọc offline gom (1.3.1397) — gắn ở gốc `Form`, mở từ hàng giọng đọc
+    /// khi trình đọc là một trình offline (NghiTTS / VieNeu / vtts / ViPocket / DongLao).
+    @State var showingOfflineVoicePicker = false
+    /// Tăng khi sheet gom đóng ⇒ mục "Đọc lai Nano · Turbo" đọc lại trạng thái cặp giọng.
     @State private var vieNeuHybridRefreshToken = 0
-    /// Sheet chọn giọng của Siri / NghiTTS / vtts / tiện ích — mở từ hàng giọng đọc.
+    /// Sheet chọn giọng của Siri / tiện ích online — mở từ hàng giọng đọc (giữ đường cũ).
     @State private var voicePickerEngine: TTSVoiceEngine?
 
     private var closeButton: HeaderLeadingIconButton? {
@@ -63,10 +64,17 @@ struct TTSSettingsView: View {
         Form { Group {
             // Thẻ đầu: giọng đọc (bấm ⇒ sheet chọn giọng của trình đọc) + "Trình đọc".
             Section {
-                if let engine = TTSVoiceEngine(tool: ttsManager.tool) {
+                if OfflineTTSRegistry.descriptor(tool: ttsManager.tool) != nil {
+                    // Trình offline: hàng giọng mở sheet gom mọi giọng offline (1.3.1397);
+                    // hàng tóm tắt vẫn theo trình đang đọc (VieNeu hàng riêng, còn lại
+                    // hàng chung theo `TTSVoiceEngine`).
+                    if let engine = TTSVoiceEngine(tool: ttsManager.tool) {
+                        TTSReaderVoiceSummaryRow(engine: engine) { showingOfflineVoicePicker = true }
+                    } else {
+                        vieNeuVoicePicker
+                    }
+                } else if let engine = TTSVoiceEngine(tool: ttsManager.tool) {
                     TTSReaderVoiceSummaryRow(engine: engine) { voicePickerEngine = engine }
-                } else {
-                    vieNeuVoicePicker
                 }
                 readerMenuRow
                 // Giọng riêng theo truyện (plan 2026-12-15 mục 16) — chỉ khi đang có phiên nghe một truyện.
@@ -142,8 +150,8 @@ struct TTSSettingsView: View {
             }
             .appGlassSheet()
         }
-        .vieNeuVoicePickerSheet(isPresented: $showingVieNeuVoicePicker)
-        .onChange(of: showingVieNeuVoicePicker) { _, presented in
+        .offlineVoicePickerSheet(isPresented: $showingOfflineVoicePicker)
+        .onChange(of: showingOfflineVoicePicker) { _, presented in
             if !presented { vieNeuHybridRefreshToken += 1 }
         }
         .ttsVoicePickerSheet(engine: $voicePickerEngine)

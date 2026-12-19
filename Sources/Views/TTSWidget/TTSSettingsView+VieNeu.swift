@@ -5,10 +5,11 @@ import SwiftUI
 /// "Phát âm" ở `TTSReaderPronunciationRows` (dùng chung với màn Giọng dự phòng — thêm công tắc VieNeu mới thì thêm ở đó),
 /// lối vào Cài đặt VieNeu TTS ở mục "Nâng cao" (`TTSReaderSettingsLinkRow`), bộ đệm ở trang con `TTSBufferSettingsView`.
 extension TTSSettingsView {
-    /// Hàng giọng đọc của VieNeu (1.3.900): tóm tắt giọng đang đọc, bấm ⇒ sheet chọn giọng (`VieNeuVoicePickerSheet`, gắn ở
-    /// gốc `Form` qua `showingVieNeuVoicePicker`). Không có hàng tải model riêng: mỗi giọng trong sheet có nút tải của nó.
+    /// Hàng giọng đọc của VieNeu (1.3.900): tóm tắt giọng đang đọc, bấm ⇒ sheet Giọng đọc offline gom
+    /// (1.3.1397, gắn ở gốc `Form` qua `showingOfflineVoicePicker`). Không có hàng tải model riêng:
+    /// mỗi giọng trong sheet có nút tải của nó.
     var vieNeuVoicePicker: some View {
-        VieNeuVoiceSummaryRow { showingVieNeuVoicePicker = true }
+        VieNeuVoiceSummaryRow { showingOfflineVoicePicker = true }
     }
 
     /// Đọc lại thiết lập VieNeu **thẳng từ `UserDefaults`** mỗi lần mở màn Cài đặt (lỗi 1.3.456: `@State` chỉ khởi

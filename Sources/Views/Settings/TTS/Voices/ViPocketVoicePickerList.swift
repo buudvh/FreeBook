@@ -12,8 +12,13 @@ import SwiftUI
 struct ViPocketVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
+    /// `true` ⇒ nhúng trong sheet Giọng đọc offline gom (1.3.1397): không `List` riêng,
+    /// không mục không khớp (sheet gom lo), tiêu đề mục có tiền tố "ViPocket", ✓ chỉ
+    /// khi trình đọc là ViPocket, chạm hàng đã tải = đổi trình đọc sang ViPocket.
+    var isEmbedded = false
 
     @ObservedObject private var downloads = ModelDownloadCenter.shared
+    @ObservedObject private var ttsManager = TTSManager.shared
     @State private var isInstalled = ViPocketModelStore.isInstalled
     @State private var showingDeleteConfirmation = false
 
@@ -24,22 +29,18 @@ struct ViPocketVoicePickerList: View {
     private var previewKey: String { "vipocket:\(ViPocketModelStore.voiceID)" }
 
     var body: some View {
-        let normalized = VoiceNameSearch.normalize(query)
-        let matches = VoiceNameSearch.matches(ViPocketModelStore.voiceName, normalizedQuery: normalized)
-        List {
-            Group {
-                if matches {
-                    Section("Giọng trên máy") {
-                        row
-                    }
-                } else {
-                    TTSVoiceNoMatchSection(query: query)
+        Group {
+            if isEmbedded {
+                sections
+            } else {
+                List {
+                    Group { sections }
+                        .glassSheetRows()
                 }
             }
-            .glassSheetRows()
         }
         .onAppear { isInstalled = ViPocketModelStore.isInstalled }
-        .onDisappear { TTSVoicePreviewPlayer.shared.finishSession() }
+        .onDisappear { if !isEmbedded { TTSVoicePreviewPlayer.shared.finishSession() } }
         .onChange(of: downloads.isBusy) { _, _ in
             isInstalled = ViPocketModelStore.isInstalled
         }
@@ -50,6 +51,21 @@ struct ViPocketVoicePickerList: View {
                 + "VieNeu vẫn giữ; tải lại bằng nút ⬇ của giọng.",
             onDelete: { commitDeletion() }
         )
+    }
+
+    /// Mục giọng — thân của `List` riêng (sheet ViPocket) hoặc nhúng thẳng vào
+    /// `List` của sheet gom.
+    @ViewBuilder
+    private var sections: some View {
+        let normalized = VoiceNameSearch.normalize(query)
+        let matches = VoiceNameSearch.matches(ViPocketModelStore.voiceName, normalizedQuery: normalized)
+        if matches {
+            Section {
+                row
+            } header: { Text(isEmbedded ? "ViPocket · Giọng trên máy" : "Giọng trên máy") }
+        } else if !isEmbedded {
+            TTSVoiceNoMatchSection(query: query)
+        }
     }
 
     // MARK: - Hàng
@@ -67,11 +83,11 @@ struct ViPocketVoicePickerList: View {
             detail: detailText,
             progress: isDownloading ? entry.map { Self.progress(of: $0) } : nil,
             isReady: isInstalled,
-            isSelected: true,
+            isSelected: !isEmbedded || ttsManager.tool == ViPocketModelStore.tool,
             primary: primary(isDownloading: isDownloading),
             badge: .light,
             onPrimary: { primaryTapped(isDownloading: isDownloading) },
-            onSelect: {},
+            onSelect: { select() },
             deleteState: deleteState
         )
         .contextMenu { TTSVoiceDeleteButton.MenuItem(state: deleteState) }
@@ -104,6 +120,13 @@ struct ViPocketVoicePickerList: View {
     }
 
     // MARK: - Hành động
+
+    /// Chạm hàng: sheet riêng không làm gì (trình đọc đã là ViPocket / giọng dự phòng);
+    /// sheet gom thì đổi trình đọc sang ViPocket khi model đã tải.
+    private func select() {
+        guard isEmbedded, isInstalled, ttsManager.tool != ViPocketModelStore.tool else { return }
+        ttsManager.selectOfflineVoice(tool: ViPocketModelStore.tool) {}
+    }
 
     /// Nút tròn: đang tải ⇒ huỷ tải; chưa tải ⇒ tải; đã tải ⇒ thử / dừng thử giọng.
     private func primaryTapped(isDownloading: Bool) {
