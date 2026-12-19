@@ -29,7 +29,6 @@ enum TTSOnlineFallbackSettings {
         var pickerTitle: String {
             OfflineTTSRegistry.descriptor(tool: rawValue)?.menuTitle ?? title
         }
-        }
     }
 
     static let toolKey = "ttsOnlineFallbackTool"
