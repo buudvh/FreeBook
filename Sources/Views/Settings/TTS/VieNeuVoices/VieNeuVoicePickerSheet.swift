@@ -247,16 +247,14 @@ struct VieNeuVoicePickerSheet: View {
         // Chuẩn xoá chung (1.3.1395): clone + Turbo tải về đã có file ⇒ 🗑 + nhấn giữ; đang
         // tải ⇒ khoá cả hai; Nano có sẵn chung gói / Turbo chưa tải ⇒ mục xoá khoá kèm lý do.
         let isDownloading = download?.state.isRunning ?? false
-        let deleteState: TTSVoiceDeleteButton.State
-        if isDownloading {
-            deleteState = .locked(reason: "đang tải")
-        } else if entry.isMine || directory.isTurboVoiceDownloaded(entry) {
-            deleteState = .enabled { pendingDeletion = entry }
-        } else if entry.model == .nano {
-            deleteState = .locked(reason: "dùng chung gói Nano", showsButton: false)
-        } else {
-            deleteState = .locked(reason: "chưa tải giọng này")
-        }
+        // Biểu thức một dòng: hàng là `@ViewBuilder`, gán trong if/else không biên dịch được.
+        let deleteState: TTSVoiceDeleteButton.State = isDownloading
+            ? .locked(reason: "đang tải")
+            : (entry.isMine || directory.isTurboVoiceDownloaded(entry)
+                ? .enabled { pendingDeletion = entry }
+                : (entry.model == .nano
+                    ? .locked(reason: "dùng chung gói Nano", showsButton: false)
+                    : .locked(reason: "chưa tải giọng này")))
         let listRow = VieNeuVoiceListRow(
             entry: entry,
             isSelected: isSelected,
