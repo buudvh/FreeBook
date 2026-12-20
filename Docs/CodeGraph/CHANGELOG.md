@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1399] - 2026-12-20
+
+### feat: menu Trình đọc F + ghim — segmented Tất cả/Yêu thích/Hệ thống/Offline/Online
+
+- Anh Bửu duyệt mockup F+ghim 09:17 20/12/2026: hàng "Trình đọc" trong Cài đặt TTS không còn xổ menu dài 11 mục, bấm mở sheet gọn `TTSReaderEnginePickerSheet` có segmented **một hàng** Tất cả / Yêu thích / Hệ thống / Offline / Online (không số trên Yêu thích, mỗi ô chia đều bề ngang, chữ 12,5 pt không xuống dòng). Đủ trình thật: Siri (Hệ thống); NghiTTS, VieNeu, vtts, ViPocket, DongLao (Offline, theo `OfflineTTSRegistry` — trình offline mới tự xuất hiện đúng segment); tiện ích TTS đã cài Google/STV/Bing/Tiktok/ChillAudio… (Online — ext mới tự xuất hiện).
+- Mỗi hàng trình gọn: dấu ✓ trình đang dùng, tên ngắn (bỏ hậu tố "(Offline)"), badge nhóm nhỏ, sao ghim ★ ghim/bỏ ghim lưu bền (`ttsReaderPinnedTools`); trình ghim ưu tiên đầu danh sách Tất cả và hiện riêng ở Yêu thích, Yêu thích rỗng hiện hướng dẫn ghim. Chọn trình gán `TTSManager.tool` đúng đường cũ rồi đóng sheet.
+- Chỉ thay UI chọn trình: tổng hợp, giọng, dự phòng/tốc độ, từ điển, chuẩn hoá âm lượng giữ nguyên; sheet chọn giọng từng trình như 1.3.1398.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật (segment đủ một hàng, ghim lưu qua lần mở app, đổi trình mọi nhóm).
+
 ## [1.3.1398] - 2026-12-20
 
 ### revert: bỏ sheet Giọng đọc offline gom mọi trình (phương án C), về sheet chọn giọng từng trình như 1.3.1396

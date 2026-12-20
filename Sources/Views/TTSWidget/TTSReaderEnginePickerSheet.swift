@@ -1,0 +1,211 @@
+import SwiftUI
+
+/// Sheet **chọn Trình đọc** kiểu F + ghim (anh Bửu duyệt mockup 20/12/2026): segmented một hàng
+/// Tất cả / Yêu thích / Hệ thống / Offline / Online trên đầu, mỗi hàng trình gọn (tên ngắn + badge
+/// nhóm + sao ghim ★), trình ghim ưu tiên đầu danh sách Tất cả và hiện riêng ở Yêu thích.
+/// Chỉ thay UI chọn trình — chọn trình vẫn gán `TTSManager.tool` như menu cũ, mọi hành vi TTS giữ nguyên.
+struct TTSReaderEnginePickerSheet: View {
+    /// Nhóm trình đọc — quyết định segment và badge.
+    enum Group: String, CaseIterable {
+        case system, offline, online
+
+        var badgeTitle: String {
+            switch self {
+            case .system: return "Hệ thống"
+            case .offline: return "Offline"
+            case .online: return "Online"
+            }
+        }
+
+        var badgeColor: Color {
+            switch self {
+            case .system: return Color(red: 0.75, green: 0.75, blue: 0.80)
+            case .offline: return TTSVoiceBadge.lightColor
+            case .online: return TTSVoiceBadge.onlineColor
+            }
+        }
+    }
+
+    struct Item: Identifiable {
+        /// `TTSManager.tool` của trình đọc.
+        let tool: String
+        /// Tên ngắn trên hàng (bỏ hậu tố "(Offline)" / "(Hệ thống Apple)").
+        let title: String
+        let group: Group
+
+        var id: String { tool }
+    }
+
+    /// Segment lọc trên đầu sheet.
+    enum Segment: String, CaseIterable {
+        case all, favorites, system, offline, online
+
+        var title: String {
+            switch self {
+            case .all: return "Tất cả"
+            case .favorites: return "Yêu thích"
+            case .system: return "Hệ thống"
+            case .offline: return "Offline"
+            case .online: return "Online"
+            }
+        }
+    }
+
+    let items: [Item]
+    /// Trình đọc đang dùng (`TTSManager.tool`).
+    let selection: String
+    /// Chọn trình — gán trình đọc như menu cũ.
+    let onSelect: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var segment: Segment = .all
+    /// Trình đã ghim, lưu bền qua các lần mở app — mỗi dòng một `tool`.
+    @AppStorage("ttsReaderPinnedTools") private var pinnedToolsRaw = ""
+
+    private var pinnedTools: [String] {
+        pinnedToolsRaw.split(separator: "\n").map(String.init)
+    }
+
+    private func isPinned(_ tool: String) -> Bool {
+        pinnedTools.contains(tool)
+    }
+
+    private func togglePin(_ tool: String) {
+        var pinned = pinnedTools
+        if let index = pinned.firstIndex(of: tool) {
+            pinned.remove(at: index)
+        } else {
+            pinned.append(tool)
+        }
+        pinnedToolsRaw = pinned.joined(separator: "\n")
+    }
+
+    /// Danh sách theo segment: Tất cả = ghim lên đầu (giữ thứ tự gốc trong từng phần);
+    /// Yêu thích = chỉ trình ghim; còn lại lọc đúng nhóm.
+    private var visibleItems: [Item] {
+        switch segment {
+        case .all:
+            return items.filter { isPinned($0.tool) } + items.filter { !isPinned($0.tool) }
+        case .favorites:
+            return items.filter { isPinned($0.tool) }
+        case .system:
+            return items.filter { $0.group == .system }
+        case .offline:
+            return items.filter { $0.group == .offline }
+        case .online:
+            return items.filter { $0.group == .online }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                segmentBar
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                Divider()
+                if segment == .favorites && visibleItems.isEmpty {
+                    emptyFavorites
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(visibleItems) { item in
+                                row(item)
+                                Divider().padding(.leading, 44)
+                            }
+                        }
+                    }
+                }
+            }
+            .pageTitle("Trình đọc")
+        }
+    }
+
+    /// Segmented năm mục khoá **một hàng**: mỗi ô chia đều bề ngang, chữ nhỏ không xuống dòng/cắt.
+    private var segmentBar: some View {
+        HStack(spacing: 2) {
+            ForEach(Segment.allCases, id: \.self) { option in
+                Button {
+                    segment = option
+                } label: {
+                    Text(option.title)
+                        .font(.system(size: 12.5, weight: segment == option ? .semibold : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
+                        .foregroundColor(segment == option ? .accentColor : .primary)
+                        .background(
+                            segment == option ? Color.accentColor.opacity(0.18) : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 7)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(segment == option ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+    }
+
+    private var emptyFavorites: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "star")
+                .font(.title3)
+                .foregroundColor(.secondary)
+            Text("Chưa ghim trình đọc nào")
+                .font(.subheadline.weight(.semibold))
+            Text("Bấm ★ ở một trình đọc để ghim vào Yêu thích.")
+                .font(.footnote)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(24)
+    }
+
+    private func row(_ item: Item) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark")
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.accentColor)
+                .frame(width: 20)
+                .opacity(item.tool == selection ? 1 : 0)
+                .accessibilityHidden(true)
+            Text(item.title)
+                .font(.subheadline)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            TTSVoiceBadge(
+                title: item.group.badgeTitle,
+                color: item.group.badgeColor,
+                accessibilityText: "Nhóm \(item.group.badgeTitle)"
+            )
+            Spacer(minLength: 8)
+            Button {
+                togglePin(item.tool)
+            } label: {
+                Image(systemName: isPinned(item.tool) ? "star.fill" : "star")
+                    .font(.subheadline)
+                    .foregroundColor(isPinned(item.tool) ? .yellow : .secondary)
+                    .frame(width: 36, height: 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isPinned(item.tool) ? "Bỏ ghim \(item.title)" : "Ghim \(item.title)")
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onSelect(item.tool)
+            dismiss()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(item.tool == selection ? .isSelected : [])
+    }
+}

@@ -47,6 +47,8 @@ struct TTSSettingsView: View {
     @State private var vieNeuHybridRefreshToken = 0
     /// Sheet chọn giọng của Siri / NghiTTS / vtts / tiện ích — mở từ hàng giọng đọc.
     @State private var voicePickerEngine: TTSVoiceEngine?
+    /// Sheet chọn Trình đọc F + ghim — mở từ hàng "Trình đọc" (`+Reader`).
+    @State var showingReaderEnginePicker = false
 
     private var closeButton: HeaderLeadingIconButton? {
         guard let onClose else { return nil }
@@ -147,6 +149,18 @@ struct TTSSettingsView: View {
             if !presented { vieNeuHybridRefreshToken += 1 }
         }
         .ttsVoicePickerSheet(engine: $voicePickerEngine)
+        .sheet(isPresented: $showingReaderEnginePicker) {
+            Group {
+                TTSReaderEnginePickerSheet(
+                    items: readerEngineItems,
+                    selection: ttsManager.tool,
+                    onSelect: { ttsManager.tool = $0 }
+                )
+                .presentationDragIndicator(.visible)
+                .presentationDetents([.fraction(0.72), .large])
+            }
+            .appGlassSheet()
+        }
         .sheet(isPresented: $showingReplacementManagerSheet) {
             Group {
                 NavigationStack { TTSReplacementManagerView(isPresentedAsSheet: true) }
