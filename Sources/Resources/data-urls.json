@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-21",
+  "repository": {
+    "id": "raikiri1498/TangCongCacData",
+    "type": "huggingface-model",
+    "baseUrl": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/{revision}/{path}"
+  },
+  "tts": {
+    "nghitts": {
+      "revision": "main",
+      "directory": "tts/nghitts",
+      "voiceUrlTemplate": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/tts/nghitts/{voiceId}.onnx (+ .onnx.json)",
+      "files": [
+        {
+          "path": "tts/nghitts/acronyms.plist",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/tts/nghitts/acronyms.plist",
+          "revision": "main"
+        },
+        {
+          "path": "tts/nghitts/non-vietnamese-words.plist",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/tts/nghitts/non-vietnamese-words.plist",
+          "revision": "main"
+        }
+      ],
+      "note": "Giọng tải lười từng giọng ~61MB/giọng, chưa ghim revision/SHA trong code"
+    },
+    "vieneu": {
+      "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+      "directory": "tts/vieneu",
+      "nano": {
+        "files": [
+          {
+            "path": "tts/vieneu/nano/text_encoder.onnx",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/nano/text_encoder.onnx",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 26519943
+          },
+          {
+            "path": "tts/vieneu/nano/duration_predictor.onnx",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/nano/duration_predictor.onnx",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 727809
+          },
+          {
+            "path": "tts/vieneu/nano/vector_estimator.onnx",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/nano/vector_estimator.onnx",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 155132418
+          },
+          {
+            "path": "tts/vieneu/nano/codec_decoder.onnx",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/nano/codec_decoder.onnx",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 99319941
+          },
+          {
+            "path": "tts/vieneu/nano/config.json",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/nano/config.json",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 2927
+          },
+          {
+            "path": "tts/vieneu/nano/constants.npz",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/nano/constants.npz",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 53448
+          },
+          {
+            "path": "tts/vieneu/nano/voices_v3_nano.json",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/nano/voices_v3_nano.json",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 2316799
+          },
+          {
+            "path": "tts/vieneu/common/sea_g2p.bin",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/common/sea_g2p.bin",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 62829820
+          },
+          {
+            "path": "tts/vieneu/common/speaker_encoder.onnx",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/common/speaker_encoder.onnx",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 28303423
+          },
+          {
+            "path": "tts/vieneu/nano/codec_encoder.onnx",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/nano/codec_encoder.onnx",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 56419417
+          },
+          {
+            "path": "tts/vieneu/nano/reference_encoder.onnx",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/nano/reference_encoder.onnx",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 10778145
+          },
+          {
+            "path": "tts/vieneu/common/denoiser.onnx",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/common/denoiser.onnx",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 42661414
+          }
+        ]
+      },
+      "turbo": {
+        "files": [
+          {
+            "path": "tts/vieneu/turbo/gguf/vieneu-v3-turbo-q8_0.gguf",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/turbo/gguf/vieneu-v3-turbo-q8_0.gguf",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+            "sizeBytes": 187917664
+          },
+          {
+            "path": "tts/vieneu/turbo/gguf/voices/manifest.json",
+            "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/turbo/gguf/voices/manifest.json",
+            "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46"
+          }
+        ],
+        "voiceUrlTemplate": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/25cd290e5ac014233f4e05ab6b4e159cbdee7b46/tts/vieneu/turbo/gguf/voices/{voiceId}/{ref_codes.txt|speaker.emb.txt}"
+      },
+      "coreml": {
+        "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+        "downloadSizeEstimate": 267000000,
+        "note": "Gói CoreML Nano, verifiedRevisions gồm 25cd290e5ac014233f4e05ab6b4e159cbdee7b46 và 0d5d13cecbd5eb00ce783374bd0666319975bf8b"
+      }
+    },
+    "vtts": {
+      "revision": "717facf874073fb7e0fedbf5e7653f60a88464c2",
+      "directory": "tts/vtts",
+      "files": [
+        {
+          "path": "tts/vtts/vtts-vien-nuen-m-v0.13.q8.vtts",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/717facf874073fb7e0fedbf5e7653f60a88464c2/tts/vtts/vtts-vien-nuen-m-v0.13.q8.vtts",
+          "revision": "717facf874073fb7e0fedbf5e7653f60a88464c2",
+          "sha256": "5a363e2f1f80f730b1d458a4a1583b6b35448390d93f3ab0077a7b81bf1c3591",
+          "sizeBytes": 2580320
+        },
+        {
+          "path": "tts/vtts/vtts-vien-nam1-m-v0.11.q8.vtts",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/717facf874073fb7e0fedbf5e7653f60a88464c2/tts/vtts/vtts-vien-nam1-m-v0.11.q8.vtts",
+          "revision": "717facf874073fb7e0fedbf5e7653f60a88464c2",
+          "sha256": "257e3c4ae6e10c192a73b62792ee42dfd9d785e20179fae84954a786543a7eaf",
+          "sizeBytes": 2580320
+        },
+        {
+          "path": "tts/vtts/vtts-ngochuyen-m-k6.q8.vtts",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/717facf874073fb7e0fedbf5e7653f60a88464c2/tts/vtts/vtts-ngochuyen-m-k6.q8.vtts",
+          "revision": "717facf874073fb7e0fedbf5e7653f60a88464c2",
+          "sha256": "b98851c847965987c985a5c1dbb5e35e13dcee4fe62a8556fbb3e4f95940c014",
+          "sizeBytes": 2580320
+        }
+      ],
+      "bundled": "nu-10 đóng sẵn trong IPA, không tải"
+    },
+    "vipocket": {
+      "revision": "302ec18eacb99c697885215ae3bb0fe8453bbffa",
+      "files": [
+        {
+          "path": "tts/vipocket/vipocket_tts_v1_fp32.onnx",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/302ec18eacb99c697885215ae3bb0fe8453bbffa/tts/vipocket/vipocket_tts_v1_fp32.onnx",
+          "revision": "302ec18eacb99c697885215ae3bb0fe8453bbffa",
+          "sha256": "9bb64de48c9d41fbe2fbae5d1b052c0899480930e0497bd5710f362bdb052225",
+          "sizeBytes": 41953251
+        }
+      ]
+    },
+    "donglao": {
+      "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9",
+      "directory": "tts/donglao",
+      "files": [
+        {
+          "path": "tts/donglao/student-q8_0.gguf",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/student-q8_0.gguf",
+          "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9",
+          "sha256": "dc22ff332fc3a5dee5b451eb4a55c0fc7b074bd1cea3549dae7c210d86c32497",
+          "sizeBytes": 63340864
+        },
+        {
+          "path": "tts/donglao/encoder/config.json",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/encoder/config.json",
+          "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9",
+          "sha256": "e59b33f01c697b71a5baf5ab2c8a411ed58e4e97a6fa5b6acba7baa3e2853b99",
+          "sizeBytes": 1561
+        },
+        {
+          "path": "tts/donglao/encoder/encoder.onnx",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/encoder/encoder.onnx",
+          "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9",
+          "sha256": "35176b7a85e1fa36b5ddb7d224106b8915da23043c49222c9acbfad6ba03d53b",
+          "sizeBytes": 186412
+        },
+        {
+          "path": "tts/donglao/coreml/decoder_f8.onnx",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/coreml/decoder_f8.onnx",
+          "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9",
+          "sha256": "f533e5187fabfac3a42806c171b728266a65e090d332a45405965a74e41ec0e9",
+          "sizeBytes": 198993
+        },
+        {
+          "path": "tts/donglao/coreml/golden.bin",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/coreml/golden.bin",
+          "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9",
+          "sha256": "853a5104d80ff7943d2710c6b521fbcf10e5893b8e9554b5130f149dd46df8df",
+          "sizeBytes": 126988
+        },
+        {
+          "path": "tts/donglao/coreml/decoder.weights",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/coreml/decoder.weights",
+          "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9",
+          "sha256": "e3b7abbe0058af29cd08ee40ed61f34c12cdf2fadf08805d94fe5f57af16b2c4",
+          "sizeBytes": 46061056
+        },
+        {
+          "path": "tts/donglao/coreml/manifest.json",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/coreml/manifest.json",
+          "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9"
+        }
+      ],
+      "voiceUrlTemplate": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/voices/{voiceId}.npy (40 giọng preset)",
+      "encoderWeights": {
+        "assembledSha256": "2b287617d0f279c85c37e0669423bb508cf8609aee426bb9880bc49d95170afa",
+        "sizeBytes": 326627328,
+        "parts": 8,
+        "partsUrlTemplate": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/encoder/encoder.weights.part-{00..07}"
+      }
+    }
+  },
+  "translate": {
+    "revision": "main",
+    "files": [
+      {
+        "path": "translate/vietpharse.txt",
+        "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/translate/vietpharse.txt",
+        "revision": "main"
+      },
+      {
+        "path": "translate/phienam.txt",
+        "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/translate/phienam.txt",
+        "revision": "main"
+      },
+      {
+        "path": "translate/pronouns.txt",
+        "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/translate/pronouns.txt",
+        "revision": "main"
+      },
+      {
+        "path": "translate/QuickTranslateRules.txt",
+        "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/translate/QuickTranslateRules.txt",
+        "revision": "main"
+      }
+    ]
+  },
+  "nameFilter": {
+    "revision": "25cd290e5ac014233f4e05ab6b4e159cbdee7b46",
+    "directory": "name-filter/lac",
+    "manifestSha256": "420a38e129c8257169a794fad25204b97158001932c2cf34fa7c297f15d5f693",
+    "manifestSizeBytes": 3773
+  },
+  "appUpdate": {
+    "sourceAppsJson": "https://raw.githubusercontent.com/buudvh/FreeBook/source/apps.json",
+    "api": "https://api.github.com/repos/buudvh/FreeBook/contents/apps.json?ref=source"
+  }
+}

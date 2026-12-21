@@ -98,7 +98,7 @@ struct VttsVoice: Hashable, Identifiable, Sendable {
     static let defaultVoice: VttsVoice = .nu10
 
     /// Commit của kho `AppDataRepository` chứa `tts/vtts/` (README + `SHA256SUMS` + `LICENSE` / `NOTICE` của vtts).
-    static let downloadRevision = "717facf874073fb7e0fedbf5e7653f60a88464c2"
+    static var downloadRevision: String { AppDataManifest.revision(["tts", "vtts"]) }
     static let downloadDirectory = "tts/vtts"
 
     /// Tiền tố id của giọng tự nhập.

@@ -30,7 +30,7 @@ enum DongLaoModelStore {
     static let modelByteCount: Int64 = 63_340_864
     static let modelSHA256 = "dc22ff332fc3a5dee5b451eb4a55c0fc7b074bd1cea3549dae7c210d86c32497"
     /// Commit ghim của kho dữ liệu app chứa model + giọng + encoder + gói Core ML.
-    static let dataRevision = "a5294c40f514e56c9615c575d9fbd86ef98577e9"
+    static var dataRevision: String { AppDataManifest.revision(["tts", "donglao"]) }
 
     static var modelDownloadURL: URL? {
         AppDataRepository.url(path: "tts/donglao/\(modelFileName)", revision: dataRevision)

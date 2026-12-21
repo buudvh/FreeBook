@@ -10,7 +10,7 @@ import Foundation
 enum LACModelMirror {
     static let repository = AppDataRepository.id
     /// Commit của kho dữ liệu app có đủ thư mục `name-filter/lac/` (2026-12-10).
-    static let revision = "25cd290e5ac014233f4e05ab6b4e159cbdee7b46"
+    static var revision: String { AppDataManifest.revision(["nameFilter"]) }
     static let directory = "name-filter/lac"
 
     static let manifestName = "lac_manifest.json"

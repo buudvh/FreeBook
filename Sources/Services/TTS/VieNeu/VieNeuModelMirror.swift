@@ -20,7 +20,7 @@ enum VieNeuModelMirror {
     /// Thư mục của VieNeu trong kho.
     static let directory = "tts/vieneu"
     /// Commit của kho dữ liệu app có đủ file Nano + Turbo (2026-12-10; file trùng từng byte bản `3486d7da` của kho cũ).
-    static let revision = "25cd290e5ac014233f4e05ab6b4e159cbdee7b46"
+    static var revision: String { AppDataManifest.revision(["tts", "vieneu"]) }
 
     /// File dùng chung cho Nano và Turbo — kho đặt ở `common/` thay vì thư mục của một model.
     static let commonFileNames: Set<String> = ["sea_g2p.bin", "speaker_encoder.onnx", "denoiser.onnx"]

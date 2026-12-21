@@ -28,7 +28,7 @@ enum ViPocketModelStore {
     static let modelByteCount: Int64 = 41_953_251
     static let modelSHA256 = "9bb64de48c9d41fbe2fbae5d1b052c0899480930e0497bd5710f362bdb052225"
     /// Commit ghim của kho dữ liệu app `raikiri1498/TangCongCacData` (2026-12-19).
-    static let dataRevision = "302ec18eacb99c697885215ae3bb0fe8453bbffa"
+    static var dataRevision: String { AppDataManifest.revision(["tts", "vipocket"]) }
 
     static var modelDownloadURL: URL? {
         AppDataRepository.url(path: "tts/vipocket/\(modelFileName)", revision: dataRevision)

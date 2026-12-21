@@ -9,8 +9,8 @@ import Foundation
 /// lượt/giờ mỗi IP khi không đăng nhập — app chỉ đọc lúc mở app, quay lại sau 30 phút và bấm tay nên dư. API lỗi (hết
 /// lượt 403/429, mạng, file hỏng) ⇒ đọc link raw như trước, không bao giờ tệ hơn cách cũ.
 enum AppUpdateSourceClient {
-    static let apiURL = URL(string: "https://api.github.com/repos/buudvh/FreeBook/contents/apps.json?ref=source")!
-    static let rawURL = URL(string: "https://raw.githubusercontent.com/buudvh/FreeBook/source/apps.json")!
+    static var apiURL: URL { AppDataManifest.url(["appUpdate", "api"])! }
+    static var rawURL: URL { AppDataManifest.url(["appUpdate", "sourceAppsJson"])! }
 
     enum FetchError: LocalizedError {
         case badStatus(Int)

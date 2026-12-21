@@ -20,7 +20,7 @@ final class VieNeuCoreMLPackage: Sendable {
     /// không được làm hỏng tính năng đã phát hành. Gói mới ⇒ đổi commit ở đây (cùng lúc với `supportedFormat` nếu
     /// đổi định dạng). Định dạng 3 (Gemm `transB=1`, báo cáo §14–16) — commit `0d5d13ce` của kho cũ `raikiri1498/VieNeu-TTS`,
     /// từ 1.3.1256 là commit của kho dữ liệu app (file trùng từng byte).
-    static let revision = "25cd290e5ac014233f4e05ab6b4e159cbdee7b46"
+    static var revision: String { AppDataManifest.revision(["tts", "vieneu", "coreml"]) }
     /// Commit mà dấu "đã qua tự kiểm" (`VieNeuCoreMLAccelerator.isVerified`) coi là **cùng gói** với `revision`: `0d5d13ce`
     /// của kho cũ chứa đúng các file này (1.3.1256 chỉ đổi kho) — máy đã tự kiểm không phải biên dịch + kiểm lại. Gói mới
     /// thật sự ⇒ bỏ commit cũ khỏi đây.

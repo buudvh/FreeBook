@@ -13,7 +13,7 @@ import Foundation
 /// Ba kho cũ giữ nguyên cho bản app đã cài (file chép nguyên từng byte ⇒ máy đã tải không phải tải lại). Dữ liệu mới chỉ
 /// thêm vào kho này; chỗ nào ghim commit thì ghim commit **của kho này** (kèm sha256 như cũ).
 enum AppDataRepository {
-    static let id = "raikiri1498/TangCongCacData"
+    static var id: String { AppDataManifest.repositoryId }
 
     /// `https://huggingface.co/<id>/resolve/<revision>/<path>` — `revision` = commit (ghim) hoặc `main`; `path` tương đối gốc
     /// kho, không mã hoá (`URL(string:)` nhận đường dẫn ASCII; tên có dấu cách / chữ Việt thì dựng bằng

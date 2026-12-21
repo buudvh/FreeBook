@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1404] - 2026-12-21
+
+### feat: URL dữ liệu quản lý bằng một file data-urls.json chính
+
+- Đưa `Sources/Resources/data-urls.json` vào bundle làm nguồn duy nhất URL/revision/SHA/dung lượng dữ liệu trong app (TTS offline Nghi/VieNeu/vtts/ViPocket/DongLao, dịch, lọc tên, cập nhật app; không ext cài ngoài), code đọc qua `AppDataManifest`.
+- Revision ghim của DongLao/ViPocket/VieNeu/CoreML/vtts/LAC và URL cập nhật app chuyển từ hằng số trong code sang đọc json; hành vi tải/kiểm SHA/cache giữ nguyên, dữ liệu đã tải không tải lại.
+- Ghi rule vào `AGENTS.md`: thêm dữ liệu data sau này thì thêm vào file json chính, không thêm URL trực tiếp trong code.
+
 ## [1.3.1403] - 2026-12-21
 
 ### fix: sheet Trình đọc dùng SwiftUI.Group, enum Group lồng che mất Group của SwiftUI
