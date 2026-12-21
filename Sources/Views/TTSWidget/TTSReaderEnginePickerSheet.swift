@@ -3,6 +3,9 @@ import SwiftUI
 /// Sheet **chọn Trình đọc** kiểu F + ghim (anh Bửu duyệt mockup 20/12/2026): segmented một hàng
 /// Tất cả / Yêu thích / Hệ thống / Offline / Online trên đầu, mỗi hàng trình gọn (tên ngắn + badge
 /// nhóm + sao ghim ★), trình ghim ưu tiên đầu danh sách Tất cả và hiện riêng ở Yêu thích.
+/// Vuốt trái / phải trên sheet chuyển segment kế / trước (anh Bửu 21/12/2026), kèm chuyển động trượt
+/// theo hướng vuốt; cử chỉ chỉ nhận vuốt ngang rõ (ngang trội dọc) nên không xung đột cuộn dọc danh
+/// sách, chạm chọn trình và bấm sao ghim. Sheet một nấc cố định do bên gọi đặt (`TTSSettingsView`).
 /// Chỉ thay UI chọn trình — chọn trình vẫn gán `TTSManager.tool` như menu cũ, mọi hành vi TTS giữ nguyên.
 struct TTSReaderEnginePickerSheet: View {
     /// Nhóm trình đọc — quyết định segment và badge.
@@ -59,6 +62,8 @@ struct TTSReaderEnginePickerSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var segment: Segment = .all
+    /// Hướng chuyển segment gần nhất (+1 vuốt trái sang kế, -1 vuốt phải về trước) — hướng trượt của danh sách.
+    @State private var segmentSlideDirection = 1
     /// Trình đã ghim, lưu bền qua các lần mở app — mỗi dòng một `tool`.
     @AppStorage("ttsReaderPinnedTools") private var pinnedToolsRaw = ""
 
@@ -105,20 +110,63 @@ struct TTSReaderEnginePickerSheet: View {
                     .padding(.top, 8)
                     .padding(.bottom, 10)
                 Divider()
-                if segment == .favorites && visibleItems.isEmpty {
-                    emptyFavorites
-                } else {
-                    ScrollView {
-                        LazyVStack(spacing: 0) {
-                            ForEach(visibleItems) { item in
-                                row(item)
-                                Divider().padding(.leading, 44)
+                Group {
+                    if segment == .favorites && visibleItems.isEmpty {
+                        emptyFavorites
+                    } else {
+                        ScrollView {
+                            LazyVStack(spacing: 0) {
+                                ForEach(visibleItems) { item in
+                                    row(item)
+                                    Divider().padding(.leading, 44)
+                                }
                             }
                         }
                     }
                 }
+                // Đổi segment (chạm ô hoặc vuốt) ⇒ danh sách trượt theo hướng chuyển, cuộn về đầu segment mới.
+                .id(segment)
+                .transition(.asymmetric(
+                    insertion: .move(edge: segmentSlideDirection > 0 ? .trailing : .leading).combined(with: .opacity),
+                    removal: .move(edge: segmentSlideDirection > 0 ? .leading : .trailing).combined(with: .opacity)
+                ))
             }
             .pageTitle("Trình đọc")
+            // Vuốt ngang chuyển segment: `simultaneousGesture` + chỉ nhận khi ngang trội dọc rõ ⇒ cuộn dọc
+            // danh sách, chạm hàng và bấm sao vẫn hoạt động như cũ.
+            .simultaneousGesture(segmentSwipeGesture)
+        }
+    }
+
+    /// Vuốt trái ⇒ segment kế, vuốt phải ⇒ segment trước; ở hai đầu thì đứng yên (không vòng lại).
+    private var segmentSwipeGesture: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                let dx = value.translation.width
+                let dy = value.translation.height
+                guard abs(dx) > 50, abs(dx) > abs(dy) * 1.5 else { return }
+                moveSegment(by: dx < 0 ? 1 : -1)
+            }
+    }
+
+    private func moveSegment(by delta: Int) {
+        let all = Segment.allCases
+        guard let current = all.firstIndex(of: segment) else { return }
+        let next = current + delta
+        guard all.indices.contains(next) else { return }
+        segmentSlideDirection = delta
+        withAnimation(.easeInOut(duration: 0.25)) {
+            segment = all[next]
+        }
+    }
+
+    private func selectSegment(_ option: Segment) {
+        let all = Segment.allCases
+        if let current = all.firstIndex(of: segment), let target = all.firstIndex(of: option), target != current {
+            segmentSlideDirection = target > current ? 1 : -1
+        }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            segment = option
         }
     }
 
@@ -127,7 +175,7 @@ struct TTSReaderEnginePickerSheet: View {
         HStack(spacing: 2) {
             ForEach(Segment.allCases, id: \.self) { option in
                 Button {
-                    segment = option
+                    selectSegment(option)
                 } label: {
                     Text(option.title)
                         .font(.system(size: 12.5, weight: segment == option ? .semibold : .regular))
@@ -148,6 +196,8 @@ struct TTSReaderEnginePickerSheet: View {
         }
         .padding(2)
         .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+        // Chỉ báo ô đang chọn chuyển động theo segment (chạm ô hay vuốt đều vậy).
+        .animation(.easeInOut(duration: 0.25), value: segment)
     }
 
     private var emptyFavorites: some View {

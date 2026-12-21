@@ -21,11 +21,13 @@ import UIKit
 ///   `List` duyệt closure của `ForEach` cho mọi chương để lấy danh tính hàng — bản 1.3.1053 dịch tên chương ngay trong
 ///   closure + `.id(chapter.index)` ⇒ dịch cả N tên trên main trước khung đầu. Nay closure chỉ dựng struct, tên dịch trong
 ///   `body` của hàng (chỉ ô đang hiện); `scrollTo` dùng id của `ForEach`.
-/// - Góc dưới phải có viên "về chương đang nghe" (`ChapterTOCCurrentChapterPill`, 2026-12-10, anh Bửu duyệt mockup): tên
-///   chương đang phát, chạm ⇒ xoá chữ tìm (`onClearSearch`) rồi cuộn tới chương đó — chỉ cuộn, không đổi chương. `List` chừa
-///   lề dưới để hàng cuối cuộn lên khỏi viên. Viên chỉ hiện khi hàng chương đang phát đã cuộn khuất (1.3.1267,
-///   `ChapterTOCVisibleRows`); TTS sang chương mới lúc sheet đang mở ⇒ tính lại. Hiện / ẩn tức thì qua
-///   `ChapterTOCCurrentChapterPillSlot` (1.3.1285 — không dựng lại `List`).
+/// - Góc dưới trái có viên "về chương đang nghe" (`ChapterTOCCurrentChapterPill`, 2026-12-10, anh Bửu duyệt mockup;
+///   sang trái + cột ⤒ ⤓ góc phải 1.3.1400 giống mục lục Reader, anh Bửu duyệt mockup 21/12/2026): tên chương đang
+///   phát, chạm ⇒ xoá chữ tìm (`onClearSearch`) rồi cuộn tới chương đó — chỉ cuộn, không đổi chương. Cột
+///   `ChapterTOCJumpButtons` góc dưới phải cuộn đầu / cuối **theo thứ tự đang hiện** (đang tìm ⇒ đầu / cuối kết quả,
+///   đảo thứ tự ⇒ đầu / cuối của thứ tự đó). `List` chừa lề dưới để hàng cuối cuộn lên khỏi viên và cột. Viên chỉ
+///   hiện khi hàng chương đang phát đã cuộn khuất (1.3.1267, `ChapterTOCVisibleRows`); TTS sang chương mới lúc sheet
+///   đang mở ⇒ tính lại. Hiện / ẩn tức thì qua `ChapterTOCCurrentChapterPillSlot` (1.3.1285 — không dựng lại `List`).
 /// - Chạm một chương ⇒ TTS chuyển sang chương đó (`jumpToChapter`) rồi báo `onSelect` (sheet nghe đóng các sheet và đưa
 ///   Reader tới đầu chương đó — anh Bửu 2026-12-01: "chọn chương trong mục lục của sheet cũng nhảy tới phần đang đọc trong
 ///   reader").
@@ -40,6 +42,7 @@ struct TTSQuickChapterList: View {
     /// Xoá chữ trong ô tìm của sheet (viên "về chương đang nghe").
     var onClearSearch: () -> Void = {}
 
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(ChapterOrdinalNumbering.showsOrdinalKey)
     private var showsChapterOrdinal = ChapterOrdinalNumbering.showsOrdinalDefault
     /// `nil` = không lọc (hiện cả mục lục).
@@ -119,8 +122,8 @@ struct TTSQuickChapterList: View {
             // Nằm trong sheet kính: nền trong suốt, hàng tự vẽ thẻ. Lề trên / dưới 4 + 4 của hàng = 8 như bản cũ.
             .scrollContentBackground(.hidden)
             .contentMargins(.top, 4, for: .scrollContent)
-            // Lề dưới chừa chỗ cho viên "về chương đang nghe" (thay lề 4 cũ).
-            .contentMargins(.bottom, ChapterTOCCurrentChapterPill.bottomContentInset, for: .scrollContent)
+            // Lề dưới chừa chỗ cho viên "về chương đang nghe" + cột ⤒ ⤓ (cột cao hơn viên, như mục lục Reader).
+            .contentMargins(.bottom, ChapterTOCJumpButtons.bottomContentInset, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, 0)
             .scrollDismissesKeyboard(.immediately)
             .onAppear {
@@ -130,13 +133,23 @@ struct TTSQuickChapterList: View {
             }
             .onChange(of: scrollToPlayingRequest) { _, _ in scrollToPlaying(proxy) }
             .onChange(of: playingIndex) { _, _ in schedulePlayingRowCheck(delay: 0.4) }
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: .bottomLeading) {
                 ChapterTOCCurrentChapterPillSlot(rows: visibleRows, isEnabled: playingIndex >= 0 && !chapters.isEmpty) {
                     PlayingChapterPill(chapter: Self.chapter(at: playingIndex, in: chapters), chapterIndex: playingIndex) {
                         AppLogger.shared.log("📑 [TTSTOC] Viên về chương đang nghe (chương \(playingIndex + 1))")
                         if !searchQuery.isEmpty { onClearSearch() }
                         scrollToPlayingRequest += 1
                     }
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if !rows.isEmpty {
+                    ChapterTOCJumpButtons(
+                        isDark: colorScheme == .dark,
+                        tint: .primary,
+                        onTop: { scrollToEdge(top: true, rows: rows, proxy: proxy) },
+                        onBottom: { scrollToEdge(top: false, rows: rows, proxy: proxy) }
+                    )
                 }
             }
         }
@@ -177,7 +190,8 @@ struct TTSQuickChapterList: View {
                 chapterIndex: chapterIndex,
                 isDark: colorScheme == .dark,
                 tint: .primary,
-                action: action
+                action: action,
+                edge: .leading
             )
         }
     }
@@ -225,6 +239,15 @@ struct TTSQuickChapterList: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// Cột ⤒ ⤓: cuộn tới hàng đầu / cuối **đang hiện** (`rows` đã lọc theo ô tìm, đúng thứ tự đang chọn — như mục lục
+    /// Reader). Đích là id của `ForEach` (chỉ số chương).
+    private func scrollToEdge(top: Bool, rows: [TTSChapterInfo], proxy: ScrollViewProxy) {
+        guard let target = top ? rows.first : rows.last else { return }
+        AppLogger.shared.log("📑 [TTSTOC] Nút \(top ? "lên đầu" : "xuống cuối") mục lục sheet nghe (chương \(target.index + 1)/\(rows.count) hàng đang hiện)")
+        proxy.scrollTo(target.index, anchor: top ? .top : .bottom)
+        schedulePlayingRowCheck(delay: 0.3)
     }
 
     private func scrollToPlaying(_ proxy: ScrollViewProxy) {

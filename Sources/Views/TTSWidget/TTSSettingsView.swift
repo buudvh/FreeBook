@@ -157,7 +157,9 @@ struct TTSSettingsView: View {
                     onSelect: { ttsManager.tool = $0 }
                 )
                 .presentationDragIndicator(.visible)
-                .presentationDetents([.fraction(0.72), .large])
+                // Một nấc cố định (anh Bửu 21/12/2026: "cố định 1 nấc... đừng có nó kéo đc lên large"):
+                // danh sách trình cuộn trong nấc này, không kéo sheet lên large được.
+                .presentationDetents([.fraction(0.72)])
             }
             .appGlassSheet()
         }

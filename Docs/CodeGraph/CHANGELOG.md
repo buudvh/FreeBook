@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1400] - 2026-12-21
+
+### feat: mục lục sheet nghe viên góc trái + nút top/bottom như Reader; sheet Trình đọc một nấc cố định, vuốt chuyển segment
+
+- Anh Bửu duyệt mockup 09:24 21/12/2026: mục lục sheet nghe (`TTSQuickChapterList`) viên "về chương đang nghe" chuyển góc dưới **trái** (`edge: .leading`), thêm cột ⤒ lên đầu / ⤓ xuống cuối góc dưới phải dùng chung `ChapterTOCJumpButtons` của mục lục Reader; cuộn đầu / cuối theo thứ tự đang hiện (đang tìm ⇒ đầu / cuối kết quả, đảo thứ tự ⇒ đầu / cuối của thứ tự đó), viên xoá chữ tìm rồi cuộn chương đang nghe vào giữa, chương đang nghe giữ tô nổi bật, lề dưới danh sách chừa cột (`ChapterTOCJumpButtons.bottomContentInset`).
+- Sheet chọn trình đọc trong Cài đặt TTS cố định **một nấc** `.fraction(0.72)`, bỏ `.large` — không kéo lên large được, danh sách trình cuộn trong nấc cố định (anh Bửu: "cố định 1 nấc cho sheet chọn trình đọc trong cài đặt tts, đừng có nó kéo đc lên large").
+- Sheet trình đọc vuốt trái / phải chuyển segment Tất cả / Yêu thích / Hệ thống / Offline / Online (anh Bửu: "cho vuốt trái phải để chuyển segment nữa"): vuốt trái sang segment kế, vuốt phải về segment trước, hai đầu đứng yên; danh sách trượt theo hướng vuốt, chỉ báo segment đang chọn chuyển động theo; cử chỉ chỉ nhận vuốt ngang trội dọc (`simultaneousGesture`) nên không xung đột cuộn dọc danh sách, chạm chọn trình và bấm sao ghim.
+- Chỉ thay UI: chọn chương / trình, ghim, dự phòng, tốc độ, từ điển, chuẩn hoá âm lượng giữ nguyên.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật (viên/cột mục lục sheet nghe, sheet một nấc không kéo large, vuốt segment không xung đột cuộn dọc).
+
 ## [1.3.1399] - 2026-12-20
 
 ### feat: menu Trình đọc F + ghim — segmented Tất cả/Yêu thích/Hệ thống/Offline/Online
