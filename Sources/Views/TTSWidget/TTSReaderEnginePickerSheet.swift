@@ -92,21 +92,23 @@ struct TTSReaderEnginePickerSheet: View {
         pinnedToolsRaw = pinned.joined(separator: "\n")
     }
 
-    /// Danh sách theo segment: Tất cả = ghim lên đầu (giữ thứ tự gốc trong từng phần);
-    /// Yêu thích = chỉ trình ghim; còn lại lọc đúng nhóm.
+    /// Danh sách theo segment: mọi segment đều đưa trình ghim yêu thích lên đầu
+    /// (anh Bửu 2026-12-21), giữ thứ tự gốc trong từng phần; Yêu thích = chỉ trình ghim.
     private var visibleItems: [Item] {
+        let filtered: [Item]
         switch segment {
         case .all:
-            return items.filter { isPinned($0.tool) } + items.filter { !isPinned($0.tool) }
+            filtered = items
         case .favorites:
-            return items.filter { isPinned($0.tool) }
+            filtered = items.filter { isPinned($0.tool) }
         case .system:
-            return items.filter { $0.group == .system }
+            filtered = items.filter { $0.group == .system }
         case .offline:
-            return items.filter { $0.group == .offline }
+            filtered = items.filter { $0.group == .offline }
         case .online:
-            return items.filter { $0.group == .online }
+            filtered = items.filter { $0.group == .online }
         }
+        return filtered.filter { isPinned($0.tool) } + filtered.filter { !isPinned($0.tool) }
     }
 
     var body: some View {

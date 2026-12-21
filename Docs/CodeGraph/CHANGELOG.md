@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1405] - 2026-12-21
+
+### fix: mọi segment Trình đọc đưa TTS yêu thích lên đầu
+
+- Sheet chọn trình đọc: segment Tất cả/Yêu thích/Hệ thống/Offline/Online đều sắp trình đã ghim yêu thích lên đầu danh sách của segment đó, giữ thứ tự gốc trong từng phần.
+
 ## [1.3.1404] - 2026-12-21
 
 ### feat: URL dữ liệu quản lý bằng một file data-urls.json chính
