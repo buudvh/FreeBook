@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1402] - 2026-12-21
+
+### fix: xoá giọng DongLao xong danh sách cập nhật ngay
+
+- Anh Bửu báo 09:30 21/12/2026: "anh xóa giọng đọc dù đã báo xóa thành công nhưng giọng vẫn hiển thị như chưa xóa, bấm xóa chỗ khác nó mới mất". Nguyên nhân: hàng giọng preset DongLao tính trạng thái từ file trên đĩa (`DongLaoModelStore.isVoiceInstalled`) chứ không từ state quan sát được; xoá giọng preset không đang chọn thì không state nào đổi, danh sách không vẽ lại, hàng vẫn hiện đã tải cho tới lần tương tác kế. Sửa: bộ đếm `voiceListRevision` đọc trong `body`, tăng sau mỗi lần xoá giọng thành công (`DongLaoVoicePickerList+Delete`) ⇒ hàng chuyển ngay sang "chưa tải giọng" kèm nút ⬇.
+- Rà các trình còn lại: NghiTTS / VieNeu / vtts xoá xong đều `reload()` bản chụp `@Observable`, ViPocket / xoá model DongLao / clone DongLao đều gán lại `@State` — không dính lỗi này. Toast/xác nhận chuẩn 1.3.1395 giữ nguyên.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật.
+
 ## [1.3.1401] - 2026-12-21
 
 ### feat: sheet Trình đọc nhớ segment đã chọn lần trước

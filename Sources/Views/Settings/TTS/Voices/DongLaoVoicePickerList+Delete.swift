@@ -39,6 +39,9 @@ extension DongLaoVoicePickerList {
                 if selectedID == voice.id {
                     select(fallbackVoice(afterDeleting: voice))
                 }
+                // Vẽ lại danh sách ngay: hàng preset tính từ file trên đĩa, không state nào
+                // khác đổi khi xoá giọng không đang chọn (anh Bửu báo 21/12/2026).
+                voiceListRevision += 1
                 TTSVoiceDeleteButton.toastDeleted(voice.name)
             } catch {
                 TTSVoiceDeleteButton.toastDeleteFailed(voice.name, error)

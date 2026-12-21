@@ -17,7 +17,6 @@ import SwiftUI
 ///   tên; preset xoá từng file `DongLaoModelStore.deleteVoice`, giữ model/clone/encoder); đang tải / chưa tải ⇒ khoá
 ///   kèm lý do. Xoá model: nút cuối danh sách (hiện cả khi đang tìm, hỏi lại) — xoá model + preset đã tải + decoder
 ///   Core ML; giọng clone + gói encoder giữ nguyên.
-/// - Clone giọng: hàng đầu "Nhân bản giọng đọc" (khuôn VieNeu) ⇒ `DongLaoVoiceCloneSheet`; giọng clone ở mục riêng.
 struct DongLaoVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
@@ -35,6 +34,9 @@ struct DongLaoVoicePickerList: View {
     @State var presetToDelete: DongLaoVoiceCatalog.Voice?
     @State var renamingClone: DongLaoVoiceCatalog.Voice?
     @State var renameText = ""
+    /// Tăng sau mỗi lần xoá giọng để danh sách vẽ lại (hàng preset tính từ file trên đĩa,
+    /// không state quan sát được — xoá xong không đổi state thì hàng hiện như chưa xoá).
+    @State var voiceListRevision = 0
     /// Hàng đầu danh sách: "Nhân bản giọng đọc" (đũa thần, chữ màu nhấn, chevron) — khuôn VieNeu.
     private var cloneEntryRow: some View {
         Section {
@@ -104,6 +106,7 @@ struct DongLaoVoicePickerList: View {
     }
 
     var body: some View {
+        let _ = voiceListRevision
         let normalized = VoiceNameSearch.normalize(query)
         let voices = DongLaoVoiceCatalog.voices.filter {
             VoiceNameSearch.matches($0.name, normalizedQuery: normalized)
