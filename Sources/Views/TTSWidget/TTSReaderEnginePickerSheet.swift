@@ -117,7 +117,8 @@ struct TTSReaderEnginePickerSheet: View {
                     .padding(.top, 8)
                     .padding(.bottom, 10)
                 Divider()
-                Group {
+                // `SwiftUI.Group`: enum `Group` lồng trong struct che mất `Group` của SwiftUI.
+                SwiftUI.Group {
                     if segment == .favorites && visibleItems.isEmpty {
                         emptyFavorites
                     } else {

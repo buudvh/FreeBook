@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1403] - 2026-12-21
+
+### fix: sheet Trình đọc dùng SwiftUI.Group, enum Group lồng che mất Group của SwiftUI
+
+- CI #1528/#1529 đỏ ở bước Build and Archive: `TTSReaderEnginePickerSheet.swift:113` — enum `Group` lồng trong struct che `SwiftUI.Group`, khối `Group { … }` của danh sách bị hiểu thành enum. Sửa ghi rõ `SwiftUI.Group`. Lỗi có từ lượt vuốt chuyển segment (1.3.1400).
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật.
+
 ## [1.3.1402] - 2026-12-21
 
 ### fix: xoá giọng DongLao xong danh sách cập nhật ngay
