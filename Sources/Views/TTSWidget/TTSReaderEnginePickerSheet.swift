@@ -5,7 +5,9 @@ import SwiftUI
 /// nhóm + sao ghim ★), trình ghim ưu tiên đầu danh sách Tất cả và hiện riêng ở Yêu thích.
 /// Vuốt trái / phải trên sheet chuyển segment kế / trước (anh Bửu 21/12/2026), kèm chuyển động trượt
 /// theo hướng vuốt; cử chỉ chỉ nhận vuốt ngang rõ (ngang trội dọc) nên không xung đột cuộn dọc danh
-/// sách, chạm chọn trình và bấm sao ghim. Sheet một nấc cố định do bên gọi đặt (`TTSSettingsView`).
+/// sách, chạm chọn trình và bấm sao ghim. Segment đã chọn được nhớ bền (`ttsReaderPickerSegment`) —
+/// mở lại sheet vào đúng segment lần trước, qua cả tắt mở app. Sheet một nấc cố định do bên gọi đặt
+/// (`TTSSettingsView`).
 /// Chỉ thay UI chọn trình — chọn trình vẫn gán `TTSManager.tool` như menu cũ, mọi hành vi TTS giữ nguyên.
 struct TTSReaderEnginePickerSheet: View {
     /// Nhóm trình đọc — quyết định segment và badge.
@@ -61,9 +63,14 @@ struct TTSReaderEnginePickerSheet: View {
     let onSelect: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var segment: Segment = .all
+    /// Segment đã chọn lần trước, lưu bền qua tắt mở app — mở sheet vào đúng segment đó.
+    @AppStorage("ttsReaderPickerSegment") private var segmentRaw = Segment.all.rawValue
     /// Hướng chuyển segment gần nhất (+1 vuốt trái sang kế, -1 vuốt phải về trước) — hướng trượt của danh sách.
     @State private var segmentSlideDirection = 1
+
+    private var segment: Segment {
+        Segment(rawValue: segmentRaw) ?? .all
+    }
     /// Trình đã ghim, lưu bền qua các lần mở app — mỗi dòng một `tool`.
     @AppStorage("ttsReaderPinnedTools") private var pinnedToolsRaw = ""
 
@@ -156,7 +163,7 @@ struct TTSReaderEnginePickerSheet: View {
         guard all.indices.contains(next) else { return }
         segmentSlideDirection = delta
         withAnimation(.easeInOut(duration: 0.25)) {
-            segment = all[next]
+            segmentRaw = all[next].rawValue
         }
     }
 
@@ -166,7 +173,7 @@ struct TTSReaderEnginePickerSheet: View {
             segmentSlideDirection = target > current ? 1 : -1
         }
         withAnimation(.easeInOut(duration: 0.25)) {
-            segment = option
+            segmentRaw = option.rawValue
         }
     }
 

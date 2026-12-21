@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1401] - 2026-12-21
+
+### feat: sheet Trình đọc nhớ segment đã chọn lần trước
+
+- Anh Bửu bổ sung 09:25 21/12/2026: "nhớ segment đã chọn lần trước nữa" — segment Tất cả / Yêu thích / Hệ thống / Offline / Online của sheet chọn trình đọc lưu bền (`ttsReaderPickerSegment`, `@AppStorage`), mở lại sheet vào đúng segment lần trước, qua cả tắt mở app. Chạm ô segment hay vuốt trái / phải đều ghi lại lựa chọn.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật.
+
 ## [1.3.1400] - 2026-12-21
 
 ### feat: mục lục sheet nghe viên góc trái + nút top/bottom như Reader; sheet Trình đọc một nấc cố định, vuốt chuyển segment
