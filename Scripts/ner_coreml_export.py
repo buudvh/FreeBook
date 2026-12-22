@@ -4,7 +4,7 @@
 
 <gói> = giải nén `rbt4p_L2.zip` (model.safetensors, config.json, tokenizer.json, vocab_keep_ids.json).
 Ra, trong <thư mục ra>:
-    ner_fp16.mlpackage, ner_int8.mlpackage, ner_pal6.mlpackage   ba bản (mlprogram, iOS 17+, chiều dài cố định SEQ)
+    ner_fp16.mlpackage, ner_int8.mlpackage, ner_pal8.mlpackage, ner_pal6.mlpackage   bốn bản (mlprogram, iOS 17+, chiều dài cố định SEQ)
     ner_golden.json    câu tự viết (KHÔNG có đoạn truyện nào) + id đã đổi + nhãn kỳ vọng — dùng cho phép tự kiểm trong app
     report.json        kích thước + độ khớp từng bản so với PyTorch fp32 (logit lệch lớn nhất, % token cùng nhãn, % câu cùng span)
 Tự kiểm rớt (bản fp16 khớp < 99,5 % token) ⇒ thoát mã 1.
@@ -75,6 +75,48 @@ SENTENCES = [
     "魏无羡吹着笛子，云深不知处的夜色里，传来阵阵幽怨的曲调。",
     "三十年河东，三十年河西，莫欺少年穷。",
 ]
+
+
+def synthetic_sentences(n=400, seed=7):
+    """Câu ghép tự động từ họ / tên / địa danh / tổ chức giả — chỉ để đo độ khớp số học giữa các bản lượng tử hoá."""
+    import random
+    r = random.Random(seed)
+    sur = list("林沈叶苏韩王李赵萧唐杨魏楚宁白陈周刘孙顾江秦") + ["慕容", "欧阳", "司马", "上官"]
+    giv = ["风", "月", "凡", "晴", "立", "默", "云川", "婉儿", "天歌", "无极", "炎", "岚", "三", "过", "孤城", "明远",
+           "小明", "子轩", "清寒", "擎苍", "玄机", "雪烟", "百川", "长安"]
+    pre = ["青云", "天机", "赤炎", "落霞", "万妖", "白鹿", "黑石", "紫霄", "幽兰", "九幽", "昆仑", "东海", "北境", "望江",
+           "清河", "洛阳", "断魂", "血月", "玄冰", "金乌", "碧波", "烈阳", "寒霜", "流云"]
+    suf = ["宗", "阁", "城", "山脉", "谷", "书院", "商会", "镇", "帝国", "教会", "学院", "岛", "殿", "庄", "派", "门", "府",
+           "洞", "县", "村", "国", "联盟", "公司", "集团", "崖", "森林", "家族", "部落"]
+    tpl = [
+        "{P}站在{L}的门前，望着远处，心中感慨万千。",
+        "{P}朝着{L}的方向走去，路上遇到了{Q}。",
+        "“你就是{P}？”{Q}冷冷地看着他，手中的长剑微微颤动。",
+        "这一年，{L}的雪来得特别早，{Q}便返回了家乡。",
+        "{P}把信交给了{L}的掌柜，转身离开了{M}。",
+        "{P}一路向西，穿过了{L}，终于来到了{M}的入口。",
+        "{L}与{M}结成联盟，共同对抗{N}的入侵。",
+        "他从口袋里掏出一块玉佩，递给了{P}，然后独自去了{L}。",
+        "“快跑！”{P}大喊一声，拉着{Q}冲出了{L}。",
+        "{L}的首领{P}闭关百年，今日终于出关，{Q}前来拜见。",
+        "第{K}章 归来：{P}回到了阔别多年的{L}。",
+        "没有人知道，在大陆的最南端，隐藏着一个名叫{L}的神秘势力，{P}正是它的传人。",
+        "电话那头传来{P}的声音：“喂，是{Q}吗？我是{L}的人。”",
+        "他叹了口气，转身走进了屋里，把门轻轻关上，没有再提{P}的名字。",
+        "夜色渐深，{P}与{Q}并肩走过{L}的长街，谁也没有说话。",
+    ]
+
+    def person():
+        return r.choice(sur) + r.choice(giv)
+
+    def place():
+        return r.choice(pre) + r.choice(suf)
+
+    out = []
+    for _ in range(n):
+        t = r.choice(tpl)
+        out.append(t.format(P=person(), Q=person(), L=place(), M=place(), N=place(), K=r.randint(1, 1999)))
+    return out
 
 
 def decode(text, offsets, pred):
@@ -192,19 +234,20 @@ def main():
         print("int8", dir_size(p) // 1024, "KB", flush=True)
     except Exception as e:  # noqa: BLE001
         print("int8 lỗi:", repr(e)[:300], flush=True)
-    try:  # trước iOS 18 chỉ có bảng màu theo cả tensor
-        cfg = cto.OptimizationConfig(global_config=cto.OpPalettizerConfig(mode="kmeans", nbits=6, granularity="per_tensor"))
-        q6 = cto.palettize_weights(mlm, cfg)
-        p = os.path.join(args.out, "ner_pal6.mlpackage")
-        q6.save(p)
-        variants["pal6"] = q6
-        print("pal6", dir_size(p) // 1024, "KB", flush=True)
-    except Exception as e:  # noqa: BLE001
-        print("pal6 lỗi:", repr(e)[:300], flush=True)
+    for nb in (8, 6):  # trước iOS 18 chỉ có bảng màu theo cả tensor
+        try:
+            cfg = cto.OptimizationConfig(global_config=cto.OpPalettizerConfig(mode="kmeans", nbits=nb, granularity="per_tensor"))
+            qp = cto.palettize_weights(mlm, cfg)
+            p = os.path.join(args.out, f"ner_pal{nb}.mlpackage")
+            qp.save(p)
+            variants[f"pal{nb}"] = qp
+            print(f"pal{nb}", dir_size(p) // 1024, "KB", flush=True)
+        except Exception as e:  # noqa: BLE001
+            print(f"pal{nb} lỗi:", repr(e)[:300], flush=True)
 
     # ---- đầu vào câu tự viết ----
     cases = []
-    for text in SENTENCES:
+    for text in SENTENCES + synthetic_sentences():
         enc = tok.encode(text)
         ids = [remap.get(t, unk) for t in enc.ids]
         cases.append({"text": text, "ids": ids, "offsets": enc.offsets})
@@ -242,8 +285,8 @@ def main():
     report = {"seq": SEQ, "bias": BIAS, "variants": {}}
     ok = True
     for name, ml in variants.items():
-        max_diff, same_tok, tot_tok, same_span = 0.0, 0, 0, 0
-        for c, (rl, rt, rs) in zip(cases, ref):
+        max_diff, same_tok, tot_tok, same_span, same_hand = 0.0, 0, 0, 0, 0
+        for ci, (c, (rl, rt, rs)) in enumerate(zip(cases, ref)):
             n = len(c["ids"])
             lg = coreml_logits(ml, c["ids"])[:n]
             d = float(np.abs(lg - rl).max())
@@ -251,10 +294,12 @@ def main():
             tg = tags_from_logits(lg, n)
             same_tok += int((tg == rt).sum())
             tot_tok += n
-            same_span += int(decode(c["text"], c["offsets"], tg) == rs)
+            ok_span = int(decode(c["text"], c["offsets"], tg) == rs)
+            same_span += ok_span
+            same_hand += ok_span if ci < len(SENTENCES) else 0
         size = dir_size(os.path.join(args.out, f"ner_{name}.mlpackage"))
         rec = {"bytes": size, "max_logit_diff": round(max_diff, 4),
-               "token_agree": round(same_tok / tot_tok, 5), "span_agree": f"{same_span}/{len(cases)}"}
+               "token_agree": round(same_tok / tot_tok, 5), "span_agree": f"{same_span}/{len(cases)}", "span_agree_hand": f"{same_hand}/{len(SENTENCES)}"}
         report["variants"][name] = rec
         print(name, json.dumps(rec), flush=True)
         if name == "fp16" and rec["token_agree"] < 0.995:
@@ -268,7 +313,7 @@ def main():
         ok = False
 
     golden = []
-    for c, (_, rt, rs) in zip(cases, ref):
+    for c, (_, rt, rs) in list(zip(cases, ref))[:len(SENTENCES)]:
         golden.append({"text": c["text"], "ids": c["ids"], "tags": [int(x) for x in rt],
                        "spans": [[a, b, t] for a, b, t in rs]})
     with open(os.path.join(args.out, "ner_golden.json"), "w", encoding="utf-8") as f:
