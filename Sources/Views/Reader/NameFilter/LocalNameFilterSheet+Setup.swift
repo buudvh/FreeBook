@@ -93,6 +93,21 @@ extension LocalNameFilterSheet {
                         }
                     )
                 )
+
+                HelpLabeledToggle(
+                    title: "Thêm địa danh / tổ chức bằng model nhận tên",
+                    help: [
+                        "Chạy thêm một model nhận tên nhỏ (~33 MB, tự train, chạy trên máy) cạnh bộ lọc hiện có, chỉ để **thêm** địa danh / tổ chức mà bộ lọc bỏ sót (蜃龙秘境, 雪鹰部落). Không bỏ name nào, không thêm tên người. Đo trên 11 truyện: thêm khoảng 120 địa danh / tổ chức đúng, lẫn vài cụm rác.",
+                        "Chung cho mọi truyện. Lần đầu bật cần tải model; lọc chậm hơn (chưa đo trên máy) — thấy nóng máy thì tắt. Tải hoặc nạp lỗi thì vẫn lọc như bình thường."
+                    ],
+                    isOn: Binding(
+                        get: { usesNERModel },
+                        set: { value in
+                            usesNERModel = value
+                            LocalNameFilterNERSwitch.isOn = value
+                        }
+                    )
+                )
             } header: {
                 SectionHelpHeader("Tuỳ chọn", paragraphs: [
                     "**Ít nhất N lần**: chỉ giữ name xuất hiện từ chừng ấy lần trở lên trong các chương đã chọn. Lọc ít chương thì nên hạ xuống 2.",
@@ -232,6 +247,7 @@ extension LocalNameFilterSheet {
         prefersLatinNames = LocalNameFilterLatinPreferenceStore.shared.prefersLatin(bookId: bookId)
         loosensLatinGuess = LocalNameFilterLatinPreferenceStore.loose.isOn(bookId: bookId)
         prefersJapaneseNames = LocalNameFilterLatinPreferenceStore.japanese.isOn(bookId: bookId)
+        usesNERModel = LocalNameFilterNERSwitch.isOn
         resumeChapterIndex = LocalNameFilterResumeStore.shared.chapterIndex(bookId: bookId)
         charSetModifiedCount = LocalNameFilterCharSetStore.shared.modifiedCount()
     }

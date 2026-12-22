@@ -164,6 +164,10 @@ public enum LocalNameFilter {
         /// người chưa có trong từ điển ghép romaji theo bảng tên Nhật đóng trong app (山中莉野 ⇒ Yamanaka Rino); nửa lấy từ
         /// mecab-ipadic hoặc đoán theo chữ ⇒ `Name.isGuessedMeaning`.
         public var prefersJapaneseNames: Bool
+        /// "Thêm địa danh / tổ chức bằng model nhận tên" (2026-12-22, chung mọi truyện, mặc định tắt —
+        /// `LocalNameFilterNERSwitch`): chạy thêm model NER (BERT nhỏ, Core ML) và **hợp** các địa danh / tổ chức mà LAC chưa
+        /// từng gắn thực thể. Chỉ có tác dụng khi có model LAC.
+        public var usesNERModel: Bool
 
         public init(
             minCount: Int,
@@ -175,7 +179,8 @@ public enum LocalNameFilter {
             minLength: Int = 2,
             maxLength: Int? = nil,
             loosensLatinGuess: Bool = false,
-            prefersJapaneseNames: Bool = false
+            prefersJapaneseNames: Bool = false,
+            usesNERModel: Bool = false
         ) {
             self.minCount = minCount
             self.suffixes = suffixes
@@ -187,6 +192,7 @@ public enum LocalNameFilter {
             self.maxLength = maxLength
             self.loosensLatinGuess = loosensLatinGuess
             self.prefersJapaneseNames = prefersJapaneseNames
+            self.usesNERModel = usesNERModel
         }
     }
 

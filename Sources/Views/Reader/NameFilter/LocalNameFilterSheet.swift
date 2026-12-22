@@ -67,6 +67,8 @@ struct LocalNameFilterSheet: View {
     @State var loosensLatinGuess: Bool = false
     /// "Ưu tiên tên Nhật" của truyện này — như `prefersLatinNames` (`LocalNameFilterLatinPreferenceStore.japanese`).
     @State var prefersJapaneseNames: Bool = false
+    /// "Thêm địa danh / tổ chức bằng model nhận tên" — **chung mọi truyện** (`LocalNameFilterNERSwitch`), đọc khi mở / quay về.
+    @State var usesNERModel: Bool = false
     /// Điểm tiếp nối của truyện (`LocalNameFilterResumeStore`) — đọc lại mỗi lần bước chọn hiện ra; `nil` = chưa lọc lần nào.
     @State var resumeChapterIndex: Int? = nil
     /// Số bộ chữ của luật đang khác bản gốc (`LocalNameFilterCharSetStore`) — hàng "Bộ chữ của luật".
@@ -230,7 +232,8 @@ struct LocalNameFilterSheet: View {
             maxLength: length.upperBound >= LocalNameFilterLengthRangeSlider.bounds.upperBound ? nil : length.upperBound,
             // Giá trị hiệu lực: "Nới" chỉ có tác dụng cùng "Ưu tiên tên Latin" (dấu gói tạm tính cùng một cách).
             loosensLatinGuess: prefersLatinNames && loosensLatinGuess,
-            prefersJapaneseNames: prefersJapaneseNames
+            prefersJapaneseNames: prefersJapaneseNames,
+            usesNERModel: usesNERModel
         )
         let numbers = Dictionary((chapters ?? []).map { ($0.index, $0.number) }, uniquingKeysWith: { first, _ in first })
         session.start(LocalNameFilterSession.StartRequest(

@@ -49,6 +49,10 @@ struct LACPinnedFile: Sendable {
         let data = try await download(session: session)
         do {
             try store.validatePathSafety(for: destination)
+            // `fileName` có thể kèm thư mục con (`ner.mlpackage/Data/…`).
+            try FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(), withIntermediateDirectories: true
+            )
             try data.write(to: destination, options: .atomic)
             AppLogger.shared.log("🔎 [LọcName] Đã tải \(label) (\(data.count) byte)")
         } catch {

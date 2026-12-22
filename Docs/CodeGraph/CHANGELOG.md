@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1407] - 2026-12-22
+
+### feat: Lọc name local thêm địa danh / tổ chức bằng model nhận tên (Core ML, tắt mặc định)
+
+- Model NER tự train (BERT 4 tầng, cắt từ vựng, bảng màu 8 bit, ~33 MB) đăng ở `name-filter/ner/` của kho dữ liệu app, ghim commit trong `data-urls.json` (`nameFilterNer`) + sha256 / kích thước trong `LocalNameFilterNERStore`. Tải lần đầu → biên dịch một lần (`.mlmodelc` cất ở `translate/LAC/`) → tự kiểm với 47 câu golden (id tokenizer phải khớp từng số, nhãn ≥ 97 %); lệch thì bỏ NER và log ❌.
+- Công tắc chung mọi truyện "Thêm địa danh / tổ chức bằng model nhận tên" ở Tuỳ chọn của màn Lọc name local, mặc định **tắt** (chưa đo tốc độ / nhiệt trên máy). Bật: mỗi chương chạy model theo khúc ≤ 308 chữ, lấy ORG / LOC (không lấy tên người), làm sạch như `clean_nertok.py`, rồi **hợp** vào đếm của LAC: chỉ thêm từ LAC chưa từng gắn thực thể nào (không bỏ name nào). Đo Python 11 truyện: 3104 → 3314 name, ~124 địa danh / tổ chức mới gần như đều thật.
+- `LACPinnedFile` ghi được file trong thư mục con. Log thêm `🧠 [NER]` (ms / chương) vào dòng tổng kết lượt lọc. Chưa build trên macOS — chờ CI.
+
 ## [1.3.1406] - 2026-12-22
 
 ### chore: workflow CI đổi model NER sang Core ML và tự kiểm

@@ -44,6 +44,9 @@ enum LocalNameFilterRunLog {
             "đọc \(metrics.readMs) ms"
         ]
         if usesLAC { parts.append("gắn nhãn \(metrics.lacMs) ms (\(taggedLines) dòng)") }
+        if metrics.nerChapters > 0 {
+            parts.append("🧠 [NER] \(metrics.nerMs) ms (\(metrics.nerChapters) chương, \(metrics.nerMs / metrics.nerChapters) ms/chương)")
+        }
         parts.append(contentsOf: [
             "lượt 1 \(metrics.passOneMs) ms",
             "lượt 2 \(report.passTwoMs) ms",

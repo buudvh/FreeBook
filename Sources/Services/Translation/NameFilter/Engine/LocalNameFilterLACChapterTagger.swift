@@ -20,6 +20,9 @@ enum LocalNameFilterLACChapterTagger {
         /// Phần của `others` mang nhãn thuộc `LocalNameFilterRules.verbishTags` (động từ / giới từ…) → số lần — luật rác L22
         /// (`verb_head`). Chỉ có từ có ít nhất một lần như vậy.
         var verbish: [LocalNameFilterWord: Int32] = [:]
+        /// Địa danh / tổ chức do **model NER** (`LocalNameFilterNERChapterTagger`) gắn trong chương này — chỉ khi bật "Thêm
+        /// địa danh / tổ chức bằng model nhận tên"; `LocalNameFilterLACCounts.add` chỉ nhận từ LAC chưa từng gắn thực thể.
+        var ner: [LocalNameFilterWord: LocalNameFilterLACCounts.Tally] = [:]
     }
 
     /// Kết quả đúng thứ tự `texts`; chương `nil` (đọc hỏng) ⇒ `nil`. Cả khối ⇒ `nil` khi task bị huỷ.

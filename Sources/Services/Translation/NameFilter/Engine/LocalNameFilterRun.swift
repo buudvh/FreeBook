@@ -98,6 +98,9 @@ public final class LocalNameFilterRun: @unchecked Sendable {
         var updates = 0
         var modelMs = 0
         var lacMs = 0
+        var nerMs = 0
+        /// Số chương đã chạy model NER (0 = không dùng).
+        var nerChapters = 0
     }
 
     private enum ModelOutcome {
@@ -150,6 +153,15 @@ public final class LocalNameFilterRun: @unchecked Sendable {
             case .stop: return
             }
         }
+        var nerModel: LocalNameFilterNERModel?
+        if configuration.usesNERModel, tagger != nil {
+            switch await prepareExtra("model nhận tên — lọc như tắt công tắc thêm địa danh / tổ chức", {
+                try await LocalNameFilterNERGate.shared.model()
+            }) {
+            case .loaded(let loaded): nerModel = loaded
+            case .stop: return
+            }
+        }
         metrics.modelMs = Self.milliseconds(Self.seconds() - modelStart)
         if Task.isCancelled { return }
         // Model xong ⇒ báo ngay (0 chương): màn đang lọc đổi dòng model sang ✓ thay vì quay "Nạp model…" suốt khối đầu.
@@ -188,6 +200,16 @@ public final class LocalNameFilterRun: @unchecked Sendable {
                 guard let result = await LocalNameFilterLACChapterTagger.tag(loaded.texts, tagger: tagger) else { return }
                 tagged = result
                 metrics.lacMs += Self.milliseconds(Self.seconds() - lacStart)
+                if let nerModel {
+                    let nerStart = Self.seconds()
+                    for (position, text) in loaded.texts.enumerated() where position < tagged.count {
+                        guard let text, tagged[position] != nil else { continue }
+                        guard let tally = LocalNameFilterNERChapterTagger.tally(of: text, model: nerModel) else { return }
+                        tagged[position]?.ner = tally
+                        metrics.nerChapters += 1
+                    }
+                    metrics.nerMs += Self.milliseconds(Self.seconds() - nerStart)
+                }
             }
             let feedStart = Self.seconds()
             for (position, text) in loaded.texts.enumerated() {

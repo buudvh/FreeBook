@@ -77,6 +77,8 @@ final class LocalNameFilterLACCounts {
     private(set) var verbish: [LocalNameFilterWord: Int32] = [:]
     /// Các dòng có chữ Hán đã gắn nhãn, nối bằng `\n` (UTF-16).
     private(set) var fullText: [UInt16] = []
+    /// Từ chỉ model NER nhận (LAC chưa gắn thực thể lần nào) — đã nằm trong `entities` như thực thể LAC; chỉ để log / đếm.
+    private(set) var nerOnly: Set<LocalNameFilterWord> = []
     private(set) var chaptersRead = 0
     private(set) var taggedLines = 0
     private static let newline: UInt16 = 0x0A
@@ -87,10 +89,20 @@ final class LocalNameFilterLACCounts {
         chaptersRead += 1
         taggedLines += chapter.taggedLines
         for (word, tally) in chapter.entities {
+            // LAC gắn thực thể cho từ mà trước đó chỉ NER nhận ⇒ bỏ phần NER (hợp chỉ thêm từ LAC chưa từng gắn thực thể).
+            if nerOnly.remove(word) != nil { entities[word] = nil }
             var entry = entities[word] ?? Entry()
             entry.tally.merge(tally)
             if entry.chapters.last != index { entry.chapters.append(index) }
             entities[word] = entry
+        }
+        for (word, tally) in chapter.ner {
+            if entities[word] != nil, !nerOnly.contains(word) { continue }
+            var entry = entities[word] ?? Entry()
+            entry.tally.merge(tally)
+            if entry.chapters.last != index { entry.chapters.append(index) }
+            entities[word] = entry
+            nerOnly.insert(word)
         }
         for (word, count) in chapter.others { others[word, default: 0] += count }
         for (word, count) in chapter.verbish { verbish[word, default: 0] += count }

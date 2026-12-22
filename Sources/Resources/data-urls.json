@@ -258,6 +258,10 @@
     "manifestSha256": "420a38e129c8257169a794fad25204b97158001932c2cf34fa7c297f15d5f693",
     "manifestSizeBytes": 3773
   },
+  "nameFilterNer": {
+    "revision": "422aed81157e6ecb12af061c990a31b5068134d1",
+    "directory": "name-filter/ner"
+  },
   "appUpdate": {
     "sourceAppsJson": "https://raw.githubusercontent.com/buudvh/FreeBook/source/apps.json",
     "api": "https://api.github.com/repos/buudvh/FreeBook/contents/apps.json?ref=source"
