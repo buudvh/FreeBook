@@ -1,6 +1,6 @@
 # Đổi model NER tự train (rbt4 cắt từ vựng) sang Core ML và tự kiểm so với PyTorch — thay cho ONNX (Windows không đổi /
 # kiểm Core ML được; runner macOS thì được). **Chỉ chạy tay** (workflow_dispatch). Chưa đăng lên Hugging Face: kết quả là
-# artifact `ner-coreml` (3 bản fp16 / int8 / pal4 + ner_golden.json + report.json) để anh Bửu chọn bản rồi mới ghim.
+# artifact `ner-coreml` (3 bản fp16 / int8 / pal6 + ner_golden.json + report.json) để anh Bửu chọn bản rồi mới ghim.
 #
 # Gói nguồn (trọng số + tokenizer, KHÔNG có chữ truyện nào) phải có sẵn ở
 #   https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/name-filter/ner/src/rbt4p_L2.zip

@@ -4,7 +4,7 @@
 
 <gói> = giải nén `rbt4p_L2.zip` (model.safetensors, config.json, tokenizer.json, vocab_keep_ids.json).
 Ra, trong <thư mục ra>:
-    ner_fp16.mlpackage, ner_int8.mlpackage, ner_pal4.mlpackage   ba bản (mlprogram, iOS 17+, chiều dài cố định SEQ)
+    ner_fp16.mlpackage, ner_int8.mlpackage, ner_pal6.mlpackage   ba bản (mlprogram, iOS 17+, chiều dài cố định SEQ)
     ner_golden.json    câu tự viết (KHÔNG có đoạn truyện nào) + id đã đổi + nhãn kỳ vọng — dùng cho phép tự kiểm trong app
     report.json        kích thước + độ khớp từng bản so với PyTorch fp32 (logit lệch lớn nhất, % token cùng nhãn, % câu cùng span)
 Tự kiểm rớt (bản fp16 khớp < 99,5 % token) ⇒ thoát mã 1.
@@ -13,6 +13,7 @@ Giải mã y như `Docs/Plans/ner-tools/run_ourner.py`: trừ BIAS khỏi logit 
 Đầu vào model: input_ids int32 [1, SEQ], attention_mask int32 [1, SEQ] (đệm 0 tới SEQ), đầu ra logits [1, SEQ, 7].
 """
 import argparse
+import copy
 import json
 import os
 import sys
@@ -150,10 +151,20 @@ def main():
             return self.m(input_ids=input_ids, attention_mask=attention_mask).logits
 
     wrap = Wrap(model).eval()
+
+    # Bản để trace Core ML: mặt nạ cộng -1e4 thay vì finfo.min — ở fp16 finfo.min thành -inf và 0 * -inf = NaN
+    # (lần chạy CI đầu cho logit toàn NaN). Bản tham chiếu `wrap` giữ nguyên mã gốc của transformers.
+    ct_model = copy.deepcopy(model).eval()
+
+    def _ext_mask(mask, input_shape=None, device=None, dtype=None):
+        return (1.0 - mask[:, None, None, :].to(torch.float32)) * -10000.0
+
+    ct_model.bert.get_extended_attention_mask = _ext_mask
+    ct_wrap = Wrap(ct_model).eval()
     ex_ids = torch.randint(5, 1000, (1, SEQ), dtype=torch.int32)
     ex_mask = torch.ones((1, SEQ), dtype=torch.int32)
     with torch.no_grad():
-        traced = torch.jit.trace(wrap, (ex_ids.long(), ex_mask.long()), strict=False)
+        traced = torch.jit.trace(ct_wrap, (ex_ids.long(), ex_mask.long()), strict=False)
 
     mlm = ct.convert(
         traced,
@@ -181,16 +192,15 @@ def main():
         print("int8", dir_size(p) // 1024, "KB", flush=True)
     except Exception as e:  # noqa: BLE001
         print("int8 lỗi:", repr(e)[:300], flush=True)
-    try:
-        cfg = cto.OptimizationConfig(global_config=cto.OpPalettizerConfig(
-            mode="kmeans", nbits=4, granularity="per_grouped_channel", group_size=16))
-        q4 = cto.palettize_weights(mlm, cfg)
-        p = os.path.join(args.out, "ner_pal4.mlpackage")
-        q4.save(p)
-        variants["pal4"] = q4
-        print("pal4", dir_size(p) // 1024, "KB", flush=True)
+    try:  # trước iOS 18 chỉ có bảng màu theo cả tensor
+        cfg = cto.OptimizationConfig(global_config=cto.OpPalettizerConfig(mode="kmeans", nbits=6, granularity="per_tensor"))
+        q6 = cto.palettize_weights(mlm, cfg)
+        p = os.path.join(args.out, "ner_pal6.mlpackage")
+        q6.save(p)
+        variants["pal6"] = q6
+        print("pal6", dir_size(p) // 1024, "KB", flush=True)
     except Exception as e:  # noqa: BLE001
-        print("pal4 lỗi:", repr(e)[:300], flush=True)
+        print("pal6 lỗi:", repr(e)[:300], flush=True)
 
     # ---- đầu vào câu tự viết ----
     cases = []
@@ -236,7 +246,8 @@ def main():
         for c, (rl, rt, rs) in zip(cases, ref):
             n = len(c["ids"])
             lg = coreml_logits(ml, c["ids"])[:n]
-            max_diff = max(max_diff, float(np.abs(lg - rl).max()))
+            d = float(np.abs(lg - rl).max())
+            max_diff = d if (np.isnan(d) or np.isnan(max_diff)) else max(max_diff, d)
             tg = tags_from_logits(lg, n)
             same_tok += int((tg == rt).sum())
             tot_tok += n
