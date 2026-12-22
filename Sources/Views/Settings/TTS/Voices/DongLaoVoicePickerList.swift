@@ -5,7 +5,7 @@ import SwiftUI
 /// 36 pt bên trái, badge Nhẹ, ✓ giọng đang chọn, hàng kính `glassSheetRows`, ô tìm lọc theo tên).
 ///
 /// Hai tầng tải, mỗi hàng tự tính trạng thái của nó:
-/// - Chưa có model ⇒ ⬇ tải model dùng chung (~60,4 MB) qua `ModelDownloadCenter`
+/// - Chưa có model ⇒ ⬇ tải model dùng chung (~42,4 MB) qua `ModelDownloadCenter`
 ///   (`Target.dongLaoModel`); mọi hàng cùng hiện tiến độ model, bấm ■ = huỷ tải model.
 /// - Có model, giọng chưa tải ⇒ ⬇ tải riêng giọng đó (tải lười, `Target.dongLaoVoice(id)`);
 ///   đang tải ⇒ ■ kèm tiến độ trên hàng, bấm = huỷ. Chưa tải đủ thì thân hàng mờ, không chọn được.
@@ -205,7 +205,7 @@ struct DongLaoVoicePickerList: View {
             Button("Xoá model", role: .destructive) { commitDeletion() }
             Button("Huỷ", role: .cancel) {}
         } message: {
-            Text("Xoá model DongLao (60,4 MB), các giọng preset đã tải và gói decoder Core ML khỏi máy. Giọng clone, gói encoder và bộ phiên âm dùng chung với VieNeu / ViPocket vẫn giữ; tải lại bằng nút ⬇ của một giọng bất kỳ.")
+            Text("Xoá model DongLao (42,4 MB), các giọng preset đã tải và gói decoder Core ML khỏi máy. Giọng clone, gói encoder và bộ phiên âm dùng chung với VieNeu / ViPocket vẫn giữ; tải lại bằng nút ⬇ của một giọng bất kỳ.")
         }
     }
 

@@ -1,8 +1,8 @@
 import CryptoKit
 import Foundation
 
-/// Tải gói DongLao: model GGUF q8_0 (60,4 MB, kho gốc Hugging Face tại commit ghim — xem
-/// ghi chú lệch kho dữ liệu ở `DongLaoModelStore`) + `sea_g2p.bin` dùng chung nếu chưa có
+/// Tải gói DongLao: model GGUF all-q8 (42,4 MB, kho dữ liệu app tại revision ghim trong
+/// `data-urls.json` — xem `DongLaoModelStore`) + `sea_g2p.bin` dùng chung nếu chưa có
 /// (lấy đúng nguồn ghim của VieNeu qua `VieNeuTurboModelClient.downloadG2PDictionary`,
 /// không khai nguồn thứ hai) + giọng preset mặc định. Giọng khác tải lười từng giọng qua
 /// `downloadVoice` khi người dùng chọn / nghe thử. Đường truyền file dùng chung
@@ -41,7 +41,7 @@ enum DongLaoModelClient {
     ) async throws {
         let modelURL = try DongLaoModelStore.modelURL()
         let g2pURL = try DongLaoModelStore.g2pURL()
-        // Máy đã tải f16 (1.3.1382) chưa có file q8_0 ⇒ tải lại; file q8_0 / `sea_g2p.bin`
+        // Máy đã tải bản cũ chưa có file all-q8 ⇒ tải lại; file all-q8 / `sea_g2p.bin`
         // sai kích thước (tải dở / hỏng) cũng tải lại (predicate chung với nhãn dung lượng).
         let needsModel = DongLaoModelStore.needsModelDownload
         let needsG2P = DongLaoModelStore.needsG2PDownload
@@ -79,10 +79,10 @@ enum DongLaoModelClient {
             completed += DongLaoModelStore.modelByteCount
             report(completed, total)
         }
-        // q8_0 đã đủ (vừa tải + kiểm SHA-256, hoặc đã có sẵn đúng kích thước) ⇒ dọn f16 cũ.
+        // all-q8 đã đủ (vừa tải + kiểm SHA-256, hoặc đã có sẵn đúng kích thước) ⇒ dọn bản cũ.
         DongLaoModelStore.removeLegacyModel()
         try await downloadVoice(voiceID: voiceID)
-        AppLogger.shared.log("⬇️ [DongLao] Gói model đủ (GGUF q8_0 + sea_g2p.bin + giọng \(voiceID))")
+        AppLogger.shared.log("⬇️ [DongLao] Gói model đủ (GGUF all-q8 + sea_g2p.bin + giọng \(voiceID))")
     }
 
     /// Tải lười một giọng preset nếu chưa có / file hỏng. Idempotent; gọi được ngoài main.

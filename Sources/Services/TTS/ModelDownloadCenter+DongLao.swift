@@ -1,6 +1,6 @@
 import Foundation
 
-/// Đích tải **DongLao** của `ModelDownloadCenter`: gói lõi (GGUF q8_0 + `sea_g2p.bin`
+/// Đích tải **DongLao** của `ModelDownloadCenter`: gói lõi (GGUF all-q8 + `sea_g2p.bin`
 /// dùng chung nếu thiếu + giọng mặc định) và từng giọng preset tải lười.
 ///
 /// Xếp hàng sau lượt VieNeu đang chạy (`vieNeuTail`) vì các bên cùng ghi `sea_g2p.bin`

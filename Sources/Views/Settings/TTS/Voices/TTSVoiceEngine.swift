@@ -9,7 +9,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
     case vtts
     /// ViPocket Việt–Anh: hai giọng v2, model tải về (~44,7 MB + sea_g2p.bin dùng chung).
     case vipocket
-    /// DongLao Việt–Anh: 40 giọng preset, model tải về (~60,4 MB) + giọng tải lười từng giọng.
+    /// DongLao Việt–Anh: 40 giọng preset, model tải về (~42,4 MB) + giọng tải lười từng giọng.
     case donglao
     /// Tiện ích TTS — `packageId` là `tool` của trình đọc.
     case ext(packageId: String)
@@ -63,7 +63,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
             }
             return ["ViPocket chạy trên máy, hai giọng Ngọc Huyền / Thiền Tâm Đức đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 44,7 MB; bộ phiên âm dùng chung với VieNeu máy đã có)."]
         case .donglao:
-            return ["DongLao chạy trên máy, 40 giọng preset, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 60,4 MB); từng giọng tải thêm khi cần bằng nút ⬇ của giọng đó."]
+            return ["DongLao chạy trên máy, 40 giọng preset, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 42,4 MB); từng giọng tải thêm khi cần bằng nút ⬇ của giọng đó."]
         case .ext:
             return ["Danh sách giọng do tiện ích trả về. Thử giọng chạy đúng script của tiện ích."]
         }

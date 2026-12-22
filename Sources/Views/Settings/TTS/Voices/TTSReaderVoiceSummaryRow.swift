@@ -97,7 +97,7 @@ struct TTSReaderVoiceSummaryRow: View {
             guard DongLaoModelStore.isVoiceInstalled(voiceID: voice.id) else {
                 return (voice.name, "Chưa tải giọng", true)
             }
-            return (voice.name, "Đã tải · 60,4 MB", false)
+            return (voice.name, "Đã tải · 42,4 MB", false)
         case .ext(let packageId):
             let list = ExtensionTTSVoiceList.shared
             let isCurrent = list.packageId == packageId

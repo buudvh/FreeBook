@@ -1,9 +1,9 @@
 import Foundation
 
-/// Kho file của trình đọc **DongLao-TTS v1** (student GGUF q8_0 ~60,4 MB, 40 giọng preset,
+/// Kho file của trình đọc **DongLao-TTS v1** (student GGUF all-q8 ~42,4 MB, 40 giọng preset,
 /// 24 kHz — `dtts_sample_rate`, frame 1920 mẫu / 80 ms).
 ///
-/// Bố cục: `Application Support/FreeBook/TTS/DongLao/student-q8_0.gguf` + `Voices/<id>.npy`
+/// Bố cục: `Application Support/FreeBook/TTS/DongLao/student-allq8.gguf` + `Voices/<id>.npy`
 /// (tải lười từng giọng). Thư mục riêng như ViPocket / VieNeu để kho giọng NghiTTS không
 /// nhận nhầm. Bộ phiên âm `sea_g2p.bin` **dùng chung** với VieNeu (`VieNeuModelStore`,
 /// thư mục `Assets/`) — không tải bản thứ hai.
@@ -22,18 +22,34 @@ enum DongLaoModelStore {
     /// Chiều embedding một frame giọng (`dtts_voice_dim`).
     static let voiceDim = 64
 
-    static let modelFileName = "student-q8_0.gguf"
-    /// Bản f16 của 1.3.1382 (81.035.584 byte): máy đã tải thì `isInstalled` không nhận
-    /// nữa, tải q8_0 xong `removeLegacyModel()` xoá file này.
-    static let legacyModelFileNames = ["student-f16.gguf"]
-    /// Kích thước đúng của file q8_0 ở commit ghim (63.340.864 byte = 60,4 MiB).
-    static let modelByteCount: Int64 = 63_340_864
-    static let modelSHA256 = "dc22ff332fc3a5dee5b451eb4a55c0fc7b074bd1cea3549dae7c210d86c32497"
+    static let modelFileName = "student-allq8.gguf"
+    /// Bản cũ: q8_0 một phần (backbone q8, flow/decoder f16, 63.340.864 byte) và
+    /// f16 của 1.3.1382 (81.035.584 byte). Máy đã tải thì `isInstalled` không nhận
+    /// nữa, tải all-q8 xong `removeLegacyModel()` xoá các file này.
+    static let legacyModelFileNames = ["student-q8_0.gguf", "student-f16.gguf"]
+    /// Kích thước/SHA-256 đúng của file all-q8 ở revision ghim trong `data-urls.json`
+    /// (44.488.384 byte = 42,4 MiB) — đọc qua manifest, không khai hằng số trong code.
+    static var modelByteCount: Int64 {
+        AppDataManifest.fileInt64(["tts", "donglao"], named: modelFileName, key: "sizeBytes") ?? 0
+    }
+    static var modelSHA256: String {
+        AppDataManifest.fileString(["tts", "donglao"], named: modelFileName, key: "sha256") ?? ""
+    }
     /// Commit ghim của kho dữ liệu app chứa model + giọng + encoder + gói Core ML.
     static var dataRevision: String { AppDataManifest.revision(["tts", "donglao"]) }
 
     static var modelDownloadURL: URL? {
-        AppDataRepository.url(path: "tts/donglao/\(modelFileName)", revision: dataRevision)
+        // Model all-q8 có revision riêng trong mục file của data-urls.json; revision
+        // nhóm vẫn ghim giọng/encoder/Core ML cũ để không bắt tải/biên dịch lại.
+        if let url = AppDataManifest.fileString(
+            ["tts", "donglao"], named: modelFileName, key: "url"
+        ) {
+            return URL(string: url)
+        }
+        let revision = AppDataManifest.fileString(
+            ["tts", "donglao"], named: modelFileName, key: "revision"
+        ) ?? dataRevision
+        return AppDataRepository.url(path: "tts/donglao/\(modelFileName)", revision: revision)
     }
 
     static func voiceDownloadURL(voiceID: String) -> URL? {
@@ -88,7 +104,7 @@ enum DongLaoModelStore {
         return Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? -1)
     }
 
-    /// Model q8_0 trên đĩa **đúng kích thước ghim** chưa (khuôn ViPocket).
+    /// Model all-q8 trên đĩa **đúng kích thước ghim** chưa (khuôn ViPocket).
     static var isModelFileValid: Bool { byteCount(of: try? modelURL()) == modelByteCount }
 
     /// `sea_g2p.bin` trên đĩa đúng kích thước ghim chưa — sai kích thước (tải dở / hỏng)
@@ -117,7 +133,7 @@ enum DongLaoModelStore {
         (needsModelDownload ? modelByteCount : 0) + (needsG2PDownload ? g2pByteCount : 0)
     }
 
-    /// Xoá model DongLao (cả bản f16 cũ nếu còn) + mọi giọng preset đã tải + gói/cache/
+    /// Xoá model DongLao (cả bản cũ nếu còn) + mọi giọng preset đã tải + gói/cache/
     /// marker decoder Core ML. **Không** xoá `sea_g2p.bin` (VieNeu / ViPocket còn dùng
     /// chung), giọng clone và gói encoder clone (dữ liệu người dùng / tải riêng).
     static func deleteModel() throws {
@@ -148,7 +164,7 @@ enum DongLaoModelStore {
         AppLogger.shared.log("🗑️ [DongLao] Đã xoá file giọng preset \(voiceID)")
     }
 
-    /// Dọn file f16 cũ sau khi bản q8_0 đã tải + kiểm SHA-256 xong. Xoá hỏng không
+    /// Dọn file model cũ sau khi bản all-q8 đã tải + kiểm SHA-256 xong. Xoá hỏng không
     /// chặn việc đọc (chỉ tốn dung lượng) nên nuốt lỗi, ghi log — khuôn ViPocket.
     static func removeLegacyModel() {
         for name in legacyModelFileNames {
@@ -156,7 +172,7 @@ enum DongLaoModelStore {
                   FileManager.default.fileExists(atPath: url.path) else { continue }
             do {
                 try FileManager.default.removeItem(at: url)
-                AppLogger.shared.log("🧹 [DongLao] Đã xoá model cũ \(name) sau khi tải q8_0")
+                AppLogger.shared.log("🧹 [DongLao] Đã xoá model cũ \(name) sau khi tải all-q8")
             } catch {
                 AppLogger.shared.log("❌ [DongLao] Xoá model cũ \(name) hỏng: \(error.localizedDescription)")
             }

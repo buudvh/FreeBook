@@ -43,12 +43,12 @@ internal enum TTSSynthesisIdentity {
         // model kia. Nano giữ nguyên `"vieneu"` nên khoá cũ không đổi.
         // ViPocket gắn phiên bản model (`vipocket-v2-fp16`, khuôn VieNeu Turbo): đổi model/giọng
         // là đổi tiếng, khoá cũ không được phát lại. Tiền tố trùng khoá mặc định của service.
-        // DongLao gắn phiên bản model + route decoder (`donglao-q8_0-coreml` / `-ggml`, khuôn
+        // DongLao gắn phiên bản model + route decoder (`donglao-allq8-coreml` / `-ggml`, khuôn
         // ViPocket): đổi độ chính xác model hay route là đổi tiếng, đệm cũ không phát lại.
         appendString(engine == ViPocketModelStore.tool
             ? "vipocket-v2-fp16"
             : engine == DongLaoModelStore.tool
-                ? "donglao-q8_0-\(DongLaoCoreMLRoute.synthesisKeyComponent)"
+                ? "donglao-allq8-\(DongLaoCoreMLRoute.synthesisKeyComponent)"
                 : VieNeuModelChoice.synthesisEngineIdentity(forEngine: engine, voice: voice, text: finalText))
         appendString(voice)
 

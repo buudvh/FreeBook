@@ -171,11 +171,11 @@
       "directory": "tts/donglao",
       "files": [
         {
-          "path": "tts/donglao/student-q8_0.gguf",
-          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/student-q8_0.gguf",
-          "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9",
-          "sha256": "dc22ff332fc3a5dee5b451eb4a55c0fc7b074bd1cea3549dae7c210d86c32497",
-          "sizeBytes": 63340864
+          "path": "tts/donglao/student-allq8.gguf",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/1620c998dc08751fe16b1f02a2b87a34d10feca7/tts/donglao/student-allq8.gguf",
+          "revision": "1620c998dc08751fe16b1f02a2b87a34d10feca7",
+          "sha256": "008ac2d6e4168fef555204f9c0db78cae3c1726c3a7df406d446e60a1231da72",
+          "sizeBytes": 44488384
         },
         {
           "path": "tts/donglao/encoder/config.json",

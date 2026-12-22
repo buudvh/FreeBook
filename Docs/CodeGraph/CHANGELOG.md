@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1409] - 2026-12-22
+
+### feat: DongLao all-q8 42,4 MiB thay bản q8_0 một phần 60,4 MiB
+
+- Lượng tử hoá cả backbone, flow head và decoder xuống q8 (`student-allq8.gguf`, 44.488.384 byte) thay file cũ chỉ backbone q8 còn flow/decoder f16 (63.340.864 byte). Kiểm 96 cặp cùng câu/giọng/seed ngày 22/12: WER 0,180 → 0,174, similarity clone trung vị giảm 0,005, ngắt nghỉ/EOS giữ nguyên; anh Bửu nghe A/B mù tốc độ thường, 1,25×, 1,5× và clone Tuấn Anh chấm không khác nhau.
+- Model ở `tts/donglao/student-allq8.gguf` của kho dữ liệu app, revision riêng + SHA-256 + kích thước trong `data-urls.json` nhóm `tts.donglao` đọc qua `AppDataManifest.file*`; revision nhóm vẫn ghim giọng preset/encoder/decoder Core ML cũ nên không bắt tải hay biên dịch lại, preset/clone giữ nguyên không clone lại.
+- Máy đã tải bản cũ: `isInstalled` chỉ nhận file all-q8 đúng kích thước, tải + kiểm SHA-256 xong `removeLegacyModel()` xoá `student-q8_0.gguf`/`student-f16.gguf`; khoá tổng hợp đổi tiền tố `donglao-allq8` để không phát đệm bản cũ; nhãn dung lượng 60,4 → 42,4 MB.
+- Chưa chứng minh trên iPhone thật: tải all-q8/dọn bản cũ, nhiệt đọc dài, đường lui ggml decoder q8 (iPhone thường dùng decoder Core ML riêng nên tổng tải khoảng 86 MiB).
+
 ## [1.3.1408] - 2026-12-22
 
 ### feat: nâng cấp ViPocket v2 hai giọng Ngọc Huyền / Thiền Tâm Đức
