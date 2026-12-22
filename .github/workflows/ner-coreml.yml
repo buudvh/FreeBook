@@ -1,0 +1,58 @@
+# Đổi model NER tự train (rbt4 cắt từ vựng) sang Core ML và tự kiểm so với PyTorch — thay cho ONNX (Windows không đổi /
+# kiểm Core ML được; runner macOS thì được). **Chỉ chạy tay** (workflow_dispatch). Chưa đăng lên Hugging Face: kết quả là
+# artifact `ner-coreml` (3 bản fp16 / int8 / pal4 + ner_golden.json + report.json) để anh Bửu chọn bản rồi mới ghim.
+#
+# Gói nguồn (trọng số + tokenizer, KHÔNG có chữ truyện nào) phải có sẵn ở
+#   https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/name-filter/ner/src/rbt4p_L2.zip
+# (anh Bửu tự đẩy bằng `hf upload` sau khi `hf auth login`). Script: Scripts/ner_coreml_export.py.
+name: NER Core ML export
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ner-coreml
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install "numpy==1.26.4" "torch==2.5.1" "coremltools==8.1" "transformers==4.46.3" "tokenizers==0.20.3" "safetensors" "huggingface_hub"
+
+    - name: Download source pack
+      run: |
+        mkdir -p build/pack
+        python - <<'PY'
+        import zipfile
+        from huggingface_hub import hf_hub_download
+        p = hf_hub_download("raikiri1498/TangCongCacData", "name-filter/ner/src/rbt4p_L2.zip")
+        zipfile.ZipFile(p).extractall("build/pack")
+        PY
+        ls -la build/pack
+
+    - name: Convert + self-test
+      run: |
+        set -o pipefail
+        python Scripts/ner_coreml_export.py --pack build/pack --out build/ner-coreml 2>&1 | tee build/export.log
+        ls -la build/ner-coreml
+
+    - name: Upload artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ner-coreml
+        path: |
+          build/ner-coreml
+          build/export.log

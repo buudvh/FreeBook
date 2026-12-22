@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1406] - 2026-12-22
+
+### chore: workflow CI đổi model NER sang Core ML và tự kiểm
+
+- Thêm `Scripts/ner_coreml_export.py` + `.github/workflows/ner-coreml.yml` (chỉ chạy tay, runner macOS): đổi model NER tự train (rbt4 cắt từ vựng) sang Core ML fp16 / int8 / palettize 4-bit, so logit và nhãn với PyTorch trên 47 câu tự viết, xuất `ner_golden.json` + `report.json` thành artifact. Chưa đăng lên Hugging Face, chưa có code Swift dùng model.
+
 ## [1.3.1405] - 2026-12-21
 
 ### fix: mọi segment Trình đọc đưa TTS yêu thích lên đầu
