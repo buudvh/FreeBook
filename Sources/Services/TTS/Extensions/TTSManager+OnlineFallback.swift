@@ -238,7 +238,7 @@ extension TTSManager {
         case .nghitts: return TTSOnlineFallbackSettings.nghiVoice
         case .vieneu: return effectiveVieNeuVoice()
         case .vtts: return storedVttsVoice
-        case .vipocket: return ViPocketModelStore.voiceID
+        case .vipocket: return ViPocketModelStore.storedVoice.id
         case .donglao: return dongLaoVoiceID
         }
     }
@@ -295,7 +295,7 @@ extension TTSManager {
         case .vtts:
             return "\(engine.title) · \(VttsVoice.resolvePlayable(storedVttsVoice).displayName)"
         case .vipocket:
-            return "\(engine.title) · \(ViPocketModelStore.voiceName)"
+            return "\(engine.title) · \(ViPocketModelStore.storedVoice.name)"
         case .donglao:
             return "\(engine.title) · \(DongLaoVoiceCatalog.voice(id: dongLaoVoiceID)?.name ?? dongLaoVoiceID)"
         }

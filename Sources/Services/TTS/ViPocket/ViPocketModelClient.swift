@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Tải gói ViPocket: model fp32 (40,0 MB, kho dữ liệu app `tts/vipocket/` tại commit ghim — xem
+/// Tải gói ViPocket: model v2 fp16 (44,7 MB, kho dữ liệu app `tts/vipocket/` tại commit ghim — xem
 /// `ViPocketModelStore`) + `sea_g2p.bin` dùng chung nếu chưa có (lấy
 /// đúng nguồn ghim của VieNeu qua `VieNeuTurboModelClient.downloadG2PDictionary`, không khai nguồn
 /// thứ hai). Đường truyền file dùng chung `VieNeuTurboModelClient.transfer` (tiến độ theo byte,
@@ -67,7 +67,7 @@ enum ViPocketModelClient {
             report(completed, total)
         }
         ViPocketModelStore.removeLegacyModel()
-        AppLogger.shared.log("⬇️ [ViPocket] Gói model đủ (model fp32 + sea_g2p.bin)")
+        AppLogger.shared.log("⬇️ [ViPocket] Gói model đủ (model v2 fp16 + sea_g2p.bin)")
     }
 
     private static func verifyChecksum(of url: URL) throws {

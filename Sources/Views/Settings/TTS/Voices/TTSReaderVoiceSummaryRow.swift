@@ -84,10 +84,11 @@ struct TTSReaderVoiceSummaryRow: View {
             return (voice.displayName, detail, false)
         case .vipocket:
             _ = downloads.entries
+            let voice = ViPocketModelStore.storedVoice
             if ViPocketModelStore.isInstalled {
-                return (ViPocketModelStore.voiceName, "Đã tải · 40,0 MB", false)
+                return (voice.name, "Đã tải · 44,7 MB", false)
             }
-            return (ViPocketModelStore.voiceName, "Chưa tải model", true)
+            return (voice.name, "Chưa tải model", true)
         case .donglao:
             let voice = ttsManager.dongLaoDisplayedVoice()
             guard DongLaoModelStore.isInstalled else {

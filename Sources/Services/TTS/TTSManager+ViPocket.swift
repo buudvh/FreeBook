@@ -5,10 +5,10 @@ import Foundation
 /// `tool == ViPocketSettings.tool` vào nhánh `loadParamsForCurrentTool()` sẵn có.
 ///
 /// ViPocket là engine **local** (`isLocalEngine`, đồng thời bị loại khỏi `isExtensionTool` — hai hàm
-/// sửa cùng lúc ở `TTSManager+VieNeu.swift`), đi chung đường phát NghiTTS / VieNeu / vtts. Một giọng
-/// cố định nên `selectedVoice` luôn là `ViPocketModelStore.voiceID`. **Tự đọc nhanh** theo thanh Tốc
-/// độ kẹp 1,0–2,0× (`length_scale`), trình phát chỉ kéo phần vượt — khuôn vtts. Nhẹ (RTF ~0,06) ⇒
-/// dùng chung ngưỡng đệm NghiTTS, chunk mặc định 500 như vtts (segmenter cắt theo câu).
+/// sửa cùng lúc ở `TTSManager+VieNeu.swift`), đi chung đường phát NghiTTS / VieNeu / vtts. Hai giọng
+/// v2, `selectedVoice` là id giọng đã lưu (khoá `vipocketVoice`, id v1 hợp lệ hoá về Ngọc Huyền).
+/// **Tự đọc nhanh** theo thanh Tốc độ kẹp 1,0–2,0× (`length_scale`), trình phát chỉ kéo phần vượt —
+/// khuôn vtts. RTF ~0,10 ⇒ dùng chung ngưỡng đệm NghiTTS, chunk mặc định 500 như vtts.
 extension TTSManager {
     enum ViPocketSettings {
         static let tool = ViPocketModelStore.tool
@@ -46,7 +46,7 @@ extension TTSManager {
         let savedPitch = defaults.double(forKey: ViPocketSettings.pitchKey)
         self.pitch = savedPitch > 0 ? savedPitch : defaultPitch
 
-        self.selectedVoice = ViPocketModelStore.voiceID
+        self.selectedVoice = ViPocketModelStore.storedVoice.id
 
         let savedChunk = defaults.object(forKey: ViPocketSettings.chunkKey) != nil
             ? defaults.integer(forKey: ViPocketSettings.chunkKey)
@@ -55,6 +55,20 @@ extension TTSManager {
         self.prefetchDelayMs = 500
 
         AppLogger.shared.log("[TTSRoute] nap tham so ViPocket voice=\(self.selectedVoice) rate=\(self.speed) chunk=\(self.chunkLength) installed=\(ViPocketModelStore.isInstalled)")
+    }
+
+    /// Chọn giọng ViPocket ở sheet Giọng đọc (khuôn `selectDongLaoVoice`): trình đọc đang là
+    /// ViPocket thì gán `selectedVoice` (persist + bỏ đệm qua didSet) và nạp sẵn; trình đọc
+    /// khác (màn Giọng dự phòng) chỉ ghi khoá giọng đã lưu, không đụng `selectedVoice` của nó.
+    func selectViPocketVoice(_ voice: ViPocketModelStore.Voice) {
+        AppLogger.shared.log("[TTSRoute] chon giong vipocket \(voice.id) (trinh doc=\(tool))")
+        guard tool == ViPocketSettings.tool else {
+            UserDefaults.standard.set(voice.id, forKey: ViPocketSettings.voiceKey)
+            return
+        }
+        guard selectedVoice != voice.id else { return }
+        selectedVoice = voice.id
+        scheduleNghiWarmUp()
     }
 
     /// Nhả runtime ViPocket khi không ai cần nữa: trình đọc không phải ViPocket và ViPocket không

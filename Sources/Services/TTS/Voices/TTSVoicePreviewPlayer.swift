@@ -30,8 +30,8 @@ final class TTSVoicePreviewPlayer {
         case ext(localPath: String, configJson: String, voiceId: String)
         /// `VttsVoice.id` (giọng có sẵn, hoặc `file:<tên file>` của giọng tự nhập).
         case vtts(voiceId: String)
-        /// Giọng cố định ViPocket (model phải đã tải).
-        case vipocket
+        /// Một giọng ViPocket v2 (model phải đã tải).
+        case vipocket(voiceId: String)
         /// Một giọng preset DongLao (`DongLaoVoiceCatalog.Voice.id`; model + giọng phải đã tải).
         case donglao(voiceId: String)
     }
@@ -139,7 +139,7 @@ final class TTSVoicePreviewPlayer {
                 )
                 return TTSPlaybackVolumeStage.apply(data, factor: TTSOfflineVolumeSettings.factor(for: .vtts)).data
             }
-        case .vipocket:
+        case .vipocket(let voiceId):
             let service = ViPocketTTSService.shared
             guard service.isAvailable else {
                 report(PreviewError.viPocketUnavailable, key: key)
@@ -148,7 +148,7 @@ final class TTSVoicePreviewPlayer {
             didPreviewViPocket = true
             operation = {
                 let data = try await service.synthesize(
-                    text: Self.sampleText, voice: ViPocketModelStore.voiceID, speed: 1.0,
+                    text: Self.sampleText, voice: voiceId, speed: 1.0,
                     boundaryKind: .paragraphEnd, priority: .demand,
                     requestID: UUID(), synthesisKey: nil
                 )

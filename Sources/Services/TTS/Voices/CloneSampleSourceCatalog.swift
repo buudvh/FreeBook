@@ -106,13 +106,15 @@ enum CloneSampleSourceCatalog {
                 )
             }
         case TTSManager.ViPocketSettings.tool:
-            return [CloneSampleSynthesizer.Option(
-                id: "vipocket", engineTitle: title, voiceName: ViPocketModelStore.voiceName,
-                detail: "Offline", isOnline: false,
-                notReadyReason: ViPocketTTSService.shared.isAvailable
-                    ? nil : "Chưa tải model ViPocket — tải ở sheet Giọng đọc rồi quay lại.",
-                kind: .vipocket
-            )]
+            return ViPocketModelStore.voices.map { voice in
+                CloneSampleSynthesizer.Option(
+                    id: "vipocket:\(voice.id)", engineTitle: title, voiceName: voice.name,
+                    detail: "Offline", isOnline: false,
+                    notReadyReason: ViPocketTTSService.shared.isAvailable
+                        ? nil : "Chưa tải model ViPocket — tải ở sheet Giọng đọc rồi quay lại.",
+                    kind: .vipocket(voiceId: voice.id)
+                )
+            }
         case TTSManager.DongLaoSettings.tool:
             let serviceReady = DongLaoTTSService.shared.isAvailable
             return (DongLaoClonedVoiceStore.voices() + DongLaoVoiceCatalog.voices).map { voice in

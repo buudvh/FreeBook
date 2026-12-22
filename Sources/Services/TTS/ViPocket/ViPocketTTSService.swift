@@ -1,9 +1,9 @@
 import Foundation
 
-/// Trình đọc **ViPocket-TTS v1 (Offline)** — `LocalTTSEngine` cho `tool == "vipocket"`.
-/// Model MB-iSTFT-VITS ~10,4M tham số, một giọng cố định, 24 kHz, đọc tiếng Việt + tiếng Anh /
-/// câu trộn (frontend chọn ngôn ngữ từng từ, homograph theo ngữ cảnh ±2 từ). Nhẹ nhất trong các
-/// trình đọc offline: fp16 1 luồng RTF 0,064 trên máy phát triển — tiếng đỡ dở hơn int8 (1.3.1378) nhưng 1,5× vẫn mất chữ nên thử fp32 (1.3.1379).
+/// Trình đọc **ViPocket-TTS v2 (Offline)** — `LocalTTSEngine` cho `tool == "vipocket"`.
+/// Model Matcha-TTS + Vocos fp16, hai giọng Ngọc Huyền / Thiền Tâm Đức song ngữ Việt–Anh
+/// trong cùng một model, 24 kHz (frontend chọn ngôn ngữ từng từ, homograph theo ngữ cảnh ±2 từ).
+/// Đo trên máy phát triển 2026-12-22: RTF ~0,10 ở 1 luồng, nặng CPU hơn v1 fp32 khoảng 1,6 lần.
 ///
 /// Cùng hợp đồng NghiTTS / VieNeu / vtts: qua `PiperSynthesisCoordinator` (4 mức ưu tiên, gộp theo
 /// `synthesisKey`, mỗi lúc một lượt), chữ qua `OfflineTTSTextPipeline` profile `.viPocket` ở tầng
@@ -11,8 +11,8 @@ import Foundation
 /// (`VieNeuTTSEngine.pauseSeconds(for:)`), WAV PCM16 mono, RTF ghi `TTSEngineRTFStore`.
 ///
 /// Tốc độ: `speed` là tốc độ **tạo tiếng** (`TTSManager.localSynthesisSpeed` trả tốc độ nghe kẹp
-/// 1,0–2,0 cho ViPocket) ⇒ `length_scale = 1/speed`; trình phát chỉ kéo phần vượt. Dưới 1,0× tạo
-/// tiếng 1× rồi trình phát kéo chậm.
+/// 1,0–2,0 cho ViPocket) ⇒ `length_scale = length mặc định giọng/speed`; trình phát chỉ kéo phần
+/// vượt. Dưới 1,0× tạo tiếng 1× rồi trình phát kéo chậm.
 final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
     static let shared = ViPocketTTSService()
 
@@ -26,13 +26,13 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
     var isAvailable: Bool { ViPocketModelStore.isInstalled }
 
     var engineStatus: String {
-        "ViPocket-TTS v1 (VITS fp32, Việt + Anh, 24 kHz, CPU 1 luồng)"
+        "ViPocket-TTS v2 (Matcha + Vocos fp16, 2 giọng Việt + Anh, 24 kHz, CPU 1 luồng)"
     }
 
     let textProfile: OfflineTTSTextProfile = .viPocket
 
     func prepare(voice: String) async throws {
-        // Mốc warm-up (khởi động / chọn trình đọc / tải xong): fp32 đã đủ mà file fp16/int8 cũ còn
+        // Mốc warm-up (khởi động / chọn trình đọc / tải xong): v2 đã đủ mà file v1 cũ còn
         // sót (vd chép máy, tải bản mới ngoài app) thì dọn luôn, không chờ lượt tải kế tiếp.
         if ViPocketModelStore.isModelFileValid {
             ViPocketModelStore.removeLegacyModel()
@@ -95,8 +95,9 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
         synthesisKey: String? = nil
     ) async throws -> (data: Data, pcmDuration: Double, queueWaitMs: Double, synthesisMs: Double) {
         let nativeSpeed = Self.clampedNativeSpeed(speed)
+        let resolvedVoice = ViPocketModelStore.resolvedVoice(id: voice)
         let effectiveKey = synthesisKey ?? Self.makeDefaultSynthesisKey(
-            text: text, speed: nativeSpeed, boundaryKind: boundaryKind
+            text: text, voice: resolvedVoice, speed: nativeSpeed, boundaryKind: boundaryKind
         )
         let payload = try await PiperSynthesisCoordinator.shared.enqueuePayload(
             priority: priority,
@@ -105,7 +106,7 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
         ) { [weak self] in
             guard let self else { throw CancellationError() }
             return try await self.executeInternalSynthesis(
-                text: text, speed: nativeSpeed, boundaryKind: boundaryKind
+                text: text, voice: resolvedVoice, speed: nativeSpeed, boundaryKind: boundaryKind
             )
         }
         return (
@@ -118,6 +119,7 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
 
     private func executeInternalSynthesis(
         text: String,
+        voice: ViPocketModelStore.Voice,
         speed: Double,
         boundaryKind: TTSBoundaryKind
     ) async throws -> PiperSynthesisPayload {
@@ -139,7 +141,7 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
         // Không `Task.detached`: detached không thừa hưởng huỷ của lượt tổng hợp nên bấm dừng /
         // tạm dừng vẫn chạy hết đoạn (nóng máy, chặn hàng đợi coordinator). Chạy thẳng trên task
         // của coordinator như vtts — `Task.checkCancellation()` giữa chunk trong engine cắt được.
-        let output = try engine.synthesize(prepared: prepared, speed: speed)
+        let output = try engine.synthesize(prepared: prepared, voice: voice, speed: speed)
         let sampleRate = ViPocketModelStore.sampleRate
         let pause = VieNeuTTSEngine.pauseSeconds(for: boundaryKind) / speed
         var samples = output.samples
@@ -153,7 +155,7 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
             text: text, synthesisMs: synthesisMs, speechSeconds: speechSeconds
         )
         Self.logChunk(
-            text: text, output: output, synthesisMs: synthesisMs,
+            text: text, voice: voice, output: output, synthesisMs: synthesisMs,
             speechSeconds: speechSeconds, speed: speed, pause: pause,
             dictionaryHits: prepared.dictionaryHits,
             japaneseEnabled: prepared.japaneseEnabled,
@@ -169,6 +171,7 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
 
     private static func logChunk(
         text: String,
+        voice: ViPocketModelStore.Voice,
         output: ViPocketEngine.Output,
         synthesisMs: Double,
         speechSeconds: Double,
@@ -181,7 +184,7 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
         let rtf = speechSeconds > 0.001
             ? String(format: "%.3f", synthesisMs / 1_000 / speechSeconds) : "—"
         let fields: [String] = [
-            "voice=\(ViPocketModelStore.voiceID)",
+            "voice=\(voice.id)",
             "chars=\(text.count)",
             "chunks=\(output.chunkCount)",
             String(format: "synthMs=%.0f", synthesisMs),
@@ -221,10 +224,11 @@ final class ViPocketTTSService: LocalTTSEngine, @unchecked Sendable {
     /// Key mặc định khuôn `auto-<digest>`, tiền tố `vipocket` ⇒ không trùng khoá engine khác.
     private static func makeDefaultSynthesisKey(
         text: String,
+        voice: ViPocketModelStore.Voice,
         speed: Double,
         boundaryKind: TTSBoundaryKind
     ) -> String {
-        let raw = "vipocket-fp32|\(ViPocketModelStore.voiceID)|\(String(format: "%.2f", speed))|\(boundaryKind.rawValue)|\(text)"
+        let raw = "vipocket-v2-fp16|\(voice.id)|\(String(format: "%.2f", speed))|\(boundaryKind.rawValue)|\(text)"
         var hash: UInt64 = 5381
         for byte in raw.utf8 {
             hash = ((hash << 5) &+ hash) &+ UInt64(byte)

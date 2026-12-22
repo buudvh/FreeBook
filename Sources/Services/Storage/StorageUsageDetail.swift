@@ -17,7 +17,7 @@ public struct StorageUsageDetail: Sendable, Codable, Identifiable {
         /// `TTS/Vtts` — giọng vtts tự nhập (`VttsImportedVoiceRepository`, 1.3.1043) + `TTS/VttsDownloads` — giọng vtts tải
         /// thêm (`VttsVoiceDownloadRepository`, 1.3.1304). Giữ tên case cũ: snapshot đã lưu giải được.
         case vttsVoices
-        /// `TTS/ViPocket` — model ViPocket fp32 tải về (một giọng cố định).
+        /// `TTS/ViPocket` — model ViPocket v2 fp16 tải về (hai giọng).
         case viPocket
         /// `TTS/DongLao` — model DongLao q8_0 + giọng preset/clone + gói decoder Core ML tải về.
         case dongLao

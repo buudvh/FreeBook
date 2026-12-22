@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2026-12-22",
   "repository": {
     "id": "raikiri1498/TangCongCacData",
     "type": "huggingface-model",
@@ -155,14 +155,14 @@
       "bundled": "nu-10 đóng sẵn trong IPA, không tải"
     },
     "vipocket": {
-      "revision": "302ec18eacb99c697885215ae3bb0fe8453bbffa",
+      "revision": "7a5180d967ed61e835e606eb2825e8742d9326d2",
       "files": [
         {
-          "path": "tts/vipocket/vipocket_tts_v1_fp32.onnx",
-          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/302ec18eacb99c697885215ae3bb0fe8453bbffa/tts/vipocket/vipocket_tts_v1_fp32.onnx",
-          "revision": "302ec18eacb99c697885215ae3bb0fe8453bbffa",
-          "sha256": "9bb64de48c9d41fbe2fbae5d1b052c0899480930e0497bd5710f362bdb052225",
-          "sizeBytes": 41953251
+          "path": "tts/vipocket/vipocket_tts_v2_fp16.onnx",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/7a5180d967ed61e835e606eb2825e8742d9326d2/tts/vipocket/vipocket_tts_v2_fp16.onnx",
+          "revision": "7a5180d967ed61e835e606eb2825e8742d9326d2",
+          "sha256": "484f5e77e934a9ed531059bd743d191cf79e35786e1bc2a8b5476d09de3236d9",
+          "sizeBytes": 46874559
         }
       ]
     },

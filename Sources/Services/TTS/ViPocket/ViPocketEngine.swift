@@ -1,14 +1,15 @@
 import Foundation
 import OnnxRuntimeBindings
 
-/// Runtime ONNX của ViPocket-TTS v1 (fp32, 40,0 MB): một `ORTSession`, **1 luồng** intra-op,
-/// tắt spinning (`session.intra_op.allow_spinning=0`) — cấu hình mát máy đã đo trên máy phát triển:
-/// fp16 RTF 0,064 ở 1 luồng (int8 0,057 nhưng anh Bửu nghe hơi dở — 1.3.1378; fp16 ổn hơn nhưng 1,5× vẫn mất chữ nên thử fp32 ở 1.3.1379, chưa đo RTF fp32); thêm luồng nhanh hơn chút nhưng tốn CPU hơn.
+/// Runtime ONNX của ViPocket-TTS v2 (Matcha-TTS + Vocos, fp16 44,7 MB, hai giọng): một
+/// `ORTSession`, **1 luồng** intra-op, tắt spinning (`session.intra_op.allow_spinning=0`) —
+/// cấu hình mát máy đã đo trên máy phát triển 2026-12-22: RTF 0,102/0,100 ở 1 luồng hai giọng,
+/// đa luồng tốn CPU hơn mà không nhanh đáng kể.
 ///
-/// Đầu vào: `input` int64 token `add_blank`, `input_lengths`, `scales`
-/// `[noise 0.667, length 1/tốc độ, noiseW 0.45]` (khuyến nghị của tác giả — **không** phải 0,8 của
-/// Piper). Đầu ra float 24 kHz. Mức gốc khoảng −23,8 LUFS nên kéo gain cố định về gần mức các
-/// trình đọc khác, ghìm đỉnh 0,95.
+/// Đầu vào: `input` int64 token `add_blank`, `input_lengths`, `sid` (0 Ngọc Huyền /
+/// 1 Thiền Tâm Đức), `scales` `[noise 0.667, length mặc định giọng/tốc độ, noiseW 0.45]`
+/// (khuyến nghị của tác giả). Đầu ra float 24 kHz, mức gốc RMS khoảng −18,3 dBFS đã gần mốc
+/// chuẩn hoá −17,8 dBFS của bước phát chung nên không kéo gain cố định như v1, chỉ ghìm đỉnh 0,95.
 final class ViPocketEngine: @unchecked Sendable {
     enum Failure: LocalizedError {
         case modelMissing
@@ -114,6 +115,7 @@ final class ViPocketEngine: @unchecked Sendable {
     /// `PiperSynthesisCoordinator` + QoS userInitiated); huỷ kiểm giữa các chunk.
     func synthesize(
         prepared: OfflineTTSTextPipeline.Prepared,
+        voice: ViPocketModelStore.Voice,
         speed: Double
     ) throws -> Output {
         try prepare()
@@ -125,7 +127,7 @@ final class ViPocketEngine: @unchecked Sendable {
         var samples: [Float] = []
         for (index, chunk) in phonemized.chunks.enumerated() {
             try Task.checkCancellation()
-            let chunkSamples = try run(session: session, tokens: chunk.tokens, speed: speed)
+            let chunkSamples = try run(session: session, tokens: chunk.tokens, voice: voice, speed: speed)
             if index > 0 {
                 // Khoảng lặng ngắn giữa chunk (frontend không cho thông tin gap).
                 samples.append(contentsOf: repeatElement(
@@ -146,7 +148,9 @@ final class ViPocketEngine: @unchecked Sendable {
         )
     }
 
-    private func run(session: ORTSession, tokens: [Int64], speed: Double) throws -> [Float] {
+    private func run(
+        session: ORTSession, tokens: [Int64], voice: ViPocketModelStore.Voice, speed: Double
+    ) throws -> [Float] {
         let inputData = tokens.withUnsafeBufferPointer { buffer in
             Data(bytes: buffer.baseAddress!, count: buffer.count * MemoryLayout<Int64>.size)
         }
@@ -163,8 +167,16 @@ final class ViPocketEngine: @unchecked Sendable {
         let lengthTensor = try ORTValue(
             tensorData: lengthBuffer, elementType: .int64, shape: [1]
         )
+        var speakerValue = voice.speakerID
+        let speakerBuffer = NSMutableData(
+            bytes: &speakerValue, length: MemoryLayout<Int64>.size
+        )
+        let speakerTensor = try ORTValue(
+            tensorData: speakerBuffer, elementType: .int64, shape: [1]
+        )
         let clampedSpeed = min(2.0, max(0.5, speed.isFinite && speed > 0 ? speed : 1))
-        let scales: [Float] = [0.667, Float(1 / clampedSpeed), 0.45]
+        // Length mặc định riêng từng giọng (Ngọc Huyền 1,00 / Thiền Tâm Đức 0,85) chia tốc độ nghe.
+        let scales: [Float] = [0.667, Float(voice.defaultLengthScale / clampedSpeed), 0.45]
         let scalesData = scales.withUnsafeBufferPointer { buffer in
             Data(bytes: buffer.baseAddress!, count: buffer.count * MemoryLayout<Float>.size)
         }
@@ -177,6 +189,7 @@ final class ViPocketEngine: @unchecked Sendable {
             withInputs: [
                 "input": inputTensor,
                 "input_lengths": lengthTensor,
+                "sid": speakerTensor,
                 "scales": scalesTensor
             ],
             outputNames: ["output"],
@@ -184,6 +197,7 @@ final class ViPocketEngine: @unchecked Sendable {
         )
         _ = inputBuffer
         _ = lengthBuffer
+        _ = speakerBuffer
         _ = scalesBuffer
         guard let value = outputs["output"] else { throw Failure.emptyOutput }
         let data = try value.tensorData() as Data
@@ -206,12 +220,11 @@ final class ViPocketEngine: @unchecked Sendable {
         return Array(samples[start..<end])
     }
 
-    /// Mức gốc −23,8 LUFS ⇒ kéo +7 dB cố định, ghìm đỉnh 0,95 (không nén động học).
+    /// Mức gốc v2 RMS khoảng −18,3 dBFS, bước phát chung chuẩn hoá về −17,8 dBFS;
+    /// ở đây chỉ ghìm đỉnh 0,95 (đỉnh mẫu Thiền Tâm Đức chạm 0,98–1,00).
     private static func normalizeLevel(_ samples: inout [Float]) {
-        let gain: Float = 2.24
         var peak: Float = 0
         for index in samples.indices {
-            samples[index] *= gain
             peak = max(peak, abs(samples[index]))
         }
         guard peak > 0.95 else { return }

@@ -74,7 +74,7 @@ enum CloneSampleSynthesizer {
             case vieneuNano(voiceId: String)
             case vieneuTurbo(voiceId: String)
             case vtts(voiceId: String)
-            case vipocket
+            case vipocket(voiceId: String)
             case donglao(voiceId: String)
         }
 
@@ -264,9 +264,9 @@ enum CloneSampleSynthesizer {
                 text: text, voice: voiceId, speed: 1.0, boundaryKind: .paragraphEnd,
                 priority: .demand, requestID: UUID(), synthesisKey: nil
             ))
-        case .vipocket:
+        case .vipocket(let voiceId):
             return try decode(try await ViPocketTTSService.shared.synthesize(
-                text: text, voice: ViPocketModelStore.voiceID, speed: 1.0, boundaryKind: .paragraphEnd,
+                text: text, voice: voiceId, speed: 1.0, boundaryKind: .paragraphEnd,
                 priority: .demand, requestID: UUID(), synthesisKey: nil
             ))
         case .donglao(let voiceId):

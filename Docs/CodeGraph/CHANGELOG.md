@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1408] - 2026-12-22
+
+### feat: nâng cấp ViPocket v2 hai giọng Ngọc Huyền / Thiền Tâm Đức
+
+- Model Matcha-TTS + Vocos fp16 44,7 MB thay v1 fp32, hai giọng trong một model song ngữ Việt-Anh: Ngọc Huyền (sid 0, length mặc định 1,00) và Thiền Tâm Đức (sid 1, length 0,85); sheet giọng ViPocket thành hai giọng, nghe thử/tạo mẫu clone/giọng dự phòng/giọng riêng theo truyện theo từng giọng, id giọng v1 cũ hợp lệ hoá về Ngọc Huyền.
+- Model ở `tts/vipocket/vipocket_tts_v2_fp16.onnx` của kho dữ liệu app, revision ghim + SHA-256 + kích thước trong `data-urls.json` nhóm `tts.vipocket`; máy đã tải v1 tải v2, kiểm SHA xong tự xoá file v1 fp32/fp16/int8 cũ, từ điển/cài đặt giữ nguyên.
+- Phonemizer cập nhật frontend v2.1.3 (`vipocket-phonemizer v0.4.0`), golden khớp; khoá tổng hợp tiền tố `vipocket-v2-fp16` kèm id giọng để không dùng lại tiếng đệm v1; mức gốc RMS ~−18,3 dBFS nên bỏ gain cố định của v1, chỉ ghìm đỉnh, bước phát chung chuẩn hoá −17,8 dBFS.
+- Đo trên máy phát triển 2026-12-22: RTF ~0,10 ở 1 luồng (nặng CPU hơn v1 fp32 ~1,6 lần, đa luồng không đáng), Whisper nghe lại đủ nội dung 1,0×/1,25×/1,5× cả hai giọng. Chưa đo nhiệt/chất giọng trên iPhone thật — chờ anh Bửu test.
+
 ## [1.3.1407] - 2026-12-22
 
 ### feat: Lọc name local thêm địa danh / tổ chức bằng model nhận tên (Core ML, tắt mặc định)

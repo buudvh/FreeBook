@@ -1,52 +1,65 @@
 import SwiftUI
 
-/// Danh sách giọng của sheet chọn giọng **ViPocket Việt–Anh** — một giọng cố định duy nhất, hàng
-/// dùng chung `TTSVoiceListRow` như NghiTTS / vtts / Siri (nút tròn 36 pt bên trái, badge Nhẹ,
-/// ✓ giọng đang chọn, 🗑 cuối hàng khi đã tải, hàng kính `glassSheetRows`, ô tìm lọc theo tên).
+/// Danh sách giọng của sheet chọn giọng **ViPocket Việt–Anh** — hai giọng v2 Ngọc Huyền /
+/// Thiền Tâm Đức trong một model, hàng dùng chung `TTSVoiceListRow` như NghiTTS / vtts / Siri
+/// (nút tròn 36 pt bên trái, badge Nhẹ, ✓ giọng đang chọn, 🗑 cuối hàng khi đã tải, hàng kính
+/// `glassSheetRows`, ô tìm lọc theo tên).
 ///
-/// - Chưa tải ⇒ ⬇ tải model fp32 (~40,0 MB + `sea_g2p.bin` dùng chung với VieNeu nếu máy chưa có)
+/// - Chưa tải ⇒ ⬇ tải model v2 fp16 (~44,7 MB + `sea_g2p.bin` dùng chung với VieNeu nếu máy chưa có)
 ///   qua `ModelDownloadCenter`; thân hàng mờ, không chọn được.
 /// - Đang tải ⇒ ■ kèm tiến độ theo byte trên hàng, bấm = huỷ tải.
-/// - Đã tải ⇒ ▶ thử giọng (`TTSVoicePreviewPlayer`, bấm nữa = dừng), dòng phụ dung lượng, 🗑 cuối hàng + nhấn giữ
-///   "Xoá giọng" theo chuẩn chung (hỏi lại; không xoá `sea_g2p.bin` vì VieNeu dùng chung); đang tải / chưa tải khoá kèm lý do.
+/// - Đã tải ⇒ chạm hàng chọn giọng (`selectViPocketVoice`, khuôn DongLao), ▶ thử giọng
+///   (`TTSVoicePreviewPlayer`, bấm nữa = dừng), dòng phụ dung lượng, 🗑 cuối hàng + nhấn giữ
+///   "Xoá giọng" theo chuẩn chung (hỏi lại; xoá cả model hai giọng, không xoá `sea_g2p.bin`
+///   vì VieNeu dùng chung); đang tải / chưa tải khoá kèm lý do.
 struct ViPocketVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
 
     @ObservedObject private var downloads = ModelDownloadCenter.shared
     @State private var isInstalled = ViPocketModelStore.isInstalled
+    @State private var selectedID = ViPocketModelStore.storedVoice.id
     @State private var showingDeleteConfirmation = false
 
     private var entry: ModelDownloadCenter.Entry? {
         downloads.entry(id: ModelDownloadCenter.Target.viPocketModel)
     }
 
-    private var previewKey: String { "vipocket:\(ViPocketModelStore.voiceID)" }
+    private func previewKey(_ voice: ViPocketModelStore.Voice) -> String {
+        "vipocket:\(voice.id)"
+    }
 
     var body: some View {
         let normalized = VoiceNameSearch.normalize(query)
-        let matches = VoiceNameSearch.matches(ViPocketModelStore.voiceName, normalizedQuery: normalized)
+        let visible = ViPocketModelStore.voices.filter {
+            VoiceNameSearch.matches($0.name, normalizedQuery: normalized)
+        }
         List {
             Group {
-                if matches {
-                    Section("Giọng trên máy") {
-                        row
-                    }
-                } else {
+                if visible.isEmpty {
                     TTSVoiceNoMatchSection(query: query)
+                } else {
+                    Section("Giọng trên máy") {
+                        ForEach(visible) { voice in
+                            row(voice)
+                        }
+                    }
                 }
             }
             .glassSheetRows()
         }
-        .onAppear { isInstalled = ViPocketModelStore.isInstalled }
+        .onAppear {
+            isInstalled = ViPocketModelStore.isInstalled
+            selectedID = ViPocketModelStore.storedVoice.id
+        }
         .onDisappear { TTSVoicePreviewPlayer.shared.finishSession() }
         .onChange(of: downloads.isBusy) { _, _ in
             isInstalled = ViPocketModelStore.isInstalled
         }
         .ttsVoiceDeleteConfirmation(
-            name: ViPocketModelStore.voiceName,
+            name: "ViPocket",
             isPresented: $showingDeleteConfirmation,
-            message: "Xoá file model ViPocket (40,0 MB) khỏi máy. Bộ phiên âm dùng chung với "
+            message: "Xoá file model ViPocket (44,7 MB, cả hai giọng) khỏi máy. Bộ phiên âm dùng chung với "
                 + "VieNeu vẫn giữ; tải lại bằng nút ⬇ của giọng.",
             onDelete: { commitDeletion() }
         )
@@ -55,7 +68,7 @@ struct ViPocketVoicePickerList: View {
     // MARK: - Hàng
 
     @ViewBuilder
-    private var row: some View {
+    private func row(_ voice: ViPocketModelStore.Voice) -> some View {
         let isDownloading = entry?.state.isRunning ?? false
         let deleteState: TTSVoiceDeleteButton.State = isDownloading
             ? .locked(reason: "đang tải")
@@ -63,31 +76,33 @@ struct ViPocketVoicePickerList: View {
                 ? .enabled { showingDeleteConfirmation = true }
                 : .locked(reason: "chưa tải giọng này"))
         TTSVoiceListRow(
-            name: ViPocketModelStore.voiceName,
-            detail: detailText,
+            name: voice.name,
+            detail: detailText(voice),
             progress: isDownloading ? entry.map { Self.progress(of: $0) } : nil,
             isReady: isInstalled,
-            isSelected: true,
-            primary: primary(isDownloading: isDownloading),
+            isSelected: selectedID == voice.id,
+            primary: primary(voice, isDownloading: isDownloading),
             badge: .light,
-            onPrimary: { primaryTapped(isDownloading: isDownloading) },
-            onSelect: {},
+            onPrimary: { primaryTapped(voice, isDownloading: isDownloading) },
+            onSelect: { select(voice) },
             deleteState: deleteState
         )
         .contextMenu { TTSVoiceDeleteButton.MenuItem(state: deleteState) }
     }
 
-    private func primary(isDownloading: Bool) -> TTSVoiceListRow.Primary {
+    private func primary(
+        _ voice: ViPocketModelStore.Voice, isDownloading: Bool
+    ) -> TTSVoiceListRow.Primary {
         if isDownloading { return .downloading }
         guard isInstalled else { return .download }
-        return TTSVoicePreviewPlayer.shared.isActive(previewKey) ? .stop : .play
+        return TTSVoicePreviewPlayer.shared.isActive(previewKey(voice)) ? .stop : .play
     }
 
-    private var detailText: String {
+    private func detailText(_ voice: ViPocketModelStore.Voice) -> String {
         if let entry, case .failed(let message) = entry.state, !isInstalled {
             return "Tải lỗi: \(message)"
         }
-        if isInstalled { return "40,0 MB · Việt + Anh · 24 kHz" }
+        if isInstalled { return "\(voice.detail) · 44,7 MB · 24 kHz" }
         let missingMB = Double(ViPocketModelStore.missingByteCount) / 1_048_576
         return String(format: "chưa tải · cần tải khoảng %.1f MB", missingMB)
     }
@@ -106,7 +121,7 @@ struct ViPocketVoicePickerList: View {
     // MARK: - Hành động
 
     /// Nút tròn: đang tải ⇒ huỷ tải; chưa tải ⇒ tải; đã tải ⇒ thử / dừng thử giọng.
-    private func primaryTapped(isDownloading: Bool) {
+    private func primaryTapped(_ voice: ViPocketModelStore.Voice, isDownloading: Bool) {
         if isDownloading {
             downloads.cancel(id: ModelDownloadCenter.Target.viPocketModel)
             return
@@ -115,13 +130,19 @@ struct ViPocketVoicePickerList: View {
             downloads.startViPocketModel()
             return
         }
-        TTSVoicePreviewToggle.toggle(key: previewKey, request: .vipocket)
+        TTSVoicePreviewToggle.toggle(
+            key: previewKey(voice), request: .vipocket(voiceId: voice.id)
+        )
+    }
+
+    private func select(_ voice: ViPocketModelStore.Voice) {
+        guard isInstalled, selectedID != voice.id else { return }
+        selectedID = voice.id
+        TTSManager.shared.selectViPocketVoice(voice)
     }
 
     private func commitDeletion() {
-        if TTSVoicePreviewPlayer.shared.isActive(previewKey) {
-            TTSVoicePreviewPlayer.shared.stop()
-        }
+        TTSVoicePreviewPlayer.shared.stop()
         // Đang đọc bằng ViPocket (trình đọc chính hoặc giọng dự phòng của trình đọc online) thì dừng
         // phiên trước: xoá model dưới chân phiên đang chạy là đoạn kế lỗi từng đoạn. Xoá xong bỏ
         // tiếng đệm đã tổng hợp — không phát lại tiếng của model vừa xoá.
@@ -138,9 +159,9 @@ struct ViPocketVoicePickerList: View {
                 try ViPocketModelStore.deleteModel()
                 isInstalled = ViPocketModelStore.isInstalled
                 TTSManager.shared.clearPrefetchCache()
-                TTSVoiceDeleteButton.toastDeleted(ViPocketModelStore.voiceName)
+                TTSVoiceDeleteButton.toastDeleted("ViPocket")
             } catch {
-                TTSVoiceDeleteButton.toastDeleteFailed(ViPocketModelStore.voiceName, error)
+                TTSVoiceDeleteButton.toastDeleteFailed("ViPocket", error)
             }
         }
     }

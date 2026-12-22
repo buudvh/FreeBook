@@ -99,7 +99,7 @@ enum TTSOnlineFallbackSettings {
         case .vipocket:
             let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.viPocketTool)
             let dictionary = ViPocketPhoneticDictionary.isEnabled
-            return "vipocket|\(ViPocketModelStore.voiceID)|\(speed)|\(japanese)|\(dictionary)"
+            return "vipocket|\(ViPocketModelStore.storedVoice.id)|\(speed)|\(japanese)|\(dictionary)"
         case .donglao:
             let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.dongLaoTool)
             let dictionary = DongLaoPhoneticDictionary.isEnabled

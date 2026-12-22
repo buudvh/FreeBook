@@ -1,37 +1,80 @@
 import Foundation
 
-/// Kho file của trình đọc **ViPocket-TTS v1** (MB-iSTFT-VITS ~10,4M tham số, một giọng cố định, 24 kHz).
+/// Kho file của trình đọc **ViPocket-TTS v2** (Matcha-TTS + Vocos, hai giọng song ngữ
+/// Việt–Anh trong một model fp16 44,7 MB, 24 kHz; nâng cấp từ v1 MB-iSTFT-VITS một giọng
+/// fp32 — anh Bửu duyệt 2026-12-22 sau mẫu nghe thử).
 ///
-/// Bố cục: `Application Support/FreeBook/TTS/ViPocket/vipocket_tts_v1_fp32.onnx` (41.953.251 byte).
+/// Bố cục: `Application Support/FreeBook/TTS/ViPocket/vipocket_tts_v2_fp16.onnx`.
 /// Tách thư mục riêng như VieNeu để `ModelStore.getLocalVoiceIDs()` của Piper không nhận nhầm file
 /// `.onnx` này thành một giọng NghiTTS. Bộ phiên âm `sea_g2p.bin` **dùng chung** với VieNeu
 /// (`VieNeuModelStore`, thư mục `Assets/`) — không tải bản thứ hai 62,8 MB.
 ///
 /// ## Nguồn tải — kho dữ liệu app
-/// Quy ước 1.3.1256: dữ liệu tải về nằm ở kho `raikiri1498/TangCongCacData`. Model fp32 đã chép
-/// vào `tts/vipocket/` của kho đó (1.3.1380, gộp ViPocket vào main theo anh Bửu), ghim commit kho
-/// dưới đây, kiểm kích thước + SHA-256 trước khi nhận. File gốc lấy từ `mahpaoh/ViPocket-TTS-v1`
-/// tại commit `5f68276d` — SHA-256 khớp cả hai kho.
+/// Quy ước 1.3.1256 + rule json 2026-12-21: URL/revision/SHA-256/kích thước nằm ở
+/// `Sources/Resources/data-urls.json` (nhóm `tts.vipocket`), code đọc qua `AppDataManifest`.
+/// Model gốc `mahpaoh/ViPocket-TTS-v2` revision `e8e6cc84`, chép vào `tts/vipocket/` của kho
+/// `raikiri1498/TangCongCacData`. File v1 fp32/fp16/int8 cũ xoá sau khi v2 tải + kiểm SHA xong.
 enum ViPocketModelStore {
     /// `TTSManager.tool` của trình đọc này.
     static let tool = "vipocket"
-    /// Giọng duy nhất của model — giá trị `selectedVoice` / khoá giọng dự phòng.
-    static let voiceID = "vipocket-v1"
-    static let voiceName = "ViPocket"
     static let sampleRate = 24_000
 
-    static let modelFileName = "vipocket_tts_v1_fp32.onnx"
-    /// Bản cũ: int8 của 1.3.1377 (anh Bửu nghe hơi dở) và fp16 của 1.3.1378 (ổn hơn int8 nhưng
-    /// 1,5× vẫn mất chữ nên thử fp32 ở 1.3.1379); file cũ xoá sau khi tải bản mới.
-    static let legacyModelFileNames = ["vipocket_tts_v1_fp16.onnx", "vipocket_tts_v1_int8_fp16.onnx"]
-    /// Kích thước đúng của file fp32 ở commit ghim (đo trên file thật + đối chiếu SHA-256 kho dữ liệu app 2026-12-19).
-    static let modelByteCount: Int64 = 41_953_251
-    static let modelSHA256 = "9bb64de48c9d41fbe2fbae5d1b052c0899480930e0497bd5710f362bdb052225"
-    /// Commit ghim của kho dữ liệu app `raikiri1498/TangCongCacData` (2026-12-19).
+    /// Một giọng của model v2: `sid` đưa vào model + `length_scale` mặc định của tác giả
+    /// (tốc độ người dùng chia vào length này, không thay thế nó).
+    struct Voice: Identifiable, Sendable {
+        let id: String
+        let name: String
+        let detail: String
+        let speakerID: Int64
+        let defaultLengthScale: Double
+    }
+
+    static let voices: [Voice] = [
+        Voice(
+            id: "ngoc-huyen", name: "Ngọc Huyền", detail: "Nữ · Việt + Anh",
+            speakerID: 0, defaultLengthScale: 1.0
+        ),
+        Voice(
+            id: "thien-tam-duc", name: "Thiền Tâm Đức", detail: "Nam · Việt + Anh",
+            speakerID: 1, defaultLengthScale: 0.85
+        )
+    ]
+
+    static let defaultVoice = voices[0]
+
+    /// Hợp lệ hoá id giọng đã lưu: id v2 giữ nguyên; id v1 (`vipocket-v1`) và id lạ/rỗng
+    /// về giọng mặc định Ngọc Huyền — chuyển đổi v1 ⇒ v2 không mất lựa chọn/cài đặt.
+    static func resolvedVoice(id: String?) -> Voice {
+        voices.first { $0.id == id } ?? defaultVoice
+    }
+
+    /// Giọng đã lưu của trình đọc (khoá `vipocketVoice`, chung trình đọc chính + dự phòng).
+    static var storedVoice: Voice {
+        resolvedVoice(id: UserDefaults.standard.string(forKey: "vipocketVoice"))
+    }
+
+    static let modelFileName = "vipocket_tts_v2_fp16.onnx"
+    /// Bản cũ: v1 fp32 (tới 1.3.1407), fp16 của 1.3.1378, int8 của 1.3.1377;
+    /// file cũ xoá sau khi tải v2 xong.
+    static let legacyModelFileNames = [
+        "vipocket_tts_v1_fp32.onnx",
+        "vipocket_tts_v1_fp16.onnx",
+        "vipocket_tts_v1_int8_fp16.onnx"
+    ]
+    /// Kích thước + SHA-256 ghim trong `data-urls.json` (rule 2026-12-21).
+    static var modelByteCount: Int64 {
+        AppDataManifest.fileInt64(["tts", "vipocket"], named: modelFileName, key: "sizeBytes") ?? 0
+    }
+    static var modelSHA256: String {
+        AppDataManifest.fileString(["tts", "vipocket"], named: modelFileName, key: "sha256") ?? ""
+    }
+    /// Commit ghim của kho dữ liệu app `raikiri1498/TangCongCacData` (trong `data-urls.json`).
     static var dataRevision: String { AppDataManifest.revision(["tts", "vipocket"]) }
 
     static var modelDownloadURL: URL? {
-        AppDataRepository.url(path: "tts/vipocket/\(modelFileName)", revision: dataRevision)
+        AppDataManifest.fileString(["tts", "vipocket"], named: modelFileName, key: "url")
+            .flatMap(URL.init(string:))
+            ?? AppDataRepository.url(path: "tts/vipocket/\(modelFileName)", revision: dataRevision)
     }
 
     /// Thư mục `FreeBook/TTS/ViPocket/` — tạo nếu chưa có.
@@ -65,7 +108,7 @@ enum ViPocketModelStore {
         return Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? -1)
     }
 
-    /// Model fp32 trên đĩa **đúng kích thước ghim** chưa. File sai kích thước (tải dở, chép hỏng) coi như
+    /// Model v2 trên đĩa **đúng kích thước ghim** chưa. File sai kích thước (tải dở, chép hỏng) coi như
     /// chưa có ⇒ đường tải tải lại thay vì kẹt "đã có file" mà không đọc được.
     static var isModelFileValid: Bool { byteCount(of: try? modelURL()) == modelByteCount }
 
@@ -84,7 +127,7 @@ enum ViPocketModelStore {
         (needsModelDownload ? modelByteCount : 0) + (needsG2PDownload ? g2pByteCount : 0)
     }
 
-    /// Xoá model ViPocket (cả bản fp16/int8 cũ nếu còn). **Không** xoá `sea_g2p.bin` — VieNeu còn dùng chung.
+    /// Xoá model ViPocket (cả bản v1 cũ nếu còn). **Không** xoá `sea_g2p.bin` — VieNeu còn dùng chung.
     static func deleteModel() throws {
         for name in [modelFileName] + legacyModelFileNames {
             let url = try directoryURL().appendingPathComponent(name)
@@ -94,7 +137,7 @@ enum ViPocketModelStore {
         }
     }
 
-    /// Dọn file fp16/int8 cũ sau khi bản fp32 đã tải + kiểm SHA-256 xong. Xoá hỏng không
+    /// Dọn file v1 cũ sau khi bản v2 đã tải + kiểm SHA-256 xong. Xoá hỏng không
     /// chặn việc đọc (chỉ tốn dung lượng) nên nuốt lỗi, ghi log.
     static func removeLegacyModel() {
         for name in legacyModelFileNames {
@@ -102,7 +145,7 @@ enum ViPocketModelStore {
                   FileManager.default.fileExists(atPath: url.path) else { continue }
             do {
                 try FileManager.default.removeItem(at: url)
-                AppLogger.shared.log("🧹 [ViPocket] Đã xoá model cũ \(name) sau khi tải fp32")
+                AppLogger.shared.log("🧹 [ViPocket] Đã xoá model cũ \(name) sau khi tải v2")
             } catch {
                 AppLogger.shared.log("❌ [ViPocket] Xoá model cũ \(name) hỏng: \(error.localizedDescription)")
             }

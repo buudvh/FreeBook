@@ -37,4 +37,24 @@ enum AppDataManifest {
     static func url(_ path: [String]) -> URL? {
         string(path).flatMap(URL.init(string:))
     }
+
+    /// Mục file trong mảng `files` của một nhóm dữ liệu, tra theo đuôi đường dẫn
+    /// (ví dụ nhóm `["tts", "vipocket"]`, file `vipocket_tts_v2_fp16.onnx`).
+    static func file(_ path: [String], named name: String) -> [String: Any]? {
+        var current: Any = root
+        for key in path {
+            guard let dict = current as? [String: Any], let next = dict[key] else { return nil }
+            current = next
+        }
+        let files = (current as? [String: Any])?["files"] as? [[String: Any]] ?? []
+        return files.first { ($0["path"] as? String)?.hasSuffix("/" + name) == true }
+    }
+
+    static func fileString(_ path: [String], named name: String, key: String) -> String? {
+        file(path, named: name)?[key] as? String
+    }
+
+    static func fileInt64(_ path: [String], named name: String, key: String) -> Int64? {
+        (file(path, named: name)?[key] as? NSNumber)?.int64Value
+    }
 }
