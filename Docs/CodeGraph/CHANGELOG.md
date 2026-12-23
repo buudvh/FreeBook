@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1414] - 2026-12-23
+
+### chore: thêm skill extension_helper vào .claude/skills
+
+- Chép nguyên văn `.agents/skills/extension_helper/SKILL.md` sang `.claude/skills/extension_helper/` để Claude Code tự nạp skill viết / sửa tiện ích JavaScript (trước đó chỉ có ở thư mục `.agents/`). Bản trong `.agents/` giữ nguyên; sửa mẫu tiện ích thì sửa cả hai bản. Không đổi code app.
+
 ## [1.3.1413] - 2026-12-23
 
 ### fix: chuyển truyện mất nguồn chỉ báo thành công khi truyện đã ở nguồn mới, có danh sách kết quả ở hub
