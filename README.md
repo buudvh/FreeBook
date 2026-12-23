@@ -230,9 +230,8 @@ Hai thư mục nằm ngoài `Application Support`:
 Đọc trước khi sửa code:
 
 1. [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md): tổng quan kiến trúc, bất biến và các bẫy đã biết.
-2. [`.agents/AGENTS.md`](.agents/AGENTS.md): quy trình làm việc bắt buộc.
-3. [`Docs/CodeGraph/rules.md`](Docs/CodeGraph/rules.md): quy chuẩn kỹ thuật, thẩm quyền cao nhất.
-4. [`Docs/CodeGraph/CHANGELOG.md`](Docs/CodeGraph/CHANGELOG.md): lịch sử thay đổi `[1.3.NNN]`. Tiêu đề entry trùng subject commit, và bản đầu tiên là số phiên bản của lượt build kế.
+2. [`Docs/CodeGraph/rules.md`](Docs/CodeGraph/rules.md): quy chuẩn kỹ thuật chung, thẩm quyền cao nhất; quy chuẩn riêng từng phân hệ ở [`Docs/CodeGraph/rules/`](Docs/CodeGraph/rules).
+3. [`Docs/CodeGraph/CHANGELOG.md`](Docs/CodeGraph/CHANGELOG.md): lịch sử thay đổi `[1.3.NNN]`. Tiêu đề entry trùng subject commit, và bản đầu tiên là số phiên bản của lượt build kế.
 
 Công cụ kiểm tra chạy được trên mọi nền tảng:
 

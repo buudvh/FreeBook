@@ -9,6 +9,8 @@ paths:
 # TTS
 
 > Tách từ `AGENTS.md` (1.3.959). Claude Code tự nạp file này khi đọc / sửa file khớp `paths`; agent khác phải tự đọc trước khi sửa phân hệ này.
+>
+> **Quy chuẩn bắt buộc kèm theo**: `Docs/CodeGraph/rules/tts-playback.md`, `Docs/CodeGraph/rules/tts-transliteration.md` — `grep -n "^## "` rồi đọc mục khớp phần sắp sửa.
 
 `vieneu` (`tts-vieneu.md`) và `vtts` (`tts-vtts.md`; `isLocalEngine` / `isExtensionTool` đều nhắc `"vtts"` — sửa một hàm thì sửa cả cặp; nhánh vtts còn ở `TTSManager.swift` (`localPlaybackRate`, `loadParamsForCurrentTool`, `persist*`, `resetPrefetchSettings`), `TTSManager+LiveSpeed`, fingerprint `TTSSettingsSnapshot`, `PhoneticDictionaryWriter.Destination`, `TTSOnlineFallbackSettings.Engine.vtts`, `BackupPaths.ttsDictionaryFiles` — sửa những chỗ đó thì đọc `tts-vtts.md`) là engine **local** đi chung đường của `nghitts` (`isLocalEngine`, `localEngine`).
 

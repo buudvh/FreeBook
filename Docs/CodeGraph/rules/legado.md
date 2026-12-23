@@ -1,0 +1,16 @@
+# Quy chuẩn: Nguồn Legado
+
+> Tách nguyên văn từ `rules.md` (1.3.1416), thẩm quyền ngang `rules.md`. File dài: `grep -n "^## "` rồi chỉ đọc mục khớp việc đang làm.
+
+## Nguồn Legado (1.3.562–1.3.572)
+
+Nguồn truyện JSON kiểu Legado là loại nguồn thứ hai, chạy song song tiện ích JS. Engine **viết mới theo đặc tả** (clean-room): hành vi lấy từ `Docs/Specs/legado-source-spec.md` (§0–§7) + `legado-source-spec-part2.md` (§8–§15), **không** từ mã nguồn Legado/Yuedu/nhánh `legado_source` (giấy phép GPL/MPL) — agent sửa engine chỉ được đọc spec, tài liệu trợ giúp được phép và dữ liệu nguồn thật; comment không trích file/dòng của mã gốc.
+
+* **Mọi lời gọi runtime đi qua `SourceRuntime`** (`Sources/Services/Extensions/SourceRuntime*.swift`) — không gọi thẳng `ExtensionManager.shared.search/detail/page/toc/chap/genre/home/executeCustomScript/comicPages/videoServers/videoTrack` ở call site mới. Facade giữ nguyên nhãn tham số của `ExtensionManager`; tiện ích JS được chuyển nguyên tham số.
+* **Nhận diện nguồn Legado theo `Extension.type` họ `legado*`** (`LegadoSourceIdentity`/`LegadoSourcePolicy`), không theo tiền tố `packageId`. `packageId = "legado_" + sha256(bookSourceUrl đã trim).prefix(16)` là **đóng băng** (bookId chứa nó). Mỗi nguồn là `extensions/<packageId>/{source.json (nguyên văn), plugin.json (sinh tự động)}`; thiếu `plugin.json` thì audit gỡ bản ghi.
+* **URL nguồn Legado không đi qua `JSExecutor.cleanAndResolveUrl`** (khối option `,{…}` sẽ bị phá).
+* **Engine chạy trên thread riêng**, `java.ajax/get/post` đồng bộ với script ⇒ không bao giờ chạy trên main; chờ UI (trình duyệt, mã xác minh) qua event center `LegadoPresentationEventCenter` và chờ **ngoài main**.
+* **`SourceRuntimeContext.isInteractive` chỉ bật cho lời gọi một nguồn do người dùng bấm** (mở trang chi tiết, chương/ảnh/video đang mở, Khám phá, Gỡ lỗi từng bước, đăng nhập). Tìm mọi nguồn, tải trước, tải truyện, TTS nền, kiểm chương mới, kiểm tra hàng loạt, bộ nghiệm thu **không** bật — engine không được bật màn hình khi không có người dùng.
+* **Thông tin đăng nhập chỉ nằm ở Keychain** (dự phòng: tệp được bảo vệ `.legado_login/` khi Keychain lỗi), khoá theo `bookSourceUrl`; không log, không sao lưu; xoá nguồn ⇒ xoá luôn. Backup `legado_state/` chỉ gồm sidecar truyện + biến/giá trị/cache nguồn, **không** cookie.
+* **Tìm mọi nguồn**: nguồn Legado chỉ khi đang bật + loại hỗ trợ + có rule tìm, qua cửa sổ trượt tối đa 8 (`LegadoSearchScheduler`); tiện ích JS song song không giới hạn khi TTS không phát. **TTS đang phát ⇒ chừa thread cho TTS** (1.3.671): script JS chạy đồng bộ, chặn thread của cooperative pool (≈ số lõi) suốt lúc `fetch`, mà TTS từ xa (actor worker/coordinator, `URLSession` async) cần chính pool đó ⇒ nguồn JS đi cửa sổ trượt `SearchTTSThreadReservePolicy` = `số lõi − 1 − (lời gọi JS khác đang chạy, JSExecutionTelemetry.inFlightCount)`, tối thiểu 1, tính lại mỗi khi một nguồn xong. Đừng gỡ giới hạn này khi chưa đưa JS ra khỏi pool. Actor mặc định (`BookDownloadWorker`, `ExtTTSRuntime`) **cũng** chạy trên pool — "nằm trong actor" không có nghĩa là không chặn pool.
+* **Media Legado không đi qua pipeline text** (giống tiện ích JS): tranh/video lấy qua `SourceRuntime.comicPages/videoServers/videoTrack`.

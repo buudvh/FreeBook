@@ -122,7 +122,7 @@ Trước khi commit bất kỳ thay đổi nào, bắt buộc phải vượt qua
 3. **Cập nhật `CHANGELOG.md`**:
    - Thêm entry phiên bản mới `[1.3.NNN] - YYYY-MM-DD` (tăng `NNN` lên 1 đơn vị so với bản gần nhất).
    - Tiêu đề entry phải **trùng khớp với subject của git commit**.
-   - Nếu `CHANGELOG.md` vượt quá ~30 entry, đẩy các entry cũ nhất sang `CHANGELOG.archive.md` để giữ file chính gọn.
+   - Chạy `python Scripts/archive_changelog.py`: quá 15 entry thì tự dời phần cũ sang `CHANGELOG.archive.md`, giữ 10 entry mới nhất.
 
 4. **Xác thực đọc-chỉ (Read-only)**:
    ```bash

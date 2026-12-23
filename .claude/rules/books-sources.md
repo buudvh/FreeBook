@@ -11,6 +11,8 @@ paths:
 # Mở lại mục gần nhất, Đổi nguồn, Gắn lại nguồn
 
 > Tách từ `AGENTS.md` (1.3.959). Claude Code tự nạp file này khi đọc / sửa file khớp `paths`; agent khác phải tự đọc trước khi sửa phân hệ này.
+>
+> **Quy chuẩn bắt buộc kèm theo**: `Docs/CodeGraph/rules/books.md` — `grep -n "^## "` rồi đọc mục khớp phần sắp sửa.
 
 - **Mở lại mục đọc/xem gần nhất khi khởi động** (1.3.716, đổi phạm vi 1.3.718; Cài đặt › Đọc & Nghe, mặc định bật): `BookContentDestination.onAppear` đưa `bookId` lên đầu danh sách mở gần nhất của `ReaderSessionRestoreStore` (20 mục; **không** dựa `Book.lastReadDate` vì thêm/bỏ kệ, chọn chương ở Chi tiết cũng đẩy nó). Lần mở app sau `ShelfView+LaunchRestore` mở mục đầu tiên còn trên máy, ở Kệ/Lịch sử, không phải NSFW (`RepositoryFilterPolicy.isNsfwBook`) như bấm trên Kệ (danh sách trống — lần đầu sau khi cài — thì dự phòng (1.3.720) theo truyện `isHistory` xếp `lastReadDate`) (vị trí `nil` ⇒ tiến độ đã lưu); bỏ qua khi đổi nguồn dở hoặc lần mở lại trước chết trong 10 s (chống vòng lặp crash). Phim mở lại dừng sẵn, TTS không tự phát. Lối mở màn đọc mới phải đi qua router thì mới được ghi vào danh sách.
 

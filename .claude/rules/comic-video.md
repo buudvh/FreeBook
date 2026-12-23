@@ -17,6 +17,8 @@ paths:
 # Comic & Video (1.3.531)
 
 > Tách từ `AGENTS.md` (1.3.959). Claude Code tự nạp file này khi đọc / sửa file khớp `paths`; agent khác phải tự đọc trước khi sửa phân hệ này.
+>
+> **Quy chuẩn bắt buộc kèm theo**: `Docs/CodeGraph/rules/video.md` — `grep -n "^## "` rồi đọc mục khớp phần sắp sửa.
 
 Hợp đồng chuẩn: `extension-api.md` của Darkrai9x (repo Darkrai9x).
 

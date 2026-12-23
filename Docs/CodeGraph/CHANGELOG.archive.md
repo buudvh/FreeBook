@@ -2,6 +2,192 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1406] - 2026-12-22
+
+### chore: workflow CI đổi model NER sang Core ML và tự kiểm
+
+- Thêm `Scripts/ner_coreml_export.py` + `.github/workflows/ner-coreml.yml` (chỉ chạy tay, runner macOS): đổi model NER tự train (rbt4 cắt từ vựng) sang Core ML fp16 / int8 / palettize 4-bit, so logit và nhãn với PyTorch trên 47 câu tự viết, xuất `ner_golden.json` + `report.json` thành artifact. Chưa đăng lên Hugging Face, chưa có code Swift dùng model.
+
+## [1.3.1405] - 2026-12-21
+
+### fix: mọi segment Trình đọc đưa TTS yêu thích lên đầu
+
+- Sheet chọn trình đọc: segment Tất cả/Yêu thích/Hệ thống/Offline/Online đều sắp trình đã ghim yêu thích lên đầu danh sách của segment đó, giữ thứ tự gốc trong từng phần.
+
+## [1.3.1404] - 2026-12-21
+
+### feat: URL dữ liệu quản lý bằng một file data-urls.json chính
+
+- Đưa `Sources/Resources/data-urls.json` vào bundle làm nguồn duy nhất URL/revision/SHA/dung lượng dữ liệu trong app (TTS offline Nghi/VieNeu/vtts/ViPocket/DongLao, dịch, lọc tên, cập nhật app; không ext cài ngoài), code đọc qua `AppDataManifest`.
+- Revision ghim của DongLao/ViPocket/VieNeu/CoreML/vtts/LAC và URL cập nhật app chuyển từ hằng số trong code sang đọc json; hành vi tải/kiểm SHA/cache giữ nguyên, dữ liệu đã tải không tải lại.
+- Ghi rule vào `AGENTS.md`: thêm dữ liệu data sau này thì thêm vào file json chính, không thêm URL trực tiếp trong code.
+
+## [1.3.1403] - 2026-12-21
+
+### fix: sheet Trình đọc dùng SwiftUI.Group, enum Group lồng che mất Group của SwiftUI
+
+- CI #1528/#1529 đỏ ở bước Build and Archive: `TTSReaderEnginePickerSheet.swift:113` — enum `Group` lồng trong struct che `SwiftUI.Group`, khối `Group { … }` của danh sách bị hiểu thành enum. Sửa ghi rõ `SwiftUI.Group`. Lỗi có từ lượt vuốt chuyển segment (1.3.1400).
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật.
+
+## [1.3.1402] - 2026-12-21
+
+### fix: xoá giọng DongLao xong danh sách cập nhật ngay
+
+- Anh Bửu báo 09:30 21/12/2026: "anh xóa giọng đọc dù đã báo xóa thành công nhưng giọng vẫn hiển thị như chưa xóa, bấm xóa chỗ khác nó mới mất". Nguyên nhân: hàng giọng preset DongLao tính trạng thái từ file trên đĩa (`DongLaoModelStore.isVoiceInstalled`) chứ không từ state quan sát được; xoá giọng preset không đang chọn thì không state nào đổi, danh sách không vẽ lại, hàng vẫn hiện đã tải cho tới lần tương tác kế. Sửa: bộ đếm `voiceListRevision` đọc trong `body`, tăng sau mỗi lần xoá giọng thành công (`DongLaoVoicePickerList+Delete`) ⇒ hàng chuyển ngay sang "chưa tải giọng" kèm nút ⬇.
+- Rà các trình còn lại: NghiTTS / VieNeu / vtts xoá xong đều `reload()` bản chụp `@Observable`, ViPocket / xoá model DongLao / clone DongLao đều gán lại `@State` — không dính lỗi này. Toast/xác nhận chuẩn 1.3.1395 giữ nguyên.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật.
+
+## [1.3.1401] - 2026-12-21
+
+### feat: sheet Trình đọc nhớ segment đã chọn lần trước
+
+- Anh Bửu bổ sung 09:25 21/12/2026: "nhớ segment đã chọn lần trước nữa" — segment Tất cả / Yêu thích / Hệ thống / Offline / Online của sheet chọn trình đọc lưu bền (`ttsReaderPickerSegment`, `@AppStorage`), mở lại sheet vào đúng segment lần trước, qua cả tắt mở app. Chạm ô segment hay vuốt trái / phải đều ghi lại lựa chọn.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật.
+
+## [1.3.1400] - 2026-12-21
+
+### feat: mục lục sheet nghe viên góc trái + nút top/bottom như Reader; sheet Trình đọc một nấc cố định, vuốt chuyển segment
+
+- Anh Bửu duyệt mockup 09:24 21/12/2026: mục lục sheet nghe (`TTSQuickChapterList`) viên "về chương đang nghe" chuyển góc dưới **trái** (`edge: .leading`), thêm cột ⤒ lên đầu / ⤓ xuống cuối góc dưới phải dùng chung `ChapterTOCJumpButtons` của mục lục Reader; cuộn đầu / cuối theo thứ tự đang hiện (đang tìm ⇒ đầu / cuối kết quả, đảo thứ tự ⇒ đầu / cuối của thứ tự đó), viên xoá chữ tìm rồi cuộn chương đang nghe vào giữa, chương đang nghe giữ tô nổi bật, lề dưới danh sách chừa cột (`ChapterTOCJumpButtons.bottomContentInset`).
+- Sheet chọn trình đọc trong Cài đặt TTS cố định **một nấc** `.fraction(0.72)`, bỏ `.large` — không kéo lên large được, danh sách trình cuộn trong nấc cố định (anh Bửu: "cố định 1 nấc cho sheet chọn trình đọc trong cài đặt tts, đừng có nó kéo đc lên large").
+- Sheet trình đọc vuốt trái / phải chuyển segment Tất cả / Yêu thích / Hệ thống / Offline / Online (anh Bửu: "cho vuốt trái phải để chuyển segment nữa"): vuốt trái sang segment kế, vuốt phải về segment trước, hai đầu đứng yên; danh sách trượt theo hướng vuốt, chỉ báo segment đang chọn chuyển động theo; cử chỉ chỉ nhận vuốt ngang trội dọc (`simultaneousGesture`) nên không xung đột cuộn dọc danh sách, chạm chọn trình và bấm sao ghim.
+- Chỉ thay UI: chọn chương / trình, ghim, dự phòng, tốc độ, từ điển, chuẩn hoá âm lượng giữ nguyên.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật (viên/cột mục lục sheet nghe, sheet một nấc không kéo large, vuốt segment không xung đột cuộn dọc).
+
+## [1.3.1399] - 2026-12-20
+
+### feat: menu Trình đọc F + ghim — segmented Tất cả/Yêu thích/Hệ thống/Offline/Online
+
+- Anh Bửu duyệt mockup F+ghim 09:17 20/12/2026: hàng "Trình đọc" trong Cài đặt TTS không còn xổ menu dài 11 mục, bấm mở sheet gọn `TTSReaderEnginePickerSheet` có segmented **một hàng** Tất cả / Yêu thích / Hệ thống / Offline / Online (không số trên Yêu thích, mỗi ô chia đều bề ngang, chữ 12,5 pt không xuống dòng). Đủ trình thật: Siri (Hệ thống); NghiTTS, VieNeu, vtts, ViPocket, DongLao (Offline, theo `OfflineTTSRegistry` — trình offline mới tự xuất hiện đúng segment); tiện ích TTS đã cài Google/STV/Bing/Tiktok/ChillAudio… (Online — ext mới tự xuất hiện).
+- Mỗi hàng trình gọn: dấu ✓ trình đang dùng, tên ngắn (bỏ hậu tố "(Offline)"), badge nhóm nhỏ, sao ghim ★ ghim/bỏ ghim lưu bền (`ttsReaderPinnedTools`); trình ghim ưu tiên đầu danh sách Tất cả và hiện riêng ở Yêu thích, Yêu thích rỗng hiện hướng dẫn ghim. Chọn trình gán `TTSManager.tool` đúng đường cũ rồi đóng sheet.
+- Chỉ thay UI chọn trình: tổng hợp, giọng, dự phòng/tốc độ, từ điển, chuẩn hoá âm lượng giữ nguyên; sheet chọn giọng từng trình như 1.3.1398.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật (segment đủ một hàng, ghim lưu qua lần mở app, đổi trình mọi nhóm).
+
+## [1.3.1398] - 2026-12-20
+
+### revert: bỏ sheet Giọng đọc offline gom mọi trình (phương án C), về sheet chọn giọng từng trình như 1.3.1396
+
+- Anh Bửu chốt 01:25 20/12 "Thôi revert lại đi": revert toàn bộ commit picker gom 1.3.1397 (`6db2f82`) bằng commit revert mới, không force-push. Bỏ `OfflineVoicePickerSheet`, lọc Loại/Cỡ, hàng "Thêm giọng" xổ, metadata picker trong `OfflineTTSRegistry` và `TTSManager+OfflineVoicePicker`; sheet chọn giọng từng trình (NghiTTS, VieNeu Nano/Turbo, vtts, ViPocket, DongLao, Siri, ext) trở lại đúng như 1.3.1396.
+- Giữ nguyên mọi thứ khác của 1.3.1396: khử nhiễu mẫu clone chia khối 8 giây, chuẩn hoá âm lượng offline, tạo mẫu clone từ TTS khác, tự điền tên clone, nút xoá giọng đồng bộ.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS, chờ CI; chưa thử trên iPhone thật.
+
+## [1.3.1396] - 2026-12-19
+
+### fix: crash clone Cả hai Nano/Turbo mẫu dài — khử nhiễu chia khối 8 giây
+
+- Anh Bửu báo crash khi clone Cả hai Nano + Turbo với file mẫu 51,7 s (44,1 kHz mono) trên iPhone 11, bản 1.3.1395; log xuất kèm trống dòng, phiên trước kết thúc ở nền — dấu hiệu app bị hệ thống giết vì bộ nhớ, không phải lỗi Swift ném ra. App không có cơ chế xuất file `.ips` của iOS (chỉ xuất log `.txt` của app); `.ips` nằm trong Cài đặt iPhone → Quyền riêng tư & Bảo mật → Phân tích & Cải tiến → Dữ liệu phân tích.
+- Nguyên nhân: mẫu dài được cắt còn ~29,5 s cho Nano, nhưng khử nhiễu mới thêm ở 1.3.1392 chạy **một khối** trên toàn đoạn đó. Activation graph `denoiser.onnx` phình theo số khung STFT: đo tái hiện trên máy dev với chính file mẫu của anh, khử nhiễu một khối 29,5 s đỉnh RSS ~1,9 GB, chia khối 8 s đỉnh ~0,85 GB. Turbo không dính vì mẫu cắt 7,9 s trước khử nhiễu và mẫu Nano đã tiền xử lý không khử nhiễu lần hai.
+- Sửa `VieNeuReferenceDenoiser`: mẫu dài hơn 8 s chia khối ≤ 8 s chồng lấn 1 s, khử nhiễu từng khối, cộng chồng mờ dần tuyến tính ở vùng chồng; chuẩn hoá đỉnh tính trên toàn mẫu để các khối không lệch mức âm; log số khối. Mẫu ≤ 8 s đi đúng đường một khối như cũ, kết quả không đổi. Áp cho mọi đường dùng denoiser (Nano, Turbo, tạo bản chéo, mẫu từ TTS khác).
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử lại trên iPhone thật với file mẫu 51,7 s clone Cả hai.
+
+## [1.3.1395] - 2026-12-19
+
+### feat: tự điền tên clone từ giọng nguồn + đồng bộ nút xoá giọng mọi trình
+
+- **Tự điền tên clone khi lấy mẫu từ giọng TTS khác** (anh Bửu báo): tab "TTS khác" của sheet nhân bản VieNeu + DongLao chọn giọng nguồn là ô "Tên giọng" tự điền tên giọng đó (`CloneVoiceNameSuggester` + trạng thái `AutoName` dùng chung hai sheet); trùng tên giọng đã có của trình đích (clone + preset; VieNeu theo đích Nano/Turbo/Cả hai, đổi đích tính lại hậu tố; DongLao clone + 40 preset) thì thêm ` (2)`, ` (3)`… so không phân biệt hoa thường, tên gốc đã có ` (n)` thì tăng `n`. Anh tự sửa tên thì khoá tự điền (đổi giọng nguồn không ghi đè), xoá trắng thì mở lại; rời tab sang Thu âm/Chọn file mà tên vẫn là tên tự điền thì xoá tên. Ext chưa nạp danh sách giọng (`Option.isNameResolved = false`, tên giả "Giọng mặc định/đã chọn") không tự điền lúc chọn; lúc bấm tạo mẫu mới resolve giọng ext một lần trước vòng chunk, lấy tên thật (`name ?? id`) vào `Result.sourceVoiceName` + nhãn nguồn, tạo xong sheet mới tự điền tên thật.
+- **Đồng bộ nút xoá giọng mọi trình** (anh Bửu chỉ rõ nút xoá đang khác nhau): chuẩn chung `TTSVoiceDeleteButton.State` — giọng xoá được có **cả** 🗑 cuối hàng **lẫn** nhấn giữ "Xoá giọng" (thêm 🗑 cho clone VieNeu, nhấn giữ cho Turbo preset + clone DongLao); giọng không xoá được (Nano preset chung gói, vtts đóng sẵn, Siri, tiện ích online) nhấn giữ hiện mục xoá khoá kèm lý do ngắn, chưa tải/đang tải cũng khoá cả 🗑 lẫn nhấn giữ kèm lý do (sửa NghiTTS nhấn giữ vẫn xoá được lúc đang tải). Một khuôn xác nhận `ttsVoiceDeleteConfirmation` (tiêu đề Xoá giọng "X"?, nút Xoá giọng/Huỷ, câu phụ nói xoá gì/giữ gì/lấy lại thế nào), dấu nháy “ ” và toast `Đã xoá giọng "X".` / `Lỗi xoá giọng "X": …` thống nhất mọi trình.
+- **Xoá từng giọng preset DongLao đã tải** (`DongLaoModelStore.deleteVoice` xoá `Voices/<id>.npy`, giữ model/clone/encoder): đang chọn/dự phòng thì trỏ lựa chọn về preset đã tải (ưu tiên mặc định), đang đọc bằng giọng đó thì dừng phiên + nhả runtime + bỏ đệm như xoá model; clone DongLao xoá lúc đang đọc bằng giọng đó cũng dừng phiên + bỏ đệm như vậy, và nhấn giữ clone có thêm Đổi tên như VieNeu (`DongLaoClonedVoiceStore.rename`, trùng tên clone/preset thì báo lỗi). Xoá gói encoder DongLao (~312 MB) nay hỏi lại; hàng "Xoá model DongLao" hiện cả khi đang tìm kiếm, câu xác nhận nhắc giọng clone/gói encoder được giữ. NghiTTS xoá giọng đang lưu cho dự phòng thì khoá `nghittsVoice` trỏ về giọng mặc định (cả "Xoá tất cả giọng NghiTTS"), đang đọc bằng giọng đó (chính/dự phòng) thì dừng phiên + bỏ đệm.
+- Chưa làm (rà nút khác trên hàng, ghi nhận): tạo bản chéo trên hàng chỉ VieNeu Nano↔Turbo có (trình khác lấy mẫu qua tab "TTS khác" của sheet clone), đổi tên chỉ giọng clone VieNeu/DongLao (giọng tự nhập NghiTTS/vtts tên gắn với file), từ điển phiên âm Siri/tiện ích không có. Nghe thử/chọn/badge các hàng đã chung khuôn sẵn.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; CI #1520 đỏ một lỗi biên dịch (gán trạng thái xoá trong if/else ở hàng `@ViewBuilder` VieNeu) đã sửa bằng biểu thức một dòng; chưa thử trên iPhone thật (tự điền tên ext chưa nạp danh sách, xoá preset DongLao đang chọn/đang đọc, mục xoá khoá nhấn giữ).
+
+## [1.3.1394] - 2026-12-19
+
+### feat: tạo mẫu clone giọng từ giọng TTS khác (ext online, Siri, offline)
+
+- Anh Bửu yêu cầu: sheet nhân bản giọng VieNeu Nano/Turbo và DongLao (hai trình có clone) thêm nguồn mẫu "TTS khác" bên cạnh Thu âm/Chọn file. Khối dùng chung `CloneSampleSourceSection`: chọn trình + giọng nguồn, sửa đoạn văn mẫu, bấm tạo ⇒ tổng hợp thành file WAV mẫu (`CloneSampleSynthesizer`), hiện giọng nguồn + độ dài, nghe lại và lưu clone như file chọn tay, đi qua đúng tiền xử lý đích (DongLao chọn đoạn 5 s nhiều tiếng nhất + chuẩn hoá −23 dBFS; Nano cắt lặng + khử nhiễu, style 5 s đầu + x-vector tới 30 s; Turbo cắt lặng + khử nhiễu cắt 7,9 s). Giọng clone cũ, giọng dự phòng và từ điển không đổi.
+- Nguồn giọng (`CloneSampleSourceCatalog`): ext TTS đã cài (online, vd g.tts — danh sách giọng đã nạp thì liệt kê từng giọng, chưa nạp thì một mục giọng mặc định/đã chọn và chỉ nạp khi bấm tạo), Siri/giọng hệ thống ghi thành file bằng `AVSpeechSynthesizer.write` (`SiriSampleWriter`, hạn 60 s, huỷ được), và mọi trình offline theo `OfflineTTSRegistry` (NghiTTS, VieNeu Nano/Turbo, vtts, ViPocket, DongLao; preset + clone + tự nhập) nên trình/giọng mới tự xuất hiện. Giọng chưa tải model/giọng vẫn liệt kê kèm lý do, không tự tải — tải ở sheet Giọng đọc. Online chỉ gọi mạng khi bấm tạo; lỗi mạng/model/giọng báo trong sheet, huỷ được giữa các câu; tạo xong trả engine nguồn về trạng thái trình đọc như đường thử giọng.
+- Đoạn văn mẫu mặc định tiếng Việt giàu âm vị, đủ thanh điệu + phụ âm đầu/cuối, câu kể tự nhiên, tránh số/ký tự đặc biệt/tên riêng: DongLao/Turbo ~44 từ (8–10 s), Nano/Cả hai ~71 từ (15–20 s, câu đầu liền mạch phủ 5 s đầu). Sửa được trong sheet, hiện số từ + ước lượng thời lượng (~4,3 âm tiết/giây), cảnh báo cam nếu ngắn hơn ngưỡng trình đích (35 từ/8 s; Nano 60 từ/15 s), nút về đoạn mặc định, đoạn sửa lần cuối lưu theo trình đích (`cloneSampleText.<đích>`) dùng lại lần sau.
+- Tổng hợp từng câu rồi nối: cắt lặng hai đầu mỗi câu (giữ 0,08 s) + chèn 0,25 s giữa câu; ext online tự chia ≤180 ký tự/request (câu dài chia ở dấu phẩy/khoảng trắng), offline ≤400 ký tự. Truyện đang đọc thì không tạo mẫu.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử trên iPhone thật (ghi Siri thành file, ext g.tts tạo mẫu, chất lượng clone từ tiếng máy).
+
+## [1.3.1393] - 2026-12-19
+
+### feat: chuẩn hoá âm lượng TTS offline về mốc ext g.tts −17,8 dBFS
+
+- Anh Bửu duyệt chuẩn hoá sau khi đo lệch giữa các trình so với ext g.tts (RMS tiếng nói −17,6…−17,9 dBFS, −19,3 LUFS): DongLao nhỏ hơn 2,5–3,7 dB, Nano to hơn 0,7–1,0 dB, Turbo nhỏ hơn 0,2–1,8 dB, vtts to hơn ~0,8 dB, ViPocket to hơn ~2,5 LUFS, NghiTTS dao động theo đỉnh. Mốc 100 % nay là RMS tiếng nói **−17,8 dBFS** cho mọi trình offline.
+- `TTSPlaybackVolumeStage` (bước phát chung: hàng đợi offline, đoạn giọng dự phòng, ▶ thử giọng NghiTTS/vtts/ViPocket/DongLao/VieNeu) đo RMS từng đoạn sinh ra theo khung 20 ms bỏ khung dưới −45 dBFS (như `VttsLoudness`), kéo về mốc rồi nhân % người dùng chọn (khác 100 % nhân tương đối quanh mốc như trước); gain bù giới hạn ±12 dB, ghìm đỉnh mềm −1 dBFS (`TTSPeakLimiter`) kể cả khi đỉnh gốc đã cao, đoạn dưới 0,4 s tiếng thật không chuẩn hoá (tránh bơm tiếng thở) chỉ nhân %. vtts giữ bước chỉnh tiếng + kéo về −17 dBFS lúc tổng hợp, bước phát hạ nốt về mốc chung.
+- Chuẩn hoá lúc phát nên tiếng trong bộ đệm/khoá tổng hợp không đổi: đổi % không tổng hợp lại, đoạn đệm dùng lại vẫn đúng mức, không đổi tốc độ. Log `[TTSVolume]` ghi RMS đo được + gain bù + mức ghìm. Chữ hướng dẫn thẻ Âm lượng đổi theo mốc mới.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py`; chưa nghe so trên iPhone thật.
+
+## [1.3.1392] - 2026-12-19
+
+### fix: clone giọng VieNeu Nano cắt lặng + khử nhiễu mẫu như upstream
+
+- Anh Bửu báo Nano clone hên xui lúc giống lúc không, duyệt sửa theo upstream sau khi nghe A/B trên hai mẫu thật (Tuấn Anh gốc 117,5 Hz: app cũ 130,0 Hz, upstream 120,2 Hz; Google gốc 208,3 Hz: app 207,4 Hz, upstream 207,6 Hz). Nguyên nhân: Nano lấy style từ 5 giây đầu nguyên thô, không cắt lặng, không khử nhiễu, trong khi `prepare_reference` upstream mặc định cắt lặng hai đầu + khử nhiễu; Turbo trong app đã có hai bước này, Nano bị bỏ sót. Chuẩn hoá âm lượng không áp cho VieNeu (encoder tự triệt tiêu gain, đo cosine 0,985–0,998 khi lệch ±12 dB); không chọn cửa sổ 5 giây nhiều tiếng nhất (kết quả trái chiều), không cố định seed — độ trôi cao độ theo đoạn do seed ngẫu nhiên là trần model.
+- `VieNeuVoiceCloner.enroll` tiền xử lý mẫu: cắt lặng hai đầu (`VieNeuSilenceTrimmer`, tương đương librosa trim top_db=30 như Turbo) → khử nhiễu `denoiser.onnx` (ngữ cảnh ORT riêng nhả trước ngữ cảnh clone 3 graph, hai đỉnh bộ nhớ không chồng) → style 5 giây đầu của đoạn đã tiền xử lý, x-vector trên đoạn đó tối đa 30 giây. Công tắc "Khử nhiễu mẫu" trên sheet dùng chung Nano/Turbo, mặc định bật, tắt được; "Tạo bản Nano" từ mẫu gốc khử nhiễu, từ tiếng máy đọc thì không (như đường Turbo).
+- Mẫu giữ lại trong kho Nano là đoạn đã tiền xử lý (WAV), cờ `samplePreprocessed` trên bản ghi để "Tạo bản Turbo" / lượt "Cả hai" không khử nhiễu lần hai; giọng clone cũ và mẫu cũ giữ nguyên. Gói graph clone Nano thêm `denoiser.onnx` dùng chung gói Turbo (luôn tải cùng gói như Turbo); xoá gói clone Nano/Turbo giữ `speaker_encoder` + `denoiser` khi gói còn lại đang dùng. Log lượt clone Nano ghi giây mẫu gốc/cắt lặng đầu/đuôi/khử nhiễu/giây còn lại.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử clone lại trên iPhone thật.
+
+## [1.3.1391] - 2026-12-19
+
+### fix: clone giọng DongLao chọn đoạn 5 giây nhiều tiếng nhất + chuẩn hoá âm lượng mẫu
+
+- Anh Bửu báo giọng clone DongLao không giống dù cắt mẫu tối đa, gửi hai mẫu thật (Tuấn Anh 15 s, Google Cloud TTS 57 s bản 1,25×) để kiểm. Đo được: không lỗi transpose/lưu nạp embedding; nguyên nhân chính là app không chuẩn hoá âm lượng mẫu (encoder nhạy mức âm, giọng preset quanh RMS tiếng nói −23 dBFS, hai mẫu của anh to hơn dải đó 5–7 dB — Tuấn Anh −15,6 dBFS, Google −18,4 dBFS) và chỉ lấy đoạn đầu cắt ở chỗ ngắt nên phần giữ chỉ còn ~3,2–3,4 s tiếng thật vì khoảng lặng giữa câu. Clone thử cách mới (chọn đoạn nhiều tiếng nhất + chuẩn hoá −23 dBFS) cho đoạn đọc dài, anh nghe chấm ~70% giống giọng gốc và duyệt sửa theo cách này; cách gộp embedding 15 giây không áp.
+- `DongLaoPromptTrim` viết lại: VAD mức âm khung 25 ms/hop 10 ms (ngưỡng theo percentile 10/90 của chính mẫu), quét toàn mẫu bước 0,25 s chọn cửa sổ 5 s nhiều khung tiếng nhất (kiểm chứng thuật toán trên hai mẫu của anh chọn đúng 9,25 s / 6,25 s như bản thử), cắt lặng đầu giữ 0,1 s / lặng đuôi giữ 0,12 s, căn lưới frame 1920, fade-out 30 ms, chuẩn hoá RMS phần tiếng nói về −23 dBFS với gain giới hạn ±12 dB và đỉnh ghìm ≤ 0,95. Mẫu dài bao nhiêu cũng nhận, tự chọn đoạn tốt nhất; giọng clone đã tạo trước đó không bị đụng.
+- Cảnh báo mẫu kém: tiếng thật dưới 1 s hoặc RMS dưới −40 dBFS thì toast kèm cảnh báo giọng có thể kém giống; gần như không có tiếng (tiếng thật dưới 0,5 s) thì báo mẫu quá ngắn như cũ. Log encode thêm giây tiếng thật/RMS/đỉnh/gain/frames. Chữ hướng dẫn sheet clone đổi sang thu nói liền mạch 8–10 giây, ít ngắt câu dài, app tự chọn đoạn tốt nhất.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử clone lại trên iPhone thật.
+
+## [1.3.1390] - 2026-12-19
+
+### feat: sổ đăng ký TTS offline + chia sẻ/nhập từ điển phiên âm giữa các TTS
+
+- Anh Bửu: "ext tts thêm ext nó tự thêm option thêm giọng, em nên sửa offline lại như vậy đi" + "thêm option chia sẻ/nhập vào từ điển phiên âm giữa các tts với nhau, có 3 option như nhập". `OfflineTTSRegistry` là một nguồn sự thật cho trình offline (tool, nhãn menu/hàng/tên ngắn, có tuỳ chọn thêm giọng clone/nhập hay không): menu Trình đọc, nhãn giọng dự phòng và danh sách chia sẻ từ điển đều đọc từ sổ này — thêm trình offline mới là tuỳ chọn giọng/dự phòng/từ điển tự xuất hiện theo.
+- Màn từ điển phiên âm của cả năm trình offline (NghiTTS, VieNeu, vtts, ViPocket, DongLao) có mục "Nhập từ TTS khác": chọn trình nguồn ⇒ popup 3 cách như nhập file (Thay thế toàn bộ / Gộp / Chỉ thêm key mới, `DataImportMode`) ⇒ `PhoneticDictionaryImporter.importFromTTS` đọc bảng nguồn, nhập vào đích với khoá chuẩn hoá theo đích, toast số mục, nạp lại danh sách.
+
+## [1.3.1389] - 2026-12-19
+
+### feat: giọng dự phòng đang phát thì nút/popup Tốc độ chỉnh tốc độ dự phòng
+
+- Anh Bửu: "nói giọng đang phát dự phòng thì hiển thị tốc độ dự phòng bấm vào lúc đó chỉnh được tốc độ dự phòng (trên popup tốc độ có badge dự phòng và badge tên tts dự phòng)". Nút Tốc độ của sheet nghe hiện tốc độ dự phòng khi đoạn đang phát do giọng dự phòng đọc (`TTSWidgetStateReader` theo đoạn hiện tại); popup Tốc độ mở trong lúc đó chỉnh tốc độ dự phòng của engine đó (chung khoá màn Giọng dự phòng), áp ngay cho đoạn đang phát, header có badge "Dự phòng" + badge tên TTS dự phòng. Đoạn online thì như cũ.
+
+## [1.3.1388] - 2026-12-19
+
+### feat: DongLao tải từ kho dữ liệu app, decoder Core ML luôn tự động, badge Core ML ngoài sheet
+
+- Model q8_0 + 40 giọng preset + encoder clone + gói decoder Core ML chuyển nguồn sang kho dữ liệu app `tts/donglao/` ghim một revision `DongLaoModelStore.dataRevision` qua `AppDataRepository`, bỏ nguồn tạm kho gốc. `encoder.weights` trên kho cắt 8 phần: tải từng phần kiểm SHA-256 (phần đúng giữ lại khi tải dở), ghép rồi kiểm SHA toàn file, tiến độ/huỷ/xoá gói giữ nguyên.
+- Bỏ công tắc Tự động/Bật/Tắt decoder Core ML (anh Bửu đo iPhone 11: sẵn sàng Core ML, đọc 10 phút nominal/fair, CPU ~22,5%, RTF 0,12 ở 1,5×): luôn tự động tải/biên dịch/tự kiểm, lỗi lui ggml, marker chống crash-loop giữ nguyên, dòng trạng thái giữ trong sheet Giọng đọc.
+- Badge sheet nghe theo route từng đoạn: "DongLao · Core ML" khi decoder Core ML chạy, "DongLao · ggml" khi lui, như VieNeu "Turbo · AMX".
+
+## [1.3.1387] - 2026-12-19
+
+### feat: clone giọng DongLao — encoder ONNX tải riêng ~312 MiB, UI đồng bộ khuôn VieNeu, mẫu dài tự cắt 5 giây
+
+- Anh Bửu chốt thêm clone giọng DongLao đầy đủ + "Clone giọng UI đồng bộ theo Vieneu cho anh nhé, nếu âm thanh dài quá thì cắt ngắn về tối đa". Runtime C++ `dtts_*` không có đường encode mẫu → embedding (upstream cũng dùng encoder ONNX riêng cho bản GGUF) nên app chạy encoder bằng ORT sẵn có: `wave [1,1,N]` → `voice_latents [1,frames,64]`, 2 luồng intra-op tắt spinning, session nạp một lượt rồi nhả (312 MiB không giữ RAM). Kiểm chứng trên VM trước khi viết Swift: encoder thật chạy với mẫu 2,72 s → 34 frame × 64, ~3,9 s ở 2 luồng; định dạng `.npy` giọng clone kiểm bằng NumPy (đọc lại khớp embedding).
+- Gói encoder 3 file (`config.json` 1.561 byte, `encoder.onnx` 186.412 byte, `encoder.weights` 326.627.328 byte ≈ 311,5 MiB) tải riêng khi clone lần đầu qua `ModelDownloadCenter` đích `donglao-encoder` (tiến độ theo byte, huỷ được, xếp hàng cùng hàng đợi `sea_g2p.bin`), **không** đóng gói IPA, kiểm kích thước + SHA-256 từng file (đối chiếu LFS kho gốc qua HF API 2026-12-19, khớp file local). Nguồn tạm tải thẳng kho gốc `DongLao/DongLao-TTS-v1-onnx` commit ghim `8c6edae3` — lệch tạm khỏi kho dữ liệu app như model DongLao, chờ chép vào `tts/donglao/encoder/` của `TangCongCacData` rồi đổi URL/ghim. Xoá gói encoder ở sheet clone (giọng đã clone vẫn đọc được).
+- UI đồng bộ khuôn clone VieNeu (`DongLaoVoiceCloneSheet` theo `VieNeuVoiceCloneSheet`): hàng đầu "Nhân bản giọng đọc" (đũa thần, chevron) ở màn chọn giọng DongLao → sheet đo trước segmented "Thu âm" | "Chọn file" (tái dùng `VieNeuVoiceRecorder` + `DocumentPickerPresenter`), section "Mẫu giọng" (nút mic tròn, đồng hồ, thanh mức âm, "Nghe lại mẫu", hàng "Đã cắt", "Tên giọng"), section "Dùng cho" (DongLao + "Cần tải" khi thiếu encoder), tiến trình tải/encode + huỷ tải, nút chữ "Lưu". Mẫu giải mã mọi định dạng AVFoundation đọc được → mono 24 kHz → `DongLaoPromptTrim` port `trim_prompt` upstream: bỏ lặng đầu, dài hơn tối đa **5 giây** (`max_voice_prompt_sec`) thì cắt ở chỗ ngắt trong [3, 5] giây trên lưới frame thay vì cắt giữa từ, fade-out 30 ms; thu âm tự dừng ở 10 giây rồi cắt như file. Đã cắt thì hiện hàng "Đã cắt X → Y" + toast, không báo lỗi/từ chối; mẫu dưới 1 giây mới báo quá ngắn.
+- Giọng clone lưu bền vững `TTS/DongLao/ClonedVoices/<clone-uuid>.npy` + `index.json` (tên, ngày tạo) qua `DongLaoClonedVoiceStore`; `DongLaoVoiceCatalog.voice(id:)` tra cả clone nên giọng clone dùng như giọng thường ở mọi đích: mục "Giọng clone" trong màn chọn giọng (chạm chọn, ▶ thử giọng, 🗑 xoá từng giọng — đang chọn giọng bị xoá thì về mặc định), hàng tóm tắt giọng, giọng dự phòng (tên + fingerprint theo id), tốc độ/âm lượng theo truyện, đích thêm phiên âm/từ điển khi đang nghe giọng clone (tích sẵn DongLao theo trình đọc). Xoá model DongLao không xoá giọng clone/encoder; file clone mất/hỏng thì báo lỗi thật, không tải preset thay.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS + encoder/định dạng `.npy` kiểm trên VM; chưa thử trên iPhone thật (thu âm, tải encoder 312 MiB, thời gian/nhiệt encode trên A13, chất lượng giọng clone).
+
+## [1.3.1386] - 2026-12-19
+
+### feat: mặc định bật phiên âm tiếng Nhật + áp dụng từ điển phiên âm cho mọi trình đọc offline
+
+- Anh Bửu chốt 2026-12-19: "mặc định các tts offline để bật phiên âm nhật và từ điển phiên âm nha". Rà cả năm trình offline (NghiTTS, VieNeu Nano/Turbo, vtts, ViPocket, DongLao): cả năm đều đã có xử lý phiên âm tiếng Nhật (NghiTTS kana→romaji→âm Việt, VieNeu tên Nhật theo âm tiết, vtts/ViPocket/DongLao profile `.spelling` qua `TTSJapaneseTextTransliterator`) và công tắc áp dụng từ điển phiên âm riêng — chỉ **mặc định** lệch: phiên âm Nhật vtts/ViPocket/DongLao thiếu khoá = tắt, từ điển VieNeu thiếu khoá = tắt.
+- Phiên âm tiếng Nhật: `TTSJapaneseTransliterationSettings.isEnabled` — khoá đã lưu (kể cả `false` tắt thủ công) tôn trọng nguyên; NghiTTS/VieNeu giữ đường chép khoá cũ (thiếu = bật); vtts/ViPocket/DongLao thiếu khoá nay trả **bật** qua `offlineTools` và **không ghi khoá** khi đọc mặc định, nên còn phân biệt được "chưa từng gạt" với "đã tắt thủ công". Siri / TTS tiện ích không phải trình offline, giữ mặc định tắt. Chữ help ba hàng vtts/ViPocket/DongLao đổi "mặc định tắt" → "mặc định bật".
+- Áp dụng từ điển phiên âm: NghiTTS/vtts/ViPocket/DongLao/từ điển chung vốn thiếu khoá = bật; VieNeu đổi sang thiếu khoá = **bật** — mọi chỗ đọc gom qua `VieNeuPhoneticLexicon.isEnabled` (`object(forKey:) as? Bool ?? true`): pipeline, fingerprint giọng dự phòng, `VieNeuForeignTextClassifier`, màn từ điển VieNeu, `VieNeuJapaneseFlags` (giá trị đầu + `refresh()`). Máy đã tắt thủ công từ điển VieNeu (khoá `false`) giữ nguyên tắt.
+- Hệ quả có chủ ý: máy chưa từng gạt hai công tắc này sẽ đọc khác đi (tên Nhật phiên âm, từ điển VieNeu áp) từ bản này; đệm tiếng cũ không tự xoá nhưng snapshot/fingerprint đã gồm hai công tắc nên đóng Cài đặt là dựng lại đoạn.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử trên iPhone thật.
+
+## [1.3.1385] - 2026-12-19
+
+### feat: DongLao đủ đường từ điển phiên âm riêng + vá parity model, dung lượng, xoá model
+
+- Rà parity DongLao với ViPocket (1.3.1381) / NghiTTS / VieNeu / vtts / Siri theo checklist trình đọc offline: điểm thiếu chính là từ điển phiên âm riêng (tts.md ghi "không từ điển phiên âm riêng lượt đầu"). Nay đủ đường như ViPocket/vtts: kho riêng `DongLaoPhoneticDictionary` (`phien-am-donglao.plist`, khoá hạ chữ thường giữ dấu NFC, công tắc `donglaoDictionaryEnabled` thiếu = bật), `DongLaoPhoneticLexicon` thật thay bản rỗng/tắt (profile `.dongLao` `.allWords` đã khai sẵn), màn `DongLaoPhoneticDictionaryView` (tìm, nạp 100/lượt, chạm sửa, xoá/vuốt, "+", Nhập/Xuất .plist/.json/Xoá tất cả, công tắc Áp dụng đầu trang) mở từ hàng "Từ điển phiên âm DongLao · Bật ›" ở Cài đặt TTS + Giọng dự phòng, đích lưu "DongLao" ở popup Lưu của sheet thêm từ (bôi đen › Phiên âm, trình đọc đang là DongLao thì tích sẵn DongLao), chip gợi ý badge DLA (nhấn giữ xoá đúng kho) ở sheet Thêm từ / Sửa từ, nhập file `PhoneticDictionaryImporter.importDongLao`, sao lưu/khôi phục qua `BackupPaths.ttsDictionaryFiles` + nạp lại sau khôi phục, `TTSSettingsSnapshot.dongLaoDictionaryEnabled` + fingerprint giọng dự phòng gồm công tắc từ điển (đổi công tắc là dựng lại đoạn, bỏ đệm cũ).
+- Cách đọc từ điển DongLao không chèn nguyên văn: `dongLaoReading` trong `OfflineTTSTextPipeline` chuẩn hoá chữ số trong cách đọc (SeaG2P không đọc chữ số), gạch nối âm tiết giữa hai chữ thành khoảng trắng ("ki-lô-mét" → "ki lô mét", gạch nối nguyên văn thành dấu câu bị `dtts_ids_from_phonemes` bỏ), gấp macron āīūēō; áp cả cách đọc từ điển chung khi đọc DongLao. Từ điển riêng thắng chung, áp trước phiên âm tiếng Nhật như các trình khác.
+- Vá parity còn lại: `sea_g2p.bin` sai kích thước thì tải lại (predicate chung `needsModelDownload`/`needsG2PDownload`/`isModelFileValid`/`isG2PFileValid` cho nhãn dung lượng lẫn lượt tải, khuôn ViPocket; trước chỉ kiểm tồn tại); lỗi thiếu bộ phiên âm gọi đúng tên `dictionaryMissing`; xoá VieNeu Nano giữ `sea_g2p.bin` khi còn model DongLao đúng kích thước (trước chỉ giữ cho ViPocket — xoá Nano là DongLao hỏng ngầm); lượt tải DongLao tính vào `isVieNeuBusy` (cùng ghi `sea_g2p.bin`, chặn xoá dữ liệu VieNeu giữa lượt); xoá model DongLao dừng phiên đang đọc (chính/dự phòng), chờ nhả engine ngoài main (`releaseRuntimeAndWait`, `release()` không còn chặn main) rồi mới xoá file, bỏ tiếng đệm, không xoá `sea_g2p.bin`; đoạn rỗng sau pipeline (chỉ sound-tag/URL/ký hiệu) trả im lặng thay vì ném `emptyOutput`; khoá đệm `TTSSynthesisIdentity` gắn `donglao-q8_0-<route>` (đổi model/route không phát lại tiếng cũ); màn Dung lượng có dòng riêng "DongLao · model + N giọng" (`TTS/DongLao`, trước rơi vào "Khác của TTS"), nhãn từ điển thêm DongLao; chữ help âm lượng/tốc độ nêu DongLao.
+- Đã có sẵn, kiểm lại đạt: cặp `isLocalEngine`/`isExtensionTool`, `localEngine`, persist/resetPrefetch, buffer settings, phiên âm tiếng Nhật (hàng + khoá riêng), giọng dự phòng + fingerprint, tốc độ/âm lượng theo truyện, thử giọng, trạng thái chưa tải ở hàng tóm tắt giọng, log session, `TTSToolDataCleaner` (DongLao trong danh sách miễn trừ), huỷ tổng hợp giữa chừng (cờ huỷ bắc cầu callback native). Cố ý không làm lượt này: ThermalGovernor (một model, nhiệt đã theo dõi qua log/route Core ML).
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS; chưa thử trên iPhone thật (bôi đen thêm phiên âm, màn từ điển, xoá model lúc đang đọc).
+
+## [1.3.1384] - 2026-12-19
+
+### feat: DongLao decoder Core ML — latent API, gói f8 tự kiểm golden, công tắc A/B, lui ggml
+
+- Anh Bửu báo DongLao đọc ~55 s nhiệt lên serious (1.3.1383 đã đổi q8_0 + chunk 16) và chốt điều tra Core ML tự làm hết: spike 2026-12-19 kết luận chỉ decoder (~60–68% thời gian khung) qua được ORT Core ML EP, LM ở lại ggml; graph decoder tĩnh f=8 viết lại bỏ `Sin`/`Pad` (ORT 1.24.2 trong app không có builder MLProgram cho hai op này — Snake thành đa thức Chebyshev bậc 7, Pad gộp vào `Conv.pads`, 753 node) cho wave SNR ~119 dB so graph động trên ORT CPU.
+- Runtime: patch `Scripts/ci/donglao_patches/dtts-latent-api.patch` áp lên bản clone upstream commit ghim trong `build_donglao_ios.sh` (không áp sạch là dừng build), thêm `dtts_generate_latents`/`dtts_free_latents`/`dtts_latent_dim` — exported symbols 11 → **14**, smoke Swift tham chiếu 3 symbol mới; chạm `build_audiocpp_ios.sh` để khoá cache CI đổi theo (khoá chỉ hash script đó). Patch kiểm trên VM: áp sạch lên `e83aaef`, biên dịch native đủ 14 symbol, smoke q8_0 cùng seed latent 37 khung = stream 37 khung/71.040 mẫu, latent → decoder ONNX f8 + fade khớp wave ggml SNR 72,4 dB (lệch do decoder ggml f16). `dtts_stream` ggml giữ nguyên làm đường lui.
+- Swift: `DongLaoCoreMLPackage` tải gói f8 (`decoder_f8.onnx` 198.993 byte + `decoder.weights` 46.061.056 byte + `golden.bin` 126.988 byte, kiểm kích thước + sha256 theo hằng trong code) từ kho dữ liệu app `tts/donglao/coreml/` qua `AppDataRepository`; `DongLaoCoreMLDecoder` session MLProgram/CPUOnly/threads=2 theo mẫu VieNeu, state carry 18 tensor, fade khớp engine.cpp; `DongLaoCoreMLRoute` chuẩn bị ở nền khi tải xong model/engine khởi động — chỉ biên dịch khi app ở tiền cảnh, marker `compiling-<revision>` trước khi biên dịch thật, kiểm đúng 1 partition + golden SNR ≥ 90 dB rồi ghi `verified-<revision>`; mở app thấy marker compiling sót (chết giữa biên dịch, ca A13) hoặc biên dịch/tự kiểm hỏng ⇒ `disabled-<revision>`, tắt route cho revision đó dùng ggml, không tự thử lại. Lỗi decode một chunk ⇒ chạy lại chunk bằng ggml cùng seed; ≥3 lỗi tắt Core ML tới lần mở app sau; thiếu RAM/rời DongLao nhả session giữ cache.
+- Công tắc A/B `donglaoCoreMLDecoder` auto (mặc định)/on/off + dòng trạng thái ở màn chọn giọng DongLao: auto tự chuẩn bị khi dùng DongLao, on thử lại cưỡng bức (gỡ dấu tắt), off luôn ggml. **Mặc định an toàn**: gói chưa có trên kho/chưa verified/lỗi bất kỳ thì đọc ggml q8_0 như thường — gói đã tải lên kho, `DongLaoCoreMLPackage.revision` ghim commit kho `f5169ab` chứa `tts/donglao/coreml/`. Khoá tổng hợp thêm thành phần route (`coreml`/`ggml`) để đệm tiếng hai route không dùng lẫn khi đo A/B; log từng chunk `route/generate_ms/decode_ms/RTF/thermal` + dòng đoạn của service thêm route/generate_ms/decode_ms. Xoá model DongLao xoá luôn gói/cache/marker Core ML.
+- Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS + CI Build Unsigned IPA; chưa thử trên iPhone thật (partition thật, thời gian/RAM biên dịch A13, tốc độ + nhiệt CPUOnly fp32 so ggml f16 1 luồng — cần đo A/B trên máy).
+
 ## [1.3.1383] - 2026-12-19
 
 ### perf: DongLao đổi GGUF f16 sang q8_0 60,4 MB, chunk_frames 4 lên 16 giảm nhiệt

@@ -12,6 +12,8 @@ paths:
 # Extension JavaScript
 
 > Tách từ `AGENTS.md` (1.3.959). Claude Code tự nạp file này khi đọc / sửa file khớp `paths`; agent khác phải tự đọc trước khi sửa phân hệ này.
+>
+> **Quy chuẩn bắt buộc kèm theo**: `Docs/CodeGraph/rules/extensions.md` — `grep -n "^## "` rồi đọc mục khớp phần sắp sửa.
 
 Trên máy, tiện ích đã cài là **một file** `extensions/js/<packageId>.json` (gom lúc cài, kho ngoài vẫn phát zip): đọc script/manifest/icon qua `ExtensionPackageReader` (`scriptData(named:)` = gốc rồi `src/`, đúng hợp đồng `load()`), không ghép đường dẫn vào `localPath`.
 

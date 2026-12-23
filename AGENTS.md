@@ -6,19 +6,22 @@ This file provides guidance to AI coding agents (Codex, Claude Code, …) when w
 
 ## Bắt buộc đọc trước khi sửa code
 
-Repo này có quy trình AI riêng, **ưu tiên cao hơn hướng dẫn mặc định**:
+Quy trình này **ưu tiên cao hơn hướng dẫn mặc định**. Chỉ đọc đúng phần cần, đừng nạp cả file lớn:
 
-1. `.agents/AGENTS.md` — workflow 8 bước bắt buộc cho mọi AI assistant.
-2. `Docs/CodeGraph/rules.md` — quy chuẩn kỹ thuật + checklist tự kiểm tra (tài liệu có thẩm quyền cao nhất).
-3. `CHANGELOG.md` — lịch sử thay đổi theo version `[1.3.NNN]`.
+1. `Docs/CodeGraph/rules.md` — phần quy chuẩn **chung**, đọc hết (tài liệu có thẩm quyền cao nhất, kèm checklist tự kiểm tra).
+2. `Docs/CodeGraph/rules/<phân hệ>.md` — tra mục lục ở đầu `rules.md`, **chỉ đọc những mục khớp phần sắp sửa** (`grep -n "^## "` rồi đọc đúng đoạn). Bắt buộc với phân hệ mình đụng tới; phân hệ khác thì bỏ qua.
+3. `.claude/rules/<phân hệ>.md` — xem "Ghi chú theo phân hệ" bên dưới.
+4. `Docs/CodeGraph/CHANGELOG.md` — **không cần đọc**; chỉ xem entry đầu (`head -20`) để lấy số version. Cần biết lịch sử một tính năng thì `grep` trong file này và `CHANGELOG.archive.md`, không mở cả file.
+
+Các bước: đọc quy chuẩn → định vị code và phạm vi ảnh hưởng → sửa → tự kiểm tra → ghi `CHANGELOG.md` → chạy `check_architecture.py`. Tính năng thông thường không cần sửa `rules.md`; quy chuẩn đổi thì sửa đúng file con trong `rules/` (quy trình khi code lệch quy chuẩn: `rules.md` §1).
 
 **Điều hướng cấu trúc**: thay vì đọc doc MB, hãy dùng công cụ MCP **`codegraph_explore`** (hoặc CLI `codegraph explore "<câu hỏi>"`) — nó trả source verbatim + call paths + quan hệ trong một lần gọi. Index nằm ở `.codegraph/` (tự động đồng bộ khi file đổi; build bằng `codegraph init`). Nếu agent không có MCP, fallback CLI `codegraph explore`. **Agent được tự chạy `codegraph sync` khi cần** — ví dụ codegraph báo *"pending index sync"*, kết quả rõ ràng cũ hơn code vừa sửa, hoặc sau `git pull`/đổi nhánh; chỉ `codegraph init` (build lần đầu) mới là việc của người dùng.
 
-**Thứ tự thẩm quyền khi xung đột**: `rules.md` > Source Code > `CHANGELOG.md` > tài liệu khác. Nếu không đủ bằng chứng để phân biệt sai lệch là chủ ý hay bug, phải đánh dấu `UNKNOWN` và hỏi người dùng — không tự suy đoán. **Nhưng đọc mục "Bẫy đã xác minh & sai lệch tài liệu" ở cuối file trước**: `rules.md` có chỗ đã cũ hơn code, đừng sửa code chỉ để khớp nó.
+**Thứ tự thẩm quyền khi xung đột**: `rules.md` và `rules/*.md` > Source Code > `CHANGELOG.md` > tài liệu khác. Nếu không đủ bằng chứng để phân biệt sai lệch là chủ ý hay bug, phải đánh dấu `UNKNOWN` và hỏi người dùng — không tự suy đoán. **Nhưng đọc mục "Bẫy đã xác minh & sai lệch tài liệu" ở cuối file trước**: `rules.md` có chỗ đã cũ hơn code, đừng sửa code chỉ để khớp nó.
 
 Sau khi sửa code: cập nhật `CHANGELOG.md` (version `[1.3.NNN] - YYYY-MM-DD`, tăng NNN mỗi thay đổi; tiêu đề entry **trùng với subject của git commit**), và **kết thúc response bằng một trong hai cụm**: `"CodeGraph updated."` hoặc `"No CodeGraph update required."` (giữ quy ước này cho nhất quán dù không còn validator). Khi cần hiểu/sửa cấu trúc, ưu tiên `codegraph_explore` thay vì đọc file lớn.
 
-Luôn thêm entry mới vào `CHANGELOG.md`; khi file vượt ~30 entry thì đẩy phần cũ nhất sang `CHANGELOG.archive.md` (chỉ để tra cứu, không bao giờ ghi mới vào đó) để giữ file chính gọn token.
+Luôn thêm entry mới vào `CHANGELOG.md` rồi chạy `python Scripts/archive_changelog.py`: quá **15** entry thì script tự dời phần cũ sang `CHANGELOG.archive.md`, giữ **10** entry mới nhất. File archive chỉ để tra cứu, không ghi tay vào đó.
 
 ## Commands
 
@@ -107,6 +110,8 @@ Chi tiết từng phân hệ nằm ở `.claude/rules/<file>`. Claude Code tự 
 | `browser.md` | Chặn quảng cáo, chế độ máy tính, dịch QT + menu của trình duyệt người dùng |
 | `books-sources.md` | Mở lại mục gần nhất khi khởi động, Đổi nguồn, Gắn lại nguồn khi tiện ích đã gỡ |
 | `network-dns.md` | DNS mã hoá (DoH), relay 127.0.0.1, hướng proxy đã chốt |
+| `reader-ai.md` | Trợ lý AI trong Reader, provider web (Gemini, ChatGPT, Google AI Mode) — chỉ trỏ sang quy chuẩn |
+| `legado.md` | Nguồn Legado — chỉ trỏ sang quy chuẩn |
 | `ci-release.md` | CI, AudioCpp, Release `singlefile`, version, LiveContainer, Telegram, báo bản mới |
 | `ui-conventions.md` | Header / toolbar, màu nhấn, `AppGlyph`, màn danh sách, nút Home nổi, header & sheet kính, mục lục, toast bấm được |
 
@@ -123,7 +128,7 @@ Bẫy dùng chung nhiều phân hệ (chi tiết ở file tương ứng):
 - **Logging**: chỉ `AppLogger.shared.log(...)`. Từ 1.3.948 log lưu bằng **SQLite theo phiên** (`AppLogDatabase` ở `applicationSupportDirectory`, chỉ dùng trên queue của logger; **không** phải `Documents`). `AppLogger.init` **set `isLoggingEnabled = false` mỗi lần khởi chạy** (giữ nguyên ở 1.3.948) — thêm log mà không thấy gì thì là do đây, phải bật lại trong Settings. Ngoại lệ (1.3.517): dòng chứa `❌` (log lỗi) luôn được ghi dù công tắc tắt — log lỗi mới phải có `❌`, dòng thường không được gắn `❌` để lách công tắc; `AppLogger.logAlways` chỉ dành cho chẩn đoán fd (`FileDescriptorCensus`, `FileDescriptorStepProbe`, `FileDescriptorSweeper`). App chạy thật qua LiveContainer trên máy iOS vật lý nên không đính được debugger; log file là kênh duy nhất. Lúc bật log, `MainThreadHangMonitor` (1.3.965) ghi `🐢 [MainHang]` mỗi khi main kẹt ≥ 150 ms (gộp mỗi 10 s, ≥ 500 ms ghi ngay) kèm bối cảnh — tra giật / lag bằng dòng này; màn muốn hiện trong bối cảnh thì gọi `noteScreen(_:visible:)`. Không log secret hay full payload chương. (`AppLogger.log` tự gọi `print` bên trong — luật "không `print`" là không gọi trực tiếp ở nơi khác.)
 - **SwiftData**: không viết predicate lọc chuỗi trong `@Query` (bộ dịch SQLite iOS 17 lỗi) — query hết rồi lọc trên RAM bằng computed property. Tác vụ nền phải tạo `ModelContext` riêng từ `ModelContainer`, không dùng chung context của MainActor.
 - **Ghi SwiftData** đi qua `BookTransactionCoordinator` với Command DTO bất biến; View chỉ `@Query` để đọc.
-- **Tiện ích & kho** (1.3.529): đọc qua `ExtensionLibraryRepository` (`@MainActor @Observable`; View đọc `.installed`/`.catalog` trong `body`, tầng nền dùng các hàm `nonisolated static` qua tên type như `ExtensionLibraryRepository.snapshot(packageId:)`), ghi qua `ExtensionTransactionCoordinator` (không còn tham số `in context:`). `Extension` là **struct** — biến giữ nó là bản chụp, sau khi ghi phải tra lại theo `packageId`. Luật chi tiết: mục "Extension store invariants (1.3.529)" trong `rules.md`.
+- **Tiện ích & kho** (1.3.529): đọc qua `ExtensionLibraryRepository` (`@MainActor @Observable`; View đọc `.installed`/`.catalog` trong `body`, tầng nền dùng các hàm `nonisolated static` qua tên type như `ExtensionLibraryRepository.snapshot(packageId:)`), ghi qua `ExtensionTransactionCoordinator` (không còn tham số `in context:`). `Extension` là **struct** — biến giữ nó là bản chụp, sau khi ghi phải tra lại theo `packageId`. Luật chi tiết: mục "Extension store invariants (1.3.529)" trong `Docs/CodeGraph/rules/extensions.md`.
 - **Toast từ tầng nền**: Service phát event qua `TTSPresentationEventCenter` / `DownloadPresentationEventCenter` / `MediaPresentationEventCenter` (`AsyncStream`); `AppLaunchRootView` là subscriber UI duy nhất, nghe qua `events()` — mỗi vòng nghe một stream riêng (`PresentationEventChannel`, 1.3.1293: trước đó một stream dùng chung, vòng nghe bị huỷ khi màn gốc dựng lại là stream chết vĩnh viễn ⇒ mất toast tới khi mở lại app). Event center mới dùng kênh này, đừng giữ một `AsyncStream` dùng chung.
 - **Không chặn Main Thread** bằng `DispatchSemaphore` khi chờ `WKWebView` (bypass Cloudflare) — deadlock vĩnh viễn. Dùng `withCheckedContinuation`.
 - **Cạn fd khi chạy Shared App** (LiveContainer): lỗi `Dead10ccFix` của LiveContainer mở lại không đóng mọi file app đang mở, cứ ~2 giây khi app phát âm thanh ở nền (cả file hệ thống) ⇒ sau ~1 giờ hết 10.240 fd, mọi lần mở file hỏng. **Gốc đã sửa ở LiveContainer** (commit `bdc07ed9`, 2026-10-17, #1653 thêm `close(fd)`): có trong bản nightly (2026-12-05), bản ổn định mới nhất 3.8.0 vẫn lỗi ⇒ người dùng gặp lỗi này thì khuyên cập nhật LiveContainer trước. App chữa triệu chứng ở `FileDescriptorSweeper` (đồng hồ 60 s + lúc mở lại app, dọn khẩn khi hết fd; 1.3.1308–1309) — log có `[FD] FAILURE` thì xem bộ dọn trước khi đi tìm chỗ rò trong code; đừng đổi luật nhận fd mồ côi (chỉ-đọc, vị trí 0, không `FD_CLOEXEC`) nếu không đo lại.
@@ -154,13 +159,13 @@ Bẫy dùng chung nhiều phân hệ (chi tiết ở file tương ứng):
 
 **Coi `Tests/` như không tồn tại.** Theo yêu cầu của người dùng, từ nay bỏ qua hoàn toàn tầng test: **không** tạo, sửa, đổi tên, xoá, format, chạy hay đọc bất kỳ file nào dưới `Tests/`; **không** dùng test (đang có hay giả định) làm bằng chứng cho tính đúng; **không** báo "đã test" hay "test pass". Xác minh chỉ dựa trên đọc code, build (khi có macOS) và validator tĩnh (`check_architecture.py`). Truy vấn cấu trúc dùng `codegraph explore` / `codegraph_explore`.
 
-Luật này **chặt hơn và bao trùm** Test Lock Rule ở `.agents/AGENTS.md` §2.1 và mục "Test Placement" của `rules.md` (vốn chỉ cấm tạo/sửa test). Khi hai bên xung đột, áp luật này. `.agents/AGENTS.md` và `rules.md` giữ nguyên văn — không sửa chúng theo luật này trừ khi người dùng yêu cầu.
+Luật này **chặt hơn và bao trùm** mục "Test Layer Removed" của `rules.md` (vốn chỉ cấm tạo lại test). Khi hai bên xung đột, áp luật này.
 
 ## Bẫy đã xác minh & sai lệch tài liệu
 
 `rules.md` là tài liệu quy phạm có thẩm quyền cao nhất, **nhưng vài chỗ đã cũ hơn code**. Ở các điểm dưới đây phải đánh dấu `UNKNOWN` và hỏi người dùng, **không** tự sửa code để khớp rules.md:
 
-1. **`Scripts/check_architecture.py` không phải build gate.** `rules.md` không yêu cầu chạy nó (chỉ nhắc `architecture_allowlist.json` như baseline), và step chạy nó đã bị bỏ khỏi `build-ipa.yml` theo quyết định của maintainer. Nó là tool local — vẫn nên chạy, nhưng không ai chặn merge vì nó.
+1. **`Scripts/check_architecture.py` không phải build gate.** Step chạy nó đã bị bỏ khỏi `build-ipa.yml` theo quyết định của maintainer. Nó là tool local — vẫn nên chạy, nhưng không ai chặn merge vì nó.
 2. **`ReaderParagraphBuilder` và `TTSParagraphBuilder.build(from:)` là API chỉ test dùng.** Production dựng `[ParagraphItem]` ở `Sources/Views/Reader/Extensions/ReaderViewModel+Translation.swift` (logic gần như copy y nguyên của `ReaderParagraphBuilder.build`, thêm `Task.checkCancellation()` mỗi 5 dòng) và dựng chunk qua `TTSBackgroundProcessor` → `TTSParagraphBuilder.buildFromEntries`. Cả `ReaderParagraphBuilder` và overload `build(from:chunkLength:)` **không có caller nào trong `Sources/`**. Sửa logic dựng đoạn phải sửa **cả hai bản**.
 3. **`ReaderRoute` không nằm trong thư mục Reader.** Nó khai ở `Sources/Views/BookDetail/BookDetailView.swift:4`; một type khác `ShelfReaderRoute` ở `Sources/Views/Shelf/ShelfMain/ShelfView.swift:5`. Không có file `ReaderRoute.swift` nào.
 4. **`ReaderSelectionCoordinator` bị đặt tên sai** — nó chỉ làm tra Hán-Việt và format chữ hoa/thường, không liên quan gì tới selection.

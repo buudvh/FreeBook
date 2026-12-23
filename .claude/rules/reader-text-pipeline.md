@@ -10,6 +10,8 @@ paths:
 # Trục normalize → paragraph → chunk → highlight & Reader bridge UIKit
 
 > Tách từ `AGENTS.md` (1.3.959). Claude Code tự nạp file này khi đọc / sửa file khớp `paths`; agent khác phải tự đọc trước khi sửa phân hệ này.
+>
+> **Quy chuẩn bắt buộc kèm theo**: `Docs/CodeGraph/rules/reader.md`, `Docs/CodeGraph/rules/tts-playback.md` — `grep -n "^## "` rồi đọc mục khớp phần sắp sửa.
 
 ### Trục dọc quan trọng nhất: normalize → paragraph → chunk → highlight
 
