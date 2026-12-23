@@ -60,6 +60,33 @@ extension TTSManager {
         }
     }
 
+    /// Truyện mất nguồn vừa được gắn lại nguồn **tại chỗ** (cùng `bookId`, cùng link chương — `MissingSourceRebindCoordinator`,
+    /// 1.3.1413) mà phiên nghe còn giữ tiện ích cũ ⇒ mở Reader từ đĩa nghe vẫn ra nguồn cũ, chương chưa tải không tải được.
+    /// Chỉ đổi tiện ích + cấu hình dịch theo nguồn của phiên rồi nối lại chữ như lượt đổi nguồn tại chỗ, không ngắt tiếng.
+    func adoptReboundSource(bookId: String, ext: Extension) {
+        guard !bookId.isEmpty, playingBookId == bookId, showFloatingWidget || isPlaying else { return }
+        let reboundInfo = TTSExtensionInfo(
+            packageId: ext.packageId, localPath: ext.localPath, downloadUrl: ext.downloadUrl, configJson: ext.configJson
+        )
+        let sourceName = ext.name
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.awaitChapterBuildsInFlight()
+            guard self.playingBookId == bookId, self.showFloatingWidget || self.isPlaying else { return }
+            let packageId = reboundInfo.packageId
+            self.extensionInfo = reboundInfo
+            self.playingBookSourceName = sourceName
+            self.sessionTranslationPackageId = packageId
+            self.sessionTranslationEnabled = TranslationConfigStore.shared.isTranslationEnabled(bookId: bookId, packageId: packageId)
+            self.sessionShouldConvertTraditionalToSimplified = TranslationConfigStore.shared.convertsTraditionalToSimplified(
+                bookId: bookId, packageId: packageId
+            )
+            self.invalidatePreparedTranslationState()
+            AppLogger.shared.log("[SourceRebind] TTS đang nghe \(bookId) nhận nguồn mới \(packageId)")
+            self.scheduleChapterRetranslation(reason: "gắn lại nguồn", evenWithoutTranslation: true, debounceNanoseconds: 0)
+        }
+    }
+
     /// `bookId` đóng dấu trên việc đang bay (context phát, task phát NghiTTS / VieNeu, refill, nạp trước remote) vẫn là
     /// truyện đang phát: bằng `playingBookId`, hoặc là truyện cũ của lần đổi nguồn tại chỗ **trong chính phiên này** —
     /// thiếu nó thì chunk đang phát xong không gọi được đoạn kế (im luôn) và tiếng đang nạp bị vứt. Chỗ kiểm mới của việc

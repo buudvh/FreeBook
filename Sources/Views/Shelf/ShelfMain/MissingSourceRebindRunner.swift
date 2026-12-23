@@ -3,7 +3,8 @@ import SwiftData
 
 /// Phần View của một lượt chuyển truyện mất nguồn (`MissingSourceRebindCoordinator.run`): chạy trong `Task` không gắn
 /// vòng đời view (rời màn giữa chừng vẫn báo toast), rồi làm nốt các bước thuộc tầng View — chuyển phiên AI sang truyện
-/// mới khi lượt đi luồng Đổi nguồn (`AIRuntimeCoordinator` ở tầng View, như `SearchView+SourceChange`) và toast.
+/// mới khi lượt đi luồng Đổi nguồn (`AIRuntimeCoordinator` ở tầng View, như `SearchView+SourceChange`) và toast mở trang
+/// kết quả từng truyện ở sheet hub (`FloatingHubRebindResultsPage`).
 /// Dùng chung cho lượt dò ở Kệ (`MissingSourceRebindProbe`), nút "Chuyển" ở mục "Cần xem" của sheet hub
 /// (`FloatingHubNoticeSection`) và sheet nhấn giữ (`MissingSourceRebindActionRows`).
 @MainActor
@@ -38,60 +39,47 @@ enum MissingSourceRebindRunner {
                             detailUrl: detailKeys[bookId]?.detailUrl,
                             packageId: detailKeys[bookId]?.packageId
                         )
+                },
+                onBookIdChanged: { oldBookId, newBookId in
+                    AIRuntimeCoordinator.shared.migrateLastSession(from: oldBookId, to: newBookId)
                 }
             )
-            for item in report.switched where item.newBookId != item.oldBookId {
-                AIRuntimeCoordinator.shared.migrateLastSession(from: item.oldBookId, to: item.newBookId)
-            }
-            showToast(report, context: context, includesFailures: isInteractive)
+            showToast(report)
         }
     }
 
-    /// Tự chuyển (`includesFailures == false`) chỉ báo truyện đã chuyển: truyện không chuyển được sẽ được thử lại ở mỗi
-    /// lần mở app, báo lỗi mỗi lần là phiền; lý do vẫn có trong log (`❌ [SourceRebind]`).
-    private static func showToast(
-        _ report: MissingSourceRebindCoordinator.Report,
-        context: ModelContext,
-        includesFailures: Bool
-    ) {
-        var parts: [String] = []
-        if report.switched.count == 1, let only = report.switched.first {
-            let title = displayTitle(only.title, bookId: only.newBookId, context: context)
-            parts.append("Đã chuyển “\(title)” sang nguồn \(only.extName)")
-        } else if !report.switched.isEmpty {
-            parts.append("Đã chuyển \(report.switched.count) truyện mất nguồn sang nguồn khớp link")
-        }
-        if report.keptOldBooks > 0 {
-            parts.append("\(report.keptOldBooks) truyện chép chương đã tải lỗi nên giữ lại truyện cũ")
-        }
-        let showsFailures = includesFailures && (report.incompatible > 0 || report.failed > 0)
-        if showsFailures && report.incompatible > 0 {
-            parts.append("\(report.incompatible) truyện có mục lục nguồn mới khác hẳn, hãy dùng Đổi nguồn")
-        }
-        if showsFailures && report.failed > 0 {
-            parts.append("\(report.failed) truyện lỗi khi tải nguồn mới")
-        }
-        // Chạy tay mà màn của truyện đang mở ⇒ truyện về lại mục "Cần xem" của hub (1.3.1411).
-        let showsOpenBooks = includesFailures && report.openBooks > 0
-        if showsOpenBooks {
-            parts.append("\(report.openBooks) truyện đang mở nên chưa chuyển, đóng màn của truyện rồi bấm Chuyển lại")
-        }
-        guard !parts.isEmpty else { return }
+    /// Toast ngắn theo số đã kiểm lại; từng truyện được / lỗi nằm ở trang "Kết quả chuyển nguồn" của sheet hub, chạm toast là
+    /// mở (1.3.1413). Lượt tự chuyển chỉ gặp lại lỗi cũ đã báo ⇒ không toast (thử lại ở mỗi lần mở app, báo mãi là phiền).
+    private static func showToast(_ report: MissingSourceRebindCoordinator.Report) {
+        let switched = report.results.filter(\.isSwitched)
+        let failures = report.results.filter { !$0.isSwitched }
+        guard !switched.isEmpty || report.hasNewFailure else { return }
+
+        let message: String
         let type: ToastType
-        if !showsFailures && !showsOpenBooks && report.keptOldBooks == 0 {
+        if report.results.count == 1, let only = report.results.first {
+            message = "“\(displayTitle(only))”: \(only.detail)"
+            type = only.isSwitched ? .success : (only.status == .bookOpen ? .info : .error)
+        } else if failures.isEmpty {
+            message = "Đã chuyển nguồn \(switched.count) truyện"
             type = .success
+        } else if switched.isEmpty {
+            message = "\(failures.count) truyện chưa chuyển được nguồn"
+            type = .error
         } else {
-            type = showsFailures && report.switched.isEmpty ? .error : .info
+            message = "Đã chuyển nguồn \(switched.count) truyện, \(failures.count) truyện chưa được"
+            type = .info
         }
-        ToastManager.shared.show(message: parts.joined(separator: "; "), type: type)
+        ToastManager.shared.show(message: message, type: type, onTap: {
+            FloatingHubWindowManager.shared.openRebindResults()
+        })
     }
 
-    /// Tên truyện trong toast theo ba cấp của popup dịch + phồn → giản, tính với nguồn **mới** của truyện (đọc lại `Book`
-    /// sau lượt chuyển; không thấy ⇒ bỏ cấp nguồn).
-    private static func displayTitle(_ title: String, bookId: String, context: ModelContext) -> String {
-        var descriptor = FetchDescriptor<Book>(predicate: #Predicate { $0.bookId == bookId })
-        descriptor.fetchLimit = 1
-        let packageId = (try? context.fetch(descriptor).first)?.extensionPackageId
-        return BookDisplayTranslation.title(title, BookDisplayTranslation.options(bookId: bookId, packageId: packageId))
+    /// Tên theo ba cấp của popup dịch + phồn → giản, tính với nguồn của truyện **sau** lượt chuyển.
+    static func displayTitle(_ result: MissingSourceRebindResult) -> String {
+        BookDisplayTranslation.title(
+            result.title,
+            BookDisplayTranslation.options(bookId: result.bookId, packageId: result.packageId)
+        )
     }
 }

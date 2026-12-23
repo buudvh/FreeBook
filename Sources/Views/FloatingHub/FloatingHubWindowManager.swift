@@ -220,6 +220,16 @@ final class FloatingHubWindowManager {
         AppMainWindowScene.current()
     }
 
+    /// Mở sheet hub ở trang "Kết quả chuyển nguồn" (chạm toast, `MissingSourceRebindRunner`). Hub đang ẩn (phim toàn màn) ⇒
+    /// không mở được, ô kết quả vẫn nằm ở mục "Cần xem".
+    func openRebindResults() {
+        guard let window, !window.isHidden, let containerViewController else {
+            AppLogger.shared.log("🪟 [FloatingHub] Hub đang ẩn, không mở được trang kết quả chuyển nguồn")
+            return
+        }
+        containerViewController.openRebindResults()
+    }
+
     // MARK: - Đích bay của trình phát video (1.3.751)
 
     /// Khung nút hub (toạ độ màn hình — cửa sổ hub phủ cả màn): đích bay của khung phim khi thu nhỏ vào hub

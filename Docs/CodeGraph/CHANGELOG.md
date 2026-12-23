@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1413] - 2026-12-23
+
+### fix: chuyển truyện mất nguồn chỉ báo thành công khi truyện đã ở nguồn mới, có danh sách kết quả ở hub
+
+- Lỗi (anh Bửu: báo "thành công" mà truyện vẫn ở nguồn cũ, toast chung không biết truyện nào được, truyện nào lỗi). Đọc code thấy bốn chỗ sai, chưa có log để biết anh gặp chỗ nào: truyện bị giữ bản cũ vì chép chương lỗi vẫn đếm là "đã chuyển" (và báo lại ở mỗi lần mở app); chế độ Tự chuyển giấu hẳn truyện lỗi; báo xong trước khi xoá bản cũ; phiên nghe TTS còn giữ tiện ích cũ nên mở từ đĩa nghe vẫn ra nguồn cũ.
+- Sau mỗi truyện, app đọc lại kho dữ liệu: đúng tiện ích mới, và bản cũ đã xoá (khi đi luồng Đổi nguồn) thì mới tính là đã chuyển (`MissingSourceRebindCoordinator+Verify`). Ghi lỗi khi gắn tại chỗ ⇒ trả giá trị cũ, Kệ không hiện nguồn mới giả.
+- Sheet hub › "Cần xem" có ô kết quả ("2 truyện chưa chuyển được nguồn · Đã chuyển 5 truyện · Xem từng truyện"), chạm ô hoặc chạm toast mở trang "Kết quả chuyển nguồn": từng truyện, truyện lỗi đứng trước kèm lý do; danh sách còn nguyên sau khi mở lại app, × để xoá. Có lỗi mới ⇒ nút hub nháy tới khi xem. Tự chuyển gặp lại cùng một lỗi của cùng truyện ở lần mở app sau thì không toast lại.
+- Chương đã tải mà file hỏng / mất không còn giữ truyện cũ lại (giữ cũng không đọc được), chương đó tải lại ở nguồn mới; chỉ lỗi lúc ghi mới giữ truyện cũ. Áp cho cả nút Đổi nguồn thường, toast ghi thêm số chương hỏng.
+- Đang nghe truyện vừa được gắn lại nguồn tại chỗ ⇒ phiên nghe nhận tiện ích mới, không ngắt tiếng (`TTSManager.adoptReboundSource`).
+- Chưa build trên macOS — chờ CI; chưa thử trên máy.
+
 ## [1.3.1412] - 2026-12-23
 
 ### feat: màn Thông báo còn nguyên sau khi tắt app mở lại
@@ -254,25 +265,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `chunk_frames` 4 → **16** (`first_chunk=1`, `overlap=0` giữ nguyên): field thường của `dtts_params`, không cần vá upstream/build script. Ramp native 1 → 2 → 16 khung/decoder call nên tiếng đầu vẫn ra sớm; app gom trọn chunk mới phát nên không thêm độ trễ nghe, huỷ kiểm ở mỗi callback. Chọn 16 theo đo trước trên VM (giảm ~13% ms/khung so chunk 4). Bench lại 2026-12-19 (lib AVX2 build lại từ commit ghim vì lib cũ AVX-512 SIGILL trên host hiện tại, 6 câu phoneme, giọng Lan Anh, seed 42, 1+1 luồng poll=0 overlap=0): f16/chunk4 39,48 ms/khung RTF 0,494, q8_0/chunk4 33,39 RTF 0,417 (−15,4%); lượt xen kẽ chunk 4/8/16 trung vị 40,80/42,18/40,89 ms/khung — VM dùng chung đang có việc song song nên nhiễu lớn, không phân biệt được chunk, cần đo nhiệt trên iPhone để chốt. Cùng 362 khung / 155.520 mẫu câu mẫu ở mọi chunk, đỉnh q8_0 0,440 ⇒ tiếng không đổi theo chunk.
 - Branch `feat/donglao-coreml` rebase từ main `ee99f7c` (ViPocket fp32 1.3.1380 nguyên, không đụng): cherry-pick riêng hai commit DongLao, xung đột duy nhất CHANGELOG (DongLao 1.3.1380 → 1.3.1382). Chưa push, chưa CI lượt này — chờ gộp phần CoreML decoder rồi mới push/dispatch một thể.
 - Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` PASS; chưa thử trên iPhone thật (nhiệt q8_0 + chunk 16 khi đọc dài, chất lượng q8_0 so f16).
-
-## [1.3.1382] - 2026-12-19
-
-### feat: trình đọc offline DongLao Việt–Anh — GGUF f16 81,0 MB tải về, 40 giọng preset, 1+1 luồng tắt spin
-
-- Anh Bửu test ViPocket fp32 "cũng tạm đấy", chốt chưa gộp main và "làm thêm donglaotts vào nhánh này thử xem" ⇒ thêm trình đọc `tool = "donglao"` cạnh ViPocket; 2026-12-19 cherry-pick riêng hai commit DongLao lên main (ViPocket fp32 1.3.1380) thành branch `feat/donglao-coreml`, đánh lại số 1.3.1382 (sau parity ViPocket 1.3.1381 trên main). Đường chạy chọn GGUF/C++ thay ONNX: tải ~81,0 MB thay ~152,6 MiB, RAM tác giả đo ~104 MiB thay 434 MiB+, một file mmap thay 9 file external-data, vòng sinh/EOS/decoder đã có trong C API. Bản f16 trước để tách chất lượng model khỏi lượng tử hoá q8_0 (60,4 MiB, để sau nếu nhiệt ổn).
-- Runtime đóng gói dynamic `DongLao.xcframework` theo khuôn AudioCpp: CI `build_donglao_ios.sh` fetch DongLaoAI/donglao-tts tại commit ghim `e83aaef` (`donglao_ref.txt`), cmake iOS arm64 CPU-only, chỉ build target `dtts_c`, gỡ `frontend.cpp` khỏi bản clone, exported symbols list đúng 11 `dtts_*` để ggml không đụng AudioCpp, cache trong `build-ipa.yml`, `Vendor/DongLao/` gitignore. Swift `import DongLao` bọc `#if canImport(DongLao)`.
-- Engine `DongLaoTTSService` conform `LocalTTSEngine` qua `PiperSynthesisCoordinator`, chữ qua `OfflineTTSTextPipeline` profile `.dongLao` (bilingual, tiếng Anh native, số trong câu Việt đọc tiếng Việt, phiên âm Nhật riêng, từ điển chung vẫn áp; không từ điển riêng lượt này), phoneme bằng `SeaG2P` + `sea_g2p.bin` dùng chung VieNeu rồi `dtts_ids_from_phonemes`, chunk ≤180 ký tự. Options bắt buộc `lm_threads=1, dec_threads=1, poll=0` tắt spin, mmap, KV f16, QoS userInitiated, seed cố định, log RTF native/nhiệt/dropped phoneme. Model không có `length_scale`: WAV luôn 1,0×, tốc độ nghe áp ở playback.
-- Model `student-f16.gguf` 81.035.584 byte, SHA-256 `c90f1b21…`, tải thẳng kho gốc `DongLao/DongLao-TTS-v1-f16-gguf` commit ghim `6aefe8bb` qua `ModelDownloadCenter` (đích `donglao-model`, xếp hàng sau VieNeu vì cùng ghi `sea_g2p.bin`, kiểm kích thước + SHA-256) — lệch tạm thời khỏi quy ước kho dữ liệu app như ViPocket, chờ chép vào `tts/donglao/` của `TangCongCacData`. Không encoder clone 312 MiB, không commit weights.
-- 40 giọng preset catalog nhúng (mặc định Lan Anh), file `.npy` tải lười từng giọng từ GitHub DongLaoAI tại commit ghim, parser kiểm header và transpose `fortran_order` sang row-major. Màn chọn giọng khuôn chung `TTSVoiceListRow`: hai tầng tải model/giọng, thử giọng, xoá model, chọn giọng dự phòng qua cùng sheet.
-- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` PASS và CI Build Unsigned IPA; chưa thử trên iPhone thật (tốc độ/nhiệt ARM, phoneme parity SeaG2P Swift so sea-g2p gốc, chất lượng 40 giọng). Đo trước trên máy phát triển bản q8_0 1+1 luồng poll=0: RTF 0,229, 0,267 CPU-giây/giây tiếng.
-
-## [1.3.1381] - 2026-12-19
-
-### feat: ViPocket đủ đường từ điển phiên âm riêng + vá lỗi model, dung lượng, huỷ tổng hợp
-
-- Anh Bửu nêu đích danh: bôi đen một từ trong truyện › **Phiên âm** chưa lưu được vào từ điển riêng ViPocket (popup Lưu không có mục ViPocket, trình đọc đang là ViPocket lại tích sẵn NghiTTS), và chưa có màn sửa từ điển riêng. Nay đủ đường như vtts: `PhoneticDictionaryWriter.Target.viPocket`, mục đích lưu "ViPocket" sau vtts + tích sẵn khi trình đọc đang dùng là ViPocket, màn `ViPocketPhoneticDictionaryView` (tìm, nạp 100/lượt, chạm sửa, xoá/vuốt, "+", Nhập/Xuất/Xoá tất cả, công tắc Áp dụng đầu trang) mở từ hàng "Từ điển phiên âm ViPocket · Bật ›" ở Cài đặt TTS + Giọng dự phòng, nhập file `PhoneticDictionaryImporter.importViPocket`, chip gợi ý badge VIP (nhấn giữ xoá đúng kho) ở sheet Thêm từ / Sửa từ.
-- Cách đọc từ điển ViPocket không còn chèn nguyên văn: qua bước mã hoá engine (gỡ gạch nối âm tiết Việt, đơn vị công nghệ, sound-tag, gấp macron āīūēō như VieNeu) và chữ số trong cách đọc chuẩn hoá số — trước đây tokenizer bỏ cả token có gạch nối/chữ số nên cách đọc tự thêm không nghe được. Đoạn rỗng sau pipeline (chỉ sound-tag/URL/ký hiệu) trả im lặng như Piper thay vì tổng hợp dấu chấm.
-- `sea_g2p.bin` dùng chung: xoá VieNeu Nano giữ file khi còn model ViPocket đúng kích thước; lượt tải ViPocket tính vào `isVieNeuBusy` (xếp hàng + chặn xoá dữ liệu VieNeu giữa lượt). Model/`sea_g2p.bin` sai kích thước thì tải lại (predicate chung `needsModelDownload`/`needsG2PDownload` cho nhãn dung lượng lẫn lượt tải), file fp16/int8 cũ dọn ở mốc warm-up khi fp32 đã đủ. Xoá model ViPocket: đang đọc bằng ViPocket (chính/dự phòng) thì dừng phiên, chờ nhả session ngoài main rồi mới xoá file, bỏ tiếng đệm. Lỗi thiếu bộ phiên âm gọi đúng tên `dictionaryMissing` thay vì báo thiếu model.
-- Huỷ giữa chừng cắt được lượt tổng hợp: bỏ `Task.detached` trong `ViPocketTTSService` (detached không thừa hưởng huỷ), chạy thẳng trên task coordinator như vtts, kiểm huỷ giữa chunk; nhả session xếp ngoài main không chặn UI. Khoá tổng hợp gắn `vipocket-fp32`. Hàng tóm tắt giọng tự cập nhật khi tải/xoá nền. Màn Dung lượng có dòng "ViPocket · model" (`TTS/ViPocket`), nhãn từ điển thêm ViPocket. Chữ help âm lượng/tốc độ/sheet chọn giọng nêu ViPocket và sea_g2p.bin 62,8 MB khi máy chưa có.
-- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA trên main; chưa thử trên iPhone thật (bôi đen thêm phiên âm, màn từ điển, xoá model lúc đang đọc).
-

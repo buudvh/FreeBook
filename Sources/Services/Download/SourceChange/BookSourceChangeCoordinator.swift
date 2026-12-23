@@ -36,7 +36,8 @@ final class BookSourceChangeCoordinator {
     struct Outcome {
         let newBookId: String
         let reusedExistingBook: Bool
-        /// Truyện cũ được giữ lại: đang nghe TTS, hoặc có chương chép lỗi (`copyReport.failed > 0`).
+        /// Truyện cũ được giữ lại: có chương chép lỗi (`copyReport.failed > 0`; chương hỏng sẵn không tính), hoặc không ghi
+        /// được mốc chốt.
         let keptOldBook: Bool
         let isOnShelf: Bool
         let copyReport: BookSourceChapterCopier.Report

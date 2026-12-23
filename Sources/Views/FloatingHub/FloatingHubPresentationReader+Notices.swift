@@ -5,7 +5,8 @@ import Observation
 /// chạy, tới khi tin được xử lý hoặc ẩn). Tin của mục đó (`FloatingHubNoticeSection`):
 /// - bản app mới chưa xem thay đổi (`AppUpdateRepository.needsAttention` — mở trang thay đổi, bấm × hay "Bỏ qua bản này"
 ///   là thôi nháy);
-/// - truyện mất nguồn đang chờ hỏi mà chưa bấm ×, hoặc đang chuyển (`MissingSourceRebindCoordinator`).
+/// - truyện mất nguồn đang chờ hỏi mà chưa bấm ×, hoặc đang chuyển (`MissingSourceRebindCoordinator`);
+/// - lượt chuyển có truyện lỗi mới chưa xem ở trang kết quả (1.3.1413, `hasUnseenFailure`).
 ///
 /// Hai nguồn là `@Observable` (không có publisher Combine như các nguồn khác của reader) ⇒ theo dõi bằng
 /// `withObservationTracking`, chỉ phát khi **bit** đổi; `refresh()` vẫn chặn snapshot trùng.
@@ -16,6 +17,7 @@ extension FloatingHubPresentationReader {
         return AppUpdateRepository.shared.needsAttention
             || rebind.isRunning
             || (!rebind.pending.isEmpty && !rebind.isNoticeDismissed)
+            || rebind.hasUnseenFailure
     }
 
     /// `withObservationTracking` chỉ báo một lần ⇒ gắn lại sau mỗi lần báo; tính lại ở lượt main kế tiếp (lúc báo, giá trị

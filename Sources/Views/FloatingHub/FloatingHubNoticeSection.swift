@@ -13,11 +13,15 @@ import SwiftUI
 ///   giữ); truyện đang mở màn của nó (Chi tiết, Reader, màn đọc / xem / nghe — `OpenBookScreenRegistry`, 1.3.1411) thì lượt
 ///   bỏ qua, báo toast và để lại ô.
 ///
+/// - **Kết quả chuyển nguồn** (1.3.1413, `MissingSourceRebindCoordinator.results`): "N truyện chưa chuyển được nguồn" /
+///   "Đã chuyển nguồn N truyện", chạm ⇒ trang con từng truyện (`FloatingHubRebindResultsPage`).
+///
 /// Nút hub nháy khi có tin (`FloatingHubPresentationReader+Notices`). Cùng khung ô với `FloatingHubActivitySection` (icon
 /// 17 pt khung 28, chữ 15 / 12, `hubSheetPanelRow`); nút × / "Chuyển" là **anh em** của nút chính (Button lồng Button thì
 /// chạm rơi vào nút ngoài).
 struct FloatingHubNoticeSection: View {
     let onOpenUpdate: () -> Void
+    let onOpenRebindResults: () -> Void
 
     private var updates: AppUpdateRepository { .shared }
     private var rebind: MissingSourceRebindCoordinator { .shared }
@@ -25,7 +29,8 @@ struct FloatingHubNoticeSection: View {
     var body: some View {
         let update = updates.showsNotice ? updates.pendingUpdate : nil
         let showsRebind = rebind.hasNotice
-        if update != nil || showsRebind {
+        let results = rebind.results
+        if update != nil || showsRebind || !results.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Cần xem")
                     .font(.footnote)
@@ -37,6 +42,9 @@ struct FloatingHubNoticeSection: View {
                 }
                 if showsRebind {
                     rebindRow
+                }
+                if !results.isEmpty {
+                    resultsRow(results)
                 }
             }
         }
@@ -92,6 +100,33 @@ struct FloatingHubNoticeSection: View {
         }
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .hubSheetPanelRow()
+    }
+
+    /// Kết quả các lượt chuyển (1.3.1413): chạm ⇒ trang con từng truyện, × ⇒ xoá danh sách.
+    private func resultsRow(_ results: [MissingSourceRebindResult]) -> some View {
+        let switched = results.filter(\.isSwitched).count
+        let failed = results.count - switched
+        let title = failed > 0 ? "\(failed) truyện chưa chuyển được nguồn" : "Đã chuyển nguồn \(switched) truyện"
+        let detail = failed > 0 && switched > 0 ? "Đã chuyển \(switched) truyện · Xem từng truyện" : "Xem từng truyện"
+        return HStack(spacing: 4) {
+            Button(action: onOpenRebindResults) {
+                HStack(spacing: 12) {
+                    icon(failed > 0 ? "exclamationmark.circle" : "checkmark.circle")
+                    texts(title: title, detail: detail)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            dismissButton { rebind.clearResults() }
+        }
         .hubSheetPanelRow()
     }
 

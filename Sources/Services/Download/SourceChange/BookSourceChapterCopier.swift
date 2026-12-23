@@ -13,7 +13,11 @@ enum BookSourceChapterCopier {
         /// Số chương cần chép (đã trừ chương truyện đích có sẵn).
         var total = 0
         var copied = 0
+        /// Chép lỗi nhưng dữ liệu truyện cũ có thể còn tốt (ghi lỗi, hết fd…) ⇒ lượt đổi nguồn giữ truyện cũ.
         var failed = 0
+        /// Dữ liệu ở truyện cũ đã hỏng / mất file (1.3.1413): không cứu được bằng cách giữ truyện cũ ⇒ không tính là lỗi
+        /// chép, chương để trống ở truyện đích và tải lại khi đọc.
+        var unreadable = 0
         /// Dừng giữa chừng vì app sắp bị treo (hết thời gian chạy nền) hoặc bị huỷ.
         var stopped = false
     }
@@ -73,12 +77,16 @@ enum BookSourceChapterCopier {
                 }
                 try await ChapterStore.shared.markChaptersCached(bookId: newBookId, updates: updates)
                 report.copied += updates.count
-                report.failed += batch.count - updates.count
+                report.unreadable += batch.count - updates.count
                 if updates.count < batch.count, firstFailure == nil {
                     firstFailure = "chương \(batch.first?.index ?? -1)…\(batch.last?.index ?? -1): đọc thiếu dữ liệu"
                 }
             } catch {
-                report.failed += batch.count
+                if BookBinManager.isMissingSourceFile(error) {
+                    report.unreadable += batch.count
+                } else {
+                    report.failed += batch.count
+                }
                 if firstFailure == nil {
                     firstFailure = "chương \(batch.first?.index ?? -1)…\(batch.last?.index ?? -1): \(error.localizedDescription)"
                 }
@@ -86,10 +94,10 @@ enum BookSourceChapterCopier {
             await progress(report.copied, report.total)
         }
 
-        if report.failed > 0 {
-            AppLogger.shared.log("❌ [SourceChange] Chép lỗi \(report.failed)/\(report.total) chương đã tải (đầu tiên: \(firstFailure ?? "-"))")
+        if report.failed > 0 || report.unreadable > 0 {
+            AppLogger.shared.log("❌ [SourceChange] Chép lỗi \(report.failed), dữ liệu cũ hỏng \(report.unreadable) / \(report.total) chương đã tải (đầu tiên: \(firstFailure ?? "-"))")
         }
-        AppLogger.shared.log("[SourceChange] Chép chương đã tải: \(report.copied)/\(report.total), lỗi \(report.failed), dừng giữa chừng: \(report.stopped)")
+        AppLogger.shared.log("[SourceChange] Chép chương đã tải: \(report.copied)/\(report.total), lỗi \(report.failed), hỏng sẵn \(report.unreadable), dừng giữa chừng: \(report.stopped)")
         return report
     }
 }

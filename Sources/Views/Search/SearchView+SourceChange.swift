@@ -83,7 +83,8 @@ extension SearchView {
         } else if outcome.keptOldBook {
             ToastManager.shared.show(message: "Đã thêm nguồn mới '\(extName)' vào kệ sách!", type: .success)
         } else {
-            let copiedNote = report.copied > 0 ? ", chép \(report.copied) chương đã tải" : ""
+            let copiedNote = (report.copied > 0 ? ", chép \(report.copied) chương đã tải" : "")
+                + (report.unreadable > 0 ? ", \(report.unreadable) chương tải hỏng sẽ tải lại khi đọc" : "")
             let target = outcome.reusedExistingBook ? "truyện có sẵn ở nguồn" : "nguồn"
             ToastManager.shared.show(message: "Đã đổi sang \(target) '\(extName)'\(copiedNote)", type: .success)
         }

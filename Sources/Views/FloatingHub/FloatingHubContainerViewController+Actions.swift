@@ -83,6 +83,15 @@ extension FloatingHubContainerViewController {
         }
     }
 
+    /// Chạm toast của lượt chuyển truyện mất nguồn (1.3.1413). Sheet đang ở màn kiểm tra nguồn ⇒ giao lượt đó cho hub trước,
+    /// như nút ‹ (`leaveSourceCheck`).
+    func openRebindResults() {
+        if sheetState.isPresented, case .sourceCheck(let embedded) = sheetState.page {
+            leaveSourceCheck(embedded.kind)
+        }
+        showSheetPage(.rebindResults)
+    }
+
     /// Sheet đang mở ⇒ chuyển trang; chưa mở ⇒ mở thẳng ở trang đó.
     private func showSheetPage(_ page: FloatingHubSheet.Page) {
         if sheetState.isPresented {

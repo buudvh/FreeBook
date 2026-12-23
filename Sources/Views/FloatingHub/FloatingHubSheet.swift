@@ -33,12 +33,14 @@ struct FloatingHubSheet: View {
         case sourceCheck(MinimizedSourceCheckCoordinator.EmbeddedPage)
         /// "Bản cập nhật mới" — chạm ô "Có bản mới" ở mục "Cần xem" (1.3.1410, `FloatingHubAppUpdatePage`).
         case appUpdate
+        /// "Kết quả chuyển nguồn" — từng truyện mất nguồn vừa chuyển được / lỗi (1.3.1413, `FloatingHubRebindResultsPage`).
+        case rebindResults
 
         /// Trang lớn (nấc large, nội dung tự cuộn) — không đo chiều cao.
         var isFullPage: Bool {
             switch self {
             case .notifications, .sourceCheck: return true
-            case .main, .aiTasks, .sourceChecks, .appUpdate: return false
+            case .main, .aiTasks, .sourceChecks, .appUpdate, .rebindResults: return false
             }
         }
     }
@@ -119,7 +121,7 @@ struct FloatingHubSheet: View {
                 MinimizedSourceCheckCoordinator.shared.embeddedScreen(embedded, onClose: { state.dismiss() })
             }
             .environment(\.sheetPageBack, leave)
-        case .main, .aiTasks, .sourceChecks, .appUpdate:
+        case .main, .aiTasks, .sourceChecks, .appUpdate, .rebindResults:
             EmptyView()
         }
     }
@@ -130,7 +132,8 @@ struct FloatingHubSheet: View {
         let snapshot = reader.snapshot
         switch state.page {
         case .aiTasks where snapshot.aiTasks.isEmpty, .sourceChecks where snapshot.sourceChecks.isEmpty,
-             .appUpdate where AppUpdateRepository.shared.pendingUpdate == nil:
+             .appUpdate where AppUpdateRepository.shared.pendingUpdate == nil,
+             .rebindResults where MissingSourceRebindCoordinator.shared.results.isEmpty:
             return .main
         default:
             return state.page
@@ -153,7 +156,10 @@ struct FloatingHubSheet: View {
                     )
                 }
                 // Bản app mới + truyện mất nguồn (1.3.1410, thay hai dải báo của Kệ); chỉ có mặt khi có tin.
-                FloatingHubNoticeSection(onOpenUpdate: { state.page = .appUpdate })
+                FloatingHubNoticeSection(
+                    onOpenUpdate: { state.page = .appUpdate },
+                    onOpenRebindResults: { state.page = .rebindResults }
+                )
                 // Tác vụ nền có thanh tiến độ (1.3.967); chạm ⇒ trang Thông báo trong sheet như dòng Thông báo.
                 FloatingHubActivitySection(onSelect: { selectMainRow(.notifications) })
             }
@@ -173,6 +179,11 @@ struct FloatingHubSheet: View {
             if let update = AppUpdateRepository.shared.pendingUpdate {
                 FloatingHubAppUpdatePage(update: update, onBack: { state.page = .main })
             }
+        case .rebindResults:
+            FloatingHubRebindResultsPage(
+                results: MissingSourceRebindCoordinator.shared.results,
+                onBack: { state.page = .main }
+            )
         case .notifications, .sourceCheck:
             EmptyView()
         }

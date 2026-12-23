@@ -201,6 +201,12 @@ public actor BookBinManager {
         return (offset: offset, length: length)
     }
 
+    /// Lỗi `copyChapterContents` vì file `.bin` của truyện nguồn không còn (khác lỗi mở / ghi tạm thời).
+    nonisolated static func isMissingSourceFile(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        return nsError.domain == "BookBinManager" && nsError.code == 404
+    }
+
     /// Chép nhiều chương của `sourceBookId` sang **cuối** file `.bin` của `targetBookId`, mỗi lô một handle đọc và một
     /// handle ghi (đổi nguồn, 1.3.689). Trước đây mỗi chương mở/đóng hai file và nhảy actor ba lần.
     ///

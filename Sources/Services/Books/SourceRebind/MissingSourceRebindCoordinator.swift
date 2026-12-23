@@ -48,22 +48,15 @@ final class MissingSourceRebindCoordinator {
     }
 
     struct Report {
-        /// `newBookId == oldBookId` khi gắn lại tại chỗ; khác khi đi luồng Đổi nguồn (View chuyển phiên AI theo cặp này).
-        var switched: [(oldBookId: String, newBookId: String, title: String, extName: String)] = []
-        /// Đi luồng Đổi nguồn mà chép chương đã tải lỗi ⇒ giữ lại truyện cũ.
-        var keptOldBooks = 0
-        var incompatible = 0
-        var failed = 0
-        /// Màn của truyện (Chi tiết / đọc / xem / nghe) đang mở nên chưa chuyển (1.3.1411) — lượt chạy tay trả truyện về
-        /// `pending` để người dùng bấm lại sau khi đóng màn.
-        var openBooks = 0
+        /// Mỗi truyện một dòng, đã kiểm lại với kho dữ liệu (1.3.1413). Truyện đã xoá / đã có nguồn ở chỗ khác, và lượt tự
+        /// chuyển gặp truyện đang mở (lần hiện Kệ sau thử lại) thì không có dòng.
+        var results: [MissingSourceRebindResult] = []
+        /// Có lỗi chưa từng báo cho truyện đó (lượt chạy tay: luôn `true` khi có lỗi) ⇒ đáng báo bằng toast.
+        var hasNewFailure = false
     }
 
     private enum Outcome {
-        case rebound(extName: String)
-        case changed(newBookId: String, extName: String, keptOldBook: Bool)
-        case incompatible
-        case failed
+        case finished(MissingSourceRebindResult.Status, newBookId: String, ext: Extension?)
         /// Truyện đã được đổi nguồn ở chỗ khác trong lúc kiểm mục lục.
         case skipped
         /// Đã rời trang gốc Kệ hoặc truyện vừa được mở trong lúc kiểm mục lục: chưa ghi gì.
@@ -84,11 +77,38 @@ final class MissingSourceRebindCoordinator {
     /// Ô truyện mất nguồn của sheet hub có mặt: đang chuyển, hoặc còn truyện chờ hỏi mà chưa bấm ×.
     var hasNotice: Bool { isRunning || (!pending.isEmpty && !isNoticeDismissed) }
 
+    /// Kết quả từng truyện của các lượt tới khi bấm ×, lượt mới đứng trước; mỗi truyện một dòng (lần sau thay lần trước).
+    private(set) var results: [MissingSourceRebindResult] = []
+    /// Có lỗi mới chưa xem ở trang kết quả ⇒ nút hub nháy.
+    private(set) var hasUnseenFailure = false
+
+    private static let stateFileName = "source_rebind"
+    private static let maxResults = 200
+    /// Lỗi đã báo của từng truyện (`MissingSourceRebindResult.SavedState.reportedFailures`).
+    @ObservationIgnored private var reportedFailures: [String: String] = [:]
+
     @ObservationIgnored private var attemptedBookIds: Set<String> = []
     @ObservationIgnored private var isBookOpen: (String) -> Bool = { _ in false }
     @ObservationIgnored private var requiresShelfRoot = true
+    @ObservationIgnored private var onBookIdChanged: @MainActor (String, String) -> Void = { _, _ in }
 
-    private init() {}
+    private init() {
+        guard let saved = NotificationInboxStateFile.load(
+            MissingSourceRebindResult.SavedState.self, name: Self.stateFileName
+        ) else { return }
+        results = saved.results
+        hasUnseenFailure = saved.hasUnseenFailure
+        reportedFailures = saved.reportedFailures
+    }
+
+    private func saveState() {
+        NotificationInboxStateFile.save(
+            MissingSourceRebindResult.SavedState(
+                results: results, hasUnseenFailure: hasUnseenFailure, reportedFailures: reportedFailures
+            ),
+            name: Self.stateFileName
+        )
+    }
 
     /// Chỉ đọc RAM (bảng tiện ích đã cài + cache `regexp`), không gọi mạng: gọi được mỗi lần trang Kệ hiện.
     /// `includingAttempted`: sheet nhấn giữ (chạy tay) vẫn hiện truyện đã thử không được trong phiên.
@@ -145,9 +165,12 @@ final class MissingSourceRebindCoordinator {
 
     /// Chạy lần lượt từng truyện. Đang có lượt Đổi nguồn (hay lượt gắn lại khác) thì không làm gì.
     /// - `isBookOpen`: màn của truyện đang mở — Reader, Chi tiết, màn đọc / xem / nghe (View truyền vào, tầng Service không
-    ///   tra màn). Truyện đó bị **bỏ qua** (`Report.openBooks`), lượt chạy tiếp truyện sau; lượt chạy tay trả nó về `pending`.
+    ///   tra màn). Truyện đó bị **bỏ qua** (`.bookOpen`), lượt chạy tiếp truyện sau; lượt chạy tay trả nó về `pending`.
     /// - `requiresShelfRoot`: lượt tự chuyển (`MissingSourceRebindProbe`) dừng khi rời trang gốc Kệ; chạy tay từ sheet nhấn
     ///   giữ (Kệ, Tìm trên kệ, Bộ sưu tập — đều là danh sách) hay nút "Chuyển" ở sheet hub (mở được ở mọi màn) thì không cần.
+    ///
+    /// - `onBookIdChanged`: đi luồng Đổi nguồn ⇒ truyện mang id mới; gọi ngay sau mốc chốt, trước khi bản cũ bị xoá (View
+    ///   chuyển phiên AI theo cặp này).
     ///
     /// Truyện của lượt rời `pending` ngay khi lượt bắt đầu (cùng nhịp với `isRunning = true` ⇒ ô của hub không nháy mất rồi
     /// hiện lại); lượt không bắt đầu được (đang có lượt khác) thì `pending` giữ nguyên.
@@ -156,7 +179,8 @@ final class MissingSourceRebindCoordinator {
         isInteractive: Bool,
         requiresShelfRoot: Bool,
         context: ModelContext,
-        isBookOpen: @escaping (String) -> Bool
+        isBookOpen: @escaping (String) -> Bool,
+        onBookIdChanged: @escaping @MainActor (_ oldBookId: String, _ newBookId: String) -> Void
     ) async -> Report {
         var report = Report()
         guard !isRunning, !BookSourceChangeCoordinator.shared.isRunning, !candidates.isEmpty else { return report }
@@ -165,11 +189,13 @@ final class MissingSourceRebindCoordinator {
         pending.removeAll { runIds.contains($0.bookId) }
         self.isBookOpen = isBookOpen
         self.requiresShelfRoot = requiresShelfRoot
+        self.onBookIdChanged = onBookIdChanged
         defer {
             isRunning = false
             statusText = ""
             self.isBookOpen = { _ in false }
             self.requiresShelfRoot = true
+            self.onBookIdChanged = { _, _ in }
         }
         var openCandidates: [Candidate] = []
         loop: for (offset, candidate) in candidates.enumerated() {
@@ -181,27 +207,25 @@ final class MissingSourceRebindCoordinator {
             }
             if isBookOpen(candidate.bookId) {
                 AppLogger.shared.log("[SourceRebind] \(candidate.bookId) đang mở màn của truyện, bỏ qua")
-                report.openBooks += 1
                 openCandidates.append(candidate)
                 continue
             }
             statusText = "Đang chuyển nguồn \(offset + 1)/\(candidates.count)..."
             switch await rebind(candidate, isInteractive: isInteractive, context: context) {
-            case .rebound(let extName):
-                report.switched.append((oldBookId: candidate.bookId, newBookId: candidate.bookId, title: candidate.title, extName: extName))
-            case .changed(let newBookId, let extName, let keptOldBook):
-                report.switched.append((oldBookId: candidate.bookId, newBookId: newBookId, title: candidate.title, extName: extName))
-                if keptOldBook { report.keptOldBooks += 1 }
-            case .incompatible:
-                report.incompatible += 1
-            case .failed:
-                report.failed += 1
+            case .finished(let status, let newBookId, let ext):
+                report.results.append(MissingSourceRebindResult(
+                    oldBookId: candidate.bookId,
+                    bookId: newBookId,
+                    title: candidate.title,
+                    packageId: ext?.packageId ?? candidate.oldPackageId,
+                    extName: ext?.name ?? "",
+                    status: status
+                ))
             case .skipped:
                 break
             case .deferred:
                 guard hasLeftShelfRoot else {
                     // Truyện vừa được mở trong lúc kiểm mục lục: bỏ qua như truyện đang mở từ đầu.
-                    report.openBooks += 1
                     openCandidates.append(candidate)
                     continue
                 }
@@ -212,8 +236,46 @@ final class MissingSourceRebindCoordinator {
         if isInteractive {
             let waiting = Set(pending.map(\.bookId))
             pending.append(contentsOf: openCandidates.filter { !waiting.contains($0.bookId) })
+            report.results.append(contentsOf: openCandidates.map {
+                MissingSourceRebindResult(oldBookId: $0.bookId, bookId: $0.bookId, title: $0.title,
+                                          packageId: $0.oldPackageId, extName: "", status: .bookOpen)
+            })
         }
+        record(&report, isInteractive: isInteractive)
         return report
+    }
+
+    /// Gộp vào `results` và xét lỗi nào chưa từng báo: lượt tự chuyển thử lại ở mỗi lần mở app, truyện hỏng vì cùng một
+    /// loại lỗi thì chỉ báo lần đầu (danh sách ở hub vẫn có dòng của nó).
+    private func record(_ report: inout Report, isInteractive: Bool) {
+        guard !report.results.isEmpty else { return }
+        let ids = Set(report.results.map(\.id))
+        results = Array((report.results + results.filter { !ids.contains($0.id) }).prefix(Self.maxResults))
+
+        for result in report.results {
+            guard let kind = result.failureKind else {
+                reportedFailures[result.oldBookId] = nil
+                continue
+            }
+            if isInteractive || reportedFailures[result.oldBookId] != kind { report.hasNewFailure = true }
+            reportedFailures[result.oldBookId] = kind
+        }
+        if report.hasNewFailure { hasUnseenFailure = true }
+        saveState()
+    }
+
+    /// Đã mở trang kết quả ở hub ⇒ nút hub thôi nháy vì lỗi.
+    func markResultsSeen() {
+        guard hasUnseenFailure else { return }
+        hasUnseenFailure = false
+        saveState()
+    }
+
+    /// × ở ô kết quả của hub.
+    func clearResults() {
+        results = []
+        hasUnseenFailure = false
+        saveState()
     }
 
     /// Lượt tự chuyển đã rời trang gốc Kệ ⇒ dừng.
@@ -233,7 +295,7 @@ final class MissingSourceRebindCoordinator {
     }
 
     private func rebind(_ candidate: Candidate, isInteractive: Bool, context: ModelContext) async -> Outcome {
-        var sawError = false
+        var lastError: String?
         for packageId in candidate.packageIds {
             guard let ext = ExtensionLibraryRepository.snapshot(packageId: packageId) else { continue }
             do {
@@ -254,29 +316,43 @@ final class MissingSourceRebindCoordinator {
                     guard canWrite(candidate.bookId) else { return .deferred }
                     AppLogger.shared.log("[SourceRebind] \(candidate.bookId) → \(ext.packageId): link chương khác dạng, chuyển bằng luồng Đổi nguồn — \(verdict.mismatchSummary)")
                     let outcome = try await changeSource(candidate, ext: ext, bookHost: verdict.bookHost, context: context)
-                    // Truyện cũ được giữ (đang nghe TTS, chép chương lỗi) vẫn mất nguồn ⇒ không để lượt dò ở Kệ chạy lại mỗi lần mở Kệ.
-                    if outcome.keptOldBook { attemptedBookIds.insert(candidate.bookId) }
-                    return .changed(newBookId: outcome.newBookId, extName: ext.name, keptOldBook: outcome.keptOldBook)
+                    onBookIdChanged(candidate.bookId, outcome.newBookId)
+                    let status = await verifiedStatus(of: outcome, candidate: candidate, ext: ext, container: context.container)
+                    // Bản cũ còn lại vẫn mất nguồn ⇒ không để lượt dò ở Kệ chạy lại mỗi lần mở Kệ.
+                    if case .switched = status {} else { attemptedBookIds.insert(candidate.bookId) }
+                    return .finished(status, newBookId: outcome.newBookId, ext: ext)
                 case .sameLinks:
                     guard canWrite(candidate.bookId) else { return .deferred }
                     switch rebindInPlace(candidate, ext: ext, bookHost: verdict.bookHost, context: context) {
                     case .success(true):
+                        let status = await verifiedInPlaceStatus(candidate, ext: ext, container: context.container)
+                        guard case .switched = status else {
+                            attemptedBookIds.insert(candidate.bookId)
+                            return .finished(status, newBookId: candidate.bookId, ext: nil)
+                        }
+                        TTSManager.shared.adoptReboundSource(bookId: candidate.bookId, ext: ext)
                         AppLogger.shared.log("[SourceRebind] \(candidate.bookId): \(candidate.oldPackageId) → \(ext.packageId)")
-                        return .rebound(extName: ext.name)
+                        return .finished(status, newBookId: candidate.bookId, ext: ext)
                     case .success(false):
                         return .skipped
                     case .failure(let error):
                         AppLogger.shared.log("❌ [SourceRebind] Không ghi được nguồn mới cho \(candidate.bookId): \(error.localizedDescription)")
-                        sawError = true
+                        lastError = error.localizedDescription
                     }
                 }
             } catch {
                 AppLogger.shared.log("❌ [SourceRebind] \(candidate.bookId) → \(ext.packageId) lỗi: \(error.localizedDescription)")
-                sawError = true
+                lastError = error.localizedDescription
             }
         }
         attemptedBookIds.insert(candidate.bookId)
-        return sawError ? .failed : .incompatible
+        let status: MissingSourceRebindResult.Status
+        if let lastError {
+            status = .failed(message: lastError)
+        } else {
+            status = .incompatible
+        }
+        return .finished(status, newBookId: candidate.bookId, ext: nil)
     }
 
     private func rebindInPlace(_ candidate: Candidate, ext: Extension, bookHost: String, context: ModelContext) -> Result<Bool, Error> {
@@ -292,7 +368,7 @@ final class MissingSourceRebindCoordinator {
     }
 
     /// Như "Đổi nguồn" của màn Tìm kiếm (`SearchView+SourceChange`), với kết quả tìm dựng từ chính link chi tiết cũ.
-    /// Đang nghe TTS truyện đó ⇒ giữ truyện cũ để không ngắt quãng nghe.
+    /// Đang nghe TTS truyện đó ⇒ phiên nghe sang truyện mới tại chỗ (`TTSManager+SourceChange`).
     private func changeSource(
         _ candidate: Candidate,
         ext: Extension,

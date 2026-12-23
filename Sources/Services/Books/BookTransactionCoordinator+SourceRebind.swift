@@ -26,6 +26,7 @@ extension BookTransactionCoordinator {
             return .failure(BookTransactionError.bookNotFound(bookId))
         }
         guard book.extensionPackageId == expectedOldPackageId else { return .success(false) }
+        let previous = (packageId: book.extensionPackageId, name: book.sourceName, url: book.sourceUrl, host: book.host)
         book.extensionPackageId = packageId
         book.sourceName = sourceName
         book.sourceUrl = sourceUrl
@@ -34,6 +35,11 @@ extension BookTransactionCoordinator {
             try context.save()
             return .success(true)
         } catch {
+            // Trả giá trị cũ: để lại giá trị chưa lưu thì Kệ hiện nguồn mới tới khi mở lại app rồi quay về nguồn cũ.
+            book.extensionPackageId = previous.packageId
+            book.sourceName = previous.name
+            book.sourceUrl = previous.url
+            book.host = previous.host
             return .failure(BookTransactionError.saveFailed(error.localizedDescription))
         }
     }
