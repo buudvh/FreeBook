@@ -83,7 +83,7 @@ extension DongLaoEngine {
             audioSeconds: Double(frameCount * DongLaoCoreMLDecoder.samplesPerFrame)
                 / Double(DongLaoCoreMLDecoder.sampleRate),
             firstAudioMs: totalMs, isCoreML: true,
-            generateMs: generateMs, decodeMs: decodeMs
+            generateMs: generateMs, decodeMs: decodeMs, prefillMs: stats.prefill_ms
         )
     }
 
@@ -92,10 +92,10 @@ extension DongLaoEngine {
         let rtf = result.audioSeconds > 0.001
             ? result.totalMs / 1_000 / result.audioSeconds : 0
         AppLogger.shared.log(String(
-            format: "🗣️ [DongLao] Chunk route=%@ frames=%ld generate_ms=%.0f decode_ms=%.0f "
+            format: "🗣️ [DongLao] Chunk route=%@ frames=%ld prefill_ms=%.0f generate_ms=%.0f decode_ms=%.0f "
                 + "total_ms=%.0f audio=%.2fs RTF=%.3f thermal=%ld",
             result.isCoreML ? "coreml" : "ggml", result.frames,
-            result.generateMs, result.decodeMs, result.totalMs,
+            result.prefillMs, result.generateMs, result.decodeMs, result.totalMs,
             result.audioSeconds, rtf, ProcessInfo.processInfo.thermalState.rawValue
         ))
     }

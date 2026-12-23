@@ -86,6 +86,15 @@ fi
 git -C "$SRC" apply "$LATENT_PATCH"
 echo "Đã áp patch latent API (dtts_generate_latents/dtts_free_latents/dtts_latent_dim)"
 
+# Bớt CPU phần LM (1.3.1418): nhớ mẫu giọng trong KV cache, xếp lại trọng số q8 theo CPU_REPACK, GELU NEON. Áp sau latent API.
+ENERGY_PATCH="$CI_DIR/donglao_patches/dtts-lm-energy.patch"
+if ! git -C "$SRC" apply --check "$ENERGY_PATCH"; then
+  echo "::error::Patch bớt CPU không áp sạch lên donglao-tts $DONG_LAO_SHA — upstream đã đổi, sửa $ENERGY_PATCH"
+  exit 1
+fi
+git -C "$SRC" apply "$ENERGY_PATCH"
+echo "Đã áp patch bớt CPU (voice cache + repack + GELU NEON)"
+
 # Chỉ xuất symbol C API `dtts_*` (danh sách đúng `cpp/src/dtts_c.h` tại commit ghim): target tĩnh `dtts` không có
 # hidden visibility nên không chốt danh sách này thì symbol C++ của engine lọt ra ngoài framework.
 EXPORTS="$(cd "$WORK_DIR" && pwd)/dtts_exports.txt"

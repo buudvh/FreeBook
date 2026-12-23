@@ -190,4 +190,5 @@ echo "✓ $OUT_DIR/AudioCpp.xcframework"
 # để khoá cache đổi theo. DongLao ref: e83aaefc8121d46e3786aa8bc0dcf6156ea51993
 # 1.3.1383: build_donglao_ios.sh áp thêm donglao_patches/dtts-latent-api.patch (14 symbol dtts_*) — dòng này
 # chạm script để khoá cache đổi, dựng lại DongLao.xcframework có latent API cho decoder Core ML.
+# 1.3.1418: thêm donglao_patches/dtts-lm-energy.patch (bớt CPU phần LM) — dòng này chạm script để khoá cache đổi.
 bash "$CI_DIR/build_donglao_ios.sh"

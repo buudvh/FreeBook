@@ -20,6 +20,11 @@ import DongLao
 /// trần 20 s/chunk (`max_sec`). App gom trọn chunk mới phát nên chunk lớn không thêm
 /// độ trễ nghe; huỷ vẫn kiểm ở mỗi callback decoder.
 ///
+/// ## Runtime đã vá để bớt CPU (1.3.1418, `Scripts/ci/donglao_patches/dtts-lm-energy.patch`)
+/// Mẫu giọng (41–62 khung) chỉ chạy qua LM **một lần mỗi giọng**: phím/giá trị của nó nằm
+/// nguyên đầu KV cache giữa các chunk, chunk sau chỉ nạp phoneme. Trọng số q8 của LM xếp lại
+/// theo bố cục dotprod (`CPU_REPACK`, thêm ~28 MB RAM), GELU chạy NEON.
+///
 /// ## Một khoá cho mọi thứ
 /// Engine native không an toàn đa luồng (một engine = một lượt đọc) và `SeaG2P` cũng vậy
 /// (cache trần) ⇒ một `NSLock` bọc trọn phonemize + synthesize như ViPocket/VieNeu.
@@ -304,6 +309,8 @@ final class DongLaoEngine: @unchecked Sendable {
         /// Chỉ chunk Core ML: thời gian LM sinh latent / decoder Core ML giải mã.
         var generateMs = 0.0
         var decodeMs = 0.0
+        /// Phần nạp phoneme (+ mẫu giọng ở lượt đầu của giọng) nằm trong `generateMs`.
+        var prefillMs = 0.0
     }
 
     /// Tham số sinh dùng chung hai route (cùng seed ⇒ cùng latent, lui route không đổi tiếng).
@@ -360,7 +367,8 @@ final class DongLaoEngine: @unchecked Sendable {
             totalMs: stats.total_ms, audioSeconds: stats.audio_sec,
             firstAudioMs: stats.first_audio_ms, isCoreML: false,
             generateMs: stats.generate_ms,
-            decodeMs: max(0, stats.total_ms - stats.generate_ms)
+            decodeMs: max(0, stats.total_ms - stats.generate_ms),
+            prefillMs: stats.prefill_ms
         )
     }
     #endif

@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1418] - 2026-12-23
+
+### perf: DongLao bớt CPU phần sinh giọng, không nạp lại mẫu giọng ở mỗi đoạn
+
+- Anh Bửu: "anh muốn giảm cpu và nhiệt khi dùng donglaotts". Decoder đã chạy Core ML từ 1.3.1384; phần còn lại trên ggml là LM + flow head. Đo từng op thấy ba chỗ phí: mỗi đoạn chữ (≤180 ký tự) chạy lại mẫu giọng 41–62 khung qua cả LM; GELU gọi `erff` từng số một (~20% thời gian LM trên ARM); phép nhân ma trận q8 chưa dùng bố cục dotprod.
+- Bản vá `Scripts/ci/donglao_patches/dtts-lm-energy.patch`: giữ mẫu giọng trong KV cache (đổi giọng mới tính lại), chép trọng số q8 của LM sang `CPU_REPACK` của ggml (thêm ~28 MB RAM), GELU bằng NEON. Số luồng, QoS, model, tốc độ đọc giữ nguyên.
+- Đo trên runner CI Apple M1 ảo, 4 câu, 3 vòng xen kẽ, cùng cờ build iOS: CPU phần LM 3,4–4,8 → 1,8–2,3 ms mỗi khung 80 ms (trung vị 3,8 → 2,2, giảm ~40%). Chỉ là phần LM, chưa gồm decoder Core ML; chưa đo CPU / nhiệt trên iPhone.
+- Tiếng: không trùng từng bit với bản trước (kích hoạt q8 đổi nấc làm tròn), nhưng độ lệch so model f16 ngang nhau (10 giọng × 4 câu, chênh trung bình ~0,25 dB) và độ dài câu như cũ (lệch tối đa 2 khung). Đổi giọng qua lại trên một engine ra đúng từng bit như engine mới.
+- Log `[DongLao] Chunk` thêm `prefill_ms` để so trên máy. Chưa nghe thử trên iPhone.
+
 ## [1.3.1417] - 2026-12-23
 
 ### docs: cho Claude trên máy cloud tự cài codegraph và tự init
