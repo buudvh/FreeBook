@@ -2,6 +2,16 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1383] - 2026-12-19
+
+### perf: DongLao đổi GGUF f16 sang q8_0 60,4 MB, chunk_frames 4 lên 16 giảm nhiệt
+
+- Anh Bửu báo DongLao f16 đọc ~55 s thì nhiệt máy lên serious ⇒ đổi model tải về từ f16 81.035.584 byte sang **q8_0 63.340.864 byte (60,4 MiB)**, kho gốc `DongLao/DongLao-TTS-v1-q8_0-gguf` commit ghim `baa5c655`, SHA-256 `dc22ff33…` (đối chiếu HF API công khai 2026-12-19: LFS sha256/size khớp file local, HEAD resolve đúng size/etag). Backbone q8_0, flow head + decoder vẫn f16 theo model card gốc.
+- Máy đã tải f16 (1.3.1382): `isInstalled` chỉ nhận file q8_0 đúng kích thước nên app báo chưa tải và tải bản mới; tải + kiểm SHA-256 xong `removeLegacyModel()` xoá `student-f16.gguf` (xoá hỏng chỉ ghi log, khuôn ViPocket). Nút xoá model xoá cả q8_0 + f16 cũ + giọng, không đụng `sea_g2p.bin`. File q8_0 sai kích thước cũng tải lại thay vì coi như đã có. Khoá tổng hợp đổi tiền tố `donglao-f16` → `donglao-q8_0` để không phát lại tiếng đệm bản cũ; mọi nhãn dung lượng 81,0 → 60,4 MB.
+- `chunk_frames` 4 → **16** (`first_chunk=1`, `overlap=0` giữ nguyên): field thường của `dtts_params`, không cần vá upstream/build script. Ramp native 1 → 2 → 16 khung/decoder call nên tiếng đầu vẫn ra sớm; app gom trọn chunk mới phát nên không thêm độ trễ nghe, huỷ kiểm ở mỗi callback. Chọn 16 theo đo trước trên VM (giảm ~13% ms/khung so chunk 4). Bench lại 2026-12-19 (lib AVX2 build lại từ commit ghim vì lib cũ AVX-512 SIGILL trên host hiện tại, 6 câu phoneme, giọng Lan Anh, seed 42, 1+1 luồng poll=0 overlap=0): f16/chunk4 39,48 ms/khung RTF 0,494, q8_0/chunk4 33,39 RTF 0,417 (−15,4%); lượt xen kẽ chunk 4/8/16 trung vị 40,80/42,18/40,89 ms/khung — VM dùng chung đang có việc song song nên nhiễu lớn, không phân biệt được chunk, cần đo nhiệt trên iPhone để chốt. Cùng 362 khung / 155.520 mẫu câu mẫu ở mọi chunk, đỉnh q8_0 0,440 ⇒ tiếng không đổi theo chunk.
+- Branch `feat/donglao-coreml` rebase từ main `ee99f7c` (ViPocket fp32 1.3.1380 nguyên, không đụng): cherry-pick riêng hai commit DongLao, xung đột duy nhất CHANGELOG (DongLao 1.3.1380 → 1.3.1382). Chưa push, chưa CI lượt này — chờ gộp phần CoreML decoder rồi mới push/dispatch một thể.
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` PASS; chưa thử trên iPhone thật (nhiệt q8_0 + chunk 16 khi đọc dài, chất lượng q8_0 so f16).
+
 ## [1.3.1382] - 2026-12-19
 
 ### feat: trình đọc offline DongLao Việt–Anh — GGUF f16 81,0 MB tải về, 40 giọng preset, 1+1 luồng tắt spin

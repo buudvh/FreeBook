@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1415] - 2026-12-23
+
+### docs: viết lại skill extension_helper theo source engine tiện ích
+
+- Anh Bửu: "extension-helper chưa chắc đúng đâu nhé, em đọc kỹ lại source rồi điều chỉnh skill lại cho hợp lý". Đối chiếu `ExtensionManager*`, `JSExecutor*`, các `*Bootstrap`, `JSDom`, `VideoSourceResolver` và tiện ích thật ở hai kho, sửa các chỗ skill cũ ghi sai: mẫu `chap.js` trả `.text()` làm mất xuống dòng (đổi sang `.html()`); lỗi trả `null` / `[]` giấu nguyên nhân (đổi sang `Response.error`); `detail.detail` là thông tin thêm chứ không phải URL; `genre` trỏ đường dẫn vào `search.js`; `regexp` ép `^https…$`; log xem bằng Xcode.
+- Thêm phần thiếu: trang kế ở tham số thứ hai của `Response.success`, từ khoá chưa mã hoá URL, `config`, `load()`, loại audio / forum / news / tts / translate / name, explore, API `Html` / `fetch` / trình duyệt ẩn, bảng log + triệu chứng, chỗ bản Android còn lệch, danh sách soát trước khi giao.
+- Hai bản `.agents/skills/` và `.claude/skills/` giống hệt nhau; `extensions-js.md` ghi luật sửa cả hai. Không đổi code app. Chưa viết thử tiện ích mới nào theo skill này trên máy.
+
 ## [1.3.1414] - 2026-12-23
 
 ### chore: thêm skill extension_helper vào .claude/skills
@@ -261,13 +269,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Swift: `DongLaoCoreMLPackage` tải gói f8 (`decoder_f8.onnx` 198.993 byte + `decoder.weights` 46.061.056 byte + `golden.bin` 126.988 byte, kiểm kích thước + sha256 theo hằng trong code) từ kho dữ liệu app `tts/donglao/coreml/` qua `AppDataRepository`; `DongLaoCoreMLDecoder` session MLProgram/CPUOnly/threads=2 theo mẫu VieNeu, state carry 18 tensor, fade khớp engine.cpp; `DongLaoCoreMLRoute` chuẩn bị ở nền khi tải xong model/engine khởi động — chỉ biên dịch khi app ở tiền cảnh, marker `compiling-<revision>` trước khi biên dịch thật, kiểm đúng 1 partition + golden SNR ≥ 90 dB rồi ghi `verified-<revision>`; mở app thấy marker compiling sót (chết giữa biên dịch, ca A13) hoặc biên dịch/tự kiểm hỏng ⇒ `disabled-<revision>`, tắt route cho revision đó dùng ggml, không tự thử lại. Lỗi decode một chunk ⇒ chạy lại chunk bằng ggml cùng seed; ≥3 lỗi tắt Core ML tới lần mở app sau; thiếu RAM/rời DongLao nhả session giữ cache.
 - Công tắc A/B `donglaoCoreMLDecoder` auto (mặc định)/on/off + dòng trạng thái ở màn chọn giọng DongLao: auto tự chuẩn bị khi dùng DongLao, on thử lại cưỡng bức (gỡ dấu tắt), off luôn ggml. **Mặc định an toàn**: gói chưa có trên kho/chưa verified/lỗi bất kỳ thì đọc ggml q8_0 như thường — gói đã tải lên kho, `DongLaoCoreMLPackage.revision` ghim commit kho `f5169ab` chứa `tts/donglao/coreml/`. Khoá tổng hợp thêm thành phần route (`coreml`/`ggml`) để đệm tiếng hai route không dùng lẫn khi đo A/B; log từng chunk `route/generate_ms/decode_ms/RTF/thermal` + dòng đoạn của service thêm route/generate_ms/decode_ms. Xoá model DongLao xoá luôn gói/cache/marker Core ML.
 - Chưa build tại chỗ (Linux, không Xcode) — kiểm `check_architecture.py` PASS + CI Build Unsigned IPA; chưa thử trên iPhone thật (partition thật, thời gian/RAM biên dịch A13, tốc độ + nhiệt CPUOnly fp32 so ggml f16 1 luồng — cần đo A/B trên máy).
-
-## [1.3.1383] - 2026-12-19
-
-### perf: DongLao đổi GGUF f16 sang q8_0 60,4 MB, chunk_frames 4 lên 16 giảm nhiệt
-
-- Anh Bửu báo DongLao f16 đọc ~55 s thì nhiệt máy lên serious ⇒ đổi model tải về từ f16 81.035.584 byte sang **q8_0 63.340.864 byte (60,4 MiB)**, kho gốc `DongLao/DongLao-TTS-v1-q8_0-gguf` commit ghim `baa5c655`, SHA-256 `dc22ff33…` (đối chiếu HF API công khai 2026-12-19: LFS sha256/size khớp file local, HEAD resolve đúng size/etag). Backbone q8_0, flow head + decoder vẫn f16 theo model card gốc.
-- Máy đã tải f16 (1.3.1382): `isInstalled` chỉ nhận file q8_0 đúng kích thước nên app báo chưa tải và tải bản mới; tải + kiểm SHA-256 xong `removeLegacyModel()` xoá `student-f16.gguf` (xoá hỏng chỉ ghi log, khuôn ViPocket). Nút xoá model xoá cả q8_0 + f16 cũ + giọng, không đụng `sea_g2p.bin`. File q8_0 sai kích thước cũng tải lại thay vì coi như đã có. Khoá tổng hợp đổi tiền tố `donglao-f16` → `donglao-q8_0` để không phát lại tiếng đệm bản cũ; mọi nhãn dung lượng 81,0 → 60,4 MB.
-- `chunk_frames` 4 → **16** (`first_chunk=1`, `overlap=0` giữ nguyên): field thường của `dtts_params`, không cần vá upstream/build script. Ramp native 1 → 2 → 16 khung/decoder call nên tiếng đầu vẫn ra sớm; app gom trọn chunk mới phát nên không thêm độ trễ nghe, huỷ kiểm ở mỗi callback. Chọn 16 theo đo trước trên VM (giảm ~13% ms/khung so chunk 4). Bench lại 2026-12-19 (lib AVX2 build lại từ commit ghim vì lib cũ AVX-512 SIGILL trên host hiện tại, 6 câu phoneme, giọng Lan Anh, seed 42, 1+1 luồng poll=0 overlap=0): f16/chunk4 39,48 ms/khung RTF 0,494, q8_0/chunk4 33,39 RTF 0,417 (−15,4%); lượt xen kẽ chunk 4/8/16 trung vị 40,80/42,18/40,89 ms/khung — VM dùng chung đang có việc song song nên nhiễu lớn, không phân biệt được chunk, cần đo nhiệt trên iPhone để chốt. Cùng 362 khung / 155.520 mẫu câu mẫu ở mọi chunk, đỉnh q8_0 0,440 ⇒ tiếng không đổi theo chunk.
-- Branch `feat/donglao-coreml` rebase từ main `ee99f7c` (ViPocket fp32 1.3.1380 nguyên, không đụng): cherry-pick riêng hai commit DongLao, xung đột duy nhất CHANGELOG (DongLao 1.3.1380 → 1.3.1382). Chưa push, chưa CI lượt này — chờ gộp phần CoreML decoder rồi mới push/dispatch một thể.
-- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` PASS; chưa thử trên iPhone thật (nhiệt q8_0 + chunk 16 khi đọc dài, chất lượng q8_0 so f16).
