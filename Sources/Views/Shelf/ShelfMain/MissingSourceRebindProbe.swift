@@ -9,8 +9,8 @@ import SwiftUI
 /// - Hỏi một chạm: mọi truyện tìm thấy vào `pending`, bấm "Chuyển" ở hub là chạy cho tất cả.
 /// - Tự chuyển: chạy ngầm cho truyện chỉ khớp một nguồn; truyện khớp từ 2 nguồn vẫn vào `pending` để hỏi.
 ///
-/// Lượt tự chuyển là `Task` không gắn vòng đời view nên vẫn báo toast khi đã rời Kệ, nhưng rời trang gốc Kệ (hoặc mở đúng
-/// truyện đang chuyển) thì coordinator dừng trước khi ghi truyện kế tiếp; lần hiện Kệ sau thử lại phần còn lại.
+/// Lượt tự chuyển là `Task` không gắn vòng đời view nên vẫn báo toast khi đã rời Kệ, nhưng rời trang gốc Kệ thì coordinator
+/// dừng trước khi ghi truyện kế tiếp; truyện đang mở màn của nó thì bỏ qua. Lần hiện Kệ sau thử lại phần còn lại.
 struct MissingSourceRebindProbe: View {
     let books: [Book]
 

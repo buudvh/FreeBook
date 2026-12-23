@@ -10,7 +10,8 @@ import SwiftUI
 /// - **Truyện mất nguồn** (`MissingSourceRebindCoordinator.hasNotice`; danh sách do `MissingSourceRebindProbe` dò ở Kệ):
 ///   "“Tên” mất nguồn · Chuyển sang X?" hoặc "N truyện mất nguồn", nút "Chuyển" chạy cho mọi truyện chờ hỏi, × ẩn trong
 ///   phiên. Đang chuyển ⇒ chữ tiến độ + vòng xoay. Bấm được ở **mọi màn** (`requiresShelfRoot: false`, như sheet nhấn
-///   giữ); truyện đang mở ở Reader thì lượt bỏ qua.
+///   giữ); truyện đang mở màn của nó (Chi tiết, Reader, màn đọc / xem / nghe — `OpenBookScreenRegistry`, 1.3.1411) thì lượt
+///   bỏ qua, báo toast và để lại ô.
 ///
 /// Nút hub nháy khi có tin (`FloatingHubPresentationReader+Notices`). Cùng khung ô với `FloatingHubActivitySection` (icon
 /// 17 pt khung 28, chữ 15 / 12, `hubSheetPanelRow`); nút × / "Chuyển" là **anh em** của nút chính (Button lồng Button thì
@@ -109,16 +110,15 @@ struct FloatingHubNoticeSection: View {
     }
 
     /// Chạy cho mọi truyện chờ hỏi. Cửa sổ hub không có `modelContext` trong môi trường ⇒ lấy `mainContext` của container
-    /// chung (`FloatingHubWindowManager.modelContainer`, cùng chỗ trang Thông báo lấy).
+    /// chung (`FloatingHubWindowManager.modelContainer`, cùng chỗ trang Thông báo lấy). `pending` do coordinator rút khi
+    /// lượt thật sự bắt đầu (đang có lượt khác ⇒ giữ nguyên); truyện đang mở màn của nó bị bỏ qua và quay lại `pending`.
     private func switchPending() {
         guard let container = FloatingHubWindowManager.shared.modelContainer else {
             AppLogger.shared.log("❌ [SourceRebind] Sheet hub chưa có modelContainer, không chuyển được")
             return
         }
-        let items = rebind.pending
-        rebind.pending = []
         MissingSourceRebindRunner.start(
-            items,
+            rebind.pending,
             isInteractive: true,
             requiresShelfRoot: false,
             context: container.mainContext

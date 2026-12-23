@@ -19,13 +19,26 @@ enum MissingSourceRebindRunner {
             ToastManager.shared.show(message: "Đang có lượt đổi nguồn khác chạy, thử lại sau ít giây", type: .info)
             return
         }
+        // Chi tiết khớp `Book` theo cặp (link, tiện ích cũ) ⇒ tra theo cặp của từng truyện (`OpenBookScreenRegistry`).
+        let detailKeys = Dictionary(
+            candidates.map { ($0.bookId, (detailUrl: $0.detailUrl, packageId: $0.oldPackageId)) },
+            uniquingKeysWith: { first, _ in first }
+        )
         Task { @MainActor in
             let report = await MissingSourceRebindCoordinator.shared.run(
                 candidates,
                 isInteractive: isInteractive,
                 requiresShelfRoot: requiresShelfRoot,
                 context: context,
-                isBookOpen: { ReaderView.activeBookId == $0 || ReaderSessionRestoreStore.isRestoring(bookId: $0) }
+                isBookOpen: { bookId in
+                    ReaderView.activeBookId == bookId
+                        || ReaderSessionRestoreStore.isRestoring(bookId: bookId)
+                        || OpenBookScreenRegistry.isOpen(
+                            bookId: bookId,
+                            detailUrl: detailKeys[bookId]?.detailUrl,
+                            packageId: detailKeys[bookId]?.packageId
+                        )
+                }
             )
             for item in report.switched where item.newBookId != item.oldBookId {
                 AIRuntimeCoordinator.shared.migrateLastSession(from: item.oldBookId, to: item.newBookId)
@@ -58,12 +71,17 @@ enum MissingSourceRebindRunner {
         if showsFailures && report.failed > 0 {
             parts.append("\(report.failed) truyện lỗi khi tải nguồn mới")
         }
+        // Chạy tay mà màn của truyện đang mở ⇒ truyện về lại mục "Cần xem" của hub (1.3.1411).
+        let showsOpenBooks = includesFailures && report.openBooks > 0
+        if showsOpenBooks {
+            parts.append("\(report.openBooks) truyện đang mở nên chưa chuyển, đóng màn của truyện rồi bấm Chuyển lại")
+        }
         guard !parts.isEmpty else { return }
         let type: ToastType
-        if !showsFailures && report.keptOldBooks == 0 {
+        if !showsFailures && !showsOpenBooks && report.keptOldBooks == 0 {
             type = .success
         } else {
-            type = report.switched.isEmpty ? .error : .info
+            type = showsFailures && report.switched.isEmpty ? .error : .info
         }
         ToastManager.shared.show(message: parts.joined(separator: "; "), type: type)
     }

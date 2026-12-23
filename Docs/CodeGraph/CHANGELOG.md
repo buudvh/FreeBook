@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1411] - 2026-12-23
+
+### fix: nút Chuyển ở sheet hub bỏ qua truyện đang mở Chi tiết hoặc màn đọc
+
+- Nút "Chuyển" của ô truyện mất nguồn (1.3.1410) bấm được ở mọi màn, nên có thể ghi nguồn mới cho truyện mà màn Chi tiết của nó đang mở bên dưới: Chi tiết giữ tiện ích cũ và tìm truyện theo cặp (link, tiện ích cũ). Nay lượt chuyển hỏi `OpenBookScreenRegistry` (mới, `Views/ContentRouting/`): Chi tiết đếm theo cặp (link chi tiết, tiện ích), màn đọc / xem / nghe của router theo `bookId`, cộng Reader đang mở / lượt khôi phục như trước. Đăng ký bằng token trong `@State` nên sống đúng bằng màn — không dùng `onDisappear` (chạy cả khi Chi tiết bị Reader đẩy lên che).
+- Truyện đang mở bị **bỏ qua từng truyện**, lượt chạy tiếp truyện sau (trước dừng cả lượt). Chạy tay (hub, sheet nhấn giữ) ⇒ truyện đó quay lại ô "Cần xem" + toast "N truyện đang mở nên chưa chuyển, đóng màn của truyện rồi bấm Chuyển lại"; tự chuyển ở Kệ thì lần hiện Kệ sau thử lại.
+- Danh sách chờ hỏi do coordinator rút đúng lúc lượt bắt đầu (cùng nhịp `isRunning`): đang có lượt Đổi nguồn khác thì bấm "Chuyển" không còn làm mất ô, ô cũng không chớp mất rồi hiện lại. Tới lượt mỗi truyện thì đọc lại `Book`: đã xoá, đã đổi nguồn ở chỗ khác hoặc tiện ích cũ đã cài lại ⇒ bỏ qua (ô ở hub có thể cũ — tránh làm sống lại truyện đã xoá qua luồng Đổi nguồn).
+- Chưa build trên macOS — chờ CI; chưa thử trên máy.
+
 ## [1.3.1410] - 2026-12-23
 
 ### feat: đưa báo bản app mới và truyện mất nguồn vào sheet hub
@@ -254,12 +263,4 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - `sea_g2p.bin` dùng chung: xoá VieNeu Nano giữ file khi còn model ViPocket đúng kích thước; lượt tải ViPocket tính vào `isVieNeuBusy` (xếp hàng + chặn xoá dữ liệu VieNeu giữa lượt). Model/`sea_g2p.bin` sai kích thước thì tải lại (predicate chung `needsModelDownload`/`needsG2PDownload` cho nhãn dung lượng lẫn lượt tải), file fp16/int8 cũ dọn ở mốc warm-up khi fp32 đã đủ. Xoá model ViPocket: đang đọc bằng ViPocket (chính/dự phòng) thì dừng phiên, chờ nhả session ngoài main rồi mới xoá file, bỏ tiếng đệm. Lỗi thiếu bộ phiên âm gọi đúng tên `dictionaryMissing` thay vì báo thiếu model.
 - Huỷ giữa chừng cắt được lượt tổng hợp: bỏ `Task.detached` trong `ViPocketTTSService` (detached không thừa hưởng huỷ), chạy thẳng trên task coordinator như vtts, kiểm huỷ giữa chunk; nhả session xếp ngoài main không chặn UI. Khoá tổng hợp gắn `vipocket-fp32`. Hàng tóm tắt giọng tự cập nhật khi tải/xoá nền. Màn Dung lượng có dòng "ViPocket · model" (`TTS/ViPocket`), nhãn từ điển thêm ViPocket. Chữ help âm lượng/tốc độ/sheet chọn giọng nêu ViPocket và sea_g2p.bin 62,8 MB khi máy chưa có.
 - Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA trên main; chưa thử trên iPhone thật (bôi đen thêm phiên âm, màn từ điển, xoá model lúc đang đọc).
-
-## [1.3.1380] - 2026-12-19
-
-### feat: gộp ViPocket fp32 vào main, model tải từ kho dữ liệu app
-
-- Anh Bửu test fp32 "cũng tạm đấy" và chốt gộp ViPocket vào main, đưa dữ liệu lên HF trước; DongLao ở lại branch `feat/vipocket-tts`, không vào main. Ba commit ViPocket (1.3.1377–1379) cherry-pick lên main, diff không chứa DongLao.
-- Model fp32 40,0 MB (41.953.251 byte, SHA-256 `9bb64de4…`) đã tải lên kho dữ liệu app `raikiri1498/TangCongCacData` tại `tts/vipocket/vipocket_tts_v1_fp32.onnx`, commit kho `302ec18e`; `ViPocketModelStore.modelDownloadURL` đổi từ kho gốc `mahpaoh/ViPocket-TTS-v1` sang `AppDataRepository.url(path:revision:)` ghim commit kho đó, vẫn kiểm kích thước + SHA-256 trước khi nhận. Máy đã tải fp32 từ nguồn cũ không phải tải lại (cùng file, cùng SHA-256).
-- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA trên main.
 

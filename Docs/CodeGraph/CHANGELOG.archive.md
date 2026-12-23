@@ -2,6 +2,14 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1380] - 2026-12-19
+
+### feat: gộp ViPocket fp32 vào main, model tải từ kho dữ liệu app
+
+- Anh Bửu test fp32 "cũng tạm đấy" và chốt gộp ViPocket vào main, đưa dữ liệu lên HF trước; DongLao ở lại branch `feat/vipocket-tts`, không vào main. Ba commit ViPocket (1.3.1377–1379) cherry-pick lên main, diff không chứa DongLao.
+- Model fp32 40,0 MB (41.953.251 byte, SHA-256 `9bb64de4…`) đã tải lên kho dữ liệu app `raikiri1498/TangCongCacData` tại `tts/vipocket/vipocket_tts_v1_fp32.onnx`, commit kho `302ec18e`; `ViPocketModelStore.modelDownloadURL` đổi từ kho gốc `mahpaoh/ViPocket-TTS-v1` sang `AppDataRepository.url(path:revision:)` ghim commit kho đó, vẫn kiểm kích thước + SHA-256 trước khi nhận. Máy đã tải fp32 từ nguồn cũ không phải tải lại (cùng file, cùng SHA-256).
+- Chưa build tại chỗ (Linux, không Xcode) — chỉ kiểm `check_architecture.py` và CI Build Unsigned IPA trên main.
+
 ## [1.3.1379] - 2026-12-18
 
 ### fix: ViPocket đổi model fp16 sang fp32 thử chất lượng

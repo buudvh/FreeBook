@@ -16,7 +16,7 @@ import SwiftData
 /// - Dò tự động chỉ ở trang gốc Kệ (`MissingSourceRebindProbe`); truyện chờ hỏi (`pending`) hiện ở mục "Cần xem" của
 ///   sheet hub (1.3.1410, trước là dải báo ở Kệ); sheet nhấn giữ của truyện chạy tay cho một truyện.
 ///   Chi tiết/Reader giữ `extensionPackageId` cố định từ lúc mở và Chi tiết tìm truyện theo cặp (link, tiện ích), nên
-///   không ghi khi màn đọc của truyện đang mở.
+///   không ghi khi màn của truyện (Chi tiết, Reader, màn đọc / xem / nghe) đang mở — truyện đó bị bỏ qua (1.3.1411).
 /// - Truyện thử không được nhớ trong phiên để lượt dò ở Kệ không gọi mạng lại mỗi lần mở Kệ (chạy tay thì vẫn thử).
 @MainActor
 @Observable
@@ -54,6 +54,9 @@ final class MissingSourceRebindCoordinator {
         var keptOldBooks = 0
         var incompatible = 0
         var failed = 0
+        /// Màn của truyện (Chi tiết / đọc / xem / nghe) đang mở nên chưa chuyển (1.3.1411) — lượt chạy tay trả truyện về
+        /// `pending` để người dùng bấm lại sau khi đóng màn.
+        var openBooks = 0
     }
 
     private enum Outcome {
@@ -63,7 +66,7 @@ final class MissingSourceRebindCoordinator {
         case failed
         /// Truyện đã được đổi nguồn ở chỗ khác trong lúc kiểm mục lục.
         case skipped
-        /// Đã rời trang gốc Kệ hoặc truyện đang mở: dừng lượt, lần hiện Kệ sau thử lại.
+        /// Đã rời trang gốc Kệ hoặc truyện vừa được mở trong lúc kiểm mục lục: chưa ghi gì.
         case deferred
     }
 
@@ -141,10 +144,13 @@ final class MissingSourceRebindCoordinator {
     }
 
     /// Chạy lần lượt từng truyện. Đang có lượt Đổi nguồn (hay lượt gắn lại khác) thì không làm gì.
-    /// - `isBookOpen`: truyện đang mở ở màn đọc (View truyền vào — tầng Service không tra `ReaderView`).
+    /// - `isBookOpen`: màn của truyện đang mở — Reader, Chi tiết, màn đọc / xem / nghe (View truyền vào, tầng Service không
+    ///   tra màn). Truyện đó bị **bỏ qua** (`Report.openBooks`), lượt chạy tiếp truyện sau; lượt chạy tay trả nó về `pending`.
     /// - `requiresShelfRoot`: lượt tự chuyển (`MissingSourceRebindProbe`) dừng khi rời trang gốc Kệ; chạy tay từ sheet nhấn
-    ///   giữ (Kệ, Tìm trên kệ, Bộ sưu tập — đều là danh sách) hay nút "Chuyển" ở sheet hub (mở được ở mọi màn — truyện đang
-    ///   mở ở Reader thì `isBookOpen` chặn, như sheet nhấn giữ) thì không cần.
+    ///   giữ (Kệ, Tìm trên kệ, Bộ sưu tập — đều là danh sách) hay nút "Chuyển" ở sheet hub (mở được ở mọi màn) thì không cần.
+    ///
+    /// Truyện của lượt rời `pending` ngay khi lượt bắt đầu (cùng nhịp với `isRunning = true` ⇒ ô của hub không nháy mất rồi
+    /// hiện lại); lượt không bắt đầu được (đang có lượt khác) thì `pending` giữ nguyên.
     func run(
         _ candidates: [Candidate],
         isInteractive: Bool,
@@ -155,6 +161,8 @@ final class MissingSourceRebindCoordinator {
         var report = Report()
         guard !isRunning, !BookSourceChangeCoordinator.shared.isRunning, !candidates.isEmpty else { return report }
         isRunning = true
+        let runIds = Set(candidates.map(\.bookId))
+        pending.removeAll { runIds.contains($0.bookId) }
         self.isBookOpen = isBookOpen
         self.requiresShelfRoot = requiresShelfRoot
         defer {
@@ -163,8 +171,20 @@ final class MissingSourceRebindCoordinator {
             self.isBookOpen = { _ in false }
             self.requiresShelfRoot = true
         }
+        var openCandidates: [Candidate] = []
         loop: for (offset, candidate) in candidates.enumerated() {
-            guard canWrite(candidate.bookId) else { break }
+            guard !hasLeftShelfRoot else { break }
+            // `pending` có thể đã cũ (bấm "Chuyển" ở hub lâu sau lượt dò): truyện đã xoá / đã chuyển chỗ khác thì thôi.
+            guard isStillMissing(candidate, context: context) else {
+                AppLogger.shared.log("[SourceRebind] \(candidate.bookId) đã xoá hoặc đã có nguồn, bỏ qua")
+                continue
+            }
+            if isBookOpen(candidate.bookId) {
+                AppLogger.shared.log("[SourceRebind] \(candidate.bookId) đang mở màn của truyện, bỏ qua")
+                report.openBooks += 1
+                openCandidates.append(candidate)
+                continue
+            }
             statusText = "Đang chuyển nguồn \(offset + 1)/\(candidates.count)..."
             switch await rebind(candidate, isInteractive: isInteractive, context: context) {
             case .rebound(let extName):
@@ -179,15 +199,37 @@ final class MissingSourceRebindCoordinator {
             case .skipped:
                 break
             case .deferred:
-                AppLogger.shared.log("[SourceRebind] Rời Kệ hoặc mở truyện giữa lượt, dừng ở \(offset + 1)/\(candidates.count)")
+                guard hasLeftShelfRoot else {
+                    // Truyện vừa được mở trong lúc kiểm mục lục: bỏ qua như truyện đang mở từ đầu.
+                    report.openBooks += 1
+                    openCandidates.append(candidate)
+                    continue
+                }
+                AppLogger.shared.log("[SourceRebind] Rời Kệ giữa lượt, dừng ở \(offset + 1)/\(candidates.count)")
                 break loop
             }
+        }
+        if isInteractive {
+            let waiting = Set(pending.map(\.bookId))
+            pending.append(contentsOf: openCandidates.filter { !waiting.contains($0.bookId) })
         }
         return report
     }
 
+    /// Lượt tự chuyển đã rời trang gốc Kệ ⇒ dừng.
+    private var hasLeftShelfRoot: Bool { requiresShelfRoot && !isShelfRootVisible }
+
+    /// Đọc lại `Book` lúc tới lượt: còn trên máy, vẫn tiện ích cũ và tiện ích đó vẫn chưa cài lại.
+    private func isStillMissing(_ candidate: Candidate, context: ModelContext) -> Bool {
+        let bookId = candidate.bookId
+        var descriptor = FetchDescriptor<Book>(predicate: #Predicate { $0.bookId == bookId })
+        descriptor.fetchLimit = 1
+        guard let book = try? context.fetch(descriptor).first else { return false }
+        return book.extensionPackageId == candidate.oldPackageId && Self.isMissingSource(book.extensionPackageId)
+    }
+
     private func canWrite(_ bookId: String) -> Bool {
-        (!requiresShelfRoot || isShelfRootVisible) && !isBookOpen(bookId)
+        !hasLeftShelfRoot && !isBookOpen(bookId)
     }
 
     private func rebind(_ candidate: Candidate, isInteractive: Bool, context: ModelContext) async -> Outcome {

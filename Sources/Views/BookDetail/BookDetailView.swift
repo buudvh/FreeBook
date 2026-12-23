@@ -252,6 +252,8 @@ struct BookDetailView: View {
             }
         }
         .sideDrawerMenu(isPresented: $showingEllipsisMenu, title: ellipsisMenuTitle) { ellipsisMenuItems }
+        // Lượt chuyển truyện mất nguồn bỏ qua truyện đang mở Chi tiết (cặp link + tiện ích Chi tiết dùng tìm `Book`).
+        .registersOpenBookScreen(OpenBookScreenRegistry.detailKey(detailUrl: initialDetailUrl, packageId: extensionPackageId))
         .onAppear {
             renderedTab = selectedTab
             isTranslationEnabled = TranslationConfigStore.shared.isTranslationEnabled(

@@ -57,6 +57,8 @@ struct BookContentDestination: View {
         content
             // Danh sách mở gần nhất cho lượt mở lại lúc khởi động (`ReaderSessionRestoreStore`).
             .onAppear { ReaderSessionRestoreStore.recordOpened(bookId: launch.bookId) }
+            // Lượt chuyển truyện mất nguồn bỏ qua truyện đang mở màn đọc / xem / nghe (`OpenBookScreenRegistry`).
+            .registersOpenBookScreen(OpenBookScreenRegistry.bookKey(launch.bookId))
     }
 
     @ViewBuilder
