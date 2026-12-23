@@ -47,57 +47,6 @@ extension DownloadManager {
 
     // MARK: - Vòng đời task
 
-    public func initialize(container: ModelContainer) {
-        self.container = container
-
-        guard let context = taskStoreContext() else { return }
-        do {
-            let descriptor = FetchDescriptor<DownloadTaskModel>(sortBy: [SortDescriptor(\.createdAt, order: .forward)])
-            let models = try context.fetch(descriptor)
-
-            var loadedTasks: [DownloadTask] = []
-            for model in models {
-                var task = DownloadTask(
-                    id: model.id,
-                    bookId: model.bookId,
-                    bookTitle: model.bookTitle,
-                    bookCoverUrl: model.bookCoverUrl,
-                    taskType: TaskType(rawValue: model.taskTypeRaw) ?? .download,
-                    status: TaskStatus(rawValue: model.statusRaw) ?? .pending,
-                    progressCount: model.progressCount,
-                    totalCount: model.totalCount,
-                    errorMessage: model.errorMessage,
-                    isCancelled: model.isCancelled,
-                    extensionPackageId: model.extensionPackageId,
-                    detailUrl: model.detailUrl,
-                    startFromCurrent: model.startFromCurrent,
-                    // `ChapterLimitOption` là struct nên `init(rawValue:)` không thất bại: mọi số
-                    // chương đã lưu (kể cả giá trị tuỳ chọn) đọc lại nguyên vẹn.
-                    limit: ChapterLimitOption(rawValue: model.limitRaw),
-                    translate: model.translate,
-                    onlyExportCached: model.onlyExportCached,
-                    exportFilePath: model.exportFilePath
-                )
-
-                if task.status == .running || task.status == .pending {
-                    task.status = .failed
-                    task.errorMessage = "Tác vụ bị dừng đột ngột (ứng dụng khởi động lại)"
-
-                    model.statusRaw = TaskStatus.failed.rawValue
-                    model.errorMessage = "Tác vụ bị dừng đột ngột (ứng dụng khởi động lại)"
-                }
-
-                loadedTasks.append(task)
-            }
-            try? context.save()
-            lastTaskSaveAt = CFAbsoluteTimeGetCurrent()
-            self.tasks = loadedTasks
-        } catch {
-            AppLogger.shared.log("❌ Error loading download tasks from DB: \(error.localizedDescription)")
-        }
-        _ = ExportFileCleaner.removeStagingLeftoversOnce
-    }
-
     public func deleteTask(taskId: UUID) {
         // Chụp trước khi huỷ: tác vụ xuất đang chạy / chờ tự dọn file tạm khi bị huỷ (và `markExportCompleted` xoá bản vừa
         // ghi xong của tác vụ đã bị xoá), nên chỉ tác vụ xuất đã kết thúc mới cần xoá file ở đây.

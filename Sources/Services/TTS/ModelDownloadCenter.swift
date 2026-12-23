@@ -118,7 +118,12 @@ public final class ModelDownloadCenter: ObservableObject {
     }
 
     /// Mới nhất ở cuối; View vẽ theo thứ tự này. `internal(set)` vì `ModelDownloadCenter+VieNeu.swift` ghi.
-    @Published public internal(set) var entries: [Entry] = []
+    /// Còn qua lần mở app sau (1.3.1412) — xem [`ModelDownloadCenter+InboxPersistence`](ModelDownloadCenter+InboxPersistence.swift).
+    @Published public internal(set) var entries: [Entry] = [] {
+        didSet { entriesDidChange() }
+    }
+    /// Bản đã ghi gần nhất của `notification_inbox/model_downloads.json`.
+    var savedInboxEntries: [InboxEntry] = []
     @Published public internal(set) var lastNotice: Notice?
 
     /// `internal` (không `private`) vì `ModelDownloadCenter+VieNeu.swift` dùng — Swift giới hạn `private` theo file.
@@ -128,7 +133,9 @@ public final class ModelDownloadCenter: ObservableObject {
     /// Lượt VieNeu xếp cuối hàng — lượt mới chờ nó xong mới chạy.
     var vieNeuTail: Task<Void, Never>?
 
-    private init() {}
+    private init() {
+        restoreInboxEntries()
+    }
 
     // MARK: - Truy vấn
 

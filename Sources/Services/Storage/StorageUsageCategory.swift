@@ -30,6 +30,9 @@ public enum StorageUsageCategory: String, CaseIterable, Sendable, Identifiable, 
     /// `name_filter_history/` — `LocalNameFilterHistoryStore`) + lần lấy name gần nhất của "Name từ tiện ích"
     /// (`name_source_results/` — `NameSourceResultStore`). Giữ rawValue để bản đo đã lưu vẫn đọc được.
     case nameFilterDrafts
+    /// Màn Thông báo: nhật ký toast (`notifications.json`), chương mới (`new_chapters.json`), trạng thái tác vụ
+    /// (`notification_inbox/`, 1.3.1412).
+    case notifications
     case exports
     case logs
     /// Báo cáo kiểm tra tiện ích JS / nguồn Legado đã lưu (1.3.759; trước đó `legado_reports/` rơi vào `other`).
@@ -62,6 +65,7 @@ public enum StorageUsageCategory: String, CaseIterable, Sendable, Identifiable, 
         case .playlists: return "Playlist"
         case .annotations: return "Ghi chú & dấu trang"
         case .nameFilterDrafts: return "Lọc name (gói tạm, lịch sử, name tiện ích)"
+        case .notifications: return "Thông báo"
         case .exports: return "File xuất (TXT, EPUB…)"
         case .logs: return "Nhật ký (log)"
         case .checkReports: return "Báo cáo kiểm tra"
@@ -121,6 +125,11 @@ public enum StorageUsageCategory: String, CaseIterable, Sendable, Identifiable, 
         case .nameFilterDrafts: return [
             dir(LocalNameFilterDraftStore.directoryName), dir(LocalNameFilterHistoryStore.directoryName),
             dir(NameSourceResultStore.directoryName)
+        ]
+        case .notifications: return [
+            dir(NotificationInboxStateFile.directoryName),
+            .filesWithPrefix(directory: support, prefix: "notifications.json"),
+            .filesWithPrefix(directory: support, prefix: "new_chapters.json")
         ]
         case .exports: return [.directory(ExportFileNaming.exportsDirectoryURL())]
         case .logs: return [.filesWithPrefix(directory: support, prefix: "app_logs")]

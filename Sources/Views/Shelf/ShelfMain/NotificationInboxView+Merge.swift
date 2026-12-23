@@ -171,6 +171,6 @@ extension NotificationInboxView {
     /// (`statusText` của `.failed` — không dùng toast: `ToastManager` ghi vào chính hộp thư đang mở).
     func applyMergeResult() {
         guard !mergeTask.isImporting else { return }
-        Task { await mergeTask.importMergedResult() }
+        Task { await mergeTask.importMergedResult(announcesFailure: false) }
     }
 }

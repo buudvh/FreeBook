@@ -5,7 +5,8 @@ import Foundation
 ///
 /// Khuôn y `DictionaryMergeTask` (cùng lý do, cùng cách chữa): nguồn sự thật của trạng thái là **file trên
 /// đĩa** (plist kết quả + file meta JSON kèm theo), không phải biến trong RAM — nhờ vậy mục thông báo còn
-/// sau khi tắt app mà không cần thêm persistence nào, và người dùng luôn thấy đúng thứ đang nằm trên máy.
+/// sau khi tắt app, và người dùng luôn thấy đúng thứ đang nằm trên máy. Riêng trạng thái đang chạy / lỗi không suy được
+/// từ file kết quả nên ghi ở `notification_inbox/rephoneticize_<đích>.json` (`NotificationInboxTaskStatusSlot`, 1.3.1412).
 ///
 /// ## Vì sao số liệu nằm ở JSON, **không** parse plist
 /// Bài học 1.3.448: màn Thông báo từng parse cả `VietPhraseMerged.txt` (~1,4 triệu dòng) **trên main
@@ -30,7 +31,10 @@ final class RephoneticizeTask: ObservableObject {
 
     let target: RephoneticizeService.Target
 
-    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var phase: Phase = .idle {
+        didSet { inboxStatus.update(currentInboxStatus) }
+    }
+    private var inboxStatus: NotificationInboxTaskStatusSlot
     @Published private(set) var lastOutcome: RephoneticizeService.Outcome?
     /// Thời điểm bắt đầu lượt gần nhất — dùng để xếp mục thông báo vào đúng ngày khi chưa có meta.
     @Published private(set) var startedAt: Date?
@@ -39,7 +43,29 @@ final class RephoneticizeTask: ObservableObject {
 
     private init(target: RephoneticizeService.Target) {
         self.target = target
+        inboxStatus = NotificationInboxTaskStatusSlot(name: "rephoneticize_\(target.rawValue)")
         refreshFromDisk()
+        restoreInboxStatus()
+    }
+
+    /// Phần của `phase` cần file trạng thái riêng; `.ready` suy được từ file kết quả trên đĩa.
+    private var currentInboxStatus: NotificationInboxStateFile.TaskStatus? {
+        switch phase {
+        case .running:
+            return NotificationInboxStateFile.TaskStatus(kind: .running, date: startedAt ?? .distantPast)
+        case .failed(let message):
+            return NotificationInboxStateFile.TaskStatus(kind: .failed, message: message, date: startedAt ?? .distantPast)
+        case .idle, .ready:
+            return nil
+        }
+    }
+
+    /// Gọi một lần trong `init`, sau `refreshFromDisk`: lượt trước lỗi / bị cắt vì app tắt ⇒ hiện lại thành lỗi. File kết
+    /// quả của một lượt cũ hơn (nếu có) vẫn dùng được từ chính thẻ đó.
+    private func restoreInboxStatus() {
+        guard let saved = inboxStatus.restore() else { return }
+        startedAt = saved.date
+        phase = .failed(message: saved.message)
     }
 
     var resultFileURL: URL? { RephoneticizeService.resultFileURL(for: target) }
@@ -86,9 +112,10 @@ final class RephoneticizeTask: ObservableObject {
     }
 
     /// Thời điểm dùng để nhóm theo ngày ở màn Thông báo — đọc từ meta (`createdAt`), **không** gọi
-    /// `attributesOfItem` mỗi lần render.
+    /// `attributesOfItem` mỗi lần render. Đang chạy / lỗi thì theo lượt đó, không theo file kết quả của lượt cũ hơn.
     var displayDate: Date {
-        meta?.createdAt ?? startedAt ?? Date()
+        if isRunning || isFailed, let startedAt { return startedAt }
+        return meta?.createdAt ?? startedAt ?? Date()
     }
 
     /// Tiến độ 0…1 khi đang chạy, `nil` khi không — để View vẽ `ProgressView` mà không phải pattern-match

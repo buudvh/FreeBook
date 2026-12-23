@@ -69,6 +69,7 @@ public struct BackupProgress: Sendable, Equatable {
     /// Khác `isActive` đúng một điểm: `.finished`/`.failed` **vẫn hiện**, vì màn Thông báo giữ lại **dòng
     /// kết quả** kèm nút "Bỏ qua" (người dùng chốt 2026-10-07) — xong rồi mà dòng biến mất thì người dùng
     /// không có chỗ nào xác nhận lượt khôi phục đã thành công. `.idle` là trạng thái nghỉ duy nhất ⇒ ẩn.
+    /// Từ 1.3.1412 dòng này còn qua lần mở app sau (`BackupCoordinator+InboxPersistence`).
     ///
     /// **Không** dùng cờ này cho section tiến độ ở màn Sao lưu / Google Drive: hai màn đó vẽ đúng theo
     /// `isActive` (đang chạy), đổi sang cờ này là để một dòng "Hoàn tất" nằm lại vĩnh viễn ở đầu danh sách.
@@ -83,6 +84,9 @@ public struct BackupProgress: Sendable, Equatable {
     /// `.extracting`/`.downloading` tính là khôi phục vì cả hai chỉ xuất hiện trên đường đi vào dữ liệu
     /// (giải nén để đọc manifest, tải archive từ Drive về) — còn `.extracting` của luồng nhập file cũng
     /// đúng nghĩa "đang xử lý bản sao lưu".
+    ///
+    /// `.finished`/`.failed` luôn trả `false` (pha cuối không mang loại việc) ⇒ nhãn dòng kết quả đọc
+    /// `BackupCoordinator.progressIsRestore` (loại của pha chạy cuối), không đọc cờ này.
     public var isRestore: Bool {
         switch phase {
         case .extracting, .restoringRepositories, .restoringExtensions, .restoringBooks,

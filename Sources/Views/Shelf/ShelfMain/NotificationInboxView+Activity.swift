@@ -5,11 +5,16 @@ import SwiftUI
 /// (ngoài nhóm theo ngày).
 ///
 /// ## Vì sao ghim trên cùng, không nhập vào nhóm theo ngày
-/// Hai card "Gộp VietPhrase" và "Phiên âm lại" nằm trong nhóm ngày vì chúng có **file kết quả trên đĩa**
-/// và sống qua khởi động lại — chúng là *lịch sử*. Tiến độ sao lưu/khôi phục và tải model thì ngược lại:
-/// chỉ tồn tại trong phiên (người dùng chốt 2026-10-07), nên gán cho chúng một mốc ngày giờ là nói sai
-/// bản chất. Ghim ở đầu cũng tránh phải thêm case vào enum `InboxItem` — `NotificationInboxView.swift`
-/// đang **393/400** dòng, thêm case là vượt trần.
+/// Hai card "Gộp VietPhrase" và "Phiên âm lại" nằm trong nhóm ngày vì chúng có **file kết quả trên đĩa** —
+/// chúng là *lịch sử*. Dòng sao lưu/khôi phục và tải model là trạng thái của **một** lượt (lượt mới thay lượt
+/// cũ) nên ghim ở đầu, không gán mốc ngày. Ghim ở đầu cũng tránh phải thêm case vào enum `InboxItem` —
+/// `NotificationInboxView.swift` đang sát trần 400 dòng.
+///
+/// ## Còn qua lần mở app sau (1.3.1412)
+/// Trước 1.3.1412 hai dòng này chỉ sống trong phiên (người dùng chốt 2026-10-07). Anh Bửu 2026-12-23 đổi ý:
+/// "anh muốn xem được mọi thứ kể cả khi tắt app mở lại" ⇒ `BackupCoordinator` và `ModelDownloadCenter` tự ghi
+/// trạng thái vào `notification_inbox/` lúc đổi trạng thái; lượt đang chạy mà app tắt hiện lại thành dòng lỗi
+/// "Bị dừng giữa chừng vì app đã tắt" chờ "Bỏ qua".
 ///
 /// ## Không chạm đĩa trong `body`
 /// Mọi con số đến từ `@Published` **đã nằm trong RAM** (`BackupCoordinator.progress`,
@@ -50,7 +55,7 @@ extension NotificationInboxView {
             StoryActivityRows()
 
             if backup.progress.isInboxVisible {
-                BackupActivityRow(progress: backup.progress) {
+                BackupActivityRow(progress: backup.progress, isRestore: backup.progressIsRestore) {
                     backup.dismissProgress()
                 }
             }
@@ -64,9 +69,11 @@ extension NotificationInboxView {
     }
 
     /// Một lượt sao lưu **hoặc** khôi phục. Hai việc dùng chung `BackupCoordinator.progress` nên chung một
-    /// hàng; nhãn phân biệt bằng `progress.isRestore`.
+    /// hàng; nhãn phân biệt bằng `BackupCoordinator.progressIsRestore` — **không** bằng `progress.isRestore`, cờ đó
+    /// về `false` ở pha xong / lỗi nên lượt khôi phục vừa xong từng hiện nhầm "Sao lưu dữ liệu".
     struct BackupActivityRow: View {
         let progress: BackupProgress
+        let isRestore: Bool
         let onDismiss: () -> Void
 
         var body: some View {
@@ -74,7 +81,7 @@ extension NotificationInboxView {
                 icon.frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(progress.isRestore ? "Khôi phục dữ liệu" : "Sao lưu dữ liệu")
+                    Text(isRestore ? "Khôi phục dữ liệu" : "Sao lưu dữ liệu")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
 

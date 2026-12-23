@@ -66,6 +66,7 @@ struct MainTabView: View {
             ToastManager.shared.show(message: notice.message, type: notice.isError ? .error : .success)
             ModelDownloadCenter.shared.clearNotice()
         }
+        .dictionaryMergeToast()
         // Mục Thông báo của nút hub nổi phải biết tab đang chọn để vắng mặt ở tab Kệ Sách (tab đó đã có nút
         // chuông ở toolbar). `selectedTab` là `@State` cục bộ nên không ai đọc được — phát ra ngoài bằng notification.
         .onChange(of: selectedTab) { oldIndex, index in
@@ -106,7 +107,9 @@ struct MainTabView: View {
             ExtensionCookieSync.shared.startObserving()
             // Bộ lọc NSFW của Kệ đồng bộ công tắc NSFW chung, rời app ẩn Kệ + mở lại tắt công tắc chung (1.3.985/1.3.1001) — tạo ngay.
             _ = ShelfNsfwFilterState.shared
-            DownloadManager.shared.initialize(container: modelContext.container)
+            // Tải / xuất / nhập truyện bị cắt vì app tắt ⇒ một dòng ở màn Thông báo (1.3.1412).
+            let interruptedTasks = DownloadManager.shared.initialize(container: modelContext.container)
+            InterruptedWorkInboxRecorder.record(downloads: interruptedTasks)
             TTSManager.shared.initialize(container: modelContext.container)
             // Tự tạo bản cặp Nano ↔ Turbo cho đọc lai khi đổi giọng (1.3.938) — chỉ theo dõi, không tự chạy lúc mở app.
             VieNeuHybridPairProvisioner.shared.start()
@@ -118,7 +121,6 @@ struct MainTabView: View {
             Task {
                 await ReadingProgressStore.shared.configure(container: modelContext.container)
                 await ChapterContentRepository.shared.configure(container: modelContext.container)
-                await NotificationInboxManager.shared.loadIfNeeded()
             }
             Self.cleanupLegacyChapterSearchIndex()
             // Debug Server (LAN) đã gỡ (1.3.1263): dọn khoá cài đặt + thư mục nháp còn sót, trên nền.

@@ -9,7 +9,8 @@ import SwiftUI
 /// - `DownloadTaskModel` sống qua khởi động lại, nên giữ dòng đã xong là phải thêm bộ nhớ "đã bỏ qua" riêng;
 ///   không có nó thì mỗi lần mở app cả lịch sử tải cũ lại hiện về.
 /// - Kết quả ("Đã xong" / "Lỗi" / "Đã hủy" / "Đã nhập thành công") đã có toast, và toast tự ghi vào nhật ký
-///   của chính màn này. Chia sẻ lại file xuất hay thử lại tác vụ lỗi vẫn ở tab Tải.
+///   của chính màn này. App tắt giữa chừng thì không có toast ⇒ `InterruptedWorkInboxRecorder` ghi dòng "bị dừng" vào
+///   nhật ký lúc mở lại (1.3.1412). Chia sẻ lại file xuất hay thử lại tác vụ lỗi vẫn ở tab Tải.
 ///
 /// Tác vụ **đang chờ** gộp thành một dòng đếm: xếp hàng tải cả loạt truyện không được kéo dài màn ra hàng
 /// chục dòng.

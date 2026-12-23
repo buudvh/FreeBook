@@ -4,8 +4,11 @@ import Foundation
 /// Trạng thái + hành động hậu-gộp cho mục "Gộp VietPhrase" ở màn **Thông báo**.
 ///
 /// Nguồn sự thật của trạng thái là **file kết quả trên đĩa** (`VietPhraseMerged.txt`), không phải biến
-/// trong RAM: nhờ vậy mục thông báo vẫn còn sau khi tắt app mà không cần thêm persistence nào, và người
-/// dùng luôn thấy đúng thứ đang nằm trên máy.
+/// trong RAM: nhờ vậy mục thông báo vẫn còn sau khi tắt app và người dùng luôn thấy đúng thứ đang nằm trên máy.
+///
+/// Hai trạng thái **không** suy được từ file — đang chạy và lỗi — ghi vào `notification_inbox/merge_vietphrase.json`
+/// (`NotificationInboxTaskStatusSlot`, 1.3.1412): lỗi còn nguyên sau khi mở lại app tới khi thử lại / "Bỏ qua"; lượt đang chạy
+/// mà app tắt hiện lại thành lỗi "Bị dừng giữa chừng vì app đã tắt".
 ///
 /// Luồng (1.3.1216, anh Bửu: "khi bấm gộp từ điển hãy tự động nhập vào vp mới luôn giúp tôi, nhớ có cơ chế rollback nếu
 /// lỗi"): **Gộp** → sinh `VietPhraseMerged.txt` → **tự nhập** vào VietPhrase gốc (`importMergedResult`, qua hàng đợi
@@ -33,7 +36,19 @@ final class DictionaryMergeTask: ObservableObject {
     /// Phần thanh tiến độ dành cho bước gộp; phần còn lại là bước nhập.
     static let mergeShare = 0.5
 
-    @Published private(set) var phase: Phase = .idle
+    /// Kết quả một lượt vừa xong / vừa lỗi **trong phiên này**, để màn gốc (`dictionaryMergeToast()`) hiện toast — Service
+    /// không gọi `ToastManager`. Trạng thái dựng lại lúc mở app không phát notice.
+    struct Notice: Equatable {
+        let id = UUID()
+        let message: String
+        let isError: Bool
+    }
+
+    @Published private(set) var phase: Phase = .idle {
+        didSet { inboxStatus.update(currentInboxStatus) }
+    }
+    @Published private(set) var lastNotice: Notice?
+    private var inboxStatus = NotificationInboxTaskStatusSlot(name: "merge_vietphrase")
     /// Đang chạy `importMergedResult` (chặn bấm "Nhập vào VietPhrase" lặp).
     @Published private(set) var isImporting = false
     @Published private(set) var lastOutcome: DictionaryMergeService.Outcome?
@@ -46,6 +61,31 @@ final class DictionaryMergeTask: ObservableObject {
         // Dọn khoá `UserDefaults` của bản cũ (số liệu nay nằm ở file meta kèm theo).
         UserDefaults.standard.removeObject(forKey: "vietPhraseMergeSummary")
         refreshFromDisk()
+        restoreInboxStatus()
+    }
+
+    /// Phần của `phase` cần file trạng thái riêng; các pha khác suy được từ file gộp trên đĩa.
+    private var currentInboxStatus: NotificationInboxStateFile.TaskStatus? {
+        switch phase {
+        case .running:
+            return NotificationInboxStateFile.TaskStatus(kind: .running, date: startedAt ?? .distantPast)
+        case .failed(let message):
+            return NotificationInboxStateFile.TaskStatus(kind: .failed, message: message, date: startedAt ?? .distantPast)
+        case .idle, .ready, .imported:
+            return nil
+        }
+    }
+
+    /// Gọi một lần trong `init`, sau `refreshFromDisk`: lỗi của lượt trước thắng `.ready` (file gộp còn đó thì mục vẫn có
+    /// nút "Nhập vào VietPhrase" để thử lại).
+    private func restoreInboxStatus() {
+        guard let saved = inboxStatus.restore() else { return }
+        startedAt = saved.date
+        phase = .failed(message: saved.message)
+    }
+
+    func clearNotice() {
+        lastNotice = nil
     }
 
     var mergedFileURL: URL { DictionaryMergeService.mergedFileURL() }
@@ -126,7 +166,8 @@ final class DictionaryMergeTask: ObservableObject {
     func refreshFromDisk() {
         meta = DictionaryMergeService.loadMeta()
         // Đang gộp / đang nhập (1.3.1216: file gộp có trên đĩa suốt bước nhập) ⇒ giữ trạng thái đang chạy.
-        guard !isRunning else { return }
+        // Đang lỗi ⇒ giữ lời lỗi: mở màn Từ điển từng đổi nó thành "Xong" vì file gộp vẫn còn (1.3.1412).
+        guard !isRunning, !isFailed else { return }
         guard hasResult else {
             if case .ready = phase { phase = .idle }
             return
@@ -187,8 +228,13 @@ final class DictionaryMergeTask: ObservableObject {
             // Còn bước nhập (`importMergedResult`) ngay sau ⇒ giữ trạng thái đang chạy.
             phase = .running(progress: Self.mergeShare)
         } else {
-            phase = .failed(message: failureMessage ?? "Gộp thất bại.")
+            fail(failureMessage ?? "Gộp thất bại.", announces: true)
         }
+    }
+
+    private func fail(_ message: String, announces: Bool) {
+        phase = .failed(message: message)
+        if announces { lastNotice = Notice(message: message, isError: true) }
     }
 
     // MARK: - Hậu gộp
@@ -197,14 +243,18 @@ final class DictionaryMergeTask: ObservableObject {
     /// "Nhập vào VietPhrase" (thử lại) ở màn Thông báo khi lượt tự nhập lỗi. Đi qua hàng đợi ghi từ điển gốc
     /// (`GlobalDictionaryEditor`) ⇒ `DictionaryMergeImporter` (sao lưu, file tạm, kiểm số từ, lỗi ⇒ khôi phục bản cũ).
     /// Thành công ⇒ xoá file gộp + meta, `phase = .imported`; lỗi ⇒ giữ file gộp, `phase = .failed`.
-    func importMergedResult() async {
+    ///
+    /// `announcesFailure: false` khi bấm từ chính màn Thông báo: lỗi đã hiện đỏ ngay tại mục, toast chỉ thêm một dòng trùng.
+    func importMergedResult(announcesFailure: Bool = true) async {
         let url = mergedFileURL
         guard !isImporting else { return }
         guard FileManager.default.fileExists(atPath: url.path) else {
-            phase = .failed(message: "Không thấy file gộp để nhập.")
+            fail("Không thấy file gộp để nhập.", announces: announcesFailure)
             return
         }
         isImporting = true
+        // File gộp còn từ phiên trước ⇒ chưa có mốc bắt đầu của phiên này.
+        if startedAt == nil { startedAt = Date() }
         defer { isImporting = false }
         let expected = lastOutcome?.totalCount ?? meta?.totalCount
         let share = Self.mergeShare
@@ -224,8 +274,10 @@ final class DictionaryMergeTask: ObservableObject {
             lastOutcome = nil
             meta = nil
             phase = .imported(count: count)
+            let words = count.formatted(.number.locale(Locale(identifier: "vi_VN")))
+            lastNotice = Notice(message: "Đã gộp và nhập \(words) từ vào VietPhrase", isError: false)
         } catch {
-            phase = .failed(message: (error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+            fail((error as? LocalizedError)?.errorDescription ?? error.localizedDescription, announces: announcesFailure)
         }
     }
 

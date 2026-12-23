@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1412] - 2026-12-23
+
+### feat: màn Thông báo còn nguyên sau khi tắt app mở lại
+
+- Anh Bửu: "giờ ko lưu ram nữa, anh muốn xem được mọi thứ kể cả khi tắt app mở lại". Dòng sao lưu / khôi phục, tải model, Gộp VietPhrase và Phiên âm lại ghi trạng thái vào thư mục mới `notification_inbox/` (không dùng cài đặt của app vì phần đó bị gói vào bản sao lưu): dòng xong / lỗi ở lại tới khi bấm "Bỏ qua"; lượt đang chạy mà app tắt hiện lại thành lỗi "Bị dừng giữa chừng vì app đã tắt".
+- Tải / xuất / nhập truyện bị cắt vì app tắt: lần mở sau có dòng trong nhật ký Thông báo (`InterruptedWorkInboxRecorder`, không hiện toast). Tác vụ đang chạy mỗi cái một dòng, nhiều tác vụ đang chờ gộp một dòng.
+- Sửa mất dòng cũ của nhật ký toast: toast hiện sớm lúc mở app làm app bỏ qua bước đọc danh sách cũ, rồi bấm đọc / vuốt xoá ghi đè cả file. Nay đọc đủ ngay từ đầu, bản ghi cũ hơn không đè bản mới hơn.
+- Chương mới: kiểm xong truyện nào lưu truyện đó, tắt app giữa lượt không còn mất các dòng "N chương mới" đã hiện.
+- Toast kết quả Gộp VietPhrase chuyển từ màn Từ điển lên màn gốc: gộp xong lúc đứng ở màn khác vẫn có toast và có dòng trong nhật ký. Mở màn Từ điển sau khi nhập lỗi không còn đổi lời lỗi thành "Xong".
+- Sửa nhãn: lượt khôi phục xong / lỗi từng hiện nhầm "Sao lưu dữ liệu". Màn Dung lượng có thêm loại "Thông báo".
+- Kiểm kiến trúc 0 vi phạm. Chưa build trên macOS — chờ CI; chưa thử trên máy.
+
 ## [1.3.1411] - 2026-12-23
 
 ### fix: nút Chuyển ở sheet hub bỏ qua truyện đang mở Chi tiết hoặc màn đọc

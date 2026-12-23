@@ -30,7 +30,9 @@ final class NewChapterInboxManager: ObservableObject {
     @Published private(set) var isChecking = false
     @Published private(set) var checkProgress: String = ""
 
-    private var didLoad = false
+    /// Lượt nạp `new_chapters.json` đầu tiên — giữ lại để lời gọi thứ hai (Kệ sách và một lượt kiểm tra tay cùng lúc)
+    /// **chờ** lượt đang chạy thay vì đi tiếp với `records` còn rỗng.
+    private var loadTask: Task<Void, Never>?
 
     private init() {}
 
@@ -65,10 +67,18 @@ final class NewChapterInboxManager: ObservableObject {
     }
 
     func loadIfNeeded() async {
-        guard !didLoad else { return }
-        didLoad = true
-        records = await NewChapterStore.shared.all()
-        backfillAnnouncements()
+        if let loadTask {
+            await loadTask.value
+            return
+        }
+        let task = Task { @MainActor in
+            let loaded = await NewChapterStore.shared.all()
+            // Bản ghi đổi trong lúc chờ đọc đĩa thắng bản trên đĩa (nó mới hơn và đã được lưu riêng).
+            self.records = loaded.merging(self.records) { _, inMemory in inMemory }
+            self.backfillAnnouncements()
+        }
+        loadTask = task
+        await task.value
     }
 
     /// `new_chapters.json` của bản app trước 1.3.329 chỉ có `newChapterCount`. Dựng thông báo tương
@@ -198,16 +208,17 @@ final class NewChapterInboxManager: ObservableObject {
         }
 
         var summary = BatchSummary()
-        var pending: [NewChapterRecord] = []
 
         for (index, target) in targets.enumerated() {
             if Task.isCancelled { break }
             checkProgress = "\(index + 1)/\(targets.count)"
             let outcome = await NewChapterProbe.probe(target: target, previous: records[target.bookId])
-            // Truyện bị cắt ngang: giữ record cũ, không đếm, vẫn lưu các truyện đã xong bên dưới.
+            // Truyện bị cắt ngang: giữ record cũ, không đếm; các truyện đã xong trước đó đều đã lưu.
             if outcome.wasCancelled { break }
             records[target.bookId] = outcome.record
-            pending.append(outcome.record)
+            // Lưu **từng truyện** ngay khi kiểm xong (1.3.1412): trước đây cả lượt chỉ ghi một lần ở cuối, trong khi
+            // dòng "N chương mới" đã hiện ở màn Thông báo ⇒ tắt app giữa lượt (100 truyện ≈ vài phút) là mất hết.
+            await NewChapterStore.shared.save(outcome.record)
             summary.checkedCount += 1
 
             if outcome.failure != nil {
@@ -225,9 +236,6 @@ final class NewChapterInboxManager: ObservableObject {
             }
         }
 
-        if !pending.isEmpty {
-            await NewChapterStore.shared.save(pending)
-        }
         return summary
     }
 }

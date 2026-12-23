@@ -147,16 +147,7 @@ struct DictionaryHubView: View {
         } message: {
             Text(mergeConfirmMessage)
         }
-        .onChange(of: mergeTask.phase) { _, phase in
-            switch phase {
-            case .imported(let count):
-                ToastManager.shared.show(message: "Đã gộp và nhập \(Self.formatted(count)) từ vào VietPhrase", type: .success)
-            case .failed(let message):
-                ToastManager.shared.show(message: message, type: .error)
-            default:
-                break
-            }
-        }
+        // Toast kết quả gộp hiện ở màn gốc (`dictionaryMergeToast()`, 1.3.1412) để đứng ở màn nào cũng thấy.
     }
 
     /// Chỉ khi trình bày riêng (toàn màn từ Reader / truyện tranh / phim); đẩy từ Chi tiết thì Reader tự gỡ Chi tiết.
