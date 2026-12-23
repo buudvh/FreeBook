@@ -11,3 +11,5 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - run: bash Scripts/ci/donglao_bench/run.sh
+    - uses: actions/upload-artifact@v4
+      with: { name: latents, path: build/dlb/out/ }
