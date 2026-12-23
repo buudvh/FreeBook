@@ -15,7 +15,7 @@ Quy trình này **ưu tiên cao hơn hướng dẫn mặc định**. Chỉ đọ
 
 Các bước: đọc quy chuẩn → định vị code và phạm vi ảnh hưởng → sửa → tự kiểm tra → ghi `CHANGELOG.md` → chạy `check_architecture.py`. Tính năng thông thường không cần sửa `rules.md`; quy chuẩn đổi thì sửa đúng file con trong `rules/` (quy trình khi code lệch quy chuẩn: `rules.md` §1).
 
-**Điều hướng cấu trúc**: thay vì đọc doc MB, hãy dùng công cụ MCP **`codegraph_explore`** (hoặc CLI `codegraph explore "<câu hỏi>"`) — nó trả source verbatim + call paths + quan hệ trong một lần gọi. Index nằm ở `.codegraph/` (tự động đồng bộ khi file đổi; build bằng `codegraph init`). Nếu agent không có MCP, fallback CLI `codegraph explore`. **Agent được tự chạy `codegraph sync` khi cần** — ví dụ codegraph báo *"pending index sync"*, kết quả rõ ràng cũ hơn code vừa sửa, hoặc sau `git pull`/đổi nhánh; chỉ `codegraph init` (build lần đầu) mới là việc của người dùng.
+**Điều hướng cấu trúc**: thay vì đọc doc MB, hãy dùng công cụ MCP **`codegraph_explore`** (hoặc CLI `codegraph explore "<câu hỏi>"`) — nó trả source verbatim + call paths + quan hệ trong một lần gọi. Index nằm ở `.codegraph/` (tự động đồng bộ khi file đổi; build bằng `codegraph init`). Nếu agent không có MCP, fallback CLI `codegraph explore`. **Agent được tự chạy `codegraph sync` khi cần** — ví dụ codegraph báo *"pending index sync"*, kết quả rõ ràng cũ hơn code vừa sửa, hoặc sau `git pull`/đổi nhánh; `codegraph init` (build lần đầu) trên máy của người dùng thì người dùng chạy. **Ngoại lệ: máy cloud của Claude Code** (`CLAUDE_CODE_REMOTE=true`, máy dùng một lần nên chưa có sẵn gì) — thiếu `codegraph` hoặc `.codegraph/` thì agent **tự cài và tự init** trước khi tìm / sửa code Swift, không cần hỏi (~20 giây; anh Bửu duyệt 2026-12-23): `export CODEGRAPH_TELEMETRY=0; npm i -g --ignore-scripts @colbymchenry/codegraph@1.6.7 && codegraph init`. Việc chỉ sửa tài liệu thì bỏ qua; cài lỗi thì dùng `grep`, đừng dừng việc.
 
 **Thứ tự thẩm quyền khi xung đột**: `rules.md` và `rules/*.md` > Source Code > `CHANGELOG.md` > tài liệu khác. Nếu không đủ bằng chứng để phân biệt sai lệch là chủ ý hay bug, phải đánh dấu `UNKNOWN` và hỏi người dùng — không tự suy đoán. **Nhưng đọc mục "Bẫy đã xác minh & sai lệch tài liệu" ở cuối file trước**: `rules.md` có chỗ đã cũ hơn code, đừng sửa code chỉ để khớp nó.
 
@@ -44,7 +44,7 @@ Công cụ kiểm tra chạy được **mọi nền tảng**, kể cả Windows 
 codegraph explore "<câu hỏi hoặc tên symbol>"   # source verbatim + call paths (giống MCP codegraph_explore)
 codegraph status                                 # thống kê index (.codegraph/)
 codegraph sync                                   # đồng bộ index với cây làm việc — agent TỰ chạy khi cần
-codegraph init                                   # build index lần đầu (tạo .codegraph/) — chỉ người dùng chạy
+codegraph init                                   # build index lần đầu (tạo .codegraph/) — người dùng chạy; máy cloud thì agent tự chạy
 python Scripts/check_architecture.py             # gate kiến trúc, exit 0 = pass
 ```
 

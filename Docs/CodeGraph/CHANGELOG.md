@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1417] - 2026-12-23
+
+### docs: cho Claude trên máy cloud tự cài codegraph và tự init
+
+- `AGENTS.md` + skill `codegraph-setup`: máy cloud của Claude Code (`CLAUDE_CODE_REMOTE=true`) thiếu `codegraph` hoặc `.codegraph/` thì agent tự cài bản ghim 1.6.7 và chạy `codegraph init` (~20 giây), telemetry tắt. Trên máy của người dùng vẫn là người dùng chạy `init`. Không đổi code app.
+
 ## [1.3.1416] - 2026-12-23
 
 ### docs: giảm tài liệu AI phải đọc trước mỗi lần sửa code

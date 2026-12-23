@@ -7,7 +7,13 @@ description: "Thiết lập codegraph cho repo FreeBook trên máy mới / check
 
 > Tách từ `AGENTS.md` (1.3.959).
 
-Khi clone repo này về máy khác (hoặc để lâu ngày rồi `git pull` nhiều thay đổi), codegraph cần khởi tạo thủ công một lần — công cụ **không tự build index** (lệnh `codegraph explore` sẽ báo *"no .codegraph/ index exists ... run 'codegraph init'"* và bảo agent không tự chạy init):
+**Máy cloud của Claude Code** (`CLAUDE_CODE_REMOTE=true`): agent tự làm, không cần hỏi, chỉ một lệnh rồi bỏ qua các bước dưới:
+
+```bash
+export CODEGRAPH_TELEMETRY=0; npm i -g --ignore-scripts @colbymchenry/codegraph@1.6.7 && codegraph init
+```
+
+**Máy của người dùng**: Khi clone repo này về máy khác (hoặc để lâu ngày rồi `git pull` nhiều thay đổi), codegraph cần khởi tạo thủ công một lần — công cụ **không tự build index** (lệnh `codegraph explore` sẽ báo *"no .codegraph/ index exists ... run 'codegraph init'"* và bảo agent không tự chạy init):
 
 1. Cài codegraph (binary + PATH): chạy `install.ps1` từ GitHub release, hoặc `codegraph upgrade` nếu đã có.
 2. Tại root repo: `codegraph init` — build `.codegraph/` từ `codegraph.json` (bắt buộc; agent **không** tự chạy).
