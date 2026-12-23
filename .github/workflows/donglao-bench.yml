@@ -1,0 +1,13 @@
+name: DongLao bench (tạm)
+on:
+  push:
+    branches: [ 'claude/project-thread-6k6ecn' ]
+    paths: [ 'Scripts/ci/donglao_bench/**', 'Scripts/ci/donglao_patches/**', '.github/workflows/donglao-bench.yml' ]
+permissions: { contents: read }
+jobs:
+  bench:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+    - uses: actions/checkout@v4
+    - run: bash Scripts/ci/donglao_bench/run.sh

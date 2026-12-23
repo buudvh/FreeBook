@@ -1,0 +1,228 @@
+diff --git a/cpp/src/lm.cpp b/cpp/src/lm.cpp
+index 56c1f0e..ca1112d 100644
+--- a/cpp/src/lm.cpp
++++ b/cpp/src/lm.cpp
+@@ -1,5 +1,6 @@
+ // Backbone + 1-step LSD flow head + EOS head, ggml graphs. Same maths as donglaotts_onnx/export.py (LMStep / LMStepFast).
+ #include <cmath>
++#include <cstdlib>
+ #include <cstring>
+ #include <stdexcept>
+ 
+@@ -44,6 +45,14 @@ struct LM::Impl {
+     KvType kvt;
+     std::vector<uint8_t> arena;  // memory of the per-call graph context (tensor structs only: no_alloc)
+     int poll;
++    // FreeBook: the [bos | voice] prefix sits first in the causal KV cache and does not depend on the text, so its keys/values are
++    // computed once per voice and stay valid in place (every utterance only overwrites the positions after it).
++    std::vector<float> voice_key;  // the voice frames whose prefix is in the cache
++    int voice_len = -1;            // frames in the cached prefix; -1: none
++    bool reuse_voice = std::getenv("DTTS_NO_VOICE_CACHE") == nullptr;
++    // FreeBook: q8_0 matmul weights copied to ggml's CPU_REPACK buffer (interleaved rows for the ARM dotprod / i8mm GEMV kernels)
++    ggml_context* rp_ctx = nullptr;
++    ggml_backend_buffer_t rp_buf = nullptr;
+ 
+     Impl(const Weights& w_, int n_threads, int n_ctx_max, KvType kv, int poll_) : w(w_), hp(w_.hp()), n_ctx(n_ctx_max), kvt(kv), poll(poll_) {
+         for (int il = 0; il < hp.n_layers; il++) {
+@@ -75,11 +84,47 @@ struct LM::Impl {
+         }
+         kv_buf = ggml_backend_alloc_ctx_tensors(kv_ctx, backend);
+         arena.resize(ggml_tensor_overhead() * 4096 + ggml_graph_overhead_custom(4096, false) + (1 << 16));
++        if (!std::getenv("DTTS_NO_REPACK")) repack();
++    }
++    // Moves every q8_0 matrix that is only ever src0 of a mul_mat into the CPU_REPACK buffer; anything ggml cannot repack on this CPU
++    // (or any failure) keeps the plain memory-mapped tensor, so this can only change speed.
++    void repack() {
++        ggml_backend_dev_t dev = ggml_backend_get_device(backend);
++        ggml_backend_reg_t reg = dev ? ggml_backend_dev_backend_reg(dev) : nullptr;
++        auto get_bufts = reg ? (ggml_backend_dev_get_extra_bufts_t)ggml_backend_reg_get_proc_address(reg, "ggml_backend_dev_get_extra_bufts") : nullptr;
++        if (!get_bufts) return;
++        ggml_backend_buffer_type_t buft = nullptr;
++        for (auto* b = get_bufts(dev); b && *b; b++) if (std::strcmp(ggml_backend_buft_name(*b), "CPU_REPACK") == 0) buft = *b;
++        if (!buft) return;
++        std::vector<ggml_tensor**> slots;
++        for (auto& l : layers) for (ggml_tensor** t : {&l.qkv, &l.out, &l.up, &l.down}) slots.push_back(t);
++        for (auto& h : heads) for (ggml_tensor** t : {&h.m0_w, &h.m1_w, &h.ada_w}) slots.push_back(t);
++        for (ggml_tensor** t : {&h_cond_w, &h_fada_w}) slots.push_back(t);
++        ggml_init_params ip{ggml_tensor_overhead() * (slots.size() + 1), nullptr, true};
++        rp_ctx = ggml_init(ip);
++        std::vector<std::pair<ggml_tensor**, ggml_tensor*>> moved;
++        for (ggml_tensor** s : slots) {
++            ggml_tensor* t = *s;
++            // 4 = rows interleaved by the q8_0 ARM layouts; ggml has no q8_0 layout for other row counts
++            if (t->type != GGML_TYPE_Q8_0 || ggml_n_dims(t) != 2 || t->ne[1] % 4 != 0) continue;
++            moved.push_back({s, ggml_new_tensor_2d(rp_ctx, t->type, t->ne[0], t->ne[1])});
++        }
++        if (moved.empty()) return;
++        rp_buf = ggml_backend_alloc_ctx_tensors_from_buft(rp_ctx, buft);
++        if (!rp_buf) return;
++        ggml_backend_buffer_set_usage(rp_buf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
++        for (auto& m : moved) if (!m.second->extra) {  // no kernel for this CPU
++            ggml_backend_buffer_free(rp_buf); rp_buf = nullptr;
++            return;
++        }
++        for (auto& m : moved) { ggml_backend_tensor_set(m.second, (*m.first)->data, 0, ggml_nbytes(*m.first)); *m.first = m.second; }
+     }
+     ~Impl() {
+         ggml_gallocr_free(galloc);
+         ggml_gallocr_free(galloc_pre);
+         ggml_backend_buffer_free(kv_buf);
++        if (rp_buf) ggml_backend_buffer_free(rp_buf);
++        if (rp_ctx) ggml_free(rp_ctx);
+         ggml_free(kv_ctx);
+         if (pool) ggml_threadpool_free(pool);
+         ggml_backend_free(backend);
+@@ -110,12 +155,40 @@ struct LM::Impl {
+         return b ? ggml_add(c, x, b) : x;
+     }
+ 
++    void set_inputs(int pos0, int T, int n_kv, const int32_t* tokens, int nt, const float* voice, int nv, ggml_tensor* t_pos, ggml_tensor* t_tok,
++                    ggml_tensor* t_voice, ggml_tensor* t_mask) {
++        const int ld = hp.latent_dim;
++        std::vector<int32_t> pos(T);
++        for (int i = 0; i < T; i++) pos[i] = pos0 + i;
++        ggml_backend_tensor_set(t_pos, pos.data(), 0, T * sizeof(int32_t));
++        if (t_tok) ggml_backend_tensor_set(t_tok, tokens, 0, nt * sizeof(int32_t));
++        if (t_voice) ggml_backend_tensor_set(t_voice, voice, 0, (size_t)nv * ld * sizeof(float));
++        if (t_mask) {
++            std::vector<ggml_fp16_t> m((size_t)n_kv * GGML_PAD(T, MASK_PAD), ggml_fp32_to_fp16(-INFINITY));
++            const ggml_fp16_t zero = ggml_fp32_to_fp16(0.f);
++            for (int i = 0; i < T; i++) for (int j = 0; j <= pos0 + i; j++) m[(size_t)i * n_kv + j] = zero;
++            ggml_backend_tensor_set(t_mask, m.data(), 0, m.size() * sizeof(ggml_fp16_t));
++        }
++    }
++
++    // [bos | voice] -> KV cache positions 0 .. nv, skipped when that voice is already there.
++    void ensure_voice(const float* voice, int nv) {
++        const size_t n = (size_t)nv * hp.latent_dim;
++        if (voice_len == nv && std::memcmp(voice_key.data(), voice, n * sizeof(float)) == 0) return;
++        voice_len = -1;
++        run(0, nullptr, 0, voice, nv, nullptr, nullptr, nullptr, nullptr);
++        voice_key.assign(voice, voice + n);
++        voice_len = nv;
++    }
++
+     // One call: x = [prefix embeddings | latent embedding] (nt/nv > 0 only for the prefill) through the backbone, then head + EOS.
++    // latent == nullptr: only fills the KV cache with the prefix (no latent token, no head). The bos token belongs to position 0.
+     void run(int pos0, const int32_t* tokens, int nt, const float* voice, int nv, const float* latent, const float* noise, float* latent_out, float* eos_out) {
+         const int d = hp.d_model, H = hp.n_heads, D = hp.head_dim, L = hp.n_layers, ld = hp.latent_dim;
+         const bool prefill = nt > 0 || nv > 0;
+-        const int n_prefix = prefill ? 1 + nv + nt : 0;
+-        const int T = n_prefix + 1;  // + the latent token
++        const bool with_bos = prefill && pos0 == 0;
++        const int n_prefix = (with_bos ? 1 : 0) + nv + nt;
++        const int T = n_prefix + (latent ? 1 : 0);  // + the latent token
+         const int n_kv = pos0 + T;
+         if (n_kv > n_ctx) throw std::runtime_error("context window exceeded");
+ #ifdef DTTS_PROFILE
+@@ -130,20 +203,21 @@ struct LM::Impl {
+         ggml_tensor* t_pos = ggml_new_tensor_1d(c, GGML_TYPE_I32, T); ggml_set_input(t_pos);
+         ggml_tensor *t_tok = nullptr, *t_voice = nullptr, *t_mask = nullptr;
+ 
+-        ggml_tensor* x = linear(c, in_proj, nullptr, t_latent);
+-        x = ggml_add(c, x, audio_cond);  // [d, 1]
++        ggml_tensor* x = nullptr;
++        if (latent) x = ggml_add(c, linear(c, in_proj, nullptr, t_latent), audio_cond);  // [d, 1]
+         if (prefill) {
+-            ggml_tensor* bos = ggml_reshape_2d(c, bos_before_voice, d, 1);
+-            ggml_tensor* pre = bos;
++            ggml_tensor* pre = with_bos ? ggml_reshape_2d(c, bos_before_voice, d, 1) : nullptr;
++            auto append = [&](ggml_tensor* t) { pre = pre ? ggml_concat(c, pre, t, 1) : t; };
+             if (nv > 0) {
+                 t_voice = ggml_new_tensor_2d(c, GGML_TYPE_F32, ld, nv); ggml_set_input(t_voice);
+-                pre = ggml_concat(c, pre, ggml_mul_mat(c, voice_proj, t_voice), 1);
++                append(ggml_mul_mat(c, voice_proj, t_voice));
+             }
+             if (nt > 0) {
+                 t_tok = ggml_new_tensor_1d(c, GGML_TYPE_I32, nt); ggml_set_input(t_tok);
+-                pre = ggml_concat(c, pre, ggml_get_rows(c, tok_embd, t_tok), 1);
++                append(ggml_get_rows(c, tok_embd, t_tok));
+             }
+-            x = ggml_concat(c, pre, x, 1);  // [d, T]
++            if (x) append(x);
++            x = pre;  // [d, T]
+         }
+         if (T > 1) {
+             t_mask = ggml_new_tensor_2d(c, GGML_TYPE_F16, n_kv, GGML_PAD(T, MASK_PAD)); ggml_set_input(t_mask);
+@@ -178,6 +252,13 @@ struct LM::Impl {
+             h = ggml_gelu_erf(c, h);
+             x = ggml_add(c, x, ggml_mul_mat(c, LW.down, h));
+         }
++        if (!latent) {  // the KV writes are already in the graph, the last layer's output is not needed
++            if (!ggml_gallocr_alloc_graph(galloc_pre, gf)) throw std::runtime_error("graph allocation failed");
++            set_inputs(pos0, T, n_kv, tokens, nt, voice, nv, t_pos, t_tok, t_voice, t_mask);
++            if (ggml_backend_graph_compute(backend, gf) != GGML_STATUS_SUCCESS) throw std::runtime_error("graph compute failed");
++            ggml_free(c);
++            return;
++        }
+         ggml_tensor* last = T > 1 ? ggml_view_2d(c, x, d, 1, x->nb[1], (size_t)(T - 1) * x->nb[1]) : x;
+         ggml_tensor* z = layer_norm(c, last, out_norm_w, out_norm_b, 1e-5f);  // [d, 1]
+         ggml_tensor* eos = linear(c, ggml_reshape_2d(c, eos_w, d, 1), eos_b, z);  // [1, 1]
+@@ -217,17 +298,7 @@ struct LM::Impl {
+         if (!ok_alloc) throw std::runtime_error("graph allocation failed");
+         ggml_backend_tensor_set(t_latent, latent, 0, ld * sizeof(float));
+         ggml_backend_tensor_set(t_noise, noise, 0, ld * sizeof(float));
+-        std::vector<int32_t> pos(T);
+-        for (int i = 0; i < T; i++) pos[i] = pos0 + i;
+-        ggml_backend_tensor_set(t_pos, pos.data(), 0, T * sizeof(int32_t));
+-        if (t_tok) ggml_backend_tensor_set(t_tok, tokens, 0, nt * sizeof(int32_t));
+-        if (t_voice) ggml_backend_tensor_set(t_voice, voice, 0, (size_t)nv * ld * sizeof(float));
+-        if (t_mask) {
+-            std::vector<ggml_fp16_t> m((size_t)n_kv * GGML_PAD(T, MASK_PAD), ggml_fp32_to_fp16(-INFINITY));
+-            const ggml_fp16_t zero = ggml_fp32_to_fp16(0.f);
+-            for (int i = 0; i < T; i++) for (int j = 0; j <= pos0 + i; j++) m[(size_t)i * n_kv + j] = zero;
+-            ggml_backend_tensor_set(t_mask, m.data(), 0, m.size() * sizeof(ggml_fp16_t));
+-        }
++        set_inputs(pos0, T, n_kv, tokens, nt, voice, nv, t_pos, t_tok, t_voice, t_mask);
+         ggml_status stt = GGML_STATUS_SUCCESS;
+         LP(compute, stt = ggml_backend_graph_compute(backend, gf));
+         if (stt != GGML_STATUS_SUCCESS) throw std::runtime_error("graph compute failed");
+@@ -242,7 +313,13 @@ LM::~LM() = default;
+ void LM::set_threads(int n) { p_->set_threads(n); }
+ void LM::prefill(const int32_t* tokens, int nt, const float* voice, int nv, const float* latent, const float* noise, float* latent_out, float* eos_out) {
+     if (nt <= 0 && nv <= 0) throw std::runtime_error("prefill needs tokens or a voice");
+-    p_->run(0, tokens, nt, voice, nv, latent, noise, latent_out, eos_out);
++    if (p_->reuse_voice && nt > 0 && nv > 0) {
++        p_->ensure_voice(voice, nv);
++        p_->run(1 + nv, tokens, nt, nullptr, 0, latent, noise, latent_out, eos_out);
++    } else {
++        p_->voice_len = -1;
++        p_->run(0, tokens, nt, voice, nv, latent, noise, latent_out, eos_out);
++    }
+     pos_ = 1 + nv + nt + 1;
+ }
+ void LM::step(const float* latent, const float* noise, float* latent_out, float* eos_out) {
+diff --git a/cpp/third_party/ggml/src/ggml-cpu/vec.h b/cpp/third_party/ggml/src/ggml-cpu/vec.h
+index f012bfc..8e61a6d 100644
+--- a/cpp/third_party/ggml/src/ggml-cpu/vec.h
++++ b/cpp/third_party/ggml/src/ggml-cpu/vec.h
+@@ -1049,8 +1049,28 @@ inline static void ggml_vec_gelu_f32(const int n, float * y, const float * x) {
+ }
+ #endif
+ 
++#if defined(__ARM_NEON) && defined(__aarch64__) && !defined(__ARM_FEATURE_SVE)
++inline static float32x4_t ggml_v_expf(float32x4_t x);
++#endif
++
+ inline static void ggml_vec_gelu_erf_f32(const int n, float * y, const float * x) {
+-    for (int i = 0; i < n; ++i) {
++    int i = 0;
++#if defined(__ARM_NEON) && defined(__aarch64__) && !defined(__ARM_FEATURE_SVE)
++    // FreeBook: erf(z) = 1 - t*P(t)*exp(-z*z), t = 1/(1 + p*z), z >= 0 (Abramowitz & Stegun 7.1.26, |error| <= 1.5e-7), odd in z
++    for (; i + 3 < n; i += 4) {
++        const float32x4_t v = vld1q_f32(x + i);
++        const float32x4_t z = vmulq_n_f32(vabsq_f32(v), SQRT_2_INV);
++        const float32x4_t t = vdivq_f32(vdupq_n_f32(1.0f), vfmaq_n_f32(vdupq_n_f32(1.0f), z, 0.3275911f));
++        float32x4_t p = vfmaq_n_f32(vdupq_n_f32(-1.453152027f), t, 1.061405429f);
++        p = vfmaq_f32(vdupq_n_f32(1.421413741f), p, t);
++        p = vfmaq_f32(vdupq_n_f32(-0.284496736f), p, t);
++        p = vfmaq_f32(vdupq_n_f32(0.254829592f), p, t);
++        // erfc(|z|)/2 * |x| is what gelu subtracts from max(x, 0)
++        const float32x4_t c = vmulq_f32(vmulq_f32(p, t), ggml_v_expf(vnegq_f32(vmulq_f32(z, z))));
++        vst1q_f32(y + i, vfmsq_f32(vmaxq_f32(v, vdupq_n_f32(0.0f)), vmulq_n_f32(vabsq_f32(v), 0.5f), c));
++    }
++#endif
++    for (; i < n; ++i) {
+         float xi = x[i];
+         y[i] = 0.5f*xi*(1.0f + erff(xi*SQRT_2_INV));
+     }
