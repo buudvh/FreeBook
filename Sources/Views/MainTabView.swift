@@ -118,7 +118,6 @@ struct MainTabView: View {
             Task {
                 await ReadingProgressStore.shared.configure(container: modelContext.container)
                 await ChapterContentRepository.shared.configure(container: modelContext.container)
-                await NotificationInboxManager.shared.loadIfNeeded()
             }
             Self.cleanupLegacyChapterSearchIndex()
             // Debug Server (LAN) đã gỡ (1.3.1263): dọn khoá cài đặt + thư mục nháp còn sót, trên nền.

@@ -11,7 +11,14 @@ import SwiftData
 public final class BackupCoordinator: ObservableObject {
     public static let shared = BackupCoordinator()
 
-    @Published public private(set) var progress: BackupProgress = .idle
+    @Published public private(set) var progress: BackupProgress = .idle {
+        didSet { progressDidChange() }
+    }
+    /// Lượt đang / vừa chạy là khôi phục hay sao lưu — nhãn dòng ở màn Thông báo. Lưu qua lần mở app sau cùng
+    /// `progress`: xem [`BackupCoordinator+InboxPersistence`](BackupCoordinator+InboxPersistence.swift).
+    public internal(set) var progressIsRestore = false
+    /// Bản đã ghi gần nhất của `notification_inbox/backup.json` (`nil` = không có file).
+    var savedInboxSnapshot: InboxSnapshot?
     @Published public private(set) var isBusy = false
     @Published public private(set) var localBackups: [LocalBackupStore.Item] = []
     @Published public private(set) var driveFiles: [GoogleDriveFile] = []
@@ -28,6 +35,7 @@ public final class BackupCoordinator: ObservableObject {
 
     private init() {
         isDriveSignedIn = GoogleDriveTokenStore.hasRefreshToken
+        restoreInboxProgress()
     }
 
     // MARK: - Kênh local

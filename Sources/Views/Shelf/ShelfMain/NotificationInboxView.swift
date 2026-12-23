@@ -140,7 +140,6 @@ struct NotificationInboxView: View {
             .toolbar { toolbarContent }
             .sideDrawerMenu(isPresented: $showingOptionsMenu, title: "Thông báo") { optionsMenuItems }
         }
-        .task { await inbox.loadIfNeeded() }
     }
 
     // MARK: - Danh sách

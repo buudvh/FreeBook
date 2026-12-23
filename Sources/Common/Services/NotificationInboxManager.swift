@@ -7,15 +7,23 @@ import Foundation
 /// Đặt ở tầng `Common` (không phải `Services`) vì được gọi thẳng từ
 /// [`ToastManager`](ToastManager.swift) — luật kiến trúc cấm `Services/**` gọi `ToastManager`.
 /// Không `import SwiftUI`; UI observe qua Combine như [`NewChapterInboxManager`](../../Services/NewChapters/NewChapterInboxManager.swift).
+///
+/// ## `records` luôn là danh sách đủ (1.3.1410)
+/// Nạp file **đồng bộ** ngay trong `init`, trước khi nhận toast đầu tiên — không còn bước nạp bất đồng bộ để toast hiện
+/// sớm lúc mở app chen vào. Mọi thay đổi ghi **cả** danh sách xuống đĩa kèm số thứ tự tăng dần (`persist()`); xem doc
+/// của `NotificationInboxStore` cho lỗi cũ (dòng cũ mất sau khi bấm đọc / vuốt xoá).
 @MainActor
 final class NotificationInboxManager: ObservableObject {
     static let shared = NotificationInboxManager()
 
-    @Published private(set) var records: [NotificationInboxRecord] = []
+    @Published private(set) var records: [NotificationInboxRecord]
 
-    private var didLoad = false
+    /// Số thứ tự bản chụp gửi xuống `NotificationInboxStore` — store bỏ bản cũ hơn bản đã ghi.
+    private var revision = 0
 
-    private init() {}
+    private init() {
+        records = NotificationInboxStore.loadFromDisk()
+    }
 
     /// Số toast chưa đọc — dùng cho badge chuông.
     var unreadCount: Int {
@@ -31,25 +39,16 @@ final class NotificationInboxManager: ObservableObject {
         records.contains { $0.isRead }
     }
 
-    /// Nạp từ đĩa lần đầu (mở Trung tâm thông báo hoặc lúc khởi động).
-    func loadIfNeeded() async {
-        guard !didLoad else { return }
-        didLoad = true
-        records = await NotificationInboxStore.shared.all()
-    }
-
-    /// Ghi lại một toast vừa hiện. Gọi từ `ToastManager.show`. Bỏ qua chuỗi rỗng.
+    /// Ghi một dòng vào nhật ký. Gọi từ `ToastManager.show` (toast vừa hiện), và gọi thẳng — **không** hiện toast — cho
+    /// dòng dựng lúc mở app (tác vụ bị dừng vì app tắt, `InterruptedWorkInboxRecorder`). Bỏ qua chuỗi rỗng.
     func record(message: String, type: ToastType) {
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        didLoad = true
-        let entry = NotificationInboxRecord(message: trimmed, type: type)
-        // Cập nhật RAM ngay để badge phản hồi tức thì; đĩa đồng bộ nền qua actor.
-        records.insert(entry, at: 0)
+        records.insert(NotificationInboxRecord(message: trimmed, type: type), at: 0)
         if records.count > NotificationInboxStore.maxRecords {
             records = Array(records.prefix(NotificationInboxStore.maxRecords))
         }
-        Task { _ = await NotificationInboxStore.shared.append(entry) }
+        persist()
     }
 
     /// Người dùng bấm vào **một** thông báo ⇒ chỉ thông báo đó thành đã đọc. Đã đọc rồi thì
@@ -57,8 +56,7 @@ final class NotificationInboxManager: ObservableObject {
     func markRead(_ record: NotificationInboxRecord) {
         guard let index = records.firstIndex(where: { $0.id == record.id }), !records[index].isRead else { return }
         records[index].isRead = true
-        let snapshot = records
-        Task { await NotificationInboxStore.shared.replace(with: snapshot) }
+        persist()
     }
 
     func markAllRead() {
@@ -68,14 +66,14 @@ final class NotificationInboxManager: ObservableObject {
             copy.isRead = true
             return copy
         }
-        let snapshot = records
-        Task { await NotificationInboxStore.shared.replace(with: snapshot) }
+        persist()
     }
 
     func delete(_ record: NotificationInboxRecord) {
+        let before = records.count
         records.removeAll { $0.id == record.id }
-        let snapshot = records
-        Task { await NotificationInboxStore.shared.replace(with: snapshot) }
+        guard records.count != before else { return }
+        persist()
     }
 
     /// "Xoá thông báo đã đọc": chỉ bỏ các toast **đã** đọc, giữ lại phần chưa đọc để người dùng
@@ -86,8 +84,15 @@ final class NotificationInboxManager: ObservableObject {
         let removed = records.count - remaining.count
         guard removed > 0 else { return 0 }
         records = remaining
-        let snapshot = records
-        Task { await NotificationInboxStore.shared.replace(with: snapshot) }
+        persist()
         return removed
+    }
+
+    /// Ghi bản chụp hiện tại xuống đĩa trên actor (không chạm đĩa trên main).
+    private func persist() {
+        revision += 1
+        let snapshot = records
+        let revision = revision
+        Task { await NotificationInboxStore.shared.write(snapshot, revision: revision) }
     }
 }
