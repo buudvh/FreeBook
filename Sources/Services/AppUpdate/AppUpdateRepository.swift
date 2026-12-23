@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Nguồn sự thật **duy nhất** cho việc báo có bản app mới (dải báo ở Kệ, hàng ở Cài đặt › Thông Tin, chấm đỏ tab
-/// Cài Đặt, sheet bản mới).
+/// Nguồn sự thật **duy nhất** cho việc báo có bản app mới (ô "Có bản mới" ở mục "Cần xem" của sheet hub — trước
+/// 1.3.1410 là dải báo ở Kệ —, hàng ở Cài đặt › Thông Tin, chấm đỏ tab Cài Đặt, sheet bản mới).
 ///
 /// - Đọc `apps.json` (`AppUpdateSourceClient`) **mỗi lần mở app** (`checkOnLaunch`), khi quay lại app nếu lần trước đã
 ///   quá 30 phút (`checkOnForeground`), và khi bấm dòng "Phiên bản ứng dụng" ở Cài đặt (`checkNow`). Trước 1.3.732 giãn
@@ -75,8 +75,8 @@ final class AppUpdateRepository {
         return latest
     }
 
-    /// Dải báo ở Kệ: có bản mới, chưa bỏ qua, chưa bấm ×.
-    var showsBanner: Bool {
+    /// Ô "Có bản mới" ở mục "Cần xem" của sheet hub (`FloatingHubNoticeSection`): có bản mới, chưa bỏ qua, chưa bấm ×.
+    var showsNotice: Bool {
         guard let pending = pendingUpdate else { return false }
         return pending.buildNumber != dismissedBuild
     }
@@ -87,9 +87,13 @@ final class AppUpdateRepository {
         return pending.buildNumber != seenBuild
     }
 
+    /// Nút hub nháy vì bản mới (1.3.1410, anh Bửu chọn "Nút hub nháy"): ô còn hiện và chưa xem thay đổi của bản đó —
+    /// mở trang thay đổi (`markSeen`), bấm × hay "Bỏ qua bản này" là thôi nháy.
+    var needsAttention: Bool { showsNotice && showsUnseenDot }
+
     // MARK: - Hành động
 
-    func dismissBanner() {
+    func dismissNotice() {
         guard let latest else { return }
         dismissedBuild = latest.buildNumber
         UserDefaults.standard.set(dismissedBuild, forKey: Keys.dismissedBuild)

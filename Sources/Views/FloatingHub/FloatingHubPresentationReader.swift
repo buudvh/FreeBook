@@ -44,10 +44,12 @@ final class FloatingHubPresentationReader: ObservableObject {
         /// Số chưa đọc — bằng 0 ở tab Kệ Sách hoặc khi không có gì. Chỉ để đọc VoiceOver: nút không đưa tín hiệu
         /// chưa đọc nào lên hình.
         var unreadCount = 0
+        /// Có tin ở mục "Cần xem" chưa xử lý (1.3.1410, `+Notices`) ⇒ nút nháy dù không có gì đang chạy.
+        var hasNotice = false
 
         var runningCount: Int { runningKinds.count }
-        /// Có ít nhất một tiến trình thật sự đang chạy ⇒ nút nháy đỏ.
-        var isPulsing: Bool { runningKinds.contains { !quietKinds.contains($0) } }
+        /// Có ít nhất một tiến trình thật sự đang chạy, hoặc có tin cần xem ⇒ nút nháy đỏ.
+        var isPulsing: Bool { hasNotice || runningKinds.contains { !quietKinds.contains($0) } }
     }
 
     /// Một truyện đang chạy AI, hoặc có kết quả AI chưa xem (1.3.630) — một dòng ở trang "Tác vụ AI" của menu (1.3.558).
@@ -105,9 +107,11 @@ final class FloatingHubPresentationReader: ObservableObject {
         /// "N đang chạy" ở đầu sheet (1.3.967): đếm **tác vụ**, không đếm loại dòng — AI đang chạy + tác vụ nền + lượt
         /// kiểm tra nguồn đang chạy + video đang thu nhỏ. Không vào `ButtonState`.
         var runningTaskCount = 0
+        /// Xem `ButtonState.hasNotice`.
+        var hasNotice = false
 
         var button: ButtonState {
-            ButtonState(runningKinds: runningKinds, quietKinds: quietKinds, unreadCount: unreadCount)
+            ButtonState(runningKinds: runningKinds, quietKinds: quietKinds, unreadCount: unreadCount, hasNotice: hasNotice)
         }
     }
 
@@ -139,6 +143,8 @@ final class FloatingHubPresentationReader: ObservableObject {
     /// Công tắc NSFW toàn app — tắt ⇒ bỏ truyện của nguồn NSFW khỏi "Tác vụ AI" (chỉ ẩn, tác vụ vẫn chạy). Dòng Video
     /// **không** lọc: phim NSFW đang phát vẫn hiện để điều khiển / tắt được (tắt NSFW thu phim vào hub, không dừng nó).
     private(set) var includeNsfw = RepositoryFilterPolicy.includesNsfwPreference
+    /// Mục "Cần xem" có tin cần nháy — `+Notices` ghi.
+    var hasNotice = false
     var cancellables = Set<AnyCancellable>()
 
     init() {
@@ -157,7 +163,9 @@ final class FloatingHubPresentationReader: ObservableObject {
         )
         let sourceCheckCoordinator = MinimizedSourceCheckCoordinator.shared
         sourceChecks = sourceCheckCoordinator.entries.filter(\.isMinimized)
+        hasNotice = Self.currentHasNotice()
         snapshot = makeSnapshot()
+        observeNotices()
 
         // `@Published` phát ở willSet ⇒ mọi sink đi qua `receive(on:)` rồi mới tính lại. Nhánh AI và Video dùng
         // thẳng giá trị được phát ra (khuôn của window manager widget AI cũ).
@@ -293,7 +301,8 @@ final class FloatingHubPresentationReader: ObservableObject {
             sourceChecks: sourceChecks,
             runningKinds: runningKinds,
             quietKinds: quietKinds,
-            runningTaskCount: runningTaskCount
+            runningTaskCount: runningTaskCount,
+            hasNotice: hasNotice
         )
     }
 

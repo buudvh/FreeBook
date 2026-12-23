@@ -8,10 +8,12 @@ import SwiftUI
 /// - Trang chính: dòng đầu "Lối tắt nổi" + "N đang chạy"; **bốn dòng cố định** (AI → Thông báo → Video → Kiểm tra nguồn,
 ///   `FloatingHubItem.Kind.allCases`) dạng ô bo góc, không vạch ngăn. Dòng không dùng được mờ 40%, không biến mất. Dòng
 ///   Video giữ ⏸ / ✕ ngay trên dòng (sheet không đóng). Dòng "VPN 1.1.1.1" (1.3.1059–1.3.1258) đã gỡ ở 1.3.1259. Dưới là
+///   mục **"Cần xem"** (1.3.1410, `FloatingHubNoticeSection`: bản app mới, truyện mất nguồn — chỉ có mặt khi có tin) rồi
 ///   mục **"Đang chạy"** (1.3.967,
 ///   `FloatingHubActivitySection`): mỗi tác vụ nền có tiến độ một ô có thanh, không giới hạn số ô — trang cuộn khi dài.
-/// - Trang con trong sheet: "Tác vụ AI" (`FloatingHubAITaskListView`) và "Kiểm tra nguồn" khi có hai lượt
-///   (`FloatingHubSourceCheckListView`), nút ‹ quay lại; danh sách rỗng ⇒ tự về trang chính.
+/// - Trang con trong sheet: "Tác vụ AI" (`FloatingHubAITaskListView`), "Kiểm tra nguồn" khi có hai lượt
+///   (`FloatingHubSourceCheckListView`) và "Bản cập nhật mới" (`FloatingHubAppUpdatePage`, 1.3.1410), nút ‹ quay lại;
+///   danh sách rỗng / bản mới đã bỏ qua ⇒ tự về trang chính.
 /// - **Trang con lớn** (1.3.872, anh Bửu: Thông báo / Kiểm tra nguồn "chuyển giống vậy"): `.notifications`
 ///   (`NotificationInboxView`) và `.sourceCheck` (màn kiểm tra gắn vào lượt đang thu nhỏ,
 ///   `MinimizedSourceCheckCoordinator.embeddedScreen`) — sheet lên nấc large, nút ‹ (`sheetPageBack`) về trang chính
@@ -29,12 +31,14 @@ struct FloatingHubSheet: View {
         case notifications
         /// Màn kiểm tra của một lượt ngay trong sheet (1.3.872).
         case sourceCheck(MinimizedSourceCheckCoordinator.EmbeddedPage)
+        /// "Bản cập nhật mới" — chạm ô "Có bản mới" ở mục "Cần xem" (1.3.1410, `FloatingHubAppUpdatePage`).
+        case appUpdate
 
         /// Trang lớn (nấc large, nội dung tự cuộn) — không đo chiều cao.
         var isFullPage: Bool {
             switch self {
             case .notifications, .sourceCheck: return true
-            case .main, .aiTasks, .sourceChecks: return false
+            case .main, .aiTasks, .sourceChecks, .appUpdate: return false
             }
         }
     }
@@ -115,16 +119,18 @@ struct FloatingHubSheet: View {
                 MinimizedSourceCheckCoordinator.shared.embeddedScreen(embedded, onClose: { state.dismiss() })
             }
             .environment(\.sheetPageBack, leave)
-        case .main, .aiTasks, .sourceChecks:
+        case .main, .aiTasks, .sourceChecks, .appUpdate:
             EmptyView()
         }
     }
 
-    /// Trang đang hiện; danh sách của trang con rỗng (AI vừa xong, lượt kiểm tra vừa đóng) ⇒ trang chính.
+    /// Trang đang hiện; danh sách của trang con rỗng (AI vừa xong, lượt kiểm tra vừa đóng, bản mới vừa bị bỏ qua) ⇒ trang
+    /// chính.
     private var shownPage: Page {
         let snapshot = reader.snapshot
         switch state.page {
-        case .aiTasks where snapshot.aiTasks.isEmpty, .sourceChecks where snapshot.sourceChecks.isEmpty:
+        case .aiTasks where snapshot.aiTasks.isEmpty, .sourceChecks where snapshot.sourceChecks.isEmpty,
+             .appUpdate where AppUpdateRepository.shared.pendingUpdate == nil:
             return .main
         default:
             return state.page
@@ -146,6 +152,8 @@ struct FloatingHubSheet: View {
                         onStop: { actions.onStopPlayback(kind) }
                     )
                 }
+                // Bản app mới + truyện mất nguồn (1.3.1410, thay hai dải báo của Kệ); chỉ có mặt khi có tin.
+                FloatingHubNoticeSection(onOpenUpdate: { state.page = .appUpdate })
                 // Tác vụ nền có thanh tiến độ (1.3.967); chạm ⇒ trang Thông báo trong sheet như dòng Thông báo.
                 FloatingHubActivitySection(onSelect: { selectMainRow(.notifications) })
             }
@@ -161,6 +169,10 @@ struct FloatingHubSheet: View {
                 onSelect: actions.onSelectSourceCheck,
                 onBack: { state.page = .main }
             )
+        case .appUpdate:
+            if let update = AppUpdateRepository.shared.pendingUpdate {
+                FloatingHubAppUpdatePage(update: update, onBack: { state.page = .main })
+            }
         case .notifications, .sourceCheck:
             EmptyView()
         }

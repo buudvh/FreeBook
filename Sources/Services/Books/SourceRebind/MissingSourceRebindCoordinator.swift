@@ -13,10 +13,11 @@ import SwiftData
 ///     nguồn mới, chép chương đã tải theo vị trí, chép thiết lập riêng, xoá truyện cũ);
 ///   - lệch cả tên ⇒ bỏ qua ứng viên đó.
 ///   Một truyện một lúc, không chạy song song.
-/// - Dò tự động chỉ ở trang gốc Kệ (`MissingSourceRebindBanner`); sheet nhấn giữ của truyện chạy tay cho một truyện.
+/// - Dò tự động chỉ ở trang gốc Kệ (`MissingSourceRebindProbe`); truyện chờ hỏi (`pending`) hiện ở mục "Cần xem" của
+///   sheet hub (1.3.1410, trước là dải báo ở Kệ); sheet nhấn giữ của truyện chạy tay cho một truyện.
 ///   Chi tiết/Reader giữ `extensionPackageId` cố định từ lúc mở và Chi tiết tìm truyện theo cặp (link, tiện ích), nên
 ///   không ghi khi màn đọc của truyện đang mở.
-/// - Truyện thử không được nhớ trong phiên để dải báo không gọi mạng lại mỗi lần mở Kệ (chạy tay thì vẫn thử).
+/// - Truyện thử không được nhớ trong phiên để lượt dò ở Kệ không gọi mạng lại mỗi lần mở Kệ (chạy tay thì vẫn thử).
 @MainActor
 @Observable
 final class MissingSourceRebindCoordinator {
@@ -68,11 +69,17 @@ final class MissingSourceRebindCoordinator {
 
     private(set) var isRunning = false
     private(set) var statusText = ""
-    /// Người dùng ẩn dải báo trong phiên này.
-    var isBannerDismissed = false
-    /// Trang gốc Kệ đang hiện (`MissingSourceRebindBanner` đặt ở `onAppear`/`onDisappear`). Mỗi truyện tốn vài giây
-    /// kiểm mục lục, người dùng có thể đã rời Kệ và mở chính truyện đó ⇒ lượt của dải báo chỉ ghi khi Kệ còn hiện.
+    /// Truyện mất nguồn chờ người dùng bấm "Chuyển" ở sheet hub — `MissingSourceRebindProbe` ghi mỗi lần trang gốc Kệ hiện
+    /// (chế độ Tự chuyển: chỉ truyện khớp từ 2 nguồn). Nằm ở đây (không còn `@State` của dải báo) để hub đọc được.
+    var pending: [Candidate] = []
+    /// Người dùng bấm × ở ô truyện mất nguồn của hub: ẩn trong phiên này.
+    var isNoticeDismissed = false
+    /// Trang gốc Kệ đang hiện (`MissingSourceRebindProbe` đặt ở `onAppear`/`onDisappear`). Mỗi truyện tốn vài giây
+    /// kiểm mục lục, người dùng có thể đã rời Kệ và mở chính truyện đó ⇒ lượt tự chuyển chỉ ghi khi Kệ còn hiện.
     @ObservationIgnored var isShelfRootVisible = false
+
+    /// Ô truyện mất nguồn của sheet hub có mặt: đang chuyển, hoặc còn truyện chờ hỏi mà chưa bấm ×.
+    var hasNotice: Bool { isRunning || (!pending.isEmpty && !isNoticeDismissed) }
 
     @ObservationIgnored private var attemptedBookIds: Set<String> = []
     @ObservationIgnored private var isBookOpen: (String) -> Bool = { _ in false }
@@ -135,8 +142,9 @@ final class MissingSourceRebindCoordinator {
 
     /// Chạy lần lượt từng truyện. Đang có lượt Đổi nguồn (hay lượt gắn lại khác) thì không làm gì.
     /// - `isBookOpen`: truyện đang mở ở màn đọc (View truyền vào — tầng Service không tra `ReaderView`).
-    /// - `requiresShelfRoot`: lượt của dải báo dừng khi rời trang gốc Kệ; chạy tay từ sheet nhấn giữ (Kệ, Tìm trên kệ,
-    ///   Bộ sưu tập — đều là danh sách, không màn nào của truyện đang mở) thì không cần.
+    /// - `requiresShelfRoot`: lượt tự chuyển (`MissingSourceRebindProbe`) dừng khi rời trang gốc Kệ; chạy tay từ sheet nhấn
+    ///   giữ (Kệ, Tìm trên kệ, Bộ sưu tập — đều là danh sách) hay nút "Chuyển" ở sheet hub (mở được ở mọi màn — truyện đang
+    ///   mở ở Reader thì `isBookOpen` chặn, như sheet nhấn giữ) thì không cần.
     func run(
         _ candidates: [Candidate],
         isInteractive: Bool,
@@ -204,7 +212,7 @@ final class MissingSourceRebindCoordinator {
                     guard canWrite(candidate.bookId) else { return .deferred }
                     AppLogger.shared.log("[SourceRebind] \(candidate.bookId) → \(ext.packageId): link chương khác dạng, chuyển bằng luồng Đổi nguồn — \(verdict.mismatchSummary)")
                     let outcome = try await changeSource(candidate, ext: ext, bookHost: verdict.bookHost, context: context)
-                    // Truyện cũ được giữ (đang nghe TTS, chép chương lỗi) vẫn mất nguồn ⇒ không để dải báo chạy lại mỗi lần mở Kệ.
+                    // Truyện cũ được giữ (đang nghe TTS, chép chương lỗi) vẫn mất nguồn ⇒ không để lượt dò ở Kệ chạy lại mỗi lần mở Kệ.
                     if outcome.keptOldBook { attemptedBookIds.insert(candidate.bookId) }
                     return .changed(newBookId: outcome.newBookId, extName: ext.name, keptOldBook: outcome.keptOldBook)
                 case .sameLinks:

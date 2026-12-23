@@ -4,7 +4,8 @@ import SwiftData
 /// Phần View của một lượt chuyển truyện mất nguồn (`MissingSourceRebindCoordinator.run`): chạy trong `Task` không gắn
 /// vòng đời view (rời màn giữa chừng vẫn báo toast), rồi làm nốt các bước thuộc tầng View — chuyển phiên AI sang truyện
 /// mới khi lượt đi luồng Đổi nguồn (`AIRuntimeCoordinator` ở tầng View, như `SearchView+SourceChange`) và toast.
-/// Dùng chung cho dải báo của Kệ (`MissingSourceRebindBanner`) và sheet nhấn giữ (`MissingSourceRebindActionRows`).
+/// Dùng chung cho lượt dò ở Kệ (`MissingSourceRebindProbe`), nút "Chuyển" ở mục "Cần xem" của sheet hub
+/// (`FloatingHubNoticeSection`) và sheet nhấn giữ (`MissingSourceRebindActionRows`).
 @MainActor
 enum MissingSourceRebindRunner {
     static func start(

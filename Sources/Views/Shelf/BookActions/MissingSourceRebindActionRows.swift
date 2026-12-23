@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Hàng "Chuyển sang nguồn …" của sheet nhấn giữ cho truyện mất nguồn (tiện ích nguồn đã gỡ): mỗi tiện ích đã cài có
 /// `regexp` khớp link chi tiết một hàng. Bấm ⇒ đóng sheet rồi chạy `MissingSourceRebindRunner` cho riêng truyện đó với
-/// đúng tiện ích đã chọn — cùng bước kiểm và cùng cách chuyển (gắn lại tại chỗ / luồng Đổi nguồn) như dải báo của Kệ,
-/// kể cả truyện dải báo đã thử không được trong phiên. Truyện còn nguồn hoặc không có tiện ích khớp ⇒ không hiện gì
+/// đúng tiện ích đã chọn — cùng bước kiểm và cùng cách chuyển (gắn lại tại chỗ / luồng Đổi nguồn) như nút "Chuyển" ở
+/// sheet hub, kể cả truyện lượt dò ở Kệ đã thử không được trong phiên. Truyện còn nguồn hoặc không có tiện ích khớp ⇒ không hiện gì
 /// (vẫn còn dải "Đổi nguồn" thường). Từ 1.3.1014 mỗi tiện ích là một dải `BookActionStrip` đứng trên dải "Đổi nguồn".
 struct MissingSourceRebindActionRows: View {
     let book: Book

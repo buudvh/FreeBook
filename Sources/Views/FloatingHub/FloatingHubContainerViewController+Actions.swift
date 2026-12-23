@@ -104,14 +104,15 @@ extension FloatingHubContainerViewController {
     /// - 0 ⇒ màn Thông báo.
     /// - 1 ⇒ mở thẳng mục đó, đúng như chạm dòng của nó trong sheet (AI / Kiểm tra nguồn hai lượt ⇒ sheet ở trang con).
     /// - Từ 2 ⇒ sheet ở trang chính.
+    /// - Có tin ở mục "Cần xem" (1.3.1410, nút đang nháy vì nó) ⇒ sheet ở trang chính, tin nằm ở đó.
     ///
     /// Tập tiến trình đổi đúng lúc chạm (AI vừa xong) thì `open(_:)` đã guard `isItemEnabled`.
     func activateByRunningTasks() {
-        if FloatingHubTapBehavior.current == .alwaysMenu {
+        let button = presentationReader.snapshot.button
+        if FloatingHubTapBehavior.current == .alwaysMenu || button.hasNotice {
             sheetState.present(page: .main)
             return
         }
-        let button = presentationReader.snapshot.button
         switch button.runningCount {
         case 0:
             open(.notifications)

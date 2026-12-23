@@ -5,7 +5,7 @@ import SwiftUI
 /// giữ nguyên. "Nội dung nhạy cảm" và "Kiểu hiển thị danh sách" chuyển vào Chung › Giao diện từ 1.3.636.
 /// "Tự động xoá truyện lâu không đọc" dời vào màn Dung lượng (`StaleBookCleanupRow`, 1.3.1262).
 /// "Truyện mất nguồn" (1.3.690): cách chuyển truyện có tiện ích nguồn đã gỡ sang tiện ích khớp link
-/// (`MissingSourceRebindBanner`).
+/// (`MissingSourceRebindProbe` dò ở Kệ, hỏi ở mục "Cần xem" của sheet hub).
 struct LibrarySettingsSection: View {
     @AppStorage(MissingSourceRebindMode.defaultsKey) private var missingSourceRebindMode: MissingSourceRebindMode = .ask
 

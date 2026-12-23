@@ -80,7 +80,7 @@ enum ReaderSessionRestoreStore {
     }
 
     /// Truyện đang được mở lại (trong 10 s đầu): lượt tự chuyển truyện mất nguồn (`MissingSourceRebindRunner`) coi như
-    /// đang mở — dải báo chạy cùng lúc ở trang gốc Kệ, còn màn truyện tranh / phim không đặt `ReaderView.activeBookId`.
+    /// đang mở — lượt dò ở trang gốc Kệ (`MissingSourceRebindProbe`) chạy cùng lúc, còn màn truyện tranh / phim không đặt `ReaderView.activeBookId`.
     static func isRestoring(bookId: String) -> Bool {
         UserDefaults.standard.string(forKey: pendingAttemptKey) == bookId
     }

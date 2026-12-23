@@ -242,8 +242,8 @@ struct ShelfView: View {
 
                 Divider()
 
-                MissingSourceRebindBanner(books: allBooks, isVisible: selectedTab == .shelf || selectedTab == .history)
-                AppUpdateBanner(isVisible: selectedTab == .shelf) // có bản app mới (`AppUpdateRepository`)
+                // Dò truyện mất nguồn; tin chờ hỏi và bản app mới hiện ở mục "Cần xem" của sheet hub (1.3.1410).
+                MissingSourceRebindProbe(books: allBooks)
 
                     TabView(selection: $selectedTab) {
                         // TAB TẢI TRƯỚC

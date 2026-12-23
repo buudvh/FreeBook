@@ -103,7 +103,7 @@ struct SettingsView: View {
         }
     }
 
-    /// Hàng "Có bản mới" (`AppUpdateRepository`): còn hiện cả khi đã bấm × ở dải báo của Kệ, chỉ mất khi "Bỏ qua bản
+    /// Hàng "Có bản mới" (`AppUpdateRepository`): còn hiện cả khi đã bấm × ở ô "Có bản mới" của sheet hub, chỉ mất khi "Bỏ qua bản
     /// này" hoặc đã lên bản đó. Chấm đỏ = chưa mở sheet của bản này (cùng chấm trên tab Cài Đặt).
     private func appUpdateRow(_ update: AppUpdateInfo) -> some View {
         Button {

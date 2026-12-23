@@ -16,6 +16,8 @@ import SwiftUI
 /// - Chỉ còn kết quả AI / kiểm tra nguồn chưa xem: tính là tiến trình nhưng nằm trong `quietKinds` nên **không** nháy.
 /// - 1 tiến trình: icon của chính mục đó (`sparkles` / `play.rectangle` / `checkmark.seal`; tác vụ nền ⇒ `bell`), nháy.
 /// - Từ 2 tiến trình: `square.stack.3d.up`, nháy.
+/// - Có tin ở mục "Cần xem" của sheet hub (bản app mới chưa xem, truyện mất nguồn chờ hỏi — 1.3.1410,
+///   `ButtonState.hasNotice`): **nháy** dù không có tiến trình (anh Bửu chọn "Nút hub nháy"); icon theo bảng trên.
 ///
 /// Bảng icon trên chỉ áp cho lựa chọn **Mở thẳng khi chỉ có 1 tác vụ** của cài đặt "Khi chạm hub"
 /// (`FloatingHubTapBehavior`). Lựa chọn **Luôn hiện tất cả mục** (mặc định; người dùng chốt 2026-11-06): icon **luôn**
@@ -111,6 +113,9 @@ struct FloatingHubButton: View {
                 .map { state.quietKinds.contains($0) ? "\($0.title) đã xong, chưa xem" : $0.title }
                 .joined(separator: ", ")
             text = "Lối tắt nổi: \(names)"
+        }
+        if state.hasNotice {
+            text += ", có tin cần xem"
         }
         if state.unreadCount > 0 {
             text += ", \(state.unreadCount) thông báo chưa đọc"
