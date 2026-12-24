@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1421",
+          "buildVersion": "1543",
+          "date": "2026-12-24T04:13:19Z",
+          "localizedDescription": "- feat: đóng trình duyệt vẫn tải tiếp file, theo dõi và huỷ trong hub",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1543/TangCongCac-1.3.1421-1543.ipa",
+          "size": 33090270,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1420",
           "buildVersion": "1542",
           "date": "2026-12-24T03:32:12Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1539/TangCongCac-1.3.1413-1539.ipa",
           "size": 33064618,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1411",
-          "buildVersion": "1537",
-          "date": "2026-12-23T02:51:06Z",
-          "localizedDescription": "- feat: đưa báo bản app mới và truyện mất nguồn vào sheet hub\n- fix: nút Chuyển ở sheet hub bỏ qua truyện đang mở Chi tiết hoặc màn đọc",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1537/TangCongCac-1.3.1411-1537.ipa",
-          "size": 33002868,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1420",
-      "versionDate": "2026-12-24T03:32:12Z",
-      "versionDescription": "- fix: phim nhúng trang theo cài đặt tự phát và tắt tiếng khi mở phim",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1542/TangCongCac-1.3.1420-1542.ipa",
-      "size": 33072669,
+      "version": "1.3.1421",
+      "versionDate": "2026-12-24T04:13:19Z",
+      "versionDescription": "- feat: đóng trình duyệt vẫn tải tiếp file, theo dõi và huỷ trong hub",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1543/TangCongCac-1.3.1421-1543.ipa",
+      "size": 33090270,
       "appPermissions": {}
     }
   ],
