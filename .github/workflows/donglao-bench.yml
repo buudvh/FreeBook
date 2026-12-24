@@ -6,10 +6,13 @@ on:
 permissions: { contents: read }
 jobs:
   bench:
-    runs-on: macos-15
-    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { part: [ coreml, ggml ], os: [ macos-14, macos-15 ] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
     - uses: actions/checkout@v4
-    - run: bash Scripts/ci/donglao_bench/run.sh
-    - uses: actions/upload-artifact@v4
-      with: { name: latents, path: build/dlb/out/ }
+    - uses: actions/setup-python@v5
+      with: { python-version: '3.12' }
+    - run: bash Scripts/ci/donglao_bench/run.sh ${{ matrix.part }}
