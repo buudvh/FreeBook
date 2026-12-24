@@ -118,19 +118,24 @@ struct SuggestRowView: View {
                                     referer: CoverRequestResolver.referer(itemHost: novel.host, packageId: extensionPackageId)
                                 )
                                 .frame(width: 48, height: 68)
-                                .overlay(alignment: .bottomLeading) {
-                                    CoverTagBadge(tag: novel.tag)
-                                }
                                 .cornerRadius(6)
                                 .shadow(radius: 1)
                                 
                                 let displayName = chineseText.meta(novel.name)
-                                Text(DisplayTextFormatter.titleCase(displayName))
-                                    .font(.caption)
-                                    .fontWeight(.medium)
-                                    .foregroundColor(.primary)
-                                    .lineLimit(3)
-                                    .multilineTextAlignment(.leading)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(DisplayTextFormatter.titleCase(displayName))
+                                        .font(.caption)
+                                        .fontWeight(.medium)
+                                        .foregroundColor(.primary)
+                                        .lineLimit(3)
+                                        .multilineTextAlignment(.leading)
+                                    // Bìa 48pt không đủ chỗ cho nhãn ⇒ đặt dưới tên.
+                                    if ItemTagText.hasTag(novel.tag) {
+                                        ItemTagText.prefixed(tag: chineseText.meta(novel.tag), text: "")
+                                            .font(.caption2)
+                                            .lineLimit(1)
+                                    }
+                                }
                                 
                                 Spacer(minLength: 0)
                             }

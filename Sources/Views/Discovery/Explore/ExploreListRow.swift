@@ -43,9 +43,7 @@ struct ExploreListRow: View {
             ExploreCoverView(
                 url: item.cover,
                 referer: context.referer(for: item),
-                shape: shape,
-                tag: context.display(item.tag),
-                tagFontSize: 8
+                shape: shape
             )
             .frame(width: shape.scaledThumbnailWidth(size))
 
@@ -55,8 +53,9 @@ struct ExploreListRow: View {
                     .foregroundColor(.primary)
                     .lineLimit(2)
 
-                if !item.description.isEmpty {
-                    Text(context.display(item.description.cleanHTML()))
+                // Ảnh nhỏ không đủ chỗ cho nhãn `tag` ⇒ nhãn đứng đầu mô tả.
+                if !item.description.isEmpty || ItemTagText.hasTag(item.tag) {
+                    ItemTagText.prefixed(tag: context.display(item.tag), text: context.display(item.description.cleanHTML()))
                         .font(size.font(.caption, base: 12))
                         .foregroundColor(.secondary)
                         .lineLimit(2)

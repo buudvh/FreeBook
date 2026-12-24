@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Ảnh bìa của item Khám phá theo `shape`: khung đúng tỉ lệ (book 2:3, square 1:1, circle tròn, movie 16:9,
 /// short 9:16), ảnh tải qua `RemoteCoverImage` (kèm Referer), nhãn `tag` đè lên góc.
+/// Hàng `list` / `ranking` không truyền `tag` — nhãn ở cột chữ (`ItemTagText`).
 ///
 /// Ảnh nằm trong `overlay` của một khung màu có tỉ lệ cố định nên ảnh `.fill` không làm phình bố cục.
 /// Bề rộng do nơi dùng quyết định (`.frame(width:)` hoặc cột lưới); chiều cao suy ra từ tỉ lệ.
@@ -10,7 +11,6 @@ struct ExploreCoverView: View {
     let referer: String?
     let shape: ExploreSection.Shape
     var tag: String = ""
-    var tagFontSize: CGFloat = 10
 
     var body: some View {
         Color(.secondarySystemBackground)
@@ -20,7 +20,7 @@ struct ExploreCoverView: View {
             }
             .clipShape(clipShape)
             .overlay(alignment: shape == .circle ? .bottom : .topLeading) {
-                CoverTagBadge(tag: tag, fontSize: tagFontSize, inset: 4)
+                CoverTagBadge(tag: tag, fontSize: 10, inset: 4)
             }
     }
 

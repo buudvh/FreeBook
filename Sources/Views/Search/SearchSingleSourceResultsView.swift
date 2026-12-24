@@ -106,7 +106,9 @@ struct SearchSingleSourceResultsView: View {
     private func bookRow(_ item: ExtensionItemResultWithExt) -> some View {
         let size = layout.rowSize
         return HStack(spacing: 12) {
-            SearchView.searchResultCover(item.result, ext: item.ext, width: size.coverWidth, height: size.coverHeight)
+            SearchView.searchResultCover(
+                item.result, ext: item.ext, width: size.coverWidth, height: size.coverHeight, showsTag: false
+            )
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(DisplayTextFormatter.titleCase(ChineseTextPipeline.meta(item.result.name, textOptions)))
@@ -117,7 +119,10 @@ struct SearchSingleSourceResultsView: View {
                     .multilineTextAlignment(.leading)
 
                 let descText = !item.result.description.isEmpty ? item.result.description : (!item.result.content.isEmpty ? item.result.content : item.result.author)
-                Text(ChineseTextPipeline.meta(descText, textOptions))
+                ItemTagText.prefixed(
+                    tag: ChineseTextPipeline.meta(item.result.tag, textOptions),
+                    text: ChineseTextPipeline.meta(descText, textOptions)
+                )
                     .font(size.font(.caption, base: 12))
                     .foregroundColor(.secondary)
                     .lineLimit(size.isCompact ? 1 : 2)

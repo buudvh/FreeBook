@@ -8,7 +8,7 @@ import SwiftUI
 /// - `BookListItemView` dùng `BookCoverView`, ghi bìa vào `covers/` theo `link` như sách đã lưu; item Khám phá chỉ là
 ///   danh sách tạm, nên tải qua `RemoteCoverImage` (cache ở `Caches`) kèm Referer (host item → `source` của tiện
 ///   ích) — nhiều CDN trả 403 khi thiếu.
-/// - Nhãn `tag` dùng chung `CoverTagBadge` (cùng kiểu với Tìm kiếm/Gợi ý), đè góc dưới bìa.
+/// - Nhãn `tag` đứng đầu dòng phụ (`ItemTagText`, cùng kiểu với Tìm kiếm / Gợi ý), không đè lên bìa vì bìa quá hẹp.
 struct DiscoveryNovelRowView: View {
     let item: ExtensionItemResult
     /// `source` của tiện ích — Referer dự phòng khi item không có `host`.
@@ -31,22 +31,22 @@ struct DiscoveryNovelRowView: View {
                     )
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 4))
-                .overlay(alignment: .bottomLeading) {
-                    CoverTagBadge(tag: textStore.text(item.tag, kind: .meta))
-                }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(DisplayTextFormatter.titleCase(displayedName))
                     .font(rowSize.font(.system(size: 14.5, weight: .semibold), base: 14.5, weight: .semibold))
                     .lineLimit(rowSize.titleLineLimit)
 
+                let tag = textStore.text(item.tag, kind: .meta)
                 if !item.description.isEmpty {
-                    Text(textStore.text(item.description.cleanHTML(), kind: .meta))
+                    ItemTagText.prefixed(tag: tag, text: textStore.text(item.description.cleanHTML(), kind: .meta))
                         .font(rowSize.font(.caption2, base: 11))
                         .foregroundColor(.secondary)
                         .lineLimit(rowSize.isCompact ? 1 : 2)
-                } else if !item.author.isEmpty {
-                    Text(DisplayTextFormatter.titleCase(ChineseTextPipeline.author(item.author, textStore.options))) // giữ phiên âm
+                } else if !item.author.isEmpty || ItemTagText.hasTag(tag) {
+                    // Tác giả giữ phiên âm.
+                    let author = DisplayTextFormatter.titleCase(ChineseTextPipeline.author(item.author, textStore.options))
+                    ItemTagText.prefixed(tag: tag, text: author)
                         .font(rowSize.font(.system(size: 13), base: 13))
                         .foregroundColor(.secondary)
                         .lineLimit(1)

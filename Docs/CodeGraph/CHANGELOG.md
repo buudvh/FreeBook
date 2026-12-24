@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1419] - 2026-12-24
+
+### fix: nhãn tag của truyện hiện đủ chữ ở danh sách
+
+- Anh Bửu: "cách hiển thị của app hiện tại chưa hợp lý, vùng quá ít, thậm chí hiển thị ko đủ 2 chữ". Bìa của hàng danh sách rộng 32–80pt (mặc định 50pt), nhãn `tag` nằm trong bìa nên "Hoàn Thành" cũng bị cắt.
+- Hàng danh sách (Khám phá, Thể loại, khối `list` / `ranking` của `explore`, tìm trong một nguồn) và Gợi ý: nhãn chuyển từ bìa sang cột chữ (`ItemTagText`), chữ vàng đứng đầu mô tả ("Hoàn Thành · mô tả…"), hàng không cao thêm; Gợi ý không có mô tả nên nhãn nằm dưới tên. Anh Bửu chọn kiểu C trong mockup https://claude.ai/artifact/JKvjdmmFZ86N79exgPWDkG.
+- Lưới, thẻ, banner, tìm mọi nguồn: nhãn vẫn trên bìa, dài thì xuống dòng thứ hai rồi mới cắt. Bản Android chưa đổi.
+- Nhãn ở Gợi ý và tìm trong một nguồn (kiểu Danh sách) nay được dịch như tên truyện, trước hiện chữ gốc.
+
 ## [1.3.1418] - 2026-12-23
 
 ### perf: DongLao bớt CPU phần sinh giọng, không nạp lại mẫu giọng ở mỗi đoạn
