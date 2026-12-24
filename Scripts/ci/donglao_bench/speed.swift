@@ -29,3 +29,27 @@ func item(_ name: String, _ alg: AVAudioTimePitchAlgorithm) async throws {
     write(s, name, sr, cpu() - c)
 }
 try await item("spectral", .spectral); try await item("timedomain", .timeDomain)
+// AudioQueue là tầng AVAudioPlayer dùng để phát: hỏi thuật toán mặc định rồi dựng ngoại tuyến từng loại.
+import AudioToolbox
+func queue(_ name: String, _ alg: UInt32?) {
+    let c = cpu(), f = try! AVAudioFile(forReading: src), n = Int(f.length), b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(n))!
+    try! f.read(into: b); let x = Array(UnsafeBufferPointer(start: b.floatChannelData![0], count: n))
+    var d = AudioStreamBasicDescription(mSampleRate: sr, mFormatID: kAudioFormatLinearPCM, mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked, mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: 1, mBitsPerChannel: 32, mReserved: 0)
+    var q: AudioQueueRef?; var st = AudioQueueNewOutput(&d, { _, _, _ in }, nil, nil, nil, 0, &q); guard st == 0, let q else { print(name, "new", st); return }
+    var on: UInt32 = 1; st = AudioQueueSetProperty(q, kAudioQueueProperty_EnableTimePitch, &on, 4); if st != 0 { print(name, "enable", st) }
+    var cur: UInt32 = 0, sz: UInt32 = 4; st = AudioQueueGetProperty(q, kAudioQueueProperty_TimePitchAlgorithm, &cur, &sz)
+    print(name, "thuật toán mặc định:", st, String(bytes: (0..<4).map { UInt8(truncatingIfNeeded: cur >> (24 - 8 * $0)) }, encoding: .ascii) ?? "\(cur)")
+    if var a = alg { st = AudioQueueSetProperty(q, kAudioQueueProperty_TimePitchAlgorithm, &a, 4); if st != 0 { print(name, "alg", st) } }
+    var layout = AudioChannelLayout(); layout.mChannelLayoutTag = kAudioChannelLayoutTag_Mono
+    st = AudioQueueSetOfflineRenderFormat(q, &d, &layout); if st != 0 { print(name, "offline", st) }
+    st = AudioQueueSetParameter(q, kAudioQueueParam_PlayRate, Float32(rate)); if st != 0 { print(name, "rate", st) }
+    var ib: AudioQueueBufferRef?; AudioQueueAllocateBuffer(q, UInt32(n * 4), &ib); ib!.pointee.mAudioDataByteSize = UInt32(n * 4)
+    x.withUnsafeBytes { ib!.pointee.mAudioData.copyMemory(from: $0.baseAddress!, byteCount: n * 4) }; AudioQueueEnqueueBuffer(q, ib!, 0, nil)
+    st = AudioQueueStart(q, nil); if st != 0 { print(name, "start", st) }
+    var ob: AudioQueueBufferRef?; AudioQueueAllocateBuffer(q, 4096 * 4, &ob); var ts = AudioTimeStamp(); ts.mFlags = .sampleTimeValid; ts.mSampleTime = 0; var s: [Float] = []
+    AudioQueueOfflineRender(q, &ts, ob!, 0); let want = Int(Double(n) / rate); var idle = 0
+    while s.count < want && idle < 50 { st = AudioQueueOfflineRender(q, &ts, ob!, 4096); if st != 0 { print(name, "render", st); break }
+        let k = Int(ob!.pointee.mAudioDataByteSize) / 4; idle = k == 0 ? idle + 1 : 0; s += UnsafeBufferPointer(start: ob!.pointee.mAudioData.assumingMemoryBound(to: Float.self), count: k); ts.mSampleTime += Double(k) }
+    AudioQueueDispose(q, true); if !s.isEmpty { write(s, name, sr, cpu() - c) }
+}
+queue("aq-macdinh", nil); queue("aq-spectral", kAudioQueueTimePitchAlgorithm_Spectral); queue("aq-timedomain", kAudioQueueTimePitchAlgorithm_TimeDomain)
