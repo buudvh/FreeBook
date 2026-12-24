@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1420] - 2026-12-24
+
+### fix: phim nhúng trang theo cài đặt tự phát và tắt tiếng khi mở phim
+
+- Anh Bửu: "nhúng vào tắt tiếng ban đầu ko hoạt động, hơn nữa còn lỗi ko tự phát". Hai cài đặt này trước chỉ tác động lên `AVPlayer`; trang nhúng chỉ được nạp rồi để đó, mà trang phát của QMHSEX tự đặt không tự phát và có tiếng.
+- `VideoEmbedMediaScript` (mới) chạy ở mọi khung của trang nhúng: tự phát video chính, tắt tiếng từ đầu theo "Tắt tiếng khi mở phim". Bật lại bằng nút loa của trang hoặc phím âm lượng; sau đó app không tự tắt lại. Áp dụng cho cả feed video ngắn (nút loa của feed nay điều khiển được trang nhúng).
+- Phim nhúng đang tắt tiếng không dừng TTS / nhạc, như phim thường. Phim nhúng mở lại lúc khởi động app thì dừng sẵn.
+- Trang chỉ tạo video sau khi chạm thì vẫn phải chạm: app không bấm giả vào trang vì dễ mở quảng cáo.
+- Đã chạy thử script trên Chromium với ArtPlayer; chưa thử trên iPhone. Bản Android chưa đổi.
+
 ## [1.3.1419] - 2026-12-24
 
 ### fix: nhãn tag của truyện hiện đủ chữ ở danh sách

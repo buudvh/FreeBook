@@ -26,7 +26,10 @@ struct VideoPlayerStage: View {
                 VideoEmbedWebView(
                     content: embed,
                     pauseRequest: session.embedPauseRequest,
-                    extensionPackageId: session.launch?.extensionPackageId
+                    extensionPackageId: session.launch?.extensionPackageId,
+                    isMuted: session.isMuted,
+                    autoplays: session.embedAutoplays,
+                    onMutedByPage: { session.setMuted($0) }
                 )
                 .padding(.top, 44)
             } else {

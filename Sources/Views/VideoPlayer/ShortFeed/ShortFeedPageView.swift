@@ -64,7 +64,14 @@ struct ShortFeedPageView: View {
             ZStack {
                 cover.opacity(0.35)
                 if isCurrent {
-                    VideoEmbedWebView(content: content, pauseRequest: model.embedPauseToken, extensionPackageId: model.source.packageId)
+                    VideoEmbedWebView(
+                        content: content,
+                        pauseRequest: model.embedPauseToken,
+                        extensionPackageId: model.source.packageId,
+                        isMuted: model.isMuted,
+                        autoplays: model.shouldPlay(entry.id),
+                        onMutedByPage: { if $0 != model.isMuted { model.toggleMute() } }
+                    )
                         .padding(.top, safeInsets.top + Self.embedTopBand)
                         .padding(.bottom, safeInsets.bottom + Self.embedBottomBand)
                 }

@@ -71,7 +71,7 @@ extension VideoPlaybackSession {
     private func resumeIfPausedByMinimize(stage: String) {
         guard keepPlayingDeadline > 0, launch != nil, embedContent == nil, player.currentItem != nil,
               !isScreenAttached, !reachedEndOfItem, !autoplayBlockedByTTS,
-              isEffectivelyMuted || !TTSManager.shared.isPlaying,
+              isMuted || !TTSManager.shared.isPlaying,
               player.timeControlStatus == .paused else { return }
         AppLogger.shared.log("⏯️ [VideoPlayer] Thu nhỏ: phim bị dừng (\(stage)) ⇒ phát tiếp")
         player.play()

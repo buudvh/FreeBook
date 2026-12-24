@@ -84,6 +84,7 @@ extension VideoPlaybackSession {
             // Chỉ `User-Agent` và `Referer` (của `track.headers`) tới được trang; thiếu UA thì `VideoEmbedWebView` dùng UA
             // theo chế độ máy tính/điện thoại của tiện ích, thiếu Referer thì Referer = trang/host chứa khung nhúng.
             let userAgent = Self.headerValue("User-Agent", in: track.headers)
+            embedAutoplays = !(launch.map { ReaderSessionRestoreStore.consumePausedVideoStart(bookId: $0.bookId) } ?? false)
             if let url {
                 let referer = Self.headerValue("Referer", in: track.headers) ?? baseURL?.absoluteString
                 embedContent = .page(url, referer: referer, userAgent: userAgent)
@@ -232,7 +233,7 @@ extension VideoPlaybackSession {
                 return
             }
             // Video đang tắt tiếng không giành âm thanh ⇒ vẫn tự phát cùng TTS (`prepareAudioForPlayback` để TTS yên).
-            guard isEffectivelyMuted || (!autoplayBlockedByTTS && !TTSManager.shared.isPlaying) else {
+            guard isMuted || (!autoplayBlockedByTTS && !TTSManager.shared.isPlaying) else {
                 // Video đã nhường TTS / TTS đang đọc ⇒ chỉ chuẩn bị item, chờ người dùng bấm phát. `rate` còn khác 0
                 // (thay item khi đang phát) thì AVPlayer sẽ tự phát ⇒ dừng hẳn.
                 autoplayBlockedByTTS = true

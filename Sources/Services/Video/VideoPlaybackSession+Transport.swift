@@ -44,11 +44,11 @@ extension VideoPlaybackSession {
 
     /// TTS bắt đầu/tiếp tục đọc (`VideoNowPlayingCoordinator.yieldToTTS`) — kể cả khi video chưa giữ phiên (đang nạp
     /// item, đang nhúng trang). Cờ đặt TRƯỚC mọi guard: item nạp xong (`readyToPlay`) không được tự phát dập TTS.
-    /// Video native đang tắt tiếng không giành âm thanh ⇒ phát tiếp cùng TTS, không bật cờ (việc trả điều khiển màn
+    /// Video đang tắt tiếng không giành âm thanh ⇒ phát tiếp cùng TTS, không bật cờ (việc trả điều khiển màn
     /// khoá cho TTS vẫn do `yieldToTTS` làm).
     func pauseForTTS() {
         guard launch != nil else { return }
-        guard !isEffectivelyMuted else {
+        guard !isMuted else {
             AppLogger.shared.log("🔇 [VideoPlayer] TTS bắt đầu phát, video đang tắt tiếng ⇒ không tạm dừng video")
             return
         }
@@ -67,9 +67,7 @@ extension VideoPlaybackSession {
 
     /// Người dùng chủ động chọn phát (mở phim mới, chọn tập, chọn server, thử lại): bỏ cờ nhường TTS và tạm dừng TTS
     /// ngay để item mới tự phát khi sẵn sàng. Tự sang tập kế lúc hết tập **không** đi qua đây — vẫn tôn trọng cờ.
-    /// Video đang tắt tiếng ⇒ để TTS đọc tiếp. So `isMuted` chứ không `isEffectivelyMuted`: mọi lời gọi đều đứng trước
-    /// một lượt nạp mới mà `embedContent` của item cũ chưa bị xoá; item mới là trang nhúng thì nhánh `.embed` của
-    /// `apply(plan:)` tự dừng TTS (`prepareAudioForPlayback`).
+    /// Video đang tắt tiếng ⇒ để TTS đọc tiếp.
     func beginUserRequestedPlayback() {
         autoplayBlockedByTTS = false
         if !isMuted {
@@ -88,10 +86,9 @@ extension VideoPlaybackSession {
 
     // MARK: - Tắt tiếng
 
-    /// Đang tắt tiếng **và** phát native. Trang nhúng không đi qua `AVPlayer` nên tắt tiếng không có tác dụng với nó.
-    /// Video tắt tiếng không giành âm thanh của TTS (`prepareAudioForPlayback`, `pauseForTTS`, `readyToPlay`).
-    var isEffectivelyMuted: Bool { isMuted && embedContent == nil }
-
+    /// Video tắt tiếng không giành âm thanh của TTS (`prepareAudioForPlayback`, `pauseForTTS`, `readyToPlay`). Trang nhúng
+    /// đọc `isMuted` qua `VideoEmbedWebView`.
+    ///
     /// Gán `player.isMuted` (gắn với player ⇒ đổi tập vẫn giữ). Bật tiếng lại khi video đang phát (kể cả đang chờ đệm)
     /// ⇒ lấy lại âm thanh như lúc bắt đầu phát (`prepareAudioForPlayback`: dừng TTS nếu đang đọc, cấu hình
     /// `AVAudioSession`, giữ màn khoá); item đang đệm sắp tự phát mà TTS đang đọc ⇒ dừng TTS để `readyToPlay` tự phát
@@ -101,7 +98,11 @@ extension VideoPlaybackSession {
         guard isMuted != muted else { return }
         isMuted = muted
         AppLogger.shared.log(muted ? "🔇 [VideoPlayer] Tắt tiếng video" : "🔊 [VideoPlayer] Bật tiếng video")
-        guard !muted, launch != nil, embedContent == nil else { return }
+        guard !muted, launch != nil else { return }
+        if embedContent != nil {
+            prepareAudioForPlayback(claimRemoteControls: false)
+            return
+        }
         let tts = TTSManager.shared
         if player.timeControlStatus != .paused {
             if tts.isPlaying {
@@ -114,11 +115,11 @@ extension VideoPlaybackSession {
         }
     }
 
-    /// Nút âm lượng cứng lúc màn trình phát đang hiện (`VideoVolumeObserver`): phim native đang tắt tiếng mà TTS **không**
+    /// Nút âm lượng cứng lúc màn trình phát đang hiện (`VideoVolumeObserver`): phim đang tắt tiếng mà TTS **không**
     /// đọc ⇒ bật tiếng (bấm nút âm lượng = muốn nghe). TTS đang đọc ⇒ giữ tắt tiếng, màn chỉ hiện thanh (anh Bửu chốt):
     /// bật tiếng lúc đó là dừng TTS.
     func handleHardwareVolumeChange() {
-        guard isEffectivelyMuted, launch != nil, isScreenAttached else { return }
+        guard isMuted, launch != nil, isScreenAttached else { return }
         guard !TTSManager.shared.isPlaying else {
             AppLogger.shared.log("🔇 [VideoPlayer] Nút âm lượng cứng: TTS đang đọc ⇒ giữ tắt tiếng phim, chỉ hiện thanh")
             return

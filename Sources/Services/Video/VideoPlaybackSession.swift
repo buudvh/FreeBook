@@ -97,6 +97,8 @@ final class VideoPlaybackSession {
     var isBoosting = false
     /// Tăng mỗi lần cần dừng media của trang nhúng đang hiện (TTS bắt đầu đọc) — `VideoEmbedWebView` so giá trị này.
     var embedPauseRequest = 0
+    /// Trang nhúng tự phát khi nạp; `false` cho phim mở lại lúc khởi động app (dừng sẵn như phim native).
+    var embedAutoplays = true
     /// Thông báo ngắn trên khung phim khi tự đổi link vì mất tiếng; `nil` = không hiện. Tự ẩn sau vài giây.
     var playbackNotice: String?
     /// Chip một nút trên khung phim ("Đã bỏ qua mở đầu · Xem lại" — `+AutoSkip`; "Tiếp tục từ … · Xem từ đầu" khi lượt mở
@@ -110,7 +112,7 @@ final class VideoPlaybackSession {
     var hasOfflineCopy = false
     /// Item đang phát là bản tải trên máy.
     var isPlayingOffline = false
-    /// `AVPlayer.isMuted` (đổi qua `setMuted`, `+Transport`); mở phim mới thì đặt theo `VideoMutePolicy`.
+    /// Tiếng của `AVPlayer` và của trang nhúng (đổi qua `setMuted`, `+Transport`); mở phim mới thì đặt theo `VideoMutePolicy`.
     var isMuted = false
 
     // MARK: - Engine
