@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1420",
+          "buildVersion": "1542",
+          "date": "2026-12-24T03:32:12Z",
+          "localizedDescription": "- fix: phim nhúng trang theo cài đặt tự phát và tắt tiếng khi mở phim",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1542/TangCongCac-1.3.1420-1542.ipa",
+          "size": 33072669,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1419",
           "buildVersion": "1541",
           "date": "2026-12-24T03:11:56Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1537/TangCongCac-1.3.1411-1537.ipa",
           "size": 33002868,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1409",
-          "buildVersion": "1536",
-          "date": "2026-12-22T09:49:29Z",
-          "localizedDescription": "- feat: DongLao all-q8 42,4 MiB thay bản q8_0 một phần 60,4 MiB",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1536/TangCongCac-1.3.1409-1536.ipa",
-          "size": 32996491,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1419",
-      "versionDate": "2026-12-24T03:11:56Z",
-      "versionDescription": "- fix: nhãn tag của truyện hiện đủ chữ ở danh sách",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1541/TangCongCac-1.3.1419-1541.ipa",
-      "size": 33069201,
+      "version": "1.3.1420",
+      "versionDate": "2026-12-24T03:32:12Z",
+      "versionDescription": "- fix: phim nhúng trang theo cài đặt tự phát và tắt tiếng khi mở phim",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1542/TangCongCac-1.3.1420-1542.ipa",
+      "size": 33072669,
       "appPermissions": {}
     }
   ],
