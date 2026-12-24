@@ -31,7 +31,7 @@ enum JunkScanner {
         if !inputs.anyDownloadBusy {
             collector.add(.partialDownloads, partialDownloadCandidates())
         }
-        if !inputs.anyDownloadBusy && !inputs.backupBusy {
+        if !inputs.anyDownloadBusy && !inputs.backupBusy && !inputs.browserDownloadBusy {
             collector.add(.staleTemporary, staleTemporaryCandidates(now: now))
         }
         if let owned = inputs.ownedBookIds, !inputs.bookTaskBusy, !inputs.backupBusy, !inputs.sourceChangeRunning,

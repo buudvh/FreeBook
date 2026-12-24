@@ -2,20 +2,25 @@ import Combine
 import Foundation
 import WebKit
 
-/// Các lượt tải file của **một** trình duyệt người dùng (`BypassBrowserTabStore.downloads`) — `WKDownloadDelegate` cho mọi
+/// Các lượt tải file của trình duyệt người dùng (`BypassBrowserTabStore.downloads`) — `WKDownloadDelegate` cho mọi
 /// `WKDownload` mà tab sinh ra (link `download`, phản hồi không hiển thị được / `Content-Disposition: attachment`).
 ///
 /// - File lưu ở thư mục tạm `BrowserDownloadFiles` (tên theo `suggestedFilename` đã lọc, mỗi lượt một thư mục riêng).
 /// - `items` cho dải tiến độ của trình duyệt: "đang tải" theo `download.progress`, rồi "đang nhập" từ lúc tải xong tới khi
 ///   người xử lý gọi `markDone`. Chỉ phát lại khi chữ hiển thị đổi (phần trăm nguyên / 0,1 MB) để dải không vẽ lại theo
 ///   từng gói mạng.
-/// - Tải xong / lỗi báo qua `events` (`PresentationEventChannel` — người nghe là modifier xử lý file của trình duyệt).
+/// - Tải xong / lỗi báo qua `events` (`PresentationEventChannel` — người nghe là `BrowserDownloadProcessor`).
 ///   Người dùng tự huỷ thì không báo lỗi.
-/// - Trình duyệt đóng (store giải phóng) ⇒ `cancelAll()` huỷ lượt đang tải và xoá file dở; tải tiếp sau khi rời trình
-///   duyệt nằm ngoài phạm vi.
+/// - **Một phiên cho cả app** (`shared`, 1.3.1421): đóng trình duyệt ("Xong") hay đóng tab không dừng lượt đang tải — theo
+///   dõi và huỷ ở mục "Đang chạy" của sheet hub / màn Thông báo. Mỗi lượt giữ `WKWebView` đã sinh ra nó tới khi tải xong:
+///   file `blob:` sống theo trang, mà WebKit không hứa giữ lượt tải khi webview mất. Trước đó phiên thuộc về trình duyệt,
+///   đóng là huỷ và xoá file dở.
+/// - Lượt lỗi nằm ở `failures` tới khi bấm "Bỏ qua" (dòng ở màn Thông báo), giữ qua lần mở app sau (`+InboxPersistence`).
 ///
 /// Mọi hàm delegate của WebKit chạy trên main; tiến độ KVO được chuyển về main trước khi đụng `entries` / `items`.
 final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelegate {
+    static let shared = BrowserDownloadSession()
+
     struct Item: Identifiable, Equatable {
         enum Phase: Equatable {
             case downloading
@@ -27,7 +32,18 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
         /// `nil` khi máy chủ không báo dung lượng (dải hiện số MB đã nhận).
         var fraction: Double?
         var receivedBytes: Int64
+        /// `nil` khi máy chủ không báo dung lượng.
+        var totalBytes: Int64?
         var phase: Phase
+        let startedAt = Date()
+    }
+
+    /// Lượt lỗi chờ "Bỏ qua" ở màn Thông báo.
+    struct Failure: Identifiable, Equatable {
+        let id: UUID
+        let fileName: String
+        let reason: String
+        let date: Date
     }
 
     enum Event: Sendable {
@@ -35,12 +51,22 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
         case failed(fileName: String, reason: String)
     }
 
-    @Published private(set) var items: [Item] = []
+    @Published private(set) var items: [Item] = [] {
+        didSet { inboxStateDidChange() }
+    }
+    // Không `private(set)`: `+InboxPersistence` dựng lại dòng của phiên trước.
+    @Published var failures: [Failure] = [] {
+        didSet { inboxStateDidChange() }
+    }
+    /// Bản đã ghi gần nhất (`+InboxPersistence`) — tiến độ nhích không ghi lại file.
+    var savedInboxEntries: [InboxEntry] = []
     let events = PresentationEventChannel<Event>(name: "BrowserDownload")
 
     private final class Entry {
         let id = UUID()
         let download: WKDownload
+        /// Giữ trang nguồn sống tới khi tải xong — xem ghi chú đầu lớp.
+        let sourceWebView: WKWebView
         var fileName: String
         var destination: URL?
         var progressObservation: NSKeyValueObservation?
@@ -48,8 +74,9 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
         /// Mốc chữ đã phát gần nhất (phần trăm nguyên hoặc số lần 100 KB) — chống phát lại khi chữ không đổi.
         var lastPublishedStep: Int64 = -1
 
-        init(download: WKDownload, fileName: String) {
+        init(download: WKDownload, sourceWebView: WKWebView, fileName: String) {
             self.download = download
+            self.sourceWebView = sourceWebView
             self.fileName = fileName
         }
     }
@@ -58,8 +85,9 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
     private var entries: [ObjectIdentifier: Entry] = [:]
     private static let unknownSizeStepBytes: Int64 = 100 * 1024
 
-    override init() {
+    private override init() {
         super.init()
+        restoreInboxEntries()
         DispatchQueue.global(qos: .utility).async {
             BrowserDownloadFiles.purgeStale()
         }
@@ -68,10 +96,10 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
     // MARK: - Điều khiển
 
     /// Nhận một lượt tải vừa sinh từ điều hướng (cả hai ngả `didBecome`).
-    func attach(_ download: WKDownload, suggestedName: String? = nil) {
+    func attach(_ download: WKDownload, from webView: WKWebView, suggestedName: String? = nil) {
         download.delegate = self
         let name = Self.displayName(suggestedName: suggestedName, download: download)
-        let entry = Entry(download: download, fileName: name)
+        let entry = Entry(download: download, sourceWebView: webView, fileName: name)
         entries[ObjectIdentifier(download)] = entry
         entry.progressObservation = download.progress.observe(\.completedUnitCount, options: [.new]) { [weak self, weak entry] progress, _ in
             let completed = progress.completedUnitCount
@@ -82,11 +110,11 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
             }
             if Thread.isMainThread { apply() } else { DispatchQueue.main.async(execute: apply) }
         }
-        items.append(Item(id: entry.id, fileName: name, fraction: nil, receivedBytes: 0, phase: .downloading))
+        items.append(Item(id: entry.id, fileName: name, fraction: nil, receivedBytes: 0, totalBytes: nil, phase: .downloading))
         AppLogger.shared.log("⬇️ [BrowserDownload] Bắt đầu tải file .\(Self.extensionLabel(of: name))")
     }
 
-    /// Người dùng bấm ✕ trên dải tiến độ. Lượt đã tải xong (đang nhập) không huỷ được — chỉ chờ.
+    /// Người dùng bấm ✕ trên dải tiến độ hoặc "Huỷ" ở hub / màn Thông báo. Lượt đã tải xong (đang nhập) không huỷ được — chỉ chờ.
     func cancel(id: UUID) {
         guard let key = entries.first(where: { $0.value.id == id })?.key, let entry = entries.removeValue(forKey: key) else {
             return
@@ -108,12 +136,9 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
         items.removeAll { $0.id == id }
     }
 
-    /// Trình duyệt đóng: huỷ mọi lượt đang tải, xoá file dở.
-    func cancelAll() {
-        let running = entries.values.map(\.id)
-        for id in running {
-            cancel(id: id)
-        }
+    /// "Bỏ qua" một dòng lỗi ở màn Thông báo.
+    func dismissFailure(id: UUID) {
+        failures.removeAll { $0.id == id }
     }
 
     // MARK: - WKDownloadDelegate
@@ -164,15 +189,10 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         let key = ObjectIdentifier(download)
         guard let entry = entries[key] else { return }
+        // Người dùng huỷ thì `cancel(id:)` đã gỡ `entry` ⇒ mã "đã huỷ" tới đây là lượt bị dừng ngoài ý muốn, phải báo.
         let nsError = error as NSError
-        if entry.isCancelled || (nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled) {
-            entries.removeValue(forKey: key)
-            entry.progressObservation?.invalidate()
-            items.removeAll { $0.id == entry.id }
-            if let destination = entry.destination { BrowserDownloadFiles.discard(destination) }
-            return
-        }
-        fail(entry, key: key, reason: error.localizedDescription)
+        let wasStopped = nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled
+        fail(entry, key: key, reason: wasStopped ? "Lượt tải bị dừng giữa chừng." : error.localizedDescription)
     }
 
     // MARK: - Nội bộ
@@ -182,6 +202,7 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
         entry.progressObservation?.invalidate()
         items.removeAll { $0.id == entry.id }
         if let destination = entry.destination { BrowserDownloadFiles.discard(destination) }
+        failures.append(Failure(id: entry.id, fileName: entry.fileName, reason: reason, date: Date()))
         AppLogger.shared.log("❌ [BrowserDownload] Tải file .\(Self.extensionLabel(of: entry.fileName)) lỗi: \(reason)")
         events.send(.failed(fileName: entry.fileName, reason: reason))
     }
@@ -195,6 +216,7 @@ final class BrowserDownloadSession: NSObject, ObservableObject, WKDownloadDelega
         updateItem(id: entry.id) {
             $0.fraction = fraction
             $0.receivedBytes = completed
+            $0.totalBytes = total > 0 ? total : nil
         }
     }
 

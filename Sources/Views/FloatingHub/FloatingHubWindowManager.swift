@@ -230,6 +230,16 @@ final class FloatingHubWindowManager {
         containerViewController.openRebindResults()
     }
 
+    /// Mở sheet hub ở trang chính (chạm toast "Đã tải xong …, mở hub để xử lý" của file tải từ trình duyệt). Hub đang ẩn (phim
+    /// toàn màn) ⇒ không mở được, file vẫn nằm ở mục "Cần xem".
+    func openMainPage() {
+        guard let window, !window.isHidden, let containerViewController else {
+            AppLogger.shared.log("🪟 [FloatingHub] Hub đang ẩn, không mở được trang chính")
+            return
+        }
+        containerViewController.openMainPage()
+    }
+
     // MARK: - Đích bay của trình phát video (1.3.751)
 
     /// Khung nút hub (toạ độ màn hình — cửa sổ hub phủ cả màn): đích bay của khung phim khi thu nhỏ vào hub

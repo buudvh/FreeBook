@@ -7,12 +7,12 @@ import SwiftUI
 /// Truyện / phim vào Kệ tự nhập; tiện ích, giọng vtts và bản sao lưu **hỏi trước** (`askBeforeWriting`) — trang web tự
 /// phát được lượt tải (`location.href`, `Content-Disposition: attachment`) nên thứ chạy mã hay thay dữ liệu đang có không
 /// được ghi khi người dùng chưa đồng ý.
-extension BrowserDownloadHandlingModifier {
-    @MainActor
+extension BrowserDownloadProcessor {
     func process(_ event: BrowserDownloadSession.Event) async {
         switch event {
         case .failed(let fileName, let reason):
-            ToastManager.shared.show(message: "Tải \(fileName) lỗi: \(reason)", type: .error)
+            // Màn Thông báo đã có dòng lỗi riêng (`BrowserDownloadSession.failures`) ⇒ không ghi thêm dòng toast.
+            ToastManager.shared.show(message: "Tải \(fileName) lỗi: \(reason)", type: .error, recordsInInbox: false)
         case .finished(let id, let fileURL, let fileName):
             // Phân loại zip đọc tới 4 MB cuối file ⇒ ngoài main.
             let route = await Task.detached(priority: .userInitiated) {
@@ -38,30 +38,29 @@ extension BrowserDownloadHandlingModifier {
 
     /// Cùng đường với nút nhập của Kệ, lấy mọi lựa chọn mặc định của sheet xác nhận (`LocalFileShelfImporter`). File có mật
     /// khẩu / nhập lỗi ⇒ bảng chia sẻ để người dùng còn giữ được file (nhập lại ở Kệ, nơi có hỏi mật khẩu).
-    @MainActor
     func importToShelf(id: UUID, fileURL: URL, fileName: String) async {
         guard let context = DownloadManager.shared.container?.mainContext else {
             AppLogger.shared.log("❌ [BrowserDownload] Chưa có ModelContainer — không nhập được file vào Kệ")
             ToastManager.shared.show(message: "Kệ chưa sẵn sàng, chưa nhập được \(fileName).", type: .error)
-            await share(id: id, fileURL: fileURL)
+            await share(id: id, fileURL: fileURL, announcesHold: false)
             return
         }
         do {
             let outcome = try await LocalFileShelfImporter.importFile(at: fileURL, in: context)
             finish(id: id, fileURL: fileURL)
             ToastManager.shared.show(message: "Đã thêm \(outcome.title) vào Kệ", type: .success) {
-                leaveBrowser { MainTabNavigationEvents.shared.send(.showShelfRoot) }
+                self.leaveBrowser { MainTabNavigationEvents.shared.send(.showShelfRoot) }
             }
         } catch BookImportService.ImportError.passwordRequired {
             ToastManager.shared.show(
                 message: "\(fileName) có mật khẩu — lưu file rồi nhập ở Kệ để nhập mật khẩu.",
                 type: .info
             )
-            await share(id: id, fileURL: fileURL)
+            await share(id: id, fileURL: fileURL, announcesHold: false)
         } catch {
             AppLogger.shared.log("❌ [BrowserDownload] Nhập file vào Kệ lỗi: \(error.localizedDescription)")
             ToastManager.shared.show(message: "Không nhập được \(fileName): \(error.localizedDescription)", type: .error)
-            await share(id: id, fileURL: fileURL)
+            await share(id: id, fileURL: fileURL, announcesHold: false)
         }
     }
 
@@ -70,7 +69,6 @@ extension BrowserDownloadHandlingModifier {
     /// Zip có `plugin.json` ⇒ hỏi rồi mới cài như nút "Import zip" của màn quản lý tiện ích (anh Bửu chọn "Hỏi trước khi
     /// cài": trang web nào cũng phát được lượt tải, cài là ghi đè tiện ích cùng `packageId`). Không phải gói tiện ích (lỗi
     /// thiếu `plugin.json` lúc đọc gói) ⇒ về Kệ (truyện tranh / phim). Huỷ ⇒ bỏ file, không đưa vào Kệ.
-    @MainActor
     func installExtension(id: UUID, fileURL: URL, fileName: String) async {
         let preview: ExtensionZipImporter.Preview
         do {
@@ -85,19 +83,24 @@ extension BrowserDownloadHandlingModifier {
             ToastManager.shared.show(message: "Không cài được tiện ích: \(error.localizedDescription)", type: .error)
             return
         }
-        let confirmed = await askBeforeWriting(id: id, fileURL: fileURL, fileName: fileName) {
+        let confirmed = await askBeforeWriting(
+            id: id, fileURL: fileURL, fileName: fileName, kind: .extensionZip(preview)
+        ) {
             await confirmInstallExtension(preview)
         }
         guard confirmed else { return }
+        await writeExtension(fileURL: fileURL)
+        BrowserDownloadFiles.discard(fileURL)
+    }
+
+    func writeExtension(fileURL: URL) async {
         do {
             let installed = try await ExtensionZipImporter.install(zipAt: fileURL)
-            finish(id: id, fileURL: fileURL)
             ToastManager.shared.show(message: "Đã cài tiện ích \(installed.name) v\(installed.version)", type: .success) {
-                leaveBrowser { MainTabNavigationEvents.shared.send(.showExtensionsRoot) }
+                self.leaveBrowser { MainTabNavigationEvents.shared.send(.showExtensionsRoot) }
             }
         } catch {
             AppLogger.shared.log("❌ [BrowserDownload] Cài tiện ích từ zip lỗi: \(error.localizedDescription)")
-            finish(id: id, fileURL: fileURL)
             ToastManager.shared.show(message: "Không cài được tiện ích: \(error.localizedDescription)", type: .error)
         }
     }
@@ -106,21 +109,26 @@ extension BrowserDownloadHandlingModifier {
 
     /// Hỏi rồi mới nhập, như nút nhập của sheet chọn giọng vtts (`VttsVoicePickerList.handleImportPick`): file phải nạp +
     /// đọc được một câu. Tên giọng = tên file (`targetFileName`), trùng tên ⇒ thay giọng cũ — hộp hỏi nói rõ.
-    @MainActor
     func importVoice(id: UUID, fileURL: URL, fileName: String) async {
         let targetName = VttsImportedVoiceRepository.targetFileName(for: fileURL)
         let voiceName = VttsVoice.imported(fileName: targetName).displayName
         let replacesExisting = VttsImportedVoiceRepository.fileExists(fileName: targetName)
-        let confirmed = await askBeforeWriting(id: id, fileURL: fileURL, fileName: fileName) {
+        let confirmed = await askBeforeWriting(
+            id: id, fileURL: fileURL, fileName: fileName,
+            kind: .voice(name: voiceName, replacesExisting: replacesExisting)
+        ) {
             await confirmImportVoice(name: voiceName, replacesExisting: replacesExisting)
         }
         guard confirmed else { return }
-        let outcome = await VttsImportedVoiceRepository.shared.importVoice(from: fileURL)
-        finish(id: id, fileURL: fileURL)
-        switch outcome {
+        await writeVoice(fileURL: fileURL)
+        BrowserDownloadFiles.discard(fileURL)
+    }
+
+    func writeVoice(fileURL: URL) async {
+        switch await VttsImportedVoiceRepository.shared.importVoice(from: fileURL) {
         case .success(let voice):
             ToastManager.shared.show(message: "Đã nhập giọng \(voice.displayName)", type: .success) {
-                presentOnBrowser { voicePickerEngine = .vtts }
+                self.presentOnBrowser { $0.showVoicePicker() }
             }
         case .failure(let error):
             ToastManager.shared.show(message: "Không nhập được giọng: \(error.localizedDescription)", type: .error)
@@ -131,90 +139,95 @@ extension BrowserDownloadHandlingModifier {
 
     /// `BackupCoordinator.importFromFiles` chỉ **thêm** bản sao lưu vào danh sách (khôi phục là bước riêng ở màn Sao lưu &
     /// khôi phục) ⇒ hỏi đúng việc đó. Bản nhiều phần (`.fbmanifest` một mình) không ghép được ⇒ bảng chia sẻ; coordinator
-    /// đang bận thì nó bỏ qua im lặng ⇒ báo trước rồi chia sẻ. Lỗi nhập: `MainTabView` hiện toast từ `lastError`.
-    @MainActor
+    /// đang bận thì nó bỏ qua im lặng ⇒ để file chờ ở hub. Lỗi nhập: `MainTabView` hiện toast từ `lastError`.
     func addBackup(id: UUID, fileURL: URL, fileName: String) async {
-        let coordinator = BackupCoordinator.shared
         if fileURL.pathExtension.lowercased() == BackupMultipartArchive.manifestExtension {
             ToastManager.shared.show(
                 message: "Bản sao lưu nhiều phần phải nhập đủ các phần ở Sao lưu & khôi phục — lưu file về máy trước.",
                 type: .info
             )
-            await share(id: id, fileURL: fileURL)
+            await share(id: id, fileURL: fileURL, announcesHold: false)
             return
         }
-        guard !coordinator.isBusy else {
-            ToastManager.shared.show(message: "Sao lưu đang bận — lưu file về máy rồi nhập lại sau.", type: .info)
-            await share(id: id, fileURL: fileURL)
-            return
-        }
-        let confirmed = await askBeforeWriting(id: id, fileURL: fileURL, fileName: fileName) {
+        let confirmed = await askBeforeWriting(id: id, fileURL: fileURL, fileName: fileName, kind: .backup) {
             await confirmAddBackup(fileName: fileName)
         }
         guard confirmed else { return }
-        guard !coordinator.isBusy else {
+        if await writeBackup(fileURL: fileURL, fileName: fileName) {
             BrowserDownloadFiles.discard(fileURL)
-            ToastManager.shared.show(message: "Sao lưu đang bận, chưa thêm được \(fileName).", type: .error)
-            return
+        } else {
+            hold(id: id, fileURL: fileURL, fileName: fileName, kind: .backup, announces: false)
+        }
+    }
+
+    /// `false` = coordinator đang bận, chưa thêm (file còn nguyên).
+    func writeBackup(fileURL: URL, fileName: String) async -> Bool {
+        let coordinator = BackupCoordinator.shared
+        guard !coordinator.isBusy else {
+            ToastManager.shared.show(message: "Sao lưu đang bận, chưa thêm được \(fileName). Thử lại sau.", type: .info)
+            return false
         }
         await coordinator.importFromFiles(urls: [fileURL])
-        BrowserDownloadFiles.discard(fileURL)
         // Lấy thông báo thành công về đây để toast bấm được (MainTabView bỏ qua vì giá trị đã bị xoá trước khi tới lượt).
         if coordinator.lastError == nil, let message = coordinator.lastMessage {
             coordinator.lastMessage = nil
             ToastManager.shared.show(message: message, type: .success) {
-                presentOnBrowser { showingBackupHub = true }
+                self.presentOnBrowser { $0.showBackupHub() }
             }
         }
+        return true
     }
 
     // MARK: - Chia sẻ
 
     /// Loại app không dùng (kể cả `.json`) hoặc không nhập được: bảng chia sẻ của hệ thống (Lưu vào Tệp, AirDrop…), chờ
-    /// bảng đóng rồi xoá file tạm. Trình duyệt đã đóng ⇒ bỏ file (tải tiếp ngoài trình duyệt nằm ngoài phạm vi).
-    @MainActor
-    func share(id: UUID, fileURL: URL) async {
-        store.downloads.markDone(id: id)
-        defer { BrowserDownloadFiles.discard(fileURL) }
-        guard presence.isVisible, FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        if !(await presentShareSheet(for: fileURL)) {
-            ToastManager.shared.show(message: "Không mở được bảng chia sẻ cho \(fileURL.lastPathComponent).", type: .error)
+    /// bảng đóng rồi xoá file tạm. Trình duyệt đã đóng ⇒ chờ ở hub.
+    func share(id: UUID, fileURL: URL, announcesHold: Bool = true) async {
+        let fileName = fileURL.lastPathComponent
+        guard host != nil else {
+            hold(id: id, fileURL: fileURL, fileName: fileName, kind: .share, announces: announcesHold)
+            return
+        }
+        session.markDone(id: id)
+        switch await shareOnBrowser(fileURL) {
+        case .confirmed, .declined:
+            BrowserDownloadFiles.discard(fileURL)
+        case .unanswered:
+            hold(id: id, fileURL: fileURL, fileName: fileName, kind: .share, announces: announcesHold)
         }
     }
 
     // MARK: - Hỏi trước khi ghi
 
     /// Khuôn chung của tiện ích / giọng / bản sao lưu: bỏ dòng "Đang nhập…" (đang chờ người dùng, chưa nhập) rồi hỏi.
-    /// `true` = đồng ý, file còn nguyên cho bước ghi. Còn lại file bị bỏ (kèm toast, trừ khi bấm Huỷ): trình duyệt đã đóng
-    /// (không hỏi ngoài trình duyệt), không hiện được hộp hỏi, hoặc bấm Huỷ.
-    @MainActor
-    func askBeforeWriting(
+    /// `true` = đồng ý, file còn nguyên cho bước ghi. Bấm Huỷ ⇒ bỏ file. Trình duyệt đã đóng / đóng giữa lúc hỏi / không hiện
+    /// được hộp hỏi ⇒ file chờ ở hub.
+    private func askBeforeWriting(
         id: UUID,
         fileURL: URL,
         fileName: String,
-        ask: @MainActor () async -> Bool?
+        kind: BrowserDownloadHeldStore.File.Kind,
+        ask: @MainActor () async -> PromptAnswer
     ) async -> Bool {
-        guard presence.isVisible else {
-            AppLogger.shared.log("[BrowserDownload] Trình duyệt đã đóng trước khi hỏi ⇒ bỏ file .\(fileURL.pathExtension.lowercased())")
-            finish(id: id, fileURL: fileURL)
-            ToastManager.shared.show(message: "Trình duyệt đã đóng nên chưa nhập \(fileName), đã bỏ file.", type: .info)
+        guard host != nil else {
+            hold(id: id, fileURL: fileURL, fileName: fileName, kind: kind)
             return false
         }
-        store.downloads.markDone(id: id)
-        guard let confirmed = await ask() else {
+        session.markDone(id: id)
+        switch await ask() {
+        case .confirmed:
+            return true
+        case .declined:
             BrowserDownloadFiles.discard(fileURL)
-            ToastManager.shared.show(message: "Không hiện được hộp hỏi cho \(fileName), đã bỏ file.", type: .error)
+            return false
+        case .unanswered:
+            hold(id: id, fileURL: fileURL, fileName: fileName, kind: kind)
             return false
         }
-        if !confirmed {
-            BrowserDownloadFiles.discard(fileURL)
-        }
-        return confirmed
     }
 
-    @MainActor
-    func finish(id: UUID, fileURL: URL) {
-        store.downloads.markDone(id: id)
+    private func finish(id: UUID, fileURL: URL) {
+        session.markDone(id: id)
         BrowserDownloadFiles.discard(fileURL)
     }
 }

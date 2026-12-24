@@ -8,7 +8,7 @@ import SwiftUI
 /// - Trang chính: dòng đầu "Lối tắt nổi" + "N đang chạy"; **bốn dòng cố định** (AI → Thông báo → Video → Kiểm tra nguồn,
 ///   `FloatingHubItem.Kind.allCases`) dạng ô bo góc, không vạch ngăn. Dòng không dùng được mờ 40%, không biến mất. Dòng
 ///   Video giữ ⏸ / ✕ ngay trên dòng (sheet không đóng). Dòng "VPN 1.1.1.1" (1.3.1059–1.3.1258) đã gỡ ở 1.3.1259. Dưới là
-///   mục **"Cần xem"** (1.3.1410, `FloatingHubNoticeSection`: bản app mới, truyện mất nguồn — chỉ có mặt khi có tin) rồi
+///   mục **"Cần xem"** (1.3.1410, `FloatingHubNoticeSection`: bản app mới, truyện mất nguồn, file trình duyệt tải xong — chỉ có mặt khi có tin) rồi
 ///   mục **"Đang chạy"** (1.3.967,
 ///   `FloatingHubActivitySection`): mỗi tác vụ nền có tiến độ một ô có thanh, không giới hạn số ô — trang cuộn khi dài.
 /// - Trang con trong sheet: "Tác vụ AI" (`FloatingHubAITaskListView`), "Kiểm tra nguồn" khi có hai lượt
@@ -56,6 +56,8 @@ struct FloatingHubSheet: View {
         let onOpenInboxBook: (Book) -> Void
         /// Nút ‹ / ⌄ của trang kiểm tra: giao lượt cho hub rồi về trang chính.
         let onLeaveSourceCheck: (MinimizedSourceCheck.Kind) -> Void
+        /// Nút "Lưu" của file tải từ trình duyệt: đóng sheet rồi mở bảng chia sẻ.
+        let onShareBrowserDownload: (UUID) -> Void
     }
 
     @ObservedObject var reader: FloatingHubPresentationReader
@@ -158,7 +160,8 @@ struct FloatingHubSheet: View {
                 // Bản app mới + truyện mất nguồn (1.3.1410, thay hai dải báo của Kệ); chỉ có mặt khi có tin.
                 FloatingHubNoticeSection(
                     onOpenUpdate: { state.page = .appUpdate },
-                    onOpenRebindResults: { state.page = .rebindResults }
+                    onOpenRebindResults: { state.page = .rebindResults },
+                    onShareDownload: actions.onShareBrowserDownload
                 )
                 // Tác vụ nền có thanh tiến độ (1.3.967); chạm ⇒ trang Thông báo trong sheet như dòng Thông báo.
                 FloatingHubActivitySection(onSelect: { selectMainRow(.notifications) })

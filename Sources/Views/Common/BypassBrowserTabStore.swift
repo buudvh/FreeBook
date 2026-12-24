@@ -32,7 +32,8 @@ final class BypassBrowserTabStore: NSObject, ObservableObject, WKNavigationDeleg
     /// Sheet Dịch QT / Tra từ điển của menu bôi đen (`browserContextSheets(store:)` quan sát trực tiếp).
     let contextActions = BrowserContextActions()
     /// Lượt tải file của trình duyệt (`+Download`); dải tiến độ + modifier xử lý file quan sát trực tiếp.
-    let downloads = BrowserDownloadSession()
+    /// Phiên chung của app: đóng trình duyệt không dừng lượt đang tải (1.3.1421).
+    let downloads = BrowserDownloadSession.shared
     /// `WKUserContentController` đã cài script + handler (`installBrowserSupport(into:)`): thêm trùng tên handler là crash.
     var installedControllers: Set<ObjectIdentifier> = []
 
@@ -47,7 +48,6 @@ final class BypassBrowserTabStore: NSObject, ObservableObject, WKNavigationDeleg
     var canOpenMoreTabs: Bool { tabs.count < Self.maxTabCount }
 
     deinit {
-        downloads.cancelAll()
         for tab in tabs {
             tab.stopLoadingAndDetach()
         }

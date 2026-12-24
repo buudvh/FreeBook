@@ -1,7 +1,7 @@
 import Foundation
 
 /// Các **tác vụ nền có tiến độ** của màn Thông báo, gom cho hub nổi (1.3.967, anh Bửu duyệt mockup "A · Mục Đang chạy",
-/// không giới hạn số tác vụ): tải / xuất truyện, nhập truyện, sao lưu / khôi phục, tải giọng (NghiTTS / VieNeu), gộp
+/// không giới hạn số tác vụ): tải / xuất truyện, file tải từ trình duyệt (1.3.1421), nhập truyện, sao lưu / khôi phục, tải giọng (NghiTTS / VieNeu), gộp
 /// VietPhrase, phiên âm lại từ điển Nghi / VieNeu — đúng các dòng có thanh tiến độ ở `NotificationInboxView`.
 ///
 /// - `counts()` rẻ (không dựng chữ): `NotificationInboxPresenceReader` gọi ở mỗi lượt tính lại, cho dòng Thông báo
@@ -28,6 +28,8 @@ enum FloatingHubActivity {
         case storyTask(UUID)
         /// Lượt tải giọng (`ModelDownloadCenter.cancel(id:)`, như nút ■ của sheet chọn giọng).
         case modelDownload(String)
+        /// File tải từ trình duyệt (`BrowserDownloadSession.cancel(id:)`, như nút ✕ ở dải tiến độ của trình duyệt).
+        case browserDownload(UUID)
     }
 
     /// Nút "Huỷ" của mục "Đang chạy" ở sheet hub — huỷ ngay, không hỏi lại (như màn Thông báo).
@@ -39,6 +41,9 @@ enum FloatingHubActivity {
         case .modelDownload(let id):
             AppLogger.shared.log("🧭 [Hub] Huỷ tải \(id) từ mục Đang chạy")
             ModelDownloadCenter.shared.cancel(id: id)
+        case .browserDownload(let id):
+            AppLogger.shared.log("🧭 [Hub] Huỷ file tải từ trình duyệt ở mục Đang chạy")
+            BrowserDownloadSession.shared.cancel(id: id)
         }
     }
 
@@ -51,6 +56,7 @@ enum FloatingHubActivity {
         let tasks = DownloadManager.shared.tasks
         let models = ModelDownloadCenter.shared.entries.filter(\.state.isRunning)
         var running = tasks.filter { $0.status == .running }.count + models.filter { !$0.isQueued }.count
+        running += BrowserDownloadSession.shared.activityItems.count
         if BookImportProgressCenter.shared.isRunning { running += 1 }
         if BackupCoordinator.shared.progress.isActive { running += 1 }
         if DictionaryMergeTask.shared.isRunning { running += 1 }
@@ -59,7 +65,7 @@ enum FloatingHubActivity {
         return Counts(running: running, pending: pending)
     }
 
-    /// Thứ tự: tải / xuất (theo hàng đợi), nhập truyện, sao lưu, tải giọng, gộp VietPhrase, phiên âm lại.
+    /// Thứ tự: tải / xuất (theo hàng đợi), file từ trình duyệt, nhập truyện, sao lưu, tải giọng, gộp VietPhrase, phiên âm lại.
     static func items() -> [Item] {
         var items: [Item] = DownloadManager.shared.tasks
             .filter { $0.status == .running }
@@ -73,6 +79,13 @@ enum FloatingHubActivity {
                     cancel: .storyTask(task.id)
                 )
             }
+        for file in BrowserDownloadSession.shared.activityItems {
+            items.append(Item(
+                id: "browser-\(file.id.uuidString)", systemImage: "arrow.down.circle", title: file.fileName,
+                detail: file.activityDetail, fraction: file.activityFraction,
+                cancel: file.phase == .downloading ? .browserDownload(file.id) : nil
+            ))
+        }
         if let entry = BookImportProgressCenter.shared.entry {
             items.append(Item(
                 id: "import", systemImage: "square.and.arrow.down", title: entry.title,

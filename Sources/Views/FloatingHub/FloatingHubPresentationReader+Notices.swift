@@ -6,9 +6,10 @@ import Observation
 /// - bản app mới chưa xem thay đổi (`AppUpdateRepository.needsAttention` — mở trang thay đổi, bấm × hay "Bỏ qua bản này"
 ///   là thôi nháy);
 /// - truyện mất nguồn đang chờ hỏi mà chưa bấm ×, hoặc đang chuyển (`MissingSourceRebindCoordinator`);
+/// - file trình duyệt tải xong đang chờ cài / nhập / lưu (1.3.1421, `BrowserDownloadHeldStore`);
 /// - lượt chuyển có truyện lỗi mới chưa xem ở trang kết quả (1.3.1413, `hasUnseenFailure`).
 ///
-/// Hai nguồn là `@Observable` (không có publisher Combine như các nguồn khác của reader) ⇒ theo dõi bằng
+/// Các nguồn là `@Observable` (không có publisher Combine như các nguồn khác của reader) ⇒ theo dõi bằng
 /// `withObservationTracking`, chỉ phát khi **bit** đổi; `refresh()` vẫn chặn snapshot trùng.
 extension FloatingHubPresentationReader {
     /// Đọc trong `withObservationTracking` ⇒ mỗi thuộc tính đọc ở đây là một nguồn báo đổi.
@@ -18,6 +19,7 @@ extension FloatingHubPresentationReader {
             || rebind.isRunning
             || (!rebind.pending.isEmpty && !rebind.isNoticeDismissed)
             || rebind.hasUnseenFailure
+            || !BrowserDownloadHeldStore.shared.files.isEmpty
     }
 
     /// `withObservationTracking` chỉ báo một lần ⇒ gắn lại sau mỗi lần báo; tính lại ở lượt main kế tiếp (lúc báo, giá trị

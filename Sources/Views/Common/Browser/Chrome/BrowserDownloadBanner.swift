@@ -9,15 +9,6 @@ import SwiftUI
 struct BrowserDownloadBanner: View {
     @ObservedObject var downloads: BrowserDownloadSession
 
-    private static let byteFormatter: ByteCountFormatter = {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        formatter.allowedUnits = [.useKB, .useMB, .useGB]
-        // Mới nhận vài byte: "0 KB" thay vì chữ "Zero KB".
-        formatter.allowsNonnumericFormatting = false
-        return formatter
-    }()
-
     var body: some View {
         VStack(spacing: 0) {
             ForEach(downloads.items) { item in
@@ -97,6 +88,6 @@ struct BrowserDownloadBanner: View {
         if let fraction = item.fraction {
             return "\(Int(fraction * 100))%"
         }
-        return Self.byteFormatter.string(fromByteCount: item.receivedBytes)
+        return BrowserDownloadSession.sizeText(item.receivedBytes)
     }
 }

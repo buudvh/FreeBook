@@ -35,6 +35,8 @@ extension NotificationInboxView {
             || !ModelDownloadCenter.shared.entries.isEmpty
             || BookImportProgressCenter.shared.isRunning
             || DownloadManager.shared.hasActiveTasks
+            || !BrowserDownloadSession.shared.items.isEmpty
+            || !BrowserDownloadSession.shared.failures.isEmpty
     }
 
     /// Hàng tiến độ ghim ở đầu danh sách. Trả về **rỗng** khi không có việc gì đang chạy hay vừa xong.
@@ -53,6 +55,7 @@ extension NotificationInboxView {
             // Khối truyện tự observe `DownloadManager` (~10 nhịp/giây khi đang tải) nên không kéo hai hàng
             // dưới vẽ lại theo.
             StoryActivityRows()
+            BrowserDownloadRows()
 
             if backup.progress.isInboxVisible {
                 BackupActivityRow(progress: backup.progress, isRestore: backup.progressIsRestore) {

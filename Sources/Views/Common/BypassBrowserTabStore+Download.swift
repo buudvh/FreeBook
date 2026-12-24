@@ -4,7 +4,7 @@ import WebKit
 /// Tải file từ trình duyệt người dùng: phản hồi khung chính không hiển thị được (epub, zip, mobi…) hoặc có
 /// `Content-Disposition: attachment` ⇒ `.download`; link `download` / `shouldPerformDownload` xét ở đầu
 /// `decidePolicyFor navigationAction` của store. Cả hai ngả `didBecome` giao `WKDownload` cho `downloads`
-/// (`BrowserDownloadSession`); modifier xử lý file của `BypassWebView` nghe kết quả và nhập / chia sẻ.
+/// (`BrowserDownloadSession`); `BrowserDownloadProcessor` nghe kết quả và nhập / chia sẻ.
 ///
 /// Selector ghi tường minh (cùng cách `WebViewLoader+NavigationResponse`) để chắc chắn WebKit gọi tới hàm trong extension.
 extension BypassBrowserTabStore {
@@ -36,13 +36,13 @@ extension BypassBrowserTabStore {
     @objc(webView:navigationAction:didBecomeDownload:)
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
         endNavigationAsDownload(in: webView)
-        downloads.attach(download)
+        downloads.attach(download, from: webView)
     }
 
     @objc(webView:navigationResponse:didBecomeDownload:)
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
         endNavigationAsDownload(in: webView)
-        downloads.attach(download, suggestedName: navigationResponse.response.suggestedFilename)
+        downloads.attach(download, from: webView, suggestedName: navigationResponse.response.suggestedFilename)
     }
 
     /// Điều hướng thành lượt tải thì kết thúc bằng lỗi WebKit 102 — `clearPolicyReloadMarker` cố ý bỏ qua mã đó. Nếu điều

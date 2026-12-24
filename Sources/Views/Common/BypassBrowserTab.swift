@@ -154,6 +154,8 @@ final class BypassBrowserTab: ObservableObject, Identifiable {
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
         webView.stopLoading()
+        // Lượt tải file còn giữ webview này tới khi xong (`BrowserDownloadSession`) ⇒ trang không được phát tiếng ngầm.
+        webView.setAllMediaPlaybackSuspended(true)
         webView.removeFromSuperview()
     }
 

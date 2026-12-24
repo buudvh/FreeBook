@@ -92,6 +92,21 @@ extension FloatingHubContainerViewController {
         showSheetPage(.rebindResults)
     }
 
+    /// Chạm toast của file tải từ trình duyệt (1.3.1421) ⇒ trang chính, nơi có mục "Cần xem".
+    func openMainPage() {
+        if sheetState.isPresented, case .sourceCheck(let embedded) = sheetState.page {
+            leaveSourceCheck(embedded.kind)
+        }
+        showSheetPage(.main)
+    }
+
+    /// Nút "Lưu" của file tải từ trình duyệt: bảng chia sẻ trình bày từ cửa sổ chính ⇒ đóng sheet hub xong mới mở.
+    func shareBrowserDownload(id: UUID) {
+        sheetState.dismiss {
+            BrowserDownloadProcessor.shared.shareHeldFile(id: id)
+        }
+    }
+
     /// Sheet đang mở ⇒ chuyển trang; chưa mở ⇒ mở thẳng ở trang đó.
     private func showSheetPage(_ page: FloatingHubSheet.Page) {
         if sheetState.isPresented {

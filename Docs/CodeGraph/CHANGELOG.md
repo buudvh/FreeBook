@@ -2,6 +2,18 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1421] - 2026-12-24
+
+### feat: đóng trình duyệt vẫn tải tiếp file, theo dõi và huỷ trong hub
+
+- Anh Bửu: "nếu đang tải file trong trình duyệt mà bấm xong thì có bị dừng ko, nếu dừng thì hãy sửa lại cho nó ko dừng, thêm vào hub để theo dõi, cho phép huỷ". Trước đây có dừng: phiên tải thuộc về màn trình duyệt, đóng màn là huỷ mọi lượt và xoá file dở. Mockup đã duyệt: https://claude.ai/artifact/PF57YR34Ekf7oHPXApoier.
+- `BrowserDownloadSession` thành phiên chung của app; mỗi lượt giữ webview nguồn tới khi tải xong (trang bị chặn phát tiếng). Đóng một tab cũng không dừng lượt tải của tab đó.
+- Sheet hub › "Đang chạy" và màn Thông báo có dòng cho từng file: dung lượng, phần trăm, nút Huỷ. Lượt lỗi, kể cả lượt bị cắt vì tắt app, ở lại màn Thông báo chờ "Bỏ qua".
+- Tải xong lúc trình duyệt đã đóng: truyện / truyện tranh / phim vẫn tự vào Kệ. Tiện ích, giọng vtts, bản sao lưu và loại file khác trước đây bị bỏ, nay chờ ở mục "Cần xem" của hub (`BrowserDownloadHeldStore`, nút Cài / Nhập / Thêm / Lưu và ×), nút hub nháy, có toast bấm được.
+- Việc xử lý file tải xong chuyển từ modifier của trình duyệt sang `BrowserDownloadProcessor` (một bộ cho cả app). Trình duyệt còn mở thì vẫn hỏi ngay trên nó như trước.
+- Dọn rác bỏ qua nhóm file tạm khi trình duyệt còn file đang tải hoặc đang chờ.
+- Giới hạn: tắt hẳn app thì lượt đang tải và file đang chờ bị mất (có dòng báo); iOS có thể tạm dừng lượt tải khi app ở nền. Bản Android chưa đổi. Chưa thử trên iPhone.
+
 ## [1.3.1420] - 2026-12-24
 
 ### fix: phim nhúng trang theo cài đặt tự phát và tắt tiếng khi mở phim

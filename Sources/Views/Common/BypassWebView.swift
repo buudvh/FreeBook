@@ -110,7 +110,7 @@ struct BypassWebView: View {
             // ngăn kéo lẫn menu link).
             .browserContextSheets(store: store)
             // File tải về (`store.downloads`): nhập Kệ / tiện ích / giọng vtts / sao lưu, còn lại mở bảng chia sẻ.
-            .browserDownloadHandling(store: store, onCloseBrowser: { dismiss() })
+            .browserDownloadHandling(onCloseBrowser: { dismiss() })
         }
     }
 

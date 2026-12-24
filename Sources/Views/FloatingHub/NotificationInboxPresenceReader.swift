@@ -74,6 +74,14 @@ final class NotificationInboxPresenceReader: ObservableObject {
             .sink { [weak self] _ in self?.refresh() }
             .store(in: &cancellables)
 
+        // File tải từ trình duyệt (1.3.1421): phát theo từng % ⇒ rút về số lượt.
+        BrowserDownloadSession.shared.$items
+            .map(\.count)
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &cancellables)
+
         BookImportProgressCenter.shared.$entry
             .map { $0 != nil }
             .removeDuplicates()

@@ -16,12 +16,15 @@ import SwiftUI
 /// - **Kết quả chuyển nguồn** (1.3.1413, `MissingSourceRebindCoordinator.results`): "N truyện chưa chuyển được nguồn" /
 ///   "Đã chuyển nguồn N truyện", chạm ⇒ trang con từng truyện (`FloatingHubRebindResultsPage`).
 ///
+/// - **File trình duyệt tải xong** (1.3.1421, `BrowserDownloadHeldStore`): vẽ ở `FloatingHubDownloadNoticeRows`.
+///
 /// Nút hub nháy khi có tin (`FloatingHubPresentationReader+Notices`). Cùng khung ô với `FloatingHubActivitySection` (icon
 /// 17 pt khung 28, chữ 15 / 12, `hubSheetPanelRow`); nút × / "Chuyển" là **anh em** của nút chính (Button lồng Button thì
 /// chạm rơi vào nút ngoài).
 struct FloatingHubNoticeSection: View {
     let onOpenUpdate: () -> Void
     let onOpenRebindResults: () -> Void
+    let onShareDownload: (UUID) -> Void
 
     private var updates: AppUpdateRepository { .shared }
     private var rebind: MissingSourceRebindCoordinator { .shared }
@@ -30,7 +33,8 @@ struct FloatingHubNoticeSection: View {
         let update = updates.showsNotice ? updates.pendingUpdate : nil
         let showsRebind = rebind.hasNotice
         let results = rebind.results
-        if update != nil || showsRebind || !results.isEmpty {
+        let downloads = BrowserDownloadHeldStore.shared.files
+        if update != nil || showsRebind || !results.isEmpty || !downloads.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Cần xem")
                     .font(.footnote)
@@ -46,6 +50,7 @@ struct FloatingHubNoticeSection: View {
                 if !results.isEmpty {
                     resultsRow(results)
                 }
+                FloatingHubDownloadNoticeRows(files: downloads, onShare: onShareDownload)
             }
         }
     }

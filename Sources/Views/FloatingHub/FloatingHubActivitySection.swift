@@ -3,7 +3,7 @@ import SwiftUI
 /// Mục **"Đang chạy"** của sheet hub (1.3.967, anh Bửu duyệt mockup "A · Mục Đang chạy"): nằm dưới bốn dòng cố định, mỗi
 /// tác vụ nền có tiến độ (`FloatingHubActivity.items()`) một ô — tên, chi tiết, thanh tiến độ — **không giới hạn số ô**
 /// (anh Bửu: "lỡ có nhiều hơn thì sao"); sheet dài quá màn thì cuộn (`FloatingHubSheet.compactPage`). Dòng đầu
-/// "Đang chạy (N) · M đang chờ". Chạm một ô ⇒ trang Thông báo trong sheet (chi tiết từng tập). Ô tải / xuất truyện và tải
+/// "Đang chạy (N) · M đang chờ". Chạm một ô ⇒ trang Thông báo trong sheet (chi tiết từng tập). Ô tải / xuất truyện, file từ trình duyệt và tải
 /// giọng có nút "Huỷ" ngay trong ô (2026-12-01, `FloatingHubActivity.Item.cancel`).
 ///
 /// Tự observe các nguồn tiến độ (`DownloadManager` phát ~10 lần/giây lúc tải) ⇒ chỉ khối này vẽ lại theo nhịp tiến độ, và
@@ -11,6 +11,7 @@ import SwiftUI
 /// `NotificationInboxView.ActivityRows`.
 struct FloatingHubActivitySection: View {
     @ObservedObject private var downloads = DownloadManager.shared
+    @ObservedObject private var browserDownloads = BrowserDownloadSession.shared
     @ObservedObject private var imports = BookImportProgressCenter.shared
     @ObservedObject private var backup = BackupCoordinator.shared
     @ObservedObject private var models = ModelDownloadCenter.shared

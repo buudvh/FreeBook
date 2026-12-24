@@ -14,6 +14,8 @@ struct JunkScanInputs: Sendable {
     var backupBusy = false
     /// `BookSourceChangeCoordinator` đang đổi nguồn / khôi phục lượt đổi nguồn.
     var sourceChangeRunning = false
+    /// Trình duyệt còn file đang tải / chờ quyết định ở hub (`tmp/BrowserDownloads/`).
+    var browserDownloadBusy = false
     /// Mọi `Book.bookId` của thư viện; `nil` = không đọc được (hoặc không có container) ⇒ bỏ nhóm truyện đã xoá.
     var ownedBookIds: Set<String>? = nil
 
@@ -32,6 +34,8 @@ struct JunkScanInputs: Sendable {
         inputs.bookTaskBusy = DownloadManager.shared.hasActiveTasks
         inputs.backupBusy = BackupCoordinator.shared.isBusy
         inputs.sourceChangeRunning = BookSourceChangeCoordinator.shared.isRunning
+        inputs.browserDownloadBusy = !BrowserDownloadSession.shared.items.isEmpty
+            || !BrowserDownloadHeldStore.shared.files.isEmpty
         inputs.ownedBookIds = ownedBookIds
         return inputs
     }
@@ -44,6 +48,7 @@ struct JunkScanInputs: Sendable {
         if bookTaskBusy { reasons.append("đang tải / xuất truyện") }
         if backupBusy { reasons.append("đang sao lưu / khôi phục") }
         if sourceChangeRunning { reasons.append("đang đổi nguồn") }
+        if browserDownloadBusy { reasons.append("trình duyệt còn file tải") }
         if ownedBookIds == nil { reasons.append("không đọc được thư viện") }
         return reasons.isEmpty ? "không" : reasons.joined(separator: ", ")
     }
