@@ -59,7 +59,8 @@ struct BookCoverView: View {
             }
         }
         // Khóa theo cả cỡ pixel: khung đổi cỡ (xoay ngang/dọc) thì dựng lại thumbnail đúng cỡ, không kéo giãn ảnh nhỏ.
-        .task(id: "\(bookId)|\(Int(pixelSize.width))x\(Int(pixelSize.height))|\(persistsCover)") {
+        // Kèm mốc "người dùng vừa đổi bìa" (`BookCoverRevisionStore`, 1.3.1422) ⇒ bìa đang hiện nạp lại ngay.
+        .task(id: "\(bookId)|\(Int(pixelSize.width))x\(Int(pixelSize.height))|\(persistsCover)|\(BookCoverRevisionStore.shared.revision(for: bookId))") {
             await loadLocalImage()
         }
     }

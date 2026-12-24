@@ -30,10 +30,9 @@ struct ComicReaderView: View {
     @State private var extensionText = ComicExtensionTextTranslation()
     /// Ngăn kéo `⋯` (Cài đặt dịch, Từ điển truyện) — nội dung + hai sheet ở `ComicTranslationToolsModifier`.
     @State private var showsTranslationMenu = false
-    /// Màn Dịch của khối vừa chạm trên trang (1.3.837) — sheet ở `ComicTranslationToolsModifier`.
-    @State private var definitionRequest: ComicDefinitionSheet.Request?
-    /// Lượt dịch tên chương đang chạy — lượt mới huỷ lượt cũ để kết quả cũ không ghi đè.
-    @State private var titleTranslationTask: Task<Void, Never>?
+    @State private var definitionRequest: ComicDefinitionSheet.Request? // màn Dịch của khối vừa chạm (1.3.837) — sheet ở modifier trên
+    @State private var bookInfoCoversReader = false // trình duyệt / popup đổi bìa của "Chi tiết sách" đang che màn (1.3.1422)
+    @State private var titleTranslationTask: Task<Void, Never>? // lượt dịch tên chương đang chạy — lượt mới huỷ lượt cũ
     @State private var viewModel: ComicReaderViewModel
     @State private var showsChrome = true
     @State private var showsChapterList = false
@@ -68,6 +67,7 @@ struct ComicReaderView: View {
             if showsChrome {
                 ComicReaderChromeView(
                     viewModel: viewModel,
+                    bookTitle: localBook?.title ?? launch.bookTitle, // `Book` trước: tên vừa sửa ở "Chi tiết sách"
                     isTranslationEnabled: isTranslationEnabled,
                     extensionText: extensionText,
                     sourceName: sourceDisplayName,
@@ -155,13 +155,13 @@ struct ComicReaderView: View {
         .errorLinkBrowser(link: $openingErrorLink, packageId: launch.extensionPackageId) { viewModel.retry() }
         .modifier(ComicTranslationToolsModifier(
             isMenuPresented: $showsTranslationMenu,
-            definitionRequest: $definitionRequest,
+            definitionRequest: $definitionRequest, bookInfoCoversReader: $bookInfoCoversReader,
             bookId: launch.bookId,
             packageId: launch.extensionPackageId,
             sourceName: sourceDisplayName,
             isChineseSourceHint: ComicTranslationStatus.chineseSourceHint(packageId: launch.extensionPackageId),
             bookTitle: localBook?.title ?? launch.bookTitle ?? "",
-            hasLocalBook: localBook != nil,
+            localBook: localBook, chapterIndex: viewModel.chapterIndex,
             isTranslationEnabled: isTranslationEnabled,
             onToolClosed: refreshTranslations
         ))
@@ -392,7 +392,7 @@ struct ComicReaderView: View {
 
     private func handleDisappear() {
         // Trình xem phóng to / trình duyệt "Mở link lỗi" đang che màn này — màn đọc vẫn sống, không dọn dẹp.
-        if zoomTarget != nil || openingErrorLink != nil || bookDetailUrl != nil { return }
+        if zoomTarget != nil || openingErrorLink != nil || bookDetailUrl != nil || bookInfoCoversReader { return }
         ScreenIdleTimerLock.release(ObjectIdentifier(viewModel))
         titleTranslationTask?.cancel()
         viewModel.shutdown()

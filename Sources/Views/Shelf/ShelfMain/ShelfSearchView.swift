@@ -30,7 +30,7 @@ struct ShelfSearchView: View {
     /// `private` của Swift là phạm vi **file**.
     @State var detailTargetBook: Book? = nil
     @State var navigateToBookDetail = false
-    @State var editingInfoBook: Book? = nil
+    @State var bookInfoRequest: BookInfoSheetRequest? = nil
     /// Lên kệ xong mời chọn bộ sưu tập, như màn Chi tiết / Reader — `ShelfSearchView+Actions`.
     @State var collectionPickerBook: Book? = nil
     /// "Mở trong trình duyệt" (`ShelfSearchView+Actions` ghi): hành động tới khi sheet nhấn giữ **còn đang đóng** ⇒ xếp
@@ -134,15 +134,7 @@ struct ShelfSearchView: View {
                 .appGlassSheet()
             }
             .bookBrowserPresentation($browserBook)
-            .glassPremeasuredSheet(item: $editingInfoBook, key: "Sửa thông tin truyện") { book in
-                BookInfoEditView(
-                    bookId: book.bookId,
-                    title: book.title,
-                    author: book.author,
-                    coverUrl: book.coverUrl
-                )
-                .modelContext(modelContext)
-            }
+            .bookInfoSheet(item: $bookInfoRequest)
             .glassPremeasuredSheet(item: $collectionPickerBook, key: "Chọn bộ sưu tập") { book in
                 CollectionPickerSheet(bookId: book.bookId)
                     .modelContext(modelContext)

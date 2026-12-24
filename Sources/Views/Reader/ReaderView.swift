@@ -174,6 +174,8 @@ struct ReaderView: View {
     @State internal var showingBypassBrowser = false
     @State internal var openingChapterErrorLink: SourceErrorLink? // nút "Mở link lỗi" của khối lỗi tải chương
     @State private var tocErrorBrowserCoversReader = false // trình duyệt "Mở link lỗi" của mục lục (mở từ sheet) đang che Reader
+    @State internal var bookInfoRequest: BookInfoSheetRequest? // popup "Chi tiết sách" (`ReaderView+SelectionSheets`)
+    @State internal var bookInfoCoversReader = false // trình duyệt / popup đổi bìa mở từ "Chi tiết sách" đang che Reader
     /// Trình duyệt "Mở link lỗi" che màn lúc `onDisappear` ⇒ lượt `.task` bootstrap kế tiếp bỏ qua: chương đang lỗi sẽ bị
     /// `updateChapterSnapshot` tải lại trước khi chép cookie. `retryPendingNavigation` (sau chép cookie) cũng hạ cờ.
     @State private var skipsReappearBootstrap = false
@@ -760,7 +762,7 @@ struct ReaderView: View {
         .onDisappear {
             // Trình duyệt "Mở link lỗi" che màn (không phải rời Reader): không `shutdown`, không tải lại khi hiện lại. Cả
             // trình duyệt mở từ sheet mục lục (lượt cập nhật mục lục lỗi, 1.3.1246) — cover chồng sheet vẫn làm màn này biến mất.
-            if openingChapterErrorLink != nil || tocErrorBrowserCoversReader {
+            if openingChapterErrorLink != nil || tocErrorBrowserCoversReader || bookInfoCoversReader {
                 skipsReappearBootstrap = true
                 return
             }
@@ -941,6 +943,12 @@ struct ReaderView: View {
                 },
                 onOpenAI: {
                     openAIFromReader()
+                },
+                onOpenBookInfo: {
+                    guard let book else { return }
+                    bookInfoRequest = BookInfoSheetRequest(
+                        book: book, openChapterIndex: readerPresentedChapterIndex, knownChapterCount: totalChaptersCount
+                    )
                 },
                 isChapterBookmarked: isAnnotationChapterBookmarked,
                 onToggleBookmark: canAnnotate ? { toggleAnnotationBookmark(chapterIndex: annotationChapterIndex) } : nil

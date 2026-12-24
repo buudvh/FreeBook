@@ -2,6 +2,63 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1412] - 2026-12-23
+
+### feat: màn Thông báo còn nguyên sau khi tắt app mở lại
+
+- Anh Bửu: "giờ ko lưu ram nữa, anh muốn xem được mọi thứ kể cả khi tắt app mở lại". Dòng sao lưu / khôi phục, tải model, Gộp VietPhrase và Phiên âm lại ghi trạng thái vào thư mục mới `notification_inbox/` (không dùng cài đặt của app vì phần đó bị gói vào bản sao lưu): dòng xong / lỗi ở lại tới khi bấm "Bỏ qua"; lượt đang chạy mà app tắt hiện lại thành lỗi "Bị dừng giữa chừng vì app đã tắt".
+- Tải / xuất / nhập truyện bị cắt vì app tắt: lần mở sau có dòng trong nhật ký Thông báo (`InterruptedWorkInboxRecorder`, không hiện toast). Tác vụ đang chạy mỗi cái một dòng, nhiều tác vụ đang chờ gộp một dòng.
+- Sửa mất dòng cũ của nhật ký toast: toast hiện sớm lúc mở app làm app bỏ qua bước đọc danh sách cũ, rồi bấm đọc / vuốt xoá ghi đè cả file. Nay đọc đủ ngay từ đầu, bản ghi cũ hơn không đè bản mới hơn.
+- Chương mới: kiểm xong truyện nào lưu truyện đó, tắt app giữa lượt không còn mất các dòng "N chương mới" đã hiện.
+- Toast kết quả Gộp VietPhrase chuyển từ màn Từ điển lên màn gốc: gộp xong lúc đứng ở màn khác vẫn có toast và có dòng trong nhật ký. Mở màn Từ điển sau khi nhập lỗi không còn đổi lời lỗi thành "Xong".
+- Sửa nhãn: lượt khôi phục xong / lỗi từng hiện nhầm "Sao lưu dữ liệu". Màn Dung lượng có thêm loại "Thông báo".
+- Kiểm kiến trúc 0 vi phạm. Chưa build trên macOS — chờ CI; chưa thử trên máy.
+
+## [1.3.1411] - 2026-12-23
+
+### fix: nút Chuyển ở sheet hub bỏ qua truyện đang mở Chi tiết hoặc màn đọc
+
+- Nút "Chuyển" của ô truyện mất nguồn (1.3.1410) bấm được ở mọi màn, nên có thể ghi nguồn mới cho truyện mà màn Chi tiết của nó đang mở bên dưới: Chi tiết giữ tiện ích cũ và tìm truyện theo cặp (link, tiện ích cũ). Nay lượt chuyển hỏi `OpenBookScreenRegistry` (mới, `Views/ContentRouting/`): Chi tiết đếm theo cặp (link chi tiết, tiện ích), màn đọc / xem / nghe của router theo `bookId`, cộng Reader đang mở / lượt khôi phục như trước. Đăng ký bằng token trong `@State` nên sống đúng bằng màn — không dùng `onDisappear` (chạy cả khi Chi tiết bị Reader đẩy lên che).
+- Truyện đang mở bị **bỏ qua từng truyện**, lượt chạy tiếp truyện sau (trước dừng cả lượt). Chạy tay (hub, sheet nhấn giữ) ⇒ truyện đó quay lại ô "Cần xem" + toast "N truyện đang mở nên chưa chuyển, đóng màn của truyện rồi bấm Chuyển lại"; tự chuyển ở Kệ thì lần hiện Kệ sau thử lại.
+- Danh sách chờ hỏi do coordinator rút đúng lúc lượt bắt đầu (cùng nhịp `isRunning`): đang có lượt Đổi nguồn khác thì bấm "Chuyển" không còn làm mất ô, ô cũng không chớp mất rồi hiện lại. Tới lượt mỗi truyện thì đọc lại `Book`: đã xoá, đã đổi nguồn ở chỗ khác hoặc tiện ích cũ đã cài lại ⇒ bỏ qua (ô ở hub có thể cũ — tránh làm sống lại truyện đã xoá qua luồng Đổi nguồn).
+- Chưa build trên macOS — chờ CI; chưa thử trên máy.
+
+## [1.3.1410] - 2026-12-23
+
+### feat: đưa báo bản app mới và truyện mất nguồn vào sheet hub
+
+- Bỏ hai dải báo ở Kệ ("“X” mất nguồn, chuyển sang Y?" và "Có bản mới 1.3.x · xem thay đổi"). Sheet hub có mục mới **"Cần xem"** ngay dưới bốn dòng cố định, trên "Đang chạy", chỉ có mặt khi có tin (anh Bửu duyệt mockup https://claude.ai/artifact/VobhsRhkbeNPob2RY9CNDo).
+- Ô "Có bản mới 1.3.x · Xem thay đổi": chạm ⇒ trang con "Bản cập nhật mới" ngay trong sheet (nút ‹, Mở LiveContainer, Bỏ qua bản này — thân trang `AppUpdateDetailContent` dùng chung với sheet ở Cài đặt); × ẩn tới khi có bản mới hơn. Hàng "Phiên bản ứng dụng" ở Cài đặt và chấm đỏ tab Cài Đặt giữ nguyên.
+- Ô truyện mất nguồn: "“Tên” mất nguồn · Chuyển sang X?" hoặc "N truyện mất nguồn", nút "Chuyển" bấm được ở mọi màn (như sheet nhấn giữ — truyện đang mở ở Reader thì bỏ qua), × ẩn trong phiên; đang chuyển thì hiện chữ tiến độ + vòng xoay. Việc dò vẫn chạy ngầm mỗi lần trang gốc Kệ hiện (`MissingSourceRebindProbe`, thay `MissingSourceRebindBanner`), chế độ Tự chuyển vẫn tự chạy và báo toast như cũ.
+- Còn tin chưa xử lý (bản mới chưa xem thay đổi, truyện mất nguồn chờ hỏi / đang chuyển) ⇒ **nút hub nháy** như khi có việc đang chạy (anh Bửu chọn); chạm hub ở chế độ "Mở thẳng" thì mở trang chính; VoiceOver đọc thêm "có tin cần xem".
+- Toast "tiện ích có bản mới" lúc mở app không đổi. Chưa build trên macOS — chờ CI; chưa thử trên máy.
+
+## [1.3.1409] - 2026-12-22
+
+### feat: DongLao all-q8 42,4 MiB thay bản q8_0 một phần 60,4 MiB
+
+- Lượng tử hoá cả backbone, flow head và decoder xuống q8 (`student-allq8.gguf`, 44.488.384 byte) thay file cũ chỉ backbone q8 còn flow/decoder f16 (63.340.864 byte). Kiểm 96 cặp cùng câu/giọng/seed ngày 22/12: WER 0,180 → 0,174, similarity clone trung vị giảm 0,005, ngắt nghỉ/EOS giữ nguyên; anh Bửu nghe A/B mù tốc độ thường, 1,25×, 1,5× và clone Tuấn Anh chấm không khác nhau.
+- Model ở `tts/donglao/student-allq8.gguf` của kho dữ liệu app, revision riêng + SHA-256 + kích thước trong `data-urls.json` nhóm `tts.donglao` đọc qua `AppDataManifest.file*`; revision nhóm vẫn ghim giọng preset/encoder/decoder Core ML cũ nên không bắt tải hay biên dịch lại, preset/clone giữ nguyên không clone lại.
+- Máy đã tải bản cũ: `isInstalled` chỉ nhận file all-q8 đúng kích thước, tải + kiểm SHA-256 xong `removeLegacyModel()` xoá `student-q8_0.gguf`/`student-f16.gguf`; khoá tổng hợp đổi tiền tố `donglao-allq8` để không phát đệm bản cũ; nhãn dung lượng 60,4 → 42,4 MB.
+- Chưa chứng minh trên iPhone thật: tải all-q8/dọn bản cũ, nhiệt đọc dài, đường lui ggml decoder q8 (iPhone thường dùng decoder Core ML riêng nên tổng tải khoảng 86 MiB).
+
+## [1.3.1408] - 2026-12-22
+
+### feat: nâng cấp ViPocket v2 hai giọng Ngọc Huyền / Thiền Tâm Đức
+
+- Model Matcha-TTS + Vocos fp16 44,7 MB thay v1 fp32, hai giọng trong một model song ngữ Việt-Anh: Ngọc Huyền (sid 0, length mặc định 1,00) và Thiền Tâm Đức (sid 1, length 0,85); sheet giọng ViPocket thành hai giọng, nghe thử/tạo mẫu clone/giọng dự phòng/giọng riêng theo truyện theo từng giọng, id giọng v1 cũ hợp lệ hoá về Ngọc Huyền.
+- Model ở `tts/vipocket/vipocket_tts_v2_fp16.onnx` của kho dữ liệu app, revision ghim + SHA-256 + kích thước trong `data-urls.json` nhóm `tts.vipocket`; máy đã tải v1 tải v2, kiểm SHA xong tự xoá file v1 fp32/fp16/int8 cũ, từ điển/cài đặt giữ nguyên.
+- Phonemizer cập nhật frontend v2.1.3 (`vipocket-phonemizer v0.4.0`), golden khớp; khoá tổng hợp tiền tố `vipocket-v2-fp16` kèm id giọng để không dùng lại tiếng đệm v1; mức gốc RMS ~−18,3 dBFS nên bỏ gain cố định của v1, chỉ ghìm đỉnh, bước phát chung chuẩn hoá −17,8 dBFS.
+- Đo trên máy phát triển 2026-12-22: RTF ~0,10 ở 1 luồng (nặng CPU hơn v1 fp32 ~1,6 lần, đa luồng không đáng), Whisper nghe lại đủ nội dung 1,0×/1,25×/1,5× cả hai giọng. Chưa đo nhiệt/chất giọng trên iPhone thật — chờ anh Bửu test.
+
+## [1.3.1407] - 2026-12-22
+
+### feat: Lọc name local thêm địa danh / tổ chức bằng model nhận tên (Core ML, tắt mặc định)
+
+- Model NER tự train (BERT 4 tầng, cắt từ vựng, bảng màu 8 bit, ~33 MB) đăng ở `name-filter/ner/` của kho dữ liệu app, ghim commit trong `data-urls.json` (`nameFilterNer`) + sha256 / kích thước trong `LocalNameFilterNERStore`. Tải lần đầu → biên dịch một lần (`.mlmodelc` cất ở `translate/LAC/`) → tự kiểm với 47 câu golden (id tokenizer phải khớp từng số, nhãn ≥ 97 %); lệch thì bỏ NER và log ❌.
+- Công tắc chung mọi truyện "Thêm địa danh / tổ chức bằng model nhận tên" ở Tuỳ chọn của màn Lọc name local, mặc định **tắt** (chưa đo tốc độ / nhiệt trên máy). Bật: mỗi chương chạy model theo khúc ≤ 308 chữ, lấy ORG / LOC (không lấy tên người), làm sạch như `clean_nertok.py`, rồi **hợp** vào đếm của LAC: chỉ thêm từ LAC chưa từng gắn thực thể nào (không bỏ name nào). Đo Python 11 truyện: 3104 → 3314 name, ~124 địa danh / tổ chức mới gần như đều thật.
+- `LACPinnedFile` ghi được file trong thư mục con. Log thêm `🧠 [NER]` (ms / chương) vào dòng tổng kết lượt lọc. Chưa build trên macOS — chờ CI.
+
 ## [1.3.1406] - 2026-12-22
 
 ### chore: workflow CI đổi model NER sang Core ML và tự kiểm

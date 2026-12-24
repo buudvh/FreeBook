@@ -22,7 +22,7 @@ import SwiftUI
 @MainActor
 extension ReaderView {
 
-    /// Gắn ba sheet lên tầng trình bày của `ReaderView` (gọi từ `readerSheetLayer`). Mỗi sheet một
+    /// Gắn các sheet chọn chữ và popup "Chi tiết sách" lên tầng trình bày của `ReaderView` (gọi từ `readerSheetLayer`). Mỗi sheet một
     /// property riêng để trình biên dịch suy luận kiểu từng phần, không vượt ngân sách type-check.
     func withSelectionSheets<Base: View>(_ base: Base) -> some View {
         base
@@ -32,6 +32,7 @@ extension ReaderView {
             .sheet(isPresented: $showingJunkDeleteSheet) {
                 junkDeleteSheetContent
             }
+            .bookInfoSheet(item: $bookInfoRequest, coversScreen: $bookInfoCoversReader)
     }
 
     /// Xám đậm cho **mọi** theme, và ba view nội dung không tô nền riêng ⇒ vùng đệm và nội dung cùng một màu

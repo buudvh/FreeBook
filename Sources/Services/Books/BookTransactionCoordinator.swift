@@ -115,6 +115,10 @@ public final class BookTransactionCoordinator {
         book.authorTrans = search.author
         do {
             try context.save()
+            // Màn Chi tiết ưu tiên bản nhớ 5 phút hơn `Book` ⇒ không sửa cùng lúc là mở lại thấy tên cũ.
+            BookDetailCacheManager.shared.updateInfo(
+                for: bookId, title: command.title, author: command.author, coverUrl: command.coverUrl
+            )
             return .success(())
         } catch {
             return .failure(BookTransactionError.saveFailed(error.localizedDescription))

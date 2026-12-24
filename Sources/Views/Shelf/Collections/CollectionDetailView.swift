@@ -23,7 +23,7 @@ struct CollectionDetailView: View {
     @State private var actionTarget: BookSheetAction.Target? = nil
     @State private var detailTargetBook: Book? = nil
     @State private var navigateToBookDetail = false
-    @State private var editingInfoBook: Book? = nil
+    @State private var bookInfoRequest: BookInfoSheetRequest? = nil
     /// Sheet tải/xuất — sách + loại tác vụ đi chung một item (`TaskSheetRequest`, 1.3.654).
     @State private var taskSheetRequest: TaskSheetRequest? = nil
     @State private var downloadedChaptersBook: Book? = nil
@@ -150,15 +150,7 @@ struct CollectionDetailView: View {
             }
             .appGlassSheet()
         }
-        .glassPremeasuredSheet(item: $editingInfoBook, key: "Sửa thông tin truyện") { book in
-            BookInfoEditView(
-                bookId: book.bookId,
-                title: book.title,
-                author: book.author,
-                coverUrl: book.coverUrl
-            )
-            .modelContext(modelContext)
-        }
+        .bookInfoSheet(item: $bookInfoRequest)
         .navigationDestination(isPresented: $navigateToBookDetail) {
             bookDetailDestinationView
         }
@@ -343,8 +335,8 @@ struct CollectionDetailView: View {
             queuedBrowserBook = book
         case .toggleNsfwMark:
             BookActionRunner.toggleNsfwMark(book)
-        case .editInfo:
-            editingInfoBook = book
+        case .bookInfo:
+            bookInfoRequest = BookInfoSheetRequest(book: book)
         case .download:
             taskSheetRequest = TaskSheetRequest(book: book, taskType: .download)
         case .exportEbook:

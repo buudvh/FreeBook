@@ -21,6 +21,7 @@ extension BookDetailView {
 
     @ViewBuilder
     internal var ellipsisMenuItems: some View {
+        SideDrawerActionRow("Chi tiết sách", systemImage: "info.circle", action: openBookInfo)
         if localBook != nil && showsDictionaryMenu {
             SideDrawerActionRow("Từ điển", systemImage: "character.book.closed") { navigateToDictionary = true }
         }

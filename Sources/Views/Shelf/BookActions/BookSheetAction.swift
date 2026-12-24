@@ -9,7 +9,8 @@ enum BookSheetAction: Equatable {
     case openDetail
     case checkNewChapters
     case changeSource
-    case editInfo
+    /// Nút ⓘ ở phần đầu sheet: popup "Chi tiết sách" (`.bookInfoSheet(item:)`, 1.3.1422 — thay nút ✎ sửa thông tin).
+    case bookInfo
     case download
     case exportEbook
     /// Mở màn "Chương đã tải" (`.downloadedChaptersSheet(book:)`, 1.3.1364) — chỉ truyện chữ / tranh có bản tải.

@@ -93,7 +93,7 @@ struct BookActionSheet: View {
     }
 
     /// Phần đầu gồm **hai lớp không lồng nhau** trong một `ZStack`: khối bìa + tên nhận cử chỉ chạm/nhấn giữ, và
-    /// hàng nút (?, Sửa thông tin, Kệ) nằm **trên** ở góc dưới phải. Nút là *sibling* của vùng có cử chỉ chứ không
+    /// hàng nút (?, Chi tiết sách, Kệ) nằm **trên** ở góc dưới phải. Nút là *sibling* của vùng có cử chỉ chứ không
     /// phải con của nó (gắn `overlay` lên vùng có cử chỉ là để hai bên tranh nhau cùng một cú chạm).
     ///
     /// Từ 1.3.607: trạng thái ghim là `CoverPinBadge` ở góc trên trái bìa (thay dòng "Đang ghim đầu kệ"). Từ 1.3.610:
@@ -105,7 +105,7 @@ struct BookActionSheet: View {
             headerTappableContent
             HStack(spacing: 2) {
                 SectionHelpButton(accessibilityLabel: "Giải thích tuỳ chọn \(itemNoun)", texts: [Text(headerHint), Text(collectionHint)])
-                editInfoButton
+                bookInfoButton
                 shelfToggleButton
             }
         }
@@ -168,23 +168,23 @@ struct BookActionSheet: View {
 
     private static let coverWidth: CGFloat = 46
     private static let coverHeight: CGFloat = 64
-    /// Chiều cao hàng nút (khung 30 của `editInfoButton` / `shelfToggleButton` / nút "?").
+    /// Chiều cao hàng nút (khung 30 của `bookInfoButton` / `shelfToggleButton` / nút "?").
     private static let actionRowHeight: CGFloat = 30
 
-    /// Nút icon sửa thông tin đặt cạnh nút thêm kệ ở góc dưới phải.
+    /// Nút ⓘ mở popup "Chi tiết sách" (xem, sửa, đổi bìa), đặt cạnh nút thêm kệ ở góc dưới phải.
     @ViewBuilder
-    private var editInfoButton: some View {
+    private var bookInfoButton: some View {
         Button {
-            emit(.editInfo)
+            emit(.bookInfo)
         } label: {
-            Image(systemName: "square.and.pencil")
+            Image(systemName: "info.circle")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundColor(.white)
                 .frame(width: 30, height: 30)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Sửa thông tin")
+        .accessibilityLabel("Chi tiết sách")
     }
 
     /// Nút icon thêm/xóa kệ sách ở góc dưới phải phần đầu: sách + (trắng) / sách ✓ (xanh lá, như "Đã ở kệ" của Chi tiết —
@@ -315,7 +315,7 @@ struct BookActionSheet: View {
     }
 
     /// Đóng sheet **trước**, phát hành động sau. Nhiều hành động mở tiếp một sheet khác (`TaskOptionsSheet`,
-    /// `BookInfoEditView`) hoặc một navigation; phát ngay trong lúc sheet này còn đang đóng làm hai lớp trình bày chọi nhau
+    /// `BookInfoSheet`) hoặc một navigation; phát ngay trong lúc sheet này còn đang đóng làm hai lớp trình bày chọi nhau
     /// và lớp mới không hiện — cùng lý do với `NotificationInboxView(onOpenBook:)` ở `ShelfView`. Sheet đo trước (UIKit) ⇒
     /// phát khi đã đóng **xong**, trước `onDismiss` của nơi trình bày (nơi đó mở trình duyệt / reader đã xếp hàng).
     private func emit(_ action: BookSheetAction) {

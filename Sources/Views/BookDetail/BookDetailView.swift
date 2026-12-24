@@ -99,6 +99,7 @@ struct BookDetailView: View {
     @State internal var navigateToDictionary = false
     @State internal var navigateToChangeSource = false
     @State internal var showingEllipsisMenu = false // Ngăn kéo "…" (`BookDetailView+Extensions`)
+    @State internal var bookInfoRequest: BookInfoSheetRequest? // popup "Chi tiết sách" (`+BookInfo`)
 
     // Trình duyệt bypass Cloudflare & Import
     @State internal var showingBypassBrowser = false
@@ -252,6 +253,7 @@ struct BookDetailView: View {
             }
         }
         .sideDrawerMenu(isPresented: $showingEllipsisMenu, title: ellipsisMenuTitle) { ellipsisMenuItems }
+        .bookInfoSheet(item: $bookInfoRequest, onDismiss: syncEditedBookInfo)
         // Lượt chuyển truyện mất nguồn bỏ qua truyện đang mở Chi tiết (cặp link + tiện ích Chi tiết dùng tìm `Book`).
         .registersOpenBookScreen(OpenBookScreenRegistry.detailKey(detailUrl: initialDetailUrl, packageId: extensionPackageId))
         .onAppear {

@@ -85,8 +85,8 @@ extension ShelfSearchView {
             queuedBrowserBook = book
         case .toggleNsfwMark:
             BookActionRunner.toggleNsfwMark(book)
-        case .editInfo:
-            editingInfoBook = book
+        case .bookInfo:
+            bookInfoRequest = BookInfoSheetRequest(book: book)
         case .download:
             taskSheetRequest = TaskSheetRequest(book: book, taskType: .download)
         case .exportEbook:

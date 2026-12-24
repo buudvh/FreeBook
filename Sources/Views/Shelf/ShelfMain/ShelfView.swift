@@ -98,9 +98,8 @@ struct ShelfView: View {
     /// Sheet tải/xuất — sách + loại tác vụ đi chung một item (`TaskSheetRequest`, 1.3.654).
     @State private var taskSheetRequest: TaskSheetRequest? = nil
     @State private var downloadedChaptersBook: Book? = nil
-    /// Truyện đang được sửa thông tin. Sheet "Sửa thông tin" trước đây chỉ vào được từ menu "…" của màn Chi tiết;
-    /// giờ dùng chung cho cả tab Kệ sách và Lịch sử qua context menu.
-    @State private var editingInfoBook: Book? = nil
+    /// Popup "Chi tiết sách" (nút ⓘ của sheet nhấn giữ) — chung cho tab Kệ sách và Lịch sử.
+    @State private var bookInfoRequest: BookInfoSheetRequest? = nil
     /// Lên kệ xong (Lịch sử → Kệ) mời chọn bộ sưu tập, như màn Chi tiết / Reader.
     @State private var collectionPickerBook: Book? = nil
     /// "Mở trong trình duyệt" của sheet nhấn giữ: hành động tới khi sheet **còn đang đóng**, trình bày màn mới lúc đó dễ
@@ -454,15 +453,7 @@ struct ShelfView: View {
                 }
                 .appGlassSheet()
             }
-            .glassPremeasuredSheet(item: $editingInfoBook, key: "Sửa thông tin truyện") { book in
-                BookInfoEditView(
-                    bookId: book.bookId,
-                    title: book.title,
-                    author: book.author,
-                    coverUrl: book.coverUrl
-                )
-                .modelContext(modelContext)
-            }
+            .bookInfoSheet(item: $bookInfoRequest)
             .glassPremeasuredSheet(item: $collectionPickerBook, key: "Chọn bộ sưu tập") { book in
                 CollectionPickerSheet(bookId: book.bookId)
                     .modelContext(modelContext)
@@ -642,8 +633,8 @@ struct ShelfView: View {
             queuedBrowserBook = book
         case .toggleNsfwMark:
             BookActionRunner.toggleNsfwMark(book)
-        case .editInfo:
-            editingInfoBook = book
+        case .bookInfo:
+            bookInfoRequest = BookInfoSheetRequest(book: book)
         case .download:
             prepareTaskForBook(book, type: .download)
         case .exportEbook:
@@ -657,7 +648,7 @@ struct ShelfView: View {
         case .addToShelf:
             BookActionRunner.addToShelf(book, in: modelContext)
             // Như màn Chi tiết / Reader: lên kệ xong mời chọn bộ sưu tập (bỏ qua thì truyện vẫn ở kệ). Sheet nhấn giữ
-            // đã đóng trước khi tới đây (`BookActionSheet.emit`), giống đường mở sheet Sửa thông tin.
+            // đã đóng trước khi tới đây (`BookActionSheet.emit`), giống đường mở popup Chi tiết sách.
             if book.isOnShelf { collectionPickerBook = book }
         case .removeFromShelfOnly:
             // Bỏ ngay, không hỏi (1.3.738): truyện về Lịch sử, `removeFromShelfOnly` tự toast.

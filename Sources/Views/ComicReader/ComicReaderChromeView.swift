@@ -8,6 +8,7 @@ import SwiftUI
 @MainActor
 struct ComicReaderChromeView: View {
     let viewModel: ComicReaderViewModel
+    let bookTitle: String?
     let isTranslationEnabled: Bool
     /// Tên chương / tên truyện dịch bằng tiện ích dịch khi bộ dịch là tiện ích (QT thì giữ bản QT).
     let extensionText: ComicExtensionTextTranslation
@@ -92,7 +93,7 @@ struct ComicReaderChromeView: View {
     /// Như đầu mục lục truyện tranh và tên truyện ở header Reader: phồn → giản + dịch ba cấp (1.3.846); bộ dịch là tiện ích
     /// ⇒ bản tiện ích, bản QT là chữ tạm / đường lùi. `nil` khi lối mở không mang tên truyện.
     private var displayBookTitle: String? {
-        guard let bookTitle = viewModel.launch.bookTitle, !bookTitle.isEmpty else { return nil }
+        guard let bookTitle, !bookTitle.isEmpty else { return nil }
         return extensionText.bookTitle(bookTitle, quick: BookDisplayTranslation.title(
             bookTitle,
             BookDisplayTranslation.screenOptions(

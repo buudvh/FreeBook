@@ -35,6 +35,8 @@ struct ReaderHeaderFooterOverlayView: View {
     let onNextChapter: () -> Void
     let onOpenAppSettings: () -> Void
     let onOpenAI: () -> Void
+    /// Popup "Chi tiết sách" (1.3.1422).
+    let onOpenBookInfo: () -> Void
     /// Dấu trang của chương đang hiện (1.3.1040). `nil` ⇒ không có nút (truyện chưa có trong thư viện).
     var isChapterBookmarked = false
     var onToggleBookmark: (() -> Void)? = nil
@@ -233,6 +235,9 @@ struct ReaderHeaderFooterOverlayView: View {
         // Ngăn kéo luôn tông tối riêng, đọc rõ với mọi theme của Reader. Ngăn kéo ở cửa sổ riêng nên "Mở Cài đặt" đóng
         // cả Reader ngay lúc ngăn kéo bắt đầu trượt ra; màn rời đi thì ngăn kéo vẫn trượt nốt rồi ẩn.
         .sideDrawerMenu(isPresented: $showingOptionsMenu, title: "Tuỳ chọn trình đọc") {
+            if hasLocalBook {
+                SideDrawerActionRow("Chi tiết sách", systemImage: "info.circle", action: onOpenBookInfo)
+            }
             SideDrawerActionRow("Trợ lý AI", systemImage: "sparkles", action: onOpenAI)
             if hasLocalBook {
                 SideDrawerActionRow("Từ điển truyện", systemImage: "book.closed") { showingBookDictionary = true }

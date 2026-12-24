@@ -39,6 +39,18 @@ public final class BookDetailCacheManager {
         }
     }
     
+    /// Người dùng vừa sửa tên / tác giả / bìa ⇒ thay ba trường đó trong bản nhớ (nếu có), giữ nguyên hạn dùng.
+    public func updateInfo(for bookId: String, title: String, author: String, coverUrl: String) {
+        queue.async(flags: .barrier) {
+            guard let entry = self.cache[bookId] else { return }
+            self.cache[bookId] = BookDetailCacheEntry(
+                title: title, author: author, coverUrl: coverUrl, desc: entry.desc, detail: entry.detail,
+                genres: entry.genres, suggests: entry.suggests, comments: entry.comments, host: entry.host,
+                timestamp: entry.timestamp
+            )
+        }
+    }
+
     public func clearCache(for bookId: String) {
         queue.async(flags: .barrier) {
             self.cache.removeValue(forKey: bookId)

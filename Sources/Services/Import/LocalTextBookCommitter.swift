@@ -75,7 +75,7 @@ enum LocalTextBookCommitter {
             throw CommitError.createBookFailed
         }
 
-        // Bìa nhúng trong file: ghi thẳng vào cache bìa local như `BookInfoEditView` đang làm và để `coverUrl` rỗng —
+        // Bìa nhúng trong file: ghi thẳng vào cache bìa local như popup "Đổi ảnh bìa" (`BookCoverReplacer`) đang làm và để `coverUrl` rỗng —
         // `BookCoverView` ưu tiên file bìa local trước `AsyncImage(coverUrl)`.
         if let coverData = parsed.coverData {
             _ = ImageCacheManager.shared.saveCover(data: coverData, for: newBookId)
