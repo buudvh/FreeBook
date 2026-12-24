@@ -17,9 +17,10 @@ extension BookInfoSheet {
         .background(AppGlassSheetModifier.rowFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
+    /// Chỉ đang sửa (✎) mới có nút máy ảnh và bấm được (1.3.1425); lúc xem, bìa là ảnh thường.
     @ViewBuilder
     private var coverButton: some View {
-        if request.book != nil {
+        if isEditing, request.book != nil {
             Button { showingCoverPopup = true } label: {
                 cover.overlay(alignment: .bottomTrailing) {
                     Image(systemName: "camera.fill")

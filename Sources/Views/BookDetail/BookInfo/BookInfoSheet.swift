@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Popup **"Chi tiết sách"** (1.3.1422, anh Bửu duyệt mockup https://claude.ai/artifact/2c5Mzhb2eAdrkvEgXCA96R): xem / chép tên,
 /// tác giả (bản hiển thị + bản gốc), số chương, link nguồn, chương đang đọc; xoá mọi chương đã tải. Thay hẳn sheet "Sửa thông
-/// tin truyện" cũ: ✎ sửa tên gốc / tác giả gốc tại chỗ, chạm bìa ⇒ popup đổi ảnh (`BookCoverChangePopup`).
+/// tin truyện" cũ: ✎ sửa tên gốc / tác giả gốc tại chỗ; đang sửa thì chạm bìa ⇒ popup đổi ảnh (`BookCoverChangePopup`).
 ///
 /// - Mở từ: nút ⓘ của sheet tuỳ chọn truyện (mọi loại nội dung), ngăn kéo `…` của Reader, màn đọc tranh và Chi tiết.
 /// - Trình bày qua `.bookInfoSheet(item:)`. Sheet đo trước ⇒ thân là `VStack`; số liệu nạp **sau** khi mở nên hàng giữ chỗ

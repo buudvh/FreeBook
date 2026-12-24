@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1425] - 2026-12-24
+
+### fix: chỉ đổi bìa được khi đang bấm sửa ở Chi tiết sách
+
+- Anh Bửu: "Bấm sửa trong chi tiết sách mới cho mở thay đổi cover". Mockup đã duyệt: https://claude.ai/artifact/2c5Mzhb2eAdrkvEgXCA96R.
+- Lúc xem, bìa là ảnh thường. Bấm ✎ thì nút máy ảnh hiện trên bìa và chạm bìa mở popup "Đổi ảnh bìa". Lưu ở popup đó đổi bìa ngay; Huỷ phần sửa tên không trả lại bìa cũ.
+- Bản Android chưa đổi. Chưa thử trên iPhone.
+
 ## [1.3.1424] - 2026-12-24
 
 ### feat: nút của app cho phim nhúng trang

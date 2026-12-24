@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 
-/// Thẻ popup **"Đổi ảnh bìa"** giữa màn, mở khi chạm bìa ở "Chi tiết sách": chọn ảnh trong máy hoặc dán URL, bấm Lưu là đổi
+/// Thẻ popup **"Đổi ảnh bìa"** giữa màn, mở khi chạm bìa ở "Chi tiết sách" lúc đang sửa: chọn ảnh trong máy hoặc dán URL, bấm Lưu là đổi
 /// ngay. Cùng dáng `SaveChoicePopup`. Trình bày qua `.bookCoverChangePopup(...)` — đừng dựng view này trực tiếp.
 ///
 /// - Hai đường ảnh loại trừ nhau theo **thao tác sau cùng**: sửa ô URL thì bỏ ảnh đã chọn.
