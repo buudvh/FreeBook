@@ -79,7 +79,7 @@ struct VideoPlayerDetailsView: View {
                     .foregroundStyle(.white.opacity(0.7))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if session.phase == .embed {
+            if session.phase == .embed, !session.canControlEmbed {
                 Text("Đang phát nhúng trang nguồn — bấm play trong khung phim.")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.55))

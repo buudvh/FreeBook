@@ -4,7 +4,9 @@ import SwiftUI
 /// hình (`VideoPlayerSurfaceView`) hoặc trang nhúng → phụ đề (mềm, hoặc bản dịch phụ đề cứng `VideoHardSubtitleOverlay`) → cử chỉ → trạng thái nạp/lỗi → điều khiển → nút
 /// "Bỏ qua" + chip một nút (`seekChip`) → HUD cử chỉ → thông báo tự đổi link (`playbackNotice`) → bảng danh sách tập (toàn màn).
 ///
-/// Trang nhúng cần chạm trực tiếp nên khi nhúng không có lớp cử chỉ, chỉ còn thanh trên.
+/// Trang nhúng: phim đang chạy thì như phim thường (`usesAppControlsOnEmbed` — nút của trang bị ẩn, có cử chỉ, phụ đề của
+/// app). Đang nạp, quảng cáo, YouTube hoặc người dùng chọn "Dùng nút của trang" ⇒ trang nhận chạm trực tiếp, app chỉ còn
+/// thanh trên.
 /// Toàn màn: hình, nền và lớp cử chỉ tràn qua vùng an toàn (tai thỏ, home indicator); điều khiển vẫn nằm trong vùng an
 /// toàn để không bị che. Hình không tràn khỏi khung nhờ container của `VideoPlayerSurfaceView` tự `clipsToBounds`.
 struct VideoPlayerStage: View {
@@ -22,6 +24,7 @@ struct VideoPlayerStage: View {
             Color.black
                 .ignoresSafeArea(.all, edges: bleedEdges)
 
+            let appControls = session.usesAppControlsOnEmbed
             if let embed = session.embedContent {
                 VideoEmbedWebView(
                     content: embed,
@@ -29,24 +32,27 @@ struct VideoPlayerStage: View {
                     extensionPackageId: session.launch?.extensionPackageId,
                     isMuted: session.isMuted,
                     autoplays: session.embedAutoplays,
-                    onMutedByPage: { session.setMuted($0) }
+                    onMutedByPage: { session.setMuted($0) },
+                    session: session,
+                    appControls: appControls,
+                    hidesPageCaptions: session.hasSubtitles
                 )
-                .padding(.top, 44)
+                .padding(.top, appControls ? 0 : 44)
+                .ignoresSafeArea(.all, edges: appControls ? bleedEdges : [])
+                if appControls {
+                    subtitleOverlay
+                    gestureLayer
+                }
             } else {
                 VideoPlayerSurfaceView(layerView: session.layerView, gravity: controller.gravity.layerGravity)
                     .ignoresSafeArea(.all, edges: bleedEdges)
                 // Đang đọc + dịch phụ đề cứng ⇒ phụ đề mềm của tiện ích nhường chỗ (hai lớp chữ chồng nhau khó đọc).
                 if !(VideoHardSubtitleEngine.shared.isEnabled && VideoHardSubtitleEngine.shared.isTranslationActive) {
-                    VideoSubtitleOverlay(session: session, liftsAboveControls: controller.controlsVisible && !controller.isTouchLocked)
+                    subtitleOverlay
                 }
                 VideoHardSubtitleOverlay(engine: .shared, gravity: controller.gravity)
                     .ignoresSafeArea(.all, edges: bleedEdges)
-                VideoGestureLayer(
-                    verticalMode: isFullscreen ? .levels : .dismiss,
-                    isTouchLocked: controller.isTouchLocked,
-                    handlers: gestureHandlers
-                )
-                .ignoresSafeArea(.all, edges: bleedEdges)
+                gestureLayer
             }
 
             VideoPlayerStatusView(
@@ -90,6 +96,25 @@ struct VideoPlayerStage: View {
         .animation(.easeInOut(duration: 0.25), value: controller.showsEpisodePanel)
         .animation(.easeInOut(duration: 0.25), value: session.playbackNotice)
         .animation(.easeInOut(duration: 0.25), value: session.seekChip.chip)
+        .onChange(of: session.usesAppControlsOnEmbed) { _, usesAppControls in
+            // Phim nhúng vừa chạy ⇒ hiện nút của app rồi tự ẩn. Trang giành lại nút thì không giữ khoá cảm ứng (nút mở khoá
+            // của app che mất thanh trên).
+            if !usesAppControls { controller.isTouchLocked = false }
+            controller.showControls()
+        }
+    }
+
+    private var subtitleOverlay: some View {
+        VideoSubtitleOverlay(session: session, liftsAboveControls: controller.controlsVisible && !controller.isTouchLocked)
+    }
+
+    private var gestureLayer: some View {
+        VideoGestureLayer(
+            verticalMode: isFullscreen ? .levels : .dismiss,
+            isTouchLocked: controller.isTouchLocked,
+            handlers: gestureHandlers
+        )
+        .ignoresSafeArea(.all, edges: bleedEdges)
     }
 
     private var bleedEdges: Edge.Set { isFullscreen ? .all : [] }

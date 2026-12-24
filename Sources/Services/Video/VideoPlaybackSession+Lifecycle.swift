@@ -15,7 +15,8 @@ extension VideoPlaybackSession {
         if let overrideSeconds {
             seconds = overrideSeconds
         } else if embedContent != nil {
-            seconds = embedProgressSeconds
+            guard let embedSeconds = embedSecondsToSave() else { return }
+            seconds = embedSeconds
         } else if let pending = pendingResumeSeconds {
             // Item chưa sẵn sàng ⇒ đừng ghi đè giây đã lưu bằng 0.
             seconds = pending

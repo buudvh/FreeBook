@@ -2,8 +2,8 @@ import Foundation
 
 /// Hẹn giờ tắt của trình phát phim (`sleepTimer`, `MediaSleepTimer`):
 /// - Đếm: `refreshIdleTimer()` (`+Lifecycle`, chạy ở mọi lần trạng thái phát đổi) gọi `syncSleepTimerCounting()` — chỉ đếm
-///   khi phim **native** đang phát, ở màn xem, cửa sổ nhỏ, hub hay khi app ở nền (rời app chỉ phát tiếng). Trang nhúng
-///   không có trạng thái `AVPlayer` ⇒ không đếm (UI ẩn mục hẹn giờ khi nhúng trang và chưa hẹn).
+///   khi phim đang phát, ở màn xem, cửa sổ nhỏ, hub hay khi app ở nền (rời app chỉ phát tiếng). Trang nhúng mà app không
+///   điều khiển được (`+Embed`) thì `isPlaying` luôn `false` ⇒ không đếm (UI ẩn mục hẹn giờ khi chưa hẹn).
 /// - Hết giờ ⇒ `pause()` của phiên (xoá `keepPlayingDeadline` để lối "thu nhỏ thì phát tiếp" không bật lại phim); màn
 ///   khoá cập nhật qua đường KVO sẵn có.
 /// - "Hết tập" ⇒ `handlePlayedToEnd` (`+Playback`) dừng ở cuối tập: không sang tập kế, không sang phim đề xuất
@@ -17,14 +17,14 @@ extension VideoPlaybackSession {
     }
 
     func syncSleepTimerCounting() {
-        sleepTimer.updatePlaybackState(isPlaying: launch != nil && isPlaying && embedContent == nil)
+        sleepTimer.updatePlaybackState(isPlaying: launch != nil && isPlaying)
     }
 
     private func pauseForSleepTimer() {
         guard let launch else { return }
         AppLogger.shared.log("⏱️ [VideoPlayer] Hết giờ hẹn ⇒ tạm dừng phim (bookId=\(launch.bookId))")
         if embedContent != nil {
-            // Media của trang nhúng không điều khiển được từ native ⇒ nhờ WKWebView đang hiện dừng (như `pauseForTTS`).
+            // Nhờ WKWebView đang hiện dừng hết media của trang (như `pauseForTTS`).
             embedPauseRequest += 1
             return
         }

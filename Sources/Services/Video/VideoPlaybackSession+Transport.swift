@@ -9,7 +9,7 @@ extension VideoPlaybackSession {
         guard launch != nil else { return }
         autoplayBlockedByTTS = false
         if embedContent != nil {
-            requestScreen()
+            if canControlEmbed { playEmbed() } else { requestScreen() }
             return
         }
         guard player.currentItem != nil else {
@@ -26,13 +26,14 @@ extension VideoPlaybackSession {
     /// Dừng do người dùng (nút, hub, màn khoá) ⇒ thôi giữ phát sau thu nhỏ.
     func pause() {
         keepPlayingDeadline = 0
+        if canControlEmbed { embedControl.send(VideoEmbedControlScript.pauseCall) }
         player.pause()
     }
 
-    /// Nút phát/dừng của màn hình, hub và màn khoá. Đang nhúng trang thì không điều khiển được từ ngoài ⇒ mở lại màn.
+    /// Nút phát/dừng của màn hình, hub và màn khoá. Trang nhúng chưa / không điều khiển được (`+Embed`) ⇒ mở lại màn.
     func togglePlayPause() {
         if embedContent != nil {
-            requestScreen()
+            if canControlEmbed, isPlaying { pause() } else { play() }
             return
         }
         if player.timeControlStatus == .paused {
@@ -54,7 +55,7 @@ extension VideoPlaybackSession {
         }
         autoplayBlockedByTTS = true
         if embedContent != nil {
-            // Media của trang nhúng không điều khiển được từ native ⇒ nhờ WKWebView đang hiện dừng hết media của nó.
+            // Trang có thể có media ngoài phim (hoặc phim chưa điều khiển được) ⇒ nhờ WKWebView đang hiện dừng hết.
             // Màn đã thu nhỏ thì WKWebView đã bị huỷ cùng màn, không còn gì phát.
             AppLogger.shared.log("⏸️ [VideoPlayer] TTS bắt đầu phát ⇒ tạm dừng media trang nhúng")
             embedPauseRequest += 1
@@ -141,7 +142,11 @@ extension VideoPlaybackSession {
 
     /// Kẹp trong `[0, độ dài − 0,5]`. Cập nhật `currentSeconds` ngay để thanh tua không giật lùi chờ tick.
     func seek(to seconds: Double) {
-        guard launch != nil, embedContent == nil, let item = player.currentItem else { return }
+        guard embedContent == nil else {
+            seekEmbed(to: seconds)
+            return
+        }
+        guard launch != nil, let item = player.currentItem else { return }
         var target = max(0, seconds.isFinite ? seconds : 0)
         let duration = item.duration.seconds
         if duration.isFinite, duration > 0 {
@@ -171,6 +176,7 @@ extension VideoPlaybackSession {
     func setPlaybackRate(_ rate: Float) {
         playbackRate = rate
         player.defaultRate = rate
+        if canControlEmbed, !isBoosting { embedControl.send(VideoEmbedControlScript.rateCall(rate)) }
         if player.timeControlStatus != .paused, !isBoosting {
             player.rate = rate
         }
@@ -184,6 +190,7 @@ extension VideoPlaybackSession {
         // Thả tay luôn được xử lý (kể cả khi item vừa đổi) để không kẹt cờ 2×.
         if active, !hasPlayableItem { return }
         isBoosting = active
+        if canControlEmbed { embedControl.send(VideoEmbedControlScript.rateCall(active ? 2 : playbackRate)) }
         guard player.timeControlStatus != .paused else { return }
         player.rate = active ? 2 : playbackRate
     }

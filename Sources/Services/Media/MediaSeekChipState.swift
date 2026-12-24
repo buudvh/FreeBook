@@ -30,10 +30,11 @@ final class MediaSeekChipState {
     }
 
     /// Item của lượt nạp `loadGeneration` vừa tua tới `seconds` đã lưu ⇒ đúng lượt mở thì hiện "Tiếp tục từ … · Xem từ đầu".
-    func resumeDidApply(seconds: Int, loadGeneration: Int) {
+    /// `startSeconds` = chỗ "Xem từ đầu" tua về (phim nhúng có thể mở ở giữa một video dài).
+    func resumeDidApply(seconds: Int, loadGeneration: Int, startSeconds: Double = 0) {
         guard resumeLoadGeneration == loadGeneration else { return }
         resumeLoadGeneration = nil
-        show(.resumed(seconds: seconds), targetSeconds: 0)
+        show(.resumed(seconds: seconds), targetSeconds: startSeconds)
     }
 
     /// Hiện chip mới (thay chip đang hiện, nếu có) rồi tự ẩn sau `displayNanoseconds`.

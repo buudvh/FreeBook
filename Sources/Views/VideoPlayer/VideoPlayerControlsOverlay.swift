@@ -3,8 +3,8 @@ import SwiftUI
 /// Lớp điều khiển phủ trên khung phim: thanh trên, cụm giữa (lùi 10 giây · phát/dừng · tới 10 giây), thanh dưới.
 ///
 /// - Khoá cảm ứng: chỉ còn nút mở khoá (hiện khi chạm, tự ẩn như điều khiển thường).
-/// - Đang nạp / lỗi / nhúng: luôn hiện thanh trên (thu nhỏ, đóng, server…) vì lớp trạng thái phía dưới chặn chạm;
-///   cụm giữa và thanh dưới chỉ có khi có item phát native.
+/// - Đang nạp / lỗi / trang nhúng dùng nút của trang: luôn hiện thanh trên (thu nhỏ, đóng, server…) vì lớp trạng thái phía dưới chặn chạm;
+///   cụm giữa và thanh dưới chỉ có khi `hasPlayableItem` (phim native, hoặc phim nhúng đang dùng nút của app).
 /// - Nền chuyển màu chỉ để đọc chữ, không nhận chạm — vùng trống rơi xuống `VideoGestureLayer`.
 /// - Tự ẩn chỉ làm trong suốt + tắt nhận chạm, **không** gỡ khỏi cây view: `Menu` (tốc độ, server, `⋯`) đang mở mà
 ///   neo của nó bị gỡ thì menu mất neo.

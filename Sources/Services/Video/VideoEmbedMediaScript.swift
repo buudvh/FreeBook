@@ -177,7 +177,11 @@ enum VideoEmbedMediaScript {
                     });
                     mutedByApp.clear();
                 },
-                stopAutoplay: stopAutoplay
+                stopAutoplay: stopAutoplay,
+                mainVideo: function () { scan(); return mainVideo(); },
+                videos: function () {
+                    return Array.from(known).filter(function (node) { return node.tagName === "VIDEO" && node.isConnected; });
+                }
             }
         });
 

@@ -186,7 +186,7 @@ extension VideoPlaybackSession {
         currentTrack = track
         sourceResolution = resolution
         if case .embed = next.plan {
-            // Nhúng không tua được ⇒ Lịch sử giữ giây đang xem thay vì ghi đè bằng 0.
+            // Trang có thể không điều khiển được ⇒ Lịch sử giữ giây đang xem thay vì ghi đè bằng 0.
             embedProgressSeconds = resume
             showPlaybackNotice("Đã chuyển sang trình phát của trang để có tiếng")
         } else if leavingMergedAudio {

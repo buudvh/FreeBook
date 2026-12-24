@@ -59,9 +59,9 @@ struct VideoPlayerTopBar: View {
             if session.sleepTimer.isActive {
                 sleepTimerBadge
             }
-            if session.embedContent == nil {
+            if session.hasAppControls {
                 speedMenu
-                if isLandscape {
+                if isLandscape, session.embedContent == nil {
                     gravityMenu
                 }
             }
@@ -74,7 +74,9 @@ struct VideoPlayerTopBar: View {
                     controller.toggleOrientationLock()
                 }
             }
-            if session.hasTranslatedSubtitles {
+            if !session.hasAppControls {
+                EmptyView() // trang nhúng đang dùng nút của trang ⇒ phụ đề cũng của trang
+            } else if session.hasTranslatedSubtitles {
                 subtitleMenu
             } else if session.hasSubtitles {
                 VideoPlayerIconButton(
@@ -237,7 +239,8 @@ struct VideoPlayerTopBar: View {
 
     /// Đầu ngăn kéo: công tắc "Tự phát khi mở phim", "Tự sang phim đề xuất" và "Tự bỏ qua mở đầu / kết thúc" (theo tiện
     /// ích — `VideoAutoSkipDrawerRow`; lưới chỉ dành cho chọn một-trong-nhiều),
-    /// rồi "Hẹn giờ tắt" (mở sheet; ẩn khi đang nhúng trang mà chưa hẹn — trang nhúng không đếm được giờ phát).
+    /// rồi "Hẹn giờ tắt" (mở sheet; ẩn khi đang nhúng trang app chưa điều khiển được mà chưa hẹn),
+    /// "Dùng nút của trang" (phim nhúng — `VideoEmbedPageControlsRow`).
     /// Sau đó ba menu con cũ (Khung hình / Server / Chất lượng) ⇒ ba lưới
     /// chọn 3 cột (`VideoPlayerOptionGrid`): bấm là áp dụng ngay, ngăn kéo vẫn mở.
     @ViewBuilder
@@ -250,11 +253,12 @@ struct VideoPlayerTopBar: View {
         SideDrawerToggleRow("Tự phát khi mở phim", systemImage: "play.circle", isOn: $autoplayOnOpen)
         SideDrawerToggleRow("Tự sang phim đề xuất", systemImage: "forward.end.circle", isOn: $autoNextSuggest)
         VideoAutoSkipDrawerRow(packageId: session.launch?.extensionPackageId, isAvailable: session.embedContent == nil && session.launch != nil)
-        if session.embedContent == nil || session.sleepTimer.isActive {
+        if session.embedContent == nil || session.canControlEmbed || session.sleepTimer.isActive {
             SideDrawerActionRow("Hẹn giờ tắt", systemImage: "timer", detail: session.sleepTimer.modeSummary ?? "Tắt") {
                 controller.showsSleepTimerSheet = true
             }
         }
+        VideoEmbedPageControlsRow(session: session)
         // Khi phim có phụ đề mềm hoặc đang đọc phụ đề cứng (không xét đã dịch hay chưa: đây là chỗ bật dịch cho nguồn không tự
         // nhận tiếng Trung). "Từ điển truyện" như Reader / truyện tranh: phim đang phát luôn có `Book` (ẩn) nên luôn mở được.
         if session.hasSubtitles || VideoHardSubtitleEngine.shared.isEnabled, let launch = session.launch {

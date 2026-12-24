@@ -97,6 +97,8 @@ final class VideoPlaybackSession {
     var isBoosting = false
     /// Tăng mỗi lần cần dừng media của trang nhúng đang hiện (TTS bắt đầu đọc) — `VideoEmbedWebView` so giá trị này.
     var embedPauseRequest = 0
+    /// Nút của app cho phim nhúng (`+Embed`).
+    let embedControl = VideoEmbedControl()
     /// Trang nhúng tự phát khi nạp; `false` cho phim mở lại lúc khởi động app (dừng sẵn như phim native).
     var embedAutoplays = true
     /// Thông báo ngắn trên khung phim khi tự đổi link vì mất tiếng; `nil` = không hiện. Tự ẩn sau vài giây.
@@ -242,12 +244,13 @@ final class VideoPlaybackSession {
         return servers[index].title
     }
 
-    /// Đang có item phát native (không phải nhúng, không đang nạp/lỗi) — điều khiển phát/tua dùng được.
+    /// Điều khiển phát/tua dùng được: item native (không đang nạp/lỗi), hoặc phim nhúng đang dùng nút của app.
     var hasPlayableItem: Bool {
-        embedContent == nil && (phase == .playing || phase == .buffering)
+        embedContent == nil ? phase == .playing || phase == .buffering : usesAppControlsOnEmbed
     }
 
     var currentPlaybackTime: Double {
+        if embedContent != nil { return currentSeconds }
         let seconds = player.currentTime().seconds
         return seconds.isFinite && seconds > 0 ? seconds : 0
     }
@@ -359,6 +362,8 @@ final class VideoPlaybackSession {
         selectedServerIndex = nil
         phase = .idle
         embedContent = nil
+        embedControl.resetPage()
+        embedControl.usesPageControls = false
         skipTargetSeconds = nil
         currentCueText = ""
         currentCueTranslation = nil

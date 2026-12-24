@@ -18,6 +18,9 @@ extension VideoPlaybackSession {
         detachCurrentItem()
         if embedContent != nil {
             embedContent = nil
+            embedControl.resetPage()
+            if isPlaying { isPlaying = false }
+            if isBuffering { isBuffering = false }
             // Trang nhúng không báo pause ⇒ tự trả khoá màn hình khi rời trang.
             refreshIdleTimer()
         }
@@ -43,6 +46,7 @@ extension VideoPlaybackSession {
 
     /// Vị trí cần giữ khi nạp lại cùng tập (đổi server / thử lại).
     func resumePointForReload() -> Int {
+        if embedContent != nil { return embedSecondsToSave() ?? 0 }
         if player.currentItem != nil {
             let seconds = currentPlaybackSeconds()
             if seconds > 5 { return seconds }
@@ -96,16 +100,15 @@ extension VideoPlaybackSession {
                 return
             }
             AppLogger.shared.log("🌐 [VideoPlayer] Không bắt được link media ⇒ phát nhúng trang (server «\(selectedServerTitle)»)")
-            pendingResumeSeconds = nil
             phase = .embed
             prepareAudioForPlayback(claimRemoteControls: false)
             // Không điều khiển được media của trang ⇒ không giữ phiên màn khoá (gọi SAU khi đã tạm dừng TTS).
             VideoNowPlayingCoordinator.shared.release(handBackToTTS: true)
             refreshIdleTimer()
             syncMiniPlayerState()
-            // Nhúng thì không biết giây đang xem ⇒ vẫn ghi tập vào Lịch sử với giây = 0 (tự chuyển sang nhúng vì mất
-            // tiếng thì giữ giây đang xem — `embedProgressSeconds`).
-            saveProgress(reason: "nhúng", seconds: embedProgressSeconds)
+            // Ghi tập vào Lịch sử; giây giữ `pendingResumeSeconds` tới khi phim trong trang chạy và báo giây thật (`+Embed`).
+            saveProgress(reason: "nhúng")
+            loadSubtitles(for: track, generation: generation)
         }
     }
 

@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1424] - 2026-12-24
+
+### feat: nút của app cho phim nhúng trang
+
+- Anh Bửu: "Đè các nút của trình phát nhúng vào bằng trình phát của app, luôn giữ trình phát của app" (mockup đã duyệt). Phim nhúng của mọi tiện ích, trừ YouTube: khi phim chạy thật thì giao diện trang bị ẩn, hình phủ kín khung, dùng nút phát / tua / tốc độ / tắt tiếng / tập kế / toàn màn / khoá, cử chỉ và phụ đề của app như phim thường.
+- Lúc trang đang nạp hoặc chạy quảng cáo, trang vẫn giữ nút và nhận chạm. Ngăn kéo `⋯` có hàng "Dùng nút của trang" để trả nút cho trang; "Hẹn giờ tắt" dùng được với phim nhúng.
+- App nhớ giây đang xem của phim nhúng và mở lại đúng chỗ. Phụ đề tiện ích khai kèm track `webview` nay được nạp.
+- Sửa kèm: vòng tự phát của trang nhúng dừng hẳn khi phim đã chạy, trước đây có thể bấm phát lại sau khi phim bị dừng trong phút đầu.
+- Phim nhúng vẫn không có cửa sổ nhỏ, màn khoá, chọn chất lượng, tải và tự sang tập kế. Chưa thử trên iPhone.
+
 ## [1.3.1423] - 2026-12-24
 
 ### fix: giữ tên, tác giả và bìa tự sửa khi lấy lại chi tiết từ nguồn

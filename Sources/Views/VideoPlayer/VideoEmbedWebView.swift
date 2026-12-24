@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 
 /// WebView **hiển thị** cho kế hoạch `.embed` (track `webview` không bắt được link media):
-/// nhúng nguyên trang xem. Không có timeSkip, phụ đề hay lưu giây.
+/// nhúng nguyên trang xem.
 ///
 /// `updateUIView` chạy theo mỗi lần màn cha vẽ lại ⇒ so với nội dung đã nạp trong Coordinator,
 /// chỉ nạp lại khi thật sự đổi trang. Trang chỉ nhận `User-Agent` và `Referer` (hợp đồng extension), lấy từ `EmbedContent`.
@@ -15,6 +15,9 @@ import WebKit
 ///
 /// Tự phát (`autoplays`, chỉ xét lúc nạp trang) và tắt tiếng (`isMuted`, đổi lúc nào cũng được) chạy qua
 /// `VideoEmbedMediaScript`; người dùng bật / tắt tiếng bằng nút của trang ⇒ `onMutedByPage`.
+///
+/// Có `session` (màn xem phim) ⇒ cài thêm `VideoEmbedControlScript`: báo trạng thái phim về phiên, nhận lệnh phát / tua,
+/// và `appControls` thì ẩn giao diện trang. Feed video ngắn không truyền ⇒ trang giữ nguyên.
 struct VideoEmbedWebView: UIViewRepresentable {
     let content: VideoPlaybackSession.EmbedContent
     let pauseRequest: Int
@@ -23,6 +26,10 @@ struct VideoEmbedWebView: UIViewRepresentable {
     let isMuted: Bool
     let autoplays: Bool
     let onMutedByPage: @MainActor (Bool) -> Void
+    var session: VideoPlaybackSession?
+    var appControls = false
+    /// App đang hiện phụ đề của tiện ích ⇒ ẩn lớp phụ đề của trang.
+    var hidesPageCaptions = false
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -47,6 +54,7 @@ struct VideoEmbedWebView: UIViewRepresentable {
         context.coordinator.isMuted = isMuted
         context.coordinator.autoplays = autoplays
         context.coordinator.onMutedByPage = onMutedByPage
+        if let session { context.coordinator.connect(session, webView: webView) }
         context.coordinator.load(content, into: webView)
         return webView
     }
@@ -57,6 +65,7 @@ struct VideoEmbedWebView: UIViewRepresentable {
         context.coordinator.onMutedByPage = onMutedByPage
         context.coordinator.applyMuted(isMuted, to: webView)
         context.coordinator.load(content, into: webView)
+        context.coordinator.applyAppControls(appControls, hidesCaptions: hidesPageCaptions, in: webView)
         if context.coordinator.appliedPauseRequest != pauseRequest {
             context.coordinator.appliedPauseRequest = pauseRequest
             context.coordinator.stopAutoplay(in: webView)
@@ -95,6 +104,46 @@ struct VideoEmbedWebView: UIViewRepresentable {
         /// Host khung chính sau lần nạp đầu (cập nhật tới `didFinish` để chuyển hướng lúc nạp vẫn đi qua).
         private var pinnedHost: String?
         private var isInitialLoadFinished = false
+        private weak var session: VideoPlaybackSession?
+        /// Frame đang giữ phim (theo `VideoEmbedMediaState.frameId`) và lượt báo gần nhất của nó.
+        private var filmFrame: (id: String, info: WKFrameInfo, isAvailable: Bool, reportedAt: TimeInterval)?
+        private var appControls = false
+        private var hidesCaptions = false
+
+        func connect(_ session: VideoPlaybackSession, webView: WKWebView) {
+            self.session = session
+            session.embedControl.connect(self) { [weak self, weak webView] script in
+                guard let self, let webView, let frame = self.filmFrame else { return }
+                webView.evaluateJavaScript(script, in: frame.info, in: .page, completionHandler: nil)
+            }
+        }
+
+        func applyAppControls(_ enabled: Bool, hidesCaptions: Bool, in webView: WKWebView) {
+            guard appControls != enabled || self.hidesCaptions != hidesCaptions else { return }
+            appControls = enabled
+            self.hidesCaptions = hidesCaptions
+            sendAppControls(enabled, to: filmFrame?.info, in: webView)
+        }
+
+        private func sendAppControls(_ enabled: Bool, to frame: WKFrameInfo?, in webView: WKWebView?) {
+            guard let frame, let webView else { return }
+            let script = VideoEmbedControlScript.appControlsCall(enabled, hidesCaptions: hidesCaptions)
+            webView.evaluateJavaScript(script, in: frame, in: .page, completionHandler: nil)
+        }
+
+        /// Mỗi lúc chỉ nghe một frame. Frame khác chỉ được thay khi nó có phim mà frame đang giữ đã hết phim / im quá 3 giây
+        /// (iframe bị gỡ không phải lúc nào cũng kịp báo).
+        private func handleState(_ state: VideoEmbedMediaState, from message: WKScriptMessage) {
+            let now = ProcessInfo.processInfo.systemUptime
+            if let current = filmFrame, current.id != state.frameId {
+                guard state.isAvailable, !current.isAvailable || now - current.reportedAt > 3 else { return }
+                sendAppControls(false, to: current.info, in: message.webView)
+            }
+            let isNewFrame = filmFrame?.id != state.frameId
+            filmFrame = (state.frameId, message.frameInfo, state.isAvailable, now)
+            if isNewFrame, appControls { sendAppControls(true, to: message.frameInfo, in: message.webView) }
+            session?.handleEmbedState(state)
+        }
 
         func load(_ content: VideoPlaybackSession.EmbedContent, into webView: WKWebView) {
             guard loadedContent != content else { return }
@@ -102,6 +151,7 @@ struct VideoEmbedWebView: UIViewRepresentable {
             pinnedHost = nil
             isInitialLoadFinished = false
             frames = []
+            filmFrame = nil
             isAutoplayStopped = false
             installMediaScript(into: webView)
             decision = WebContentPolicy.decision(for: .extensionContent(packageId: extensionPackageId))
@@ -125,6 +175,7 @@ struct VideoEmbedWebView: UIViewRepresentable {
                 muted: isMuted,
                 autoplay: autoplays && !isAutoplayStopped
             )
+            if session != nil { VideoEmbedControlScript.install(into: webView.configuration.userContentController) }
         }
 
         func applyMuted(_ muted: Bool, to webView: WKWebView) {
@@ -149,6 +200,10 @@ struct VideoEmbedWebView: UIViewRepresentable {
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            if let body = message.body as? [String: Any] {
+                if let state = VideoEmbedMediaState(message: body) { handleState(state, from: message) }
+                return
+            }
             guard let event = message.body as? String else { return }
             switch event {
             case "ready":
@@ -167,6 +222,13 @@ struct VideoEmbedWebView: UIViewRepresentable {
 
         func reset() {
             frames = []
+            filmFrame = nil
+            if let session {
+                self.session = nil
+                let owner = ObjectIdentifier(self)
+                // WebView bị gỡ giữa lượt vẽ của SwiftUI ⇒ ghi trạng thái phiên sau lượt đó.
+                Task { @MainActor in session.embedPageDidClose(owner) }
+            }
             onMutedByPage = nil
             loadedContent = nil
             pinnedHost = nil
