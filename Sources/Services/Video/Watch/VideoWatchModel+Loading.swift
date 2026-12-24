@@ -133,9 +133,13 @@ extension VideoWatchModel {
     }
 
     private func apply(detail result: NovelDetailResult) {
-        if !result.name.isEmpty { title = result.name }
-        if !result.author.isEmpty { author = result.author }
-        if !result.cover.isEmpty { coverUrl = result.cover }
+        // Tên / tác giả / bìa người dùng tự sửa ở "Chi tiết sách" giữ nguyên.
+        let info = BookInfoEditStore.shared.resolve(
+            bookId: bookId, title: result.name, author: result.author, coverUrl: result.cover
+        )
+        if !info.title.isEmpty { title = info.title }
+        if !info.author.isEmpty { author = info.author }
+        if !info.coverUrl.isEmpty { coverUrl = info.coverUrl }
         desc = result.description.cleanHTML()
         detail = result.detail
         genres = result.genres

@@ -50,6 +50,8 @@ extension BookStorageManager {
         LocalNameFilterBookBlocklistStore.shared.remove(bookId: bookId)
         // Giọng riêng của TTS (UserDefaults). Đang áp truyện này thì lần rời truyện chỉ trả khoá chung, không tạo lại.
         TTSBookVoiceStore.shared.remove(bookId: bookId)
+        // Tên / tác giả / bìa tự sửa (UserDefaults).
+        BookInfoEditStore.shared.remove(bookId: bookId)
         await MainActor.run {
             BookAnnotationRepository.shared.invalidate(bookId: bookId)
             // Thứ tự tự xếp của nhóm ghim trên Kệ (UserDefaults, ghi trên main).

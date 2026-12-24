@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1423] - 2026-12-24
+
+### fix: giữ tên, tác giả và bìa tự sửa khi lấy lại chi tiết từ nguồn
+
+- Anh Bửu: "Giữ bản tự sửa". Trước đây mở hoặc kéo làm mới màn Chi tiết của truyện có nguồn thì tên, tác giả, URL bìa tự sửa bị thay bằng bản của nguồn.
+- `BookInfoEditStore` (mới) nhớ từng trường đã sửa ở popup "Chi tiết sách" theo truyện; mọi chỗ chép thông tin từ nguồn vào `Book`, bản nhớ chi tiết và màn Chi tiết / xem phim đều giữ trường đó. Trường chưa sửa, giới thiệu và mục lục vẫn cập nhật theo nguồn.
+- Đổi nguồn: tên và tác giả tự sửa đi theo sang nguồn mới, bìa lấy của nguồn mới. Xoá truyện thì xoá luôn; bản sao lưu cài đặt có kèm.
+- Truyện đã sửa từ bản cũ chưa có dấu này: phải sửa lại một lần. Bản Android chưa đổi. Chưa thử trên iPhone.
+
 ## [1.3.1422] - 2026-12-24
 
 ### feat: popup Chi tiết sách ở Kệ, màn đọc và màn chi tiết

@@ -293,9 +293,7 @@ extension BookDetailView {
         do {
             let detailResult = try await detailTask
             await MainActor.run {
-                self.title = detailResult.name
-                self.author = detailResult.author
-                self.coverUrl = detailResult.cover
+                let info = self.applySourceInfo(detailResult)
                 self.desc = detailResult.description.cleanHTML()
                 self.detail = detailResult.detail
                 self.genres = detailResult.genres
@@ -307,9 +305,9 @@ extension BookDetailView {
                     let savedDesc = detailResult.detail.isEmpty ? detailResult.description.cleanHTML() : "\(detailResult.description.cleanHTML())\n\n---\n\(self.cleanDetailText(detailResult.detail))"
                     // Kéo refresh mà nguồn không đổi gì là trường hợp phổ biến nhất; khi đó bỏ hẳn transaction
                     // SwiftData (`updateBookMetadata` luôn `save()` ⇒ một fsync + một vòng invalidate `@Query`).
-                    let isMetadataUnchanged = book.title == detailResult.name
-                        && book.author == detailResult.author
-                        && book.coverUrl == detailResult.cover
+                    let isMetadataUnchanged = book.title == info.title
+                        && book.author == info.author
+                        && book.coverUrl == info.coverUrl
                         && book.desc == savedDesc
                         && (detailResult.host.isEmpty || (book.host ?? "") == detailResult.host)
                     if !isMetadataUnchanged {

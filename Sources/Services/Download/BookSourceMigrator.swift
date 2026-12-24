@@ -70,6 +70,8 @@ public actor BookSourceMigrator {
         LocalNameFilterBookBlocklistStore.shared.copy(from: oldBookId, to: newBookId)
         // Giọng riêng của TTS (trình đọc + giọng + tốc độ): truyện đích đã có bản riêng thì giữ.
         TTSBookVoiceStore.shared.copy(from: oldBookId, to: newBookId)
+        // Tên + tác giả người dùng tự sửa: trường truyện đích đã sửa thì giữ.
+        BookInfoEditStore.shared.copy(from: oldBookId, to: newBookId)
 
         let oldOverride = TranslationConfigStore.shared.getBookOverride(bookId: oldBookId)
         if oldOverride != .inherited, TranslationConfigStore.shared.getBookOverride(bookId: newBookId) == .inherited {
@@ -118,6 +120,7 @@ public actor BookSourceMigrator {
         LocalNameFilterBookAffixStore.prefixes.remove(bookId: bookId)
         LocalNameFilterBookBlocklistStore.shared.remove(bookId: bookId)
         TTSBookVoiceStore.shared.remove(bookId: bookId)
+        BookInfoEditStore.shared.remove(bookId: bookId)
         if TranslationConfigStore.shared.getBookOverride(bookId: bookId) != .inherited {
             TranslationConfigStore.shared.setBookOverride(bookId: bookId, mode: .inherited)
         }

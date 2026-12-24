@@ -736,9 +736,7 @@ struct BookDetailView: View {
                     let detailResult = try await BookDetailLoader.shared.fetchDetail(snapshot: snapshot, url: initialDetailUrl, host: resolvedHost, context: context)
 
                     await MainActor.run {
-                        self.title = detailResult.name
-                        self.author = detailResult.author
-                        self.coverUrl = detailResult.cover
+                        self.applySourceInfo(detailResult)
                         self.desc = detailResult.description.cleanHTML()
                         self.detail = detailResult.detail
                         self.genres = detailResult.genres

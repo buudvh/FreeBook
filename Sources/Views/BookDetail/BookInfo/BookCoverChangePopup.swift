@@ -183,7 +183,9 @@ struct BookCoverChangePopup: View {
                         let command = EditBookInfoCommand(
                             bookId: bookId, title: book.title, author: book.author, coverUrl: newURL
                         )
-                        try BookTransactionCoordinator.shared.updateBookInfo(command: command, in: modelContext).get()
+                        try BookTransactionCoordinator.shared.updateBookInfo(
+                            command: command, recordsUserEdit: true, in: modelContext
+                        ).get()
                     }
                 }
                 BookCoverRevisionStore.shared.bump(bookId: bookId)

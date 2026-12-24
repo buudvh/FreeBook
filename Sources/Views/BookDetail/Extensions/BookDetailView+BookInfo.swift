@@ -22,6 +22,18 @@ extension BookDetailView {
         )
     }
 
+    /// Chi tiết vừa tải từ nguồn ⇒ tên / tác giả / bìa của màn; trường người dùng tự sửa giữ nguyên. Trả bộ đã dùng.
+    @discardableResult
+    func applySourceInfo(_ detail: NovelDetailResult) -> BookInfoEditStore.Info {
+        let info = BookInfoEditStore.shared.resolve(
+            bookId: localBook?.bookId ?? actualBookId, title: detail.name, author: detail.author, coverUrl: detail.cover
+        )
+        title = info.title
+        author = info.author
+        coverUrl = info.coverUrl
+        return info
+    }
+
     /// Màn giữ bản chép tên / tác giả / bìa trong `@State` ⇒ chép lại từ `Book` sau khi popup đóng.
     func syncEditedBookInfo() {
         guard let book = localBook else { return }

@@ -112,9 +112,7 @@ actor ChapterPersistenceStore {
             context.insert(book)
         }
 
-        book.title = snapshot.title
-        book.author = snapshot.author
-        book.coverUrl = snapshot.coverUrl
+        applySourceInfo(title: snapshot.title, author: snapshot.author, coverUrl: snapshot.coverUrl, to: book)
         book.desc = snapshot.desc
         book.detailUrl = snapshot.detailUrl
         book.sourceName = snapshot.sourceName
@@ -456,10 +454,16 @@ actor ChapterPersistenceStore {
         }
     }
 
+    /// Tên / tác giả / bìa từ nguồn — trường người dùng tự sửa thì giữ (`BookInfoEditStore`).
+    private func applySourceInfo(title: String, author: String, coverUrl: String, to book: Book) {
+        let info = BookInfoEditStore.shared.resolve(bookId: book.bookId, title: title, author: author, coverUrl: coverUrl)
+        book.title = info.title
+        book.author = info.author
+        book.coverUrl = info.coverUrl
+    }
+
     private func applyMetadata(from snapshot: TOCBookCreateSnapshot, to book: Book) {
-        book.title = snapshot.title
-        book.author = snapshot.author
-        book.coverUrl = snapshot.coverUrl
+        applySourceInfo(title: snapshot.title, author: snapshot.author, coverUrl: snapshot.coverUrl, to: book)
         book.desc = snapshot.desc
         book.detailUrl = snapshot.detailUrl
         book.sourceName = snapshot.sourceName
@@ -621,9 +625,7 @@ actor ChapterPersistenceStore {
         }
 
         if let snapshot {
-            book.title = snapshot.title
-            book.author = snapshot.author
-            book.coverUrl = snapshot.coverUrl
+            applySourceInfo(title: snapshot.title, author: snapshot.author, coverUrl: snapshot.coverUrl, to: book)
             book.desc = snapshot.desc
             book.detailUrl = snapshot.detailUrl
             book.sourceName = snapshot.sourceName

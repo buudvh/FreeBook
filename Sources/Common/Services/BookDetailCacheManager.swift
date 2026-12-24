@@ -33,10 +33,15 @@ public final class BookDetailCacheManager {
         }
     }
     
+    /// Trường người dùng tự sửa thay cho giá trị của nguồn (`BookInfoEditStore`) ⇒ nơi đọc bản nhớ không thấy lại tên cũ.
     public func setCache(for bookId: String, entry: BookDetailCacheEntry) {
+        let info = BookInfoEditStore.shared.resolve(
+            bookId: bookId, title: entry.title, author: entry.author, coverUrl: entry.coverUrl
+        )
         queue.async(flags: .barrier) {
             self.cache[bookId] = entry
         }
+        updateInfo(for: bookId, title: info.title, author: info.author, coverUrl: info.coverUrl)
     }
     
     /// Người dùng vừa sửa tên / tác giả / bìa ⇒ thay ba trường đó trong bản nhớ (nếu có), giữ nguyên hạn dùng.

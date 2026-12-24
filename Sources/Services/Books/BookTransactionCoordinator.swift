@@ -80,9 +80,11 @@ public final class BookTransactionCoordinator {
         guard let book = try? context.fetch(descriptor).first else {
             return .failure(BookTransactionError.bookNotFound(bookId))
         }
-        book.title = title
-        book.author = author
-        book.coverUrl = coverUrl
+        // Trường người dùng tự sửa ở "Chi tiết sách" không theo nguồn.
+        let info = BookInfoEditStore.shared.resolve(bookId: bookId, title: title, author: author, coverUrl: coverUrl)
+        book.title = info.title
+        book.author = info.author
+        book.coverUrl = info.coverUrl
         book.desc = desc
         // `detail` không trả host là chuyện thường (hợp đồng extension không có trường này) — `""` không được xoá
         // host đã lưu: các fallback `chapter host → book host → source` sau đó sẽ không bao giờ chạy tới.
@@ -97,14 +99,22 @@ public final class BookTransactionCoordinator {
 
     /// Người dùng tự sửa thông tin truyện. Tính lại luôn `titleTrans`/`authorTrans` theo đúng công thức
     /// `BookTitleTranslationMigrator.searchTranslations` (phồn → giản của truyện rồi dịch), vì tìm trên kệ đọc hai field đó.
+    /// `recordsUserEdit`: ghi trường vừa đổi vào `BookInfoEditStore` để nguồn không đè lại (khôi phục sao lưu thì không ghi).
     @discardableResult
-    public func updateBookInfo(command: EditBookInfoCommand, in context: ModelContext) -> Result<Void, Error> {
+    public func updateBookInfo(
+        command: EditBookInfoCommand, recordsUserEdit: Bool = false, in context: ModelContext
+    ) -> Result<Void, Error> {
         let bookId = command.bookId
         var descriptor = FetchDescriptor<Book>(predicate: #Predicate { $0.bookId == bookId })
         descriptor.fetchLimit = 1
         guard let book = try? context.fetch(descriptor).first else {
             return .failure(BookTransactionError.bookNotFound(bookId))
         }
+        let edits = BookInfoEditStore.Edits(
+            title: book.title == command.title ? nil : command.title,
+            author: book.author == command.author ? nil : command.author,
+            coverUrl: book.coverUrl == command.coverUrl ? nil : command.coverUrl
+        )
         book.title = command.title
         book.author = command.author
         book.coverUrl = command.coverUrl
@@ -115,6 +125,7 @@ public final class BookTransactionCoordinator {
         book.authorTrans = search.author
         do {
             try context.save()
+            if recordsUserEdit { BookInfoEditStore.shared.record(edits, bookId: bookId) }
             // Màn Chi tiết ưu tiên bản nhớ 5 phút hơn `Book` ⇒ không sửa cùng lúc là mở lại thấy tên cũ.
             BookDetailCacheManager.shared.updateInfo(
                 for: bookId, title: command.title, author: command.author, coverUrl: command.coverUrl

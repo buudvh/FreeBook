@@ -35,7 +35,7 @@ extension BookInfoSheet {
             author: authorInput.trimmingCharacters(in: .whitespacesAndNewlines),
             coverUrl: book.coverUrl
         )
-        switch BookTransactionCoordinator.shared.updateBookInfo(command: command, in: modelContext) {
+        switch BookTransactionCoordinator.shared.updateBookInfo(command: command, recordsUserEdit: true, in: modelContext) {
         case .success:
             errorMessage = ""
             isEditing = false

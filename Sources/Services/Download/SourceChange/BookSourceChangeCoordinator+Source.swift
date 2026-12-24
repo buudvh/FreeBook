@@ -61,10 +61,12 @@ extension BookSourceChangeCoordinator {
         let initialChapterIndex = min(request.oldChapterIndex, max(0, tocChapters.count - 1))
         let initialChapterTitle = tocChapters.isEmpty ? "" : tocChapters[initialChapterIndex].name
 
+        // Tên + tác giả người dùng tự sửa đi theo truyện sang nguồn mới (bản ghi được chép ở `copyBookScopedSettings`).
+        let userEdits = BookInfoEditStore.shared.edits(bookId: request.oldBookId)
         let createSnapshot = TOCBookCreateSnapshot(
             bookId: newBookId,
-            title: detailResult.name,
-            author: detailResult.author,
+            title: userEdits.title ?? detailResult.name,
+            author: userEdits.author ?? detailResult.author,
             coverUrl: detailResult.cover,
             desc: savedDesc,
             detailUrl: result.link,
