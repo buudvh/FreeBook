@@ -4,7 +4,7 @@ R=$PWD; B=$R/Scripts/ci/donglao_bench; W=$R/build/dlb; mkdir -p $W; cd $W
 H=https://huggingface.co/raikiri1498/TangCongCacData/resolve
 if [ "$1" = coreml ]; then
   for f in decoder_f8.onnx golden.bin decoder.weights; do curl -sSfL -O $H/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/coreml/$f & done
-  python3 -m venv v; v/bin/pip install -q onnxruntime==1.24.2 numpy; wait
+  python3 -m venv v; v/bin/pip install -q onnxruntime==1.24.2 numpy onnx; wait
   v/bin/python $B/cml.py
 else
   curl -sSfL -o allq8.gguf $H/1620c998dc08751fe16b1f02a2b87a34d10feca7/tts/donglao/student-allq8.gguf &

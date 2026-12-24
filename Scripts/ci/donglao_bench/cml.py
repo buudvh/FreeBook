@@ -8,8 +8,10 @@ def vi(n):
         b=n&127;n>>=7;o+=bytes([b|(128 if n else 0)])
         if not n:return o
 def ld(f,b): return vi(f<<3|2)+vi(len(b))+b
+import onnx
+EMB=onnx.load('decoder_f8.onnx').SerializeToString()
 def mk(dirn,key=None):
-    os.makedirs(dirn,exist_ok=True); shutil.copy('decoder.weights',dirn); b=open('decoder_f8.onnx','rb').read()
+    os.makedirs(dirn,exist_ok=True); b=EMB
     if key: b+=ld(14,ld(1,b'COREML_CACHE_KEY')+ld(2,key))
     open(dirn+'/decoder_f8.onnx','wb').write(b); return dirn+'/decoder_f8.onnx'
 def sess(path,cache,cpu=False,log=None):
