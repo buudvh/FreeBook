@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1425",
+          "buildVersion": "1547",
+          "date": "2026-12-24T10:23:07Z",
+          "localizedDescription": "- fix: chỉ đổi bìa được khi đang bấm sửa ở Chi tiết sách",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1547/TangCongCac-1.3.1425-1547.ipa",
+          "size": 33201862,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1424",
           "buildVersion": "1546",
           "date": "2026-12-24T06:34:14Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1543/TangCongCac-1.3.1421-1543.ipa",
           "size": 33090270,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1420",
-          "buildVersion": "1542",
-          "date": "2026-12-24T03:32:12Z",
-          "localizedDescription": "- fix: phim nhúng trang theo cài đặt tự phát và tắt tiếng khi mở phim",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1542/TangCongCac-1.3.1420-1542.ipa",
-          "size": 33072669,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1424",
-      "versionDate": "2026-12-24T06:34:14Z",
-      "versionDescription": "- feat: nút của app cho phim nhúng trang",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1546/TangCongCac-1.3.1424-1546.ipa",
-      "size": 33201072,
+      "version": "1.3.1425",
+      "versionDate": "2026-12-24T10:23:07Z",
+      "versionDescription": "- fix: chỉ đổi bìa được khi đang bấm sửa ở Chi tiết sách",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1547/TangCongCac-1.3.1425-1547.ipa",
+      "size": 33201862,
       "appPermissions": {}
     }
   ],
