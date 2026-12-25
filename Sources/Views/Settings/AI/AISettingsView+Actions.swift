@@ -4,7 +4,6 @@ import SwiftUI
 extension AISettingsView {
     internal func selectProfile(_ id: String) {
         config.activeProfileId = id
-        modelsText = config.activeProfile.availableModels.joined(separator: "\n")
         apiKeysText = config.activeProfile.allEffectiveApiKeys().joined(separator: "\n")
         testResultMessage = nil
         saveConfigSilently()
@@ -24,23 +23,10 @@ extension AISettingsView {
         config.deleteProfile(id: idToDelete)
         // Xoá profile Chế độ AI thì xoá luôn các tài khoản Google của nó (1.3.616) — không để lại tài khoản mồ côi.
         GoogleAccountStore.deleteAll(profileId: idToDelete)
-        modelsText = config.activeProfile.availableModels.joined(separator: "\n")
         apiKeysText = config.activeProfile.allEffectiveApiKeys().joined(separator: "\n")
         testResultMessage = nil
         saveConfigSilently()
         refreshGoogleAccountCount()
-    }
-
-    internal func syncModelsFromText(_ text: String) {
-        let lines = text.components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        var p = config.activeProfile
-        p.availableModels = lines
-        if !lines.isEmpty && !lines.contains(p.selectedModel) {
-            p.selectedModel = lines.first ?? ""
-        }
-        config.updateActiveProfile(p)
     }
 
     internal func syncApiKeysFromText(_ text: String) {
@@ -54,62 +40,8 @@ extension AISettingsView {
     }
 
     internal func saveConfigSilently() {
-        syncModelsFromText(modelsText)
         syncApiKeysFromText(apiKeysText)
         AISettingsStore.shared.saveConfiguration(config)
-    }
-
-    internal func fetchModelsFromAPI() {
-        // Chế độ AI của Google / ChatGPT Web không có danh sách model (khối model đã ẩn) — không rơi sang nhánh OpenAI.
-        guard !config.activeProfile.hasFixedWebModel else { return }
-        isFetchingModels = true
-        testResultMessage = nil
-        saveConfigSilently()
-        let currentProfile = config.activeProfile
-        Task {
-            do {
-                let fetched: [String]
-                if currentProfile.isGeminiWeb {
-                    fetched = try await GeminiWebClient.shared.fetchAvailableModels()
-                } else if currentProfile.apiFormat == "anthropic" {
-                    fetched = try await AnthropicClient.shared.fetchAvailableModels(
-                        baseURL: currentProfile.baseURL,
-                        apiKey: currentProfile.apiKey,
-                        apiKeys: currentProfile.allEffectiveApiKeys(),
-                        authHeader: currentProfile.anthropicAuthHeader
-                    )
-                } else {
-                    fetched = try await OpenAIClient.shared.fetchAvailableModels(
-                        baseURL: currentProfile.baseURL,
-                        apiKey: currentProfile.apiKey,
-                        apiKeys: currentProfile.allEffectiveApiKeys()
-                    )
-                }
-                await MainActor.run {
-                    isFetchingModels = false
-                    if !fetched.isEmpty {
-                        var p = config.activeProfile
-                        p.availableModels = fetched
-                        if !fetched.contains(p.selectedModel) {
-                            p.selectedModel = fetched.first ?? p.selectedModel
-                        }
-                        config.updateActiveProfile(p)
-                        modelsText = fetched.joined(separator: "\n")
-                        testResultMessage = "Đã tải thành công \(fetched.count) models từ API!"
-                        isTestSuccess = true
-                    } else {
-                        testResultMessage = "API không trả về model nào."
-                        isTestSuccess = false
-                    }
-                }
-            } catch {
-                await MainActor.run {
-                    isFetchingModels = false
-                    testResultMessage = "Lỗi load models: \(error.localizedDescription)"
-                    isTestSuccess = false
-                }
-            }
-        }
     }
 
     internal func testConnection() {

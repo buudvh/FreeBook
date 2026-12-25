@@ -4,14 +4,15 @@ import Foundation
 public actor OpenAIClient {
     public static let shared = OpenAIClient()
 
-    private let session: URLSession
+    /// `+Streaming` dùng chung nên không `private`.
+    let session: URLSession
 
     public init(session: URLSession = .shared) {
         self.session = session
     }
 
     /// Làm sạch token: loại bỏ khoảng trắng, dấu nháy kép/đơn, và tiền tố 'Bearer ' nếu có.
-    private func cleanToken(_ apiKey: String) -> String {
+    func cleanToken(_ apiKey: String) -> String {
         var token = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         if token.lowercased().hasPrefix("bearer ") {
             token = String(token.dropFirst(7)).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -103,101 +104,6 @@ public actor OpenAIClient {
         }
 
         throw lastError ?? NSError(domain: "OpenAIClient", code: -1, userInfo: [NSLocalizedDescriptionKey: "Toàn bộ API Key đều thất bại."])
-    }
-
-    /// Gửi tin nhắn và nhận phản hồi dạng Streaming SSE thời gian thực, tự động đổi key khi lỗi.
-    public func sendChatStreaming(
-        config: AIConfiguration,
-        messages: [OpenAIChatRequest.Message]
-    ) -> AsyncThrowingStream<String, Error> {
-        return AsyncThrowingStream { continuation in
-            Task {
-                let cleanBase = config.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-                var endpointStr = cleanBase
-                if !endpointStr.hasSuffix("/chat/completions") {
-                    endpointStr = endpointStr.hasSuffix("/") ? "\(endpointStr)chat/completions" : "\(endpointStr)/chat/completions"
-                }
-
-                guard let url = URL(string: endpointStr) else {
-                    continuation.finish(throwing: URLError(.badURL))
-                    return
-                }
-
-                let keys = config.activeProfile.allEffectiveApiKeys()
-                let candidateKeys = keys.isEmpty ? [config.apiKey] : keys
-
-                var lastError: Error?
-                for (index, currentKey) in candidateKeys.enumerated() {
-                    do {
-                        var request = URLRequest(url: url)
-                        request.httpMethod = "POST"
-                        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-                        request.timeoutInterval = 60
-                        let token = cleanToken(currentKey)
-                        if !token.isEmpty {
-                            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-                        }
-
-                        let payload = OpenAIChatRequest(
-                            model: config.selectedModel,
-                            messages: messages,
-                            temperature: config.temperature,
-                            stream: true
-                        )
-                        request.httpBody = try JSONEncoder().encode(payload)
-
-                        let (bytes, response) = try await session.bytes(for: request)
-                        guard let httpResponse = response as? HTTPURLResponse, (200...299).contains(httpResponse.statusCode) else {
-                            let status = (response as? HTTPURLResponse)?.statusCode ?? -1
-                            var errorBody = ""
-                            for try await line in bytes.lines {
-                                errorBody += line
-                                if errorBody.count > 1000 { break }
-                            }
-                            let err = NSError(domain: "OpenAIClient", code: status, userInfo: [NSLocalizedDescriptionKey: "Lỗi API HTTP \(status) (\(errorBody))"])
-
-                            if (status == 401 || status == 403 || status == 429) && index < candidateKeys.count - 1 {
-                                AppLogger.shared.log("⚠️ OpenAI Streaming Key [\(index + 1)/\(candidateKeys.count)] lỗi HTTP \(status). Chuyển sang key kế tiếp...")
-                                lastError = err
-                                continue
-                            }
-                            continuation.finish(throwing: err)
-                            return
-                        }
-
-                        for try await line in bytes.lines {
-                            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-                            guard trimmed.hasPrefix("data:") else { continue }
-                            let dataContent = trimmed.dropFirst(5).trimmingCharacters(in: .whitespacesAndNewlines)
-                            if dataContent == "[DONE]" {
-                                break
-                            }
-                            guard let chunkData = dataContent.data(using: .utf8),
-                                  let json = try? JSONSerialization.jsonObject(with: chunkData) as? [String: Any],
-                                  let choices = json["choices"] as? [[String: Any]],
-                                  let firstChoice = choices.first,
-                                  let delta = firstChoice["delta"] as? [String: Any],
-                                  let text = delta["content"] as? String, !text.isEmpty else {
-                                continue
-                            }
-                            continuation.yield(text)
-                        }
-                        continuation.finish()
-                        return
-                    } catch {
-                        lastError = error
-                        if index < candidateKeys.count - 1 {
-                            AppLogger.shared.log("⚠️ OpenAI Streaming Key [\(index + 1)/\(candidateKeys.count)] thất bại: \(error.localizedDescription). Thử key tiếp...")
-                            continue
-                        }
-                        continuation.finish(throwing: error)
-                        return
-                    }
-                }
-                continuation.finish(throwing: lastError ?? NSError(domain: "OpenAIClient", code: -1, userInfo: [NSLocalizedDescriptionKey: "Toàn bộ API Key đều thất bại."]))
-            }
-        }
     }
 
     /// Gửi tin nhắn một lần (Non-streaming), hỗ trợ Function / Tool Calling và tự động đổi key khi lỗi.

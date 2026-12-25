@@ -11,12 +11,15 @@ public actor AnthropicClient {
     /// `AnthropicClient+TemperatureFallback` đọc / ghi.
     var temperatureRejectedModels: Set<String> = []
 
+    /// Trần độ dài câu trả lời của model có trần thấp hơn `streamingMaxTokens`, học được khi bị từ chối trong phiên app này.
+    var outputLimits: [String: Int] = [:]
+
     public init(session: URLSession = .shared) {
         self.session = session
     }
 
     /// Làm sạch token: loại bỏ khoảng trắng, dấu nháy kép/đơn, và tiền tố 'Bearer ' nếu có.
-    private func cleanToken(_ apiKey: String) -> String {
+    func cleanToken(_ apiKey: String) -> String {
         var token = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         if token.lowercased().hasPrefix("bearer ") {
             token = String(token.dropFirst(7)).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -28,7 +31,7 @@ public actor AnthropicClient {
     }
 
     /// Áp dụng Header xác thực theo tuỳ chọn (x-api-key hoặc Authorization: Bearer).
-    private func applyAuthHeaders(to request: inout URLRequest, apiKey: String, authHeader: String) {
+    func applyAuthHeaders(to request: inout URLRequest, apiKey: String, authHeader: String) {
         let token = cleanToken(apiKey)
         guard !token.isEmpty else { return }
         if authHeader == "bearer" {
@@ -39,7 +42,7 @@ public actor AnthropicClient {
     }
 
     /// Chuẩn hoá đường dẫn endpoint cho Anthropic API: không tự thêm /v1, người dùng tự cấu hình version trong base URL.
-    private func resolveEndpoint(baseURL: String, path: String) -> URL? {
+    func resolveEndpoint(baseURL: String, path: String) -> URL? {
         var cleanBase = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         while cleanBase.hasSuffix("/") {
             cleanBase = String(cleanBase.dropLast())
@@ -126,132 +129,6 @@ public actor AnthropicClient {
         throw lastError ?? NSError(domain: "AnthropicClient", code: -1, userInfo: [NSLocalizedDescriptionKey: "Toàn bộ API Key đều thất bại."])
     }
 
-    /// Chuyển đổi và chuẩn hoá mảng OpenAIChatRequest.Message thành format hợp lệ của Anthropic Messages API.
-    private func prepareAnthropicPayload(
-        messages: [OpenAIChatRequest.Message],
-        model: String,
-        temperature: Double?,
-        stream: Bool
-    ) -> AnthropicMessageRequest {
-        var systemChunks: [String] = []
-        var anthropicMessages: [AnthropicMessageRequest.Message] = []
-
-        for msg in messages {
-            let text = msg.content?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if msg.role == "system" {
-                if !text.isEmpty {
-                    systemChunks.append(text)
-                }
-            } else {
-                let role = (msg.role == "assistant") ? "assistant" : "user"
-                if !text.isEmpty {
-                    // Anthropic yêu cầu role luân phiên xen kẽ: nếu role trùng với message trước đó thì gộp nội dung
-                    if let last = anthropicMessages.last, last.role == role {
-                        let merged = last.content + "\n\n" + text
-                        anthropicMessages[anthropicMessages.count - 1] = AnthropicMessageRequest.Message(role: role, content: merged)
-                    } else {
-                        anthropicMessages.append(AnthropicMessageRequest.Message(role: role, content: text))
-                    }
-                }
-            }
-        }
-
-        // Nếu message đầu tiên là assistant, chèn placeholder user ở đầu để hợp lệ với schema Anthropic
-        if let first = anthropicMessages.first, first.role != "user" {
-            anthropicMessages.insert(AnthropicMessageRequest.Message(role: "user", content: "Tiếp tục."), at: 0)
-        }
-
-        let systemPrompt = systemChunks.isEmpty ? nil : systemChunks.joined(separator: "\n\n")
-
-        return AnthropicMessageRequest(
-            model: model,
-            system: systemPrompt,
-            messages: anthropicMessages,
-            max_tokens: 4096,
-            temperature: temperature,
-            stream: stream
-        )
-    }
-
-    /// Gửi tin nhắn và nhận phản hồi dạng Streaming SSE thời gian thực từ Anthropic API, tự động đổi key khi lỗi.
-    public func sendChatStreaming(
-        config: AIConfiguration,
-        messages: [OpenAIChatRequest.Message]
-    ) -> AsyncThrowingStream<String, Error> {
-        return AsyncThrowingStream { continuation in
-            Task {
-                guard let url = resolveEndpoint(baseURL: config.baseURL, path: "messages") else {
-                    continuation.finish(throwing: URLError(.badURL))
-                    return
-                }
-
-                let keys = config.activeProfile.allEffectiveApiKeys()
-                let candidateKeys = keys.isEmpty ? [config.apiKey] : keys
-
-                var lastError: Error?
-                for (index, currentKey) in candidateKeys.enumerated() {
-                    do {
-                        var request = URLRequest(url: url)
-                        request.httpMethod = "POST"
-                        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-                        request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
-                        request.timeoutInterval = 60
-                        applyAuthHeaders(to: &request, apiKey: currentKey, authHeader: config.activeProfile.anthropicAuthHeader)
-
-                        let payload = prepareAnthropicPayload(
-                            messages: messages,
-                            model: config.selectedModel,
-                            temperature: temperatureToSend(for: config),
-                            stream: true
-                        )
-                        request.httpBody = try JSONEncoder().encode(payload)
-
-                        let bytes: URLSession.AsyncBytes
-                        switch try await openMessagesStream(request: request, payload: payload) {
-                        case .opened(let opened):
-                            bytes = opened
-                        case .failed(let status, let errorBody):
-                            let detail = errorBody.isEmpty ? "HTTP \(status)" : "HTTP \(status): \(errorBody)"
-                            let err = NSError(domain: "AnthropicClient", code: status, userInfo: [NSLocalizedDescriptionKey: "Lỗi Anthropic API (\(detail))"])
-
-                            if (status == 401 || status == 403 || status == 429) && index < candidateKeys.count - 1 {
-                                AppLogger.shared.log("⚠️ Anthropic Streaming Key [\(index + 1)/\(candidateKeys.count)] lỗi HTTP \(status). Chuyển sang key kế tiếp...")
-                                lastError = err
-                                continue
-                            }
-                            continuation.finish(throwing: err)
-                            return
-                        }
-
-                        for try await line in bytes.lines {
-                            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
-                            guard trimmed.hasPrefix("data:") else { continue }
-                            let dataContent = trimmed.dropFirst(5).trimmingCharacters(in: .whitespacesAndNewlines)
-                            guard let chunkData = dataContent.data(using: .utf8),
-                                  let deltaObj = try? JSONDecoder().decode(AnthropicStreamDelta.self, from: chunkData),
-                                  let text = deltaObj.delta?.text, !text.isEmpty else {
-                                continue
-                            }
-                            continuation.yield(text)
-                        }
-                        continuation.finish()
-                        return
-                    } catch {
-                        lastError = error
-                        if index < candidateKeys.count - 1 {
-                            AppLogger.shared.log("⚠️ Anthropic Streaming Key [\(index + 1)/\(candidateKeys.count)] thất bại: \(error.localizedDescription). Thử key tiếp...")
-                            continue
-                        }
-                        continuation.finish(throwing: error)
-                        return
-                    }
-                }
-                continuation.finish(throwing: lastError ?? NSError(domain: "AnthropicClient", code: -1, userInfo: [NSLocalizedDescriptionKey: "Toàn bộ API Key đều thất bại."]))
-            }
-        }
-    }
-
     /// Gửi tin nhắn một lần (Non-streaming), tự động đổi sang key tiếp theo nếu gặp lỗi 401/403/429.
     public func sendChat(
         config: AIConfiguration,
@@ -276,6 +153,7 @@ public actor AnthropicClient {
             let payload = prepareAnthropicPayload(
                 messages: messages,
                 model: config.selectedModel,
+                maxTokens: 4096,
                 temperature: temperatureToSend(for: config),
                 stream: false
             )

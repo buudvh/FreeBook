@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1426] - 2026-12-25
+
+### feat: xếp và xoá model của provider AI, giữ câu trả lời bị cắt
+
+- Anh Bửu: "phần model trong provider sửa lại để dễ xoá, thay đổi vị trí model". Mockup đã duyệt: https://claude.ai/artifact/U9viMyBdByhESrX6iEvsWL.
+- "Sửa profile" có trang "Danh sách model": chạm tên để chọn, thùng rác để xoá, kéo ba gạch để đổi chỗ, chọn nhiều để xoá một lượt, xoá nhầm thì hoàn tác. Menu chọn model trong khung chat xếp theo thứ tự này. Sheet thêm provider dùng cùng các hàng.
+- "Load từ API" mở bảng tick chọn, model mới thêm vào cuối; không còn ghi đè danh sách nên thứ tự và model đã xoá được giữ. Provider mới không còn ghi sẵn tên model cũ.
+- Đoạn chat cũ có model đã bị xoá thì tự chuyển sang model đang chọn và báo ở đầu khung chat.
+- Câu trả lời bị cắt vì giới hạn độ dài có nút "Viết tiếp"; đứt mạng giữa chừng thì giữ phần đã nhận, có nút "Trả lời lại", không còn bị lặp chữ. Claude trả lời dài hơn trước (giới hạn 4096 lên 32000 token).
+- Chưa thử trên iPhone.
+
 ## [1.3.1425] - 2026-12-24
 
 ### fix: chỉ đổi bìa được khi đang bấm sửa ở Chi tiết sách

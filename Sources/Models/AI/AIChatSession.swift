@@ -21,7 +21,7 @@ public struct AIChatSession: Identifiable, Codable, Sendable, Equatable {
         updatedAt: Date = Date(),
         messages: [AIChatMessage] = [],
         mode: AIHarnessMode = .bypass,
-        model: String = "gemini-2.0-flash",
+        model: String = "",
         providerProfileId: String? = nil,
         contextSummary: String? = nil
     ) {

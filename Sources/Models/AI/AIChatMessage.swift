@@ -10,6 +10,14 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
         case tool
     }
 
+    /// Câu trả lời không trọn vẹn — hiện dòng báo kèm nút dưới tin.
+    public enum Notice: String, Codable, Sendable {
+        /// Bị cắt vì chạm giới hạn độ dài ⇒ nút "Viết tiếp".
+        case truncated
+        /// Đứt mạng / lỗi giữa chừng, phần đã nhận giữ nguyên ⇒ nút "Trả lời lại".
+        case interrupted
+    }
+
     public let id: UUID
     public let role: Role
     public var content: String
@@ -21,6 +29,8 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
     /// ngang, không chọn được, nút ↶ Hoàn tác. Dòng trong `content` **giữ nguyên** (anh Bửu 2026-11-27: xoá nhầm không
     /// mất chữ). Optional + Codable tổng hợp ⇒ lịch sử cũ không có trường này vẫn đọc được (`nil` = chưa gạch gì).
     public var struckNameKeys: [String]?
+    /// Optional như `struckNameKeys` để đọc được lịch sử cũ.
+    public var notice: Notice?
 
     public init(
         id: UUID = UUID(),
@@ -30,7 +40,8 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
         isStreaming: Bool = false,
         harnessActions: [AIHarnessAction]? = nil,
         extractedNames: [AIExtractedName]? = nil,
-        struckNameKeys: [String]? = nil
+        struckNameKeys: [String]? = nil,
+        notice: Notice? = nil
     ) {
         self.id = id
         self.role = role
@@ -40,5 +51,6 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
         self.harnessActions = harnessActions
         self.extractedNames = extractedNames
         self.struckNameKeys = struckNameKeys
+        self.notice = notice
     }
 }

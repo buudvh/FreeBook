@@ -104,3 +104,10 @@ Profile Gemini Web (`apiFormat == "geminiWeb"`) chạy được khi **chưa đă
 * **Three harness modes dictate data mutation authority.** In `.ask` mode, all book data mutations (adding names, adding junk filter rules) must be queued into an action plan requiring user confirmation before execution. In `.plan` mode, multi-step actions require explicit approval. In `.bypass` mode, actions execute automatically.
 * **Custom Name dictionary writes must use `isName: true` and specify `bookId`.** Direct mutations of book names must call `TranslationManager.shared.saveCustomEntry(key, meaning, isName: true, bookId: bookId)` to benefit from Name protection in `QuickTranslationRuleMatcher`.
 * **AI Chat history is partitioned by book.** Chat sessions are stored as JSON files under `Application Support/ai_chats/<sha256(bookId)>.json`, keeping context isolated between different books.
+
+## Danh sách model & câu trả lời không trọn vẹn (1.3.1426)
+
+- Danh sách model của provider chỉ sửa qua `AIModelList` (`AIProviderProfile.modelList`): không trùng tên, model đang chọn luôn nằm trong danh sách. "Load từ API" **không** ghi đè: chỉ thêm vào cuối những model người dùng tick (`AIModelPickerSheet`), giữ thứ tự và các model đã xoá.
+- Không ghi sẵn tên model cho provider dùng API key (tên cũ dần rồi thành lỗi). Chưa có model ⇒ chặn gửi (`ensureModelSelected`) và chỉ chỗ load.
+- `sendChatStreaming` của hai client phát `AIChatStreamEvent`. Chỉ đổi key / đổi tài khoản khi **chưa** phát chữ nào; đứt sau khi đã có chữ ⇒ giữ phần đã nhận, `AIChatMessage.notice = .interrupted`. Bị cắt vì độ dài ⇒ `.truncated`. Trường mới của tin phải khai cả ở `mergeRunningSession`.
+- Phiên cũ có model không còn trong danh sách ⇒ dùng model đang chọn của provider, báo bằng `ReaderAIMissingModelBanner`.

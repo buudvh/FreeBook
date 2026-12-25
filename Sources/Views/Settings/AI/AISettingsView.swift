@@ -7,12 +7,10 @@ public struct AISettingsView: View {
     @Environment(\.dismiss) internal var dismiss
 
     @State internal var config: AIConfiguration = AISettingsStore.shared.loadConfiguration()
-    @State internal var modelsText: String = ""
     @State internal var apiKeysText: String = ""
     @State internal var isTestingConnection = false
     @State internal var testResultMessage: String? = nil
     @State internal var isTestSuccess = false
-    @State internal var isFetchingModels = false
     @State internal var showingAddProviderSheet = false
     /// Số tài khoản Google của provider Chế độ AI (1.3.616) — đọc Keychain nên giữ ở `@State`, làm mới khi cần.
     @State internal var googleAccountCount: Int = 0
@@ -98,7 +96,6 @@ public struct AISettingsView: View {
                 AddProviderProfileSheet(existingProfiles: config.profiles) { newProfile in
                     config.updateActiveProfile(newProfile)
                     config.activeProfileId = newProfile.id
-                    modelsText = newProfile.availableModels.joined(separator: "\n")
                     apiKeysText = newProfile.allEffectiveApiKeys().joined(separator: "\n")
                     saveConfigSilently()
                 }
@@ -109,7 +106,6 @@ public struct AISettingsView: View {
         .navigationDestination(isPresented: $showingProfileEditor) { profileEditorPage }
         .onAppear {
             config = AISettingsStore.shared.loadConfiguration()
-            modelsText = config.activeProfile.availableModels.joined(separator: "\n")
             apiKeysText = config.activeProfile.allEffectiveApiKeys().joined(separator: "\n")
             refreshGoogleAccountCount()
         }
@@ -120,10 +116,6 @@ public struct AISettingsView: View {
         }
         .onChange(of: config) { _, newConfig in
             AISettingsStore.shared.saveConfiguration(newConfig)
-        }
-        .onChange(of: modelsText) { _, newText in
-            syncModelsFromText(newText)
-            AISettingsStore.shared.saveConfiguration(config)
         }
         .onChange(of: apiKeysText) { _, newText in
             syncApiKeysFromText(newText)
@@ -136,7 +128,6 @@ public struct AISettingsView: View {
             let latest = AISettingsStore.shared.loadConfiguration()
             if latest != config {
                 config = latest
-                modelsText = config.activeProfile.availableModels.joined(separator: "\n")
                 apiKeysText = config.activeProfile.allEffectiveApiKeys().joined(separator: "\n")
             }
             refreshGoogleAccountCount()
@@ -145,13 +136,6 @@ public struct AISettingsView: View {
 
     internal var parsedKeysCount: Int {
         apiKeysText.components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-            .count
-    }
-
-    internal var parsedModelsCount: Int {
-        modelsText.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .count

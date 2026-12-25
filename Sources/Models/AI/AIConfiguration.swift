@@ -94,18 +94,8 @@ public struct AIConfiguration: Codable, Sendable, Equatable {
         }
     }
 
-    public var preset: AIProviderPreset {
-        get {
-            AIProviderPreset(rawValue: activeProfileId) ?? .custom
-        }
-        set {
-            activeProfileId = newValue.rawValue
-        }
-    }
-
     enum CodingKeys: String, CodingKey {
         case profiles, activeProfileId, systemPrompt, nameExtractionPrompt
-        case preset, baseURL, apiKey, selectedModel, availableModels, temperature
     }
 
     public init(from decoder: Decoder) throws {

@@ -69,12 +69,12 @@ extension ReaderAIFullScreenView {
         let profileId = pinnedId ?? config.activeProfileId
         selectedProfileId = profileId
 
-        if let profile = availableProfiles.first(where: { $0.id == profileId }) {
-            availableModels = profile.availableModels
-        } else {
-            availableModels = config.activeProfile.availableModels
-        }
-        selectedModel = session.model
+        let profile = availableProfiles.first(where: { $0.id == profileId }) ?? config.activeProfile
+        availableModels = profile.availableModels
+        // Model ghim trong phiên đã bị xoá khỏi danh sách ⇒ gọi là lỗi: chuyển sang model đang chọn của provider và báo.
+        let isModelAvailable = availableModels.contains(session.model)
+        selectedModel = isModelAvailable ? session.model : profile.modelList.selected
+        missingModelName = isModelAvailable || session.model.isEmpty || session.messages.isEmpty ? nil : session.model
         isLoadingSession = false
     }
 
@@ -101,6 +101,7 @@ extension ReaderAIFullScreenView {
         currentSession = newSession
         currentSessionId = newSession.id
         visibleMessageCount = 20
+        missingModelName = nil
         batchExtractedNames.removeAll()
         isLoadingSession = false
         AIChatHistoryStore.shared.saveSession(newSession, for: bookId)

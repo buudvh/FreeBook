@@ -30,11 +30,13 @@ public struct ReaderAIFullScreenView: View {
     @State internal var showingMemorySheet: Bool = false
     @State internal var showingBatchPromptSheet: Bool = false
     @State internal var nameExtractionPromptForSheet: String = ""
-    @State private var nameReviewTarget: ReaderAINameReviewSheet.Target? = nil
+    @State internal var nameReviewTarget: ReaderAINameReviewSheet.Target? = nil
     @State internal var availableProfiles: [AIProviderProfile] = []
     @State internal var selectedProfileId: String = ""
     @State internal var availableModels: [String] = []
     @State internal var selectedModel: String = ""
+    /// Model ghim trong phiên đã bị xoá khỏi danh sách của provider ⇒ dòng báo đầu khung chat (`ReaderAIMissingModelBanner`).
+    @State internal var missingModelName: String? = nil
     @State internal var selectedMode: AIHarnessMode = .bypass
     @State internal var currentSessionId: UUID = UUID()
     @State internal var isLoadingSession: Bool = true
@@ -83,6 +85,15 @@ public struct ReaderAIFullScreenView: View {
                         progress: progress,
                         foundCount: batchExtractedNames.count,
                         onStop: { cancelBatchExtraction() }
+                    )
+                }
+
+                if let missingModelName, !isLoadingSession {
+                    ReaderAIMissingModelBanner(
+                        missingModel: missingModelName,
+                        selectedModel: $selectedModel,
+                        availableModels: availableModels,
+                        onDismiss: { self.missingModelName = nil }
                     )
                 }
 
@@ -309,91 +320,4 @@ public struct ReaderAIFullScreenView: View {
             }
         }
     }
-
-    @ViewBuilder
-    private func messageRow(_ message: AIChatMessage) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            if message.role == .user {
-                Spacer(minLength: 32)
-                AIMarkdownMessageView(content: message.content, isUser: true)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color(red: 36/255.0, green: 44/255.0, blue: 56/255.0))
-                    .cornerRadius(16)
-                    .contextMenu {
-                        Button {
-                            ClipboardCopier.copy(message.content)
-                        } label: {
-                            Label("Sao chép tin nhắn", image: AppGlyph.copy.assetName)
-                        }
-
-                        if ReaderAINameReviewSheet.hasDictionaryEntries(in: message.content) {
-                            Button {
-                                nameReviewTarget = ReaderAINameReviewSheet.Target(content: message.content, messageId: message.id, struckKeys: message.struckNameKeys ?? [])
-                            } label: {
-                                Label("Thêm vào VP / Name riêng", systemImage: "tag")
-                            }
-                        }
-                    }
-            } else {
-                // Tin lỗi cần mở trang của provider web (captcha Chế độ AI 1.3.609, ChatGPT Web 1.3.971): nền đỏ nhạt + nút.
-                let needsVerification = !message.isStreaming && AIWebRecoveryButtons.applies(to: message.content)
-                VStack(alignment: .leading, spacing: 8) {
-                    if message.isStreaming && message.content.isEmpty {
-                        ReaderAIThinkingIndicatorView()
-                    } else if !message.content.isEmpty {
-                        AIMarkdownMessageView(content: message.content, isUser: false)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(needsVerification ? Color.red.opacity(0.15) : Color(UIColor.secondarySystemBackground))
-                            .cornerRadius(16)
-                            .contextMenu {
-                                Button {
-                                    ClipboardCopier.copy(message.content)
-                                } label: {
-                                    Label("Sao chép tin nhắn", image: AppGlyph.copy.assetName)
-                                }
-
-                                if ReaderAINameReviewSheet.hasDictionaryEntries(in: message.content) {
-                                    Button {
-                                        nameReviewTarget = ReaderAINameReviewSheet.Target(content: message.content, messageId: message.id, struckKeys: message.struckNameKeys ?? [])
-                                    } label: {
-                                        Label("Thêm vào VP / Name riêng", systemImage: "tag")
-                                    }
-                                }
-                            }
-                    } else if !message.isStreaming {
-                        // Tin đã xong mà rỗng (phiên lưu trước 1.3.506): hiện rõ thay vì ẩn — ẩn là "mất tích".
-                        Text("(Không có nội dung)")
-                            .font(.footnote)
-                            .foregroundColor(.secondary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                    }
-
-                    if let actions = message.harnessActions, !actions.isEmpty {
-                        ReaderAIActionPlanCardView(
-                            actions: actions,
-                            mode: currentSession.mode,
-                            onApprove: { action in approveAction(action) },
-                            onReject: { action in rejectAction(action) },
-                            onApproveAll: { approveAllActions(actions) }
-                        )
-                    }
-
-                    if needsVerification {
-                        AIWebRecoveryButtons(text: message.content)
-                    }
-
-                    // Quét tên riêng còn lượt vẫn lỗi sau vòng tự thử lại (1.3.527): nút ngay dưới đúng tin kết quả.
-                    if let retry = nameScanRetry, retry.messageId == message.id, !isStreaming, !isBatchExtracting {
-                        ReaderAINameScanRetryButton(failedCount: retry.failedCount) { retryFailedNameScanBatches() }
-                    }
-                }
-                Spacer(minLength: 32)
-            }
-        }
-        .padding(.horizontal, 12)
-    }
-
 }

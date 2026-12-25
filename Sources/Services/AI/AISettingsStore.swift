@@ -62,28 +62,4 @@ public final class AISettingsStore: Sendable {
             saveConfiguration(config)
         }
     }
-
-    /// Cập nhật model đang chọn hiện tại của profile active.
-    public func updateSelectedModel(_ model: String) {
-        var config = loadConfiguration()
-        var p = config.activeProfile
-        p.selectedModel = model
-        if !p.availableModels.contains(model) {
-            p.availableModels.append(model)
-        }
-        config.updateActiveProfile(p)
-        saveConfiguration(config)
-    }
-
-    /// Cập nhật danh sách model khả dụng của profile active.
-    public func updateAvailableModels(_ models: [String]) {
-        var config = loadConfiguration()
-        var p = config.activeProfile
-        p.availableModels = models
-        if !models.contains(p.selectedModel), let first = models.first {
-            p.selectedModel = first
-        }
-        config.updateActiveProfile(p)
-        saveConfiguration(config)
-    }
 }

@@ -7,7 +7,7 @@ import SwiftUI
 /// dùng) — mở trang của một profile là chọn nó trước, như màn cũ chỉ hiện chi tiết của profile đang chọn.
 ///
 /// Là một `some View` của chính `AISettingsView` (đẩy bằng `navigationDestination(isPresented:)`) để dùng chung state
-/// (`config`, `apiKeysText`, `modelsText`, kết quả kiểm tra…) và các hàm ở `+Actions` / `+Models`, không chép logic.
+/// (`config`, `apiKeysText`, kết quả kiểm tra…) và các hàm ở `+Actions` / `+Models`, không chép logic.
 extension AISettingsView {
     internal var profileEditorPage: some View {
         Form { Group {

@@ -12,10 +12,7 @@ public struct AddProviderProfileSheet: View {
     @State private var baseURL: String = "https://generativelanguage.googleapis.com/v1beta/openai/"
     @State private var apiKey: String = ""
     @State private var apiFormat: String = "openai"
-    @State private var modelsText: String = "gemini-2.0-flash\ngemini-2.0-flash-lite\ngemini-1.5-flash\ngemini-1.5-pro"
-    @State private var isFetchingModels: Bool = false
-    @State private var fetchMessage: String? = nil
-    @State private var isFetchSuccess: Bool = false
+    @State private var modelList = AIModelList()
 
     public init(
         existingProfiles: [AIProviderProfile],
@@ -127,41 +124,13 @@ public struct AddProviderProfileSheet: View {
 
                 // Chế độ AI của Google (1.3.609) và ChatGPT Web (1.3.971) không có model để chọn — ẩn cả mục.
                 if !hasFixedWebModel {
-                    Section(header: Text("Quản Lý Danh Sách Model")) {
-                        HStack {
-                            Text("Danh sách Models:")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Button(action: fetchModelsFromAPI) {
-                                HStack(spacing: 4) {
-                                    if isFetchingModels {
-                                        ProgressView()
-                                            .controlSize(.small)
-                                    } else {
-                                        Image(systemName: "bolt.fill")
-                                    }
-                                    Text("Load từ API")
-                                }
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                            }
-                            .disabled(isFetchingModels || baseURL.isEmpty)
-                        }
-
-                        if let message = fetchMessage {
-                            Text(message)
-                                .font(.caption2)
-                                .foregroundColor(isFetchSuccess ? .green : .red)
-                        }
-
-                        TextEditor(text: $modelsText)
-                            .font(.system(.caption, design: .monospaced))
-                            .frame(minHeight: 100)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(Color.secondary.opacity(0.2), lineWidth: 1)
-                            )
+                    Section(header: Text("Model")) {
+                        AIModelSectionRows(
+                            list: $modelList,
+                            providerName: name,
+                            isLoadDisabled: baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                            load: { try await AIModelCatalogLoader.fetch(for: draftProfile) }
+                        )
                     }
                 }
 
@@ -194,7 +163,7 @@ public struct AddProviderProfileSheet: View {
                 baseURL = p.baseURL
                 apiKey = p.apiKey
                 apiFormat = p.apiFormat
-                modelsText = p.availableModels.joined(separator: "\n")
+                modelList = p.modelList
             }
         } else {
             switch key {
@@ -202,140 +171,80 @@ public struct AddProviderProfileSheet: View {
                 name = "Google Gemini"
                 baseURL = "https://generativelanguage.googleapis.com/v1beta/openai/"
                 apiFormat = "openai"
-                modelsText = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"].joined(separator: "\n")
+                modelList = AIModelList()
             case "geminiWeb":
                 name = "Google Gemini (Web)"
                 baseURL = "https://gemini.google.com"
                 apiFormat = "geminiWeb"
-                modelsText = GeminiWebClient.fallbackModelNames.joined(separator: "\n")
+                modelList = AIModelList(models: GeminiWebClient.fallbackModelNames)
             case "googleAIMode":
                 let template = AIProviderProfile.defaultGoogleAIMode
                 name = template.name
                 baseURL = template.baseURL
                 apiFormat = template.apiFormat
-                modelsText = template.availableModels.joined(separator: "\n")
+                modelList = template.modelList
             case "chatgptWeb":
                 let template = AIProviderProfile.defaultChatGPTWeb
                 name = template.name
                 baseURL = template.baseURL
                 apiFormat = template.apiFormat
-                modelsText = template.availableModels.joined(separator: "\n")
+                modelList = template.modelList
             case "openai":
                 name = "OpenAI"
                 baseURL = "https://api.openai.com/v1"
                 apiFormat = "openai"
-                modelsText = ["gpt-4o-mini", "gpt-4o", "o3-mini", "o1"].joined(separator: "\n")
+                modelList = AIModelList()
             case "anthropic":
                 name = "Anthropic Claude"
                 baseURL = "https://api.anthropic.com/v1"
                 apiFormat = "anthropic"
-                modelsText = [
-                    "claude-3-7-sonnet-latest",
-                    "claude-3-5-sonnet-latest",
-                    "claude-3-5-haiku-latest",
-                    "claude-3-7-sonnet-20250219",
-                    "claude-3-5-sonnet-20241022",
-                    "claude-3-opus-latest"
-                ].joined(separator: "\n")
+                modelList = AIModelList()
             case "deepseek":
                 name = "DeepSeek"
                 baseURL = "https://api.deepseek.com/v1"
                 apiFormat = "openai"
-                modelsText = ["deepseek-chat", "deepseek-reasoner"].joined(separator: "\n")
+                modelList = AIModelList()
             case "openrouter":
                 name = "Anthropic Claude (OpenRouter)"
                 baseURL = "https://openrouter.ai/api/v1"
                 apiFormat = "openai"
-                modelsText = [
-                    "anthropic/claude-3.7-sonnet",
-                    "anthropic/claude-3.7-sonnet:thinking",
-                    "anthropic/claude-3.5-sonnet",
-                    "anthropic/claude-3.5-haiku",
-                    "anthropic/claude-3-opus"
-                ].joined(separator: "\n")
+                modelList = AIModelList()
             case "groq":
                 name = "Groq Fast"
                 baseURL = "https://api.groq.com/openai/v1"
                 apiFormat = "openai"
-                modelsText = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"].joined(separator: "\n")
+                modelList = AIModelList()
             case "ollama":
                 name = "Ollama Local (Offline)"
                 baseURL = "http://localhost:11434/v1"
                 apiFormat = "openai"
-                modelsText = ["llama3.2", "qwen2.5", "deepseek-r1"].joined(separator: "\n")
+                modelList = AIModelList()
             default:
                 name = ""
                 baseURL = ""
                 apiFormat = "openai"
-                modelsText = ""
+                modelList = AIModelList()
             }
         }
     }
 
-    private func fetchModelsFromAPI() {
-        // Chế độ AI của Google / ChatGPT Web không có danh sách model (mục model đã ẩn) — không rơi sang nhánh OpenAI.
-        guard !hasFixedWebModel else { return }
-        isFetchingModels = true
-        fetchMessage = nil
-        Task {
-            do {
-                let fetched: [String]
-                if apiFormat == "geminiWeb" {
-                    fetched = try await GeminiWebClient.shared.fetchAvailableModels()
-                } else if apiFormat == "anthropic" {
-                    fetched = try await AnthropicClient.shared.fetchAvailableModels(
-                        baseURL: baseURL,
-                        apiKey: apiKey
-                    )
-                } else {
-                    fetched = try await OpenAIClient.shared.fetchAvailableModels(
-                        baseURL: baseURL,
-                        apiKey: apiKey
-                    )
-                }
-                await MainActor.run {
-                    isFetchingModels = false
-                    if !fetched.isEmpty {
-                        modelsText = fetched.joined(separator: "\n")
-                        fetchMessage = "Đã tải về thành công \(fetched.count) models từ API!"
-                        isFetchSuccess = true
-                    } else {
-                        fetchMessage = "API không trả về model nào."
-                        isFetchSuccess = false
-                    }
-                }
-            } catch {
-                await MainActor.run {
-                    isFetchingModels = false
-                    fetchMessage = "Lỗi load models: \(error.localizedDescription)"
-                    isFetchSuccess = false
-                }
-            }
-        }
-    }
-
-    private func saveNewProfile() {
+    /// Provider theo những gì đang nhập — để Load model trước khi lưu, và là bản sẽ lưu.
+    private var draftProfile: AIProviderProfile {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Chế độ AI không chọn model: luôn đúng một tên cố định, dù người dùng đổi định dạng từ mẫu khác.
-        let models: [String]
+        // Chế độ AI / ChatGPT Web không chọn model: luôn đúng một tên cố định, dù người dùng đổi định dạng từ mẫu khác.
+        let list: AIModelList
         if apiFormat == "googleAIMode" {
-            models = AIProviderProfile.defaultGoogleAIMode.availableModels
+            list = AIProviderProfile.defaultGoogleAIMode.modelList
         } else if apiFormat == ChatGPTWebClient.apiFormat {
-            models = AIProviderProfile.defaultChatGPTWeb.availableModels
+            list = AIProviderProfile.defaultChatGPTWeb.modelList
         } else {
-            models = modelsText.components(separatedBy: .newlines)
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
+            list = modelList
         }
-
-        let newProfile = AIProviderProfile(
+        var profile = AIProviderProfile(
             id: "custom_\(UUID().uuidString.prefix(8))",
             name: cleanName.isEmpty ? "Provider Tùy Chỉnh" : cleanName,
-            baseURL: cleanURL,
+            baseURL: baseURL.trimmingCharacters(in: .whitespacesAndNewlines),
             apiKey: apiKey.trimmingCharacters(in: .whitespacesAndNewlines),
-            selectedModel: models.first ?? "default-model",
-            availableModels: models.isEmpty ? ["default-model"] : models,
             temperature: 0.3,
             isCustom: true,
             authType: apiFormat == ChatGPTWebClient.apiFormat
@@ -343,8 +252,18 @@ public struct AddProviderProfileSheet: View {
                 : ((apiFormat == "geminiWeb" || apiFormat == "googleAIMode") ? "googleWebSession" : "apiKey"),
             apiFormat: apiFormat
         )
+        profile.modelList = list
+        return profile
+    }
 
-        onAddProfile(newProfile)
+    private func saveNewProfile() {
+        let profile = draftProfile
+        // Không ghi sẵn model mẫu (tên cũ dần rồi gọi là lỗi) ⇒ phải có ít nhất một model thật mới lưu.
+        guard !profile.availableModels.isEmpty else {
+            ToastManager.shared.show(message: "Chưa có model nào. Bấm \"Load từ API\" hoặc thêm tên model.", type: .error)
+            return
+        }
+        onAddProfile(profile)
         dismiss()
     }
 }

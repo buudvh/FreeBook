@@ -20,6 +20,17 @@ extension AnthropicClient {
         return body.range(of: "temperature", options: .caseInsensitive) != nil
     }
 
+    /// Trần độ dài thật khi model từ chối `max_tokens` app xin ("max_tokens: 32000 > 8192, which is the maximum…"); không
+    /// đọc được số thì lùi về 4096. `nil` = lỗi không phải do `max_tokens`, hoặc đã ở mức thấp nhất.
+    static func lowerOutputLimit(requested: Int, status: Int, body: String) -> Int? {
+        guard status == 400 || status == 422, requested > 4096, body.contains("max_tokens") else { return nil }
+        if let range = body.range(of: #">\s*\d+"#, options: .regularExpression),
+           let limit = Int(body[range].drop(while: { !$0.isNumber })), limit > 0, limit < requested {
+            return limit
+        }
+        return 4096
+    }
+
     /// `temperature` của cấu hình, hoặc `nil` (bỏ khỏi JSON) nếu model đã từ chối tham số này trong phiên app.
     func temperatureToSend(for config: AIConfiguration) -> Double? {
         temperatureRejectedModels.contains(config.selectedModel) ? nil : config.temperature
@@ -55,11 +66,15 @@ extension AnthropicClient {
                 body += line
                 if body.count > 1000 { break }
             }
-            guard payload.temperature != nil,
-                  noteTemperatureRejection(model: payload.model, status: status, body: body) else {
+            if payload.temperature != nil,
+               noteTemperatureRejection(model: payload.model, status: status, body: body) {
+                payload = payload.droppingTemperature()
+            } else if let limit = Self.lowerOutputLimit(requested: payload.max_tokens, status: status, body: body) {
+                outputLimits[payload.model] = limit
+                payload = payload.limitingOutput(to: limit)
+            } else {
                 return .failed(status: status, body: body)
             }
-            payload = payload.droppingTemperature()
             request.httpBody = try JSONEncoder().encode(payload)
         }
     }

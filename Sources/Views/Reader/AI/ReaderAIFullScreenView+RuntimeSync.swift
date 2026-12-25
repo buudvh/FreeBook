@@ -38,9 +38,11 @@ extension ReaderAIFullScreenView {
             if let idx = currentSession.messages.firstIndex(where: { $0.id == updatedMsg.id }) {
                 if currentSession.messages[idx].content != updatedMsg.content ||
                    currentSession.messages[idx].isStreaming != updatedMsg.isStreaming ||
+                   currentSession.messages[idx].notice != updatedMsg.notice ||
                    currentSession.messages[idx].extractedNames?.count != updatedMsg.extractedNames?.count {
                     currentSession.messages[idx].content = updatedMsg.content
                     currentSession.messages[idx].isStreaming = updatedMsg.isStreaming
+                    currentSession.messages[idx].notice = updatedMsg.notice
                     currentSession.messages[idx].extractedNames = updatedMsg.extractedNames
                 }
             } else {
