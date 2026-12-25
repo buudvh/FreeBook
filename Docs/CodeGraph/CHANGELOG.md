@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1438] - 2026-12-25
+
+### fix: nhãn nguồn của truyện nhập từ file ở trang chi tiết ghi Local
+
+- Anh Bửu: truyện nhập từ file "để local chứ". Nhãn nguồn ở trang Chi tiết ghi "Local", giống nhãn ở Kệ và mục lục (trước ghi "Nhập từ file").
+
 ## [1.3.1437] - 2026-12-25
 
 ### fix: nhãn nguồn ở trang chi tiết chỉ hiện tên tiện ích, bỏ nút quay lại thừa ở chi tiết mở từ màn xem phim

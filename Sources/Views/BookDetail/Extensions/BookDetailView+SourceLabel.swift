@@ -5,7 +5,7 @@ import Foundation
 extension BookDetailView {
     internal var sourceLabel: String {
         let packageId = extensionPackageId.lowercased()
-        if packageId == "local" || packageId.hasPrefix("local-") || localBook?.isLocalBook == true { return "Nhập từ file" }
+        if packageId == "local" || packageId.hasPrefix("local-") || localBook?.isLocalBook == true { return "Local" }
         // `ext` gồm cả mục chưa cài của kho; không còn trong kho nào thì dùng tên lưu cùng truyện.
         if let ext, ext.isInstalled { return ext.name }
         for name in [ext?.name, localBook?.sourceName, sourceName] {
