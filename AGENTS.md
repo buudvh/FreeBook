@@ -17,7 +17,7 @@ Các bước: đọc quy chuẩn → định vị code và phạm vi ảnh hư�
 
 **Thẩm quyền khi xung đột**: `rules.md` và `rules/*.md` > Source Code > `CHANGELOG.md` > tài liệu khác. Không đủ bằng chứng phân biệt chủ ý hay bug ⇒ đánh dấu `UNKNOWN` và hỏi. Đọc "Bẫy đã xác minh" trước: `rules.md` có chỗ cũ hơn code, đừng sửa code chỉ để khớp.
 
-**Sau khi sửa**: thêm entry `[1.3.NNN] - YYYY-MM-DD` vào `Docs/CodeGraph/CHANGELOG.md` (tiêu đề trùng subject commit), chạy `python Scripts/archive_changelog.py` (không ghi tay vào file archive), và **kết thúc response bằng** `"CodeGraph updated."` hoặc `"No CodeGraph update required."`.
+**Sau khi sửa**: thêm entry `[1.3.NNN] - YYYY-MM-DD` vào `Docs/CodeGraph/CHANGELOG.md` (tiêu đề = subject commit), chạy `python Scripts/archive_changelog.py` (không ghi tay vào file archive), và **kết thúc response bằng** `"CodeGraph updated."` hoặc `"No CodeGraph update required."`.
 
 ## Lệnh, build & CI
 
