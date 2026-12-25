@@ -82,6 +82,7 @@ struct LegadoSourceCheckView: View {
         }
         .navigationDestination(item: $debugPackageId) { id in
             LegadoSourceDebugView(packageId: id, sourceName: displayName(for: id))
+                .environment(\.sheetPageBack, nil) // đã có nút quay lại hệ thống, đừng nhận thêm nút ‹ của sheet hub
         }
         .alert("Xoá nguồn lỗi?", isPresented: $showingDeleteConfirm) {
             Button("Huỷ", role: .cancel) {}

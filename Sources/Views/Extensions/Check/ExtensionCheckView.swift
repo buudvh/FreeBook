@@ -95,6 +95,7 @@ struct ExtensionCheckView: View {
         }
         .navigationDestination(item: $openedPackageId) { id in
             ExtensionCheckResultScreen(packageId: id, name: targets.first { $0.packageId == id }?.name ?? id)
+                .environment(\.sheetPageBack, nil) // đã có nút quay lại hệ thống, đừng nhận thêm nút ‹ của sheet hub
         }
         .alert("Gỡ tiện ích lỗi?", isPresented: $showingUninstallConfirm) {
             Button("Huỷ", role: .cancel) {}

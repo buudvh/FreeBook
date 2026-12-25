@@ -2,6 +2,61 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1430] - 2026-12-25
+
+### docs: rút gọn tài liệu phải đọc trước khi sửa code
+
+- `AGENTS.md` 27 KB còn 12 KB, `rules.md` 43 KB còn 11 KB; thêm trần dung lượng và luật chỉ ghi thêm khi có bẫy hoặc quy tắc mới.
+- Quy tắc phân hệ chuyển sang `rules/ui.md`, `rules/reader.md`, `rules/tts-playback.md`, `rules/extensions.md`, `.claude/rules/app-data.md`, `.claude/rules/diagnostics.md`.
+- Bỏ phần mô tả code (cây thư mục, mô tả xoay vòng file log cũ) và mục lục kiểu nhật ký. Không đổi code app.
+
+## [1.3.1429] - 2026-12-25
+
+### feat: trí nhớ truyện của AI có câu trích và chương
+
+- Màn **Trí nhớ AI** đổi từ ba ô chữ tự do sang danh sách mục: Nhân vật, Quan hệ, Bí ẩn, Ghi chú. Có hàng lọc kèm số lượng, thêm / sửa / xoá từng mục; tab "Trí nhớ tổng" giữ như cũ. Chữ đã viết ở bản cũ chuyển thành mục "Ghi chú".
+- AI (provider dùng API key) tự ghi trí nhớ qua công cụ `remember`, chỉ khi câu trích có nguyên văn trong chương đã tải và chương đó không nằm sau chỗ đang đọc. Mục AI ghi hiện câu trích và "Chương N, mở xem" để nhảy tới chương. Manual / Plan hiện thẻ duyệt, Bypass ghi luôn.
+- Mục của chương sau chỗ đang đọc không đưa vào câu hỏi, nên đọc lại từ đầu không bị lộ.
+- `BookAIMemoryStore.update` khoá trọn đọc – sửa – ghi; file cũ đọc lỗi thì báo lỗi, không ghi đè bằng bản rỗng.
+
+## [1.3.1428] - 2026-12-25
+
+### feat: AI tự tra truyện, từ điển và đề xuất Name
+
+- Mockup đã duyệt: https://claude.ai/artifact/U9viMyBdByhESrX6iEvsWL (khung 4). Với provider dùng API key và model hỗ trợ gọi công cụ, AI tự xem mục lục, đọc chương đã tải, tìm trong truyện, tra từ điển và dịch QT trước khi trả lời; từng bước hiện ngay trên câu trả lời, có nút "Mở chương N".
+- AI đề xuất thêm Name, VietPhrase hoặc dấu trang bằng thẻ duyệt, kèm bằng chứng do app tự tra (đang dịch là gì, thấy ở chương nào). Manual hỏi từng mục, Plan duyệt cả nhóm, Bypass ghi luôn.
+- AI chỉ xem tới hết chương đang đọc, trừ chương được nhắc thẳng trong câu hỏi.
+- Gemini Web, ChatGPT Web và Chế độ AI vẫn chat như cũ. Model không hỗ trợ công cụ thì tự chuyển về chat thường.
+- Chưa thử trên iPhone.
+
+## [1.3.1427] - 2026-12-25
+
+### feat: lệnh nhanh /qt, /find, /names trong Trợ lý AI
+
+- Mockup đã duyệt: https://claude.ai/artifact/U9viMyBdByhESrX6iEvsWL (khung 5, 6). Gõ `/` trong khung chat của Trợ lý AI thì hiện bảng lệnh ngay trên ô nhập.
+- `/qt` dịch câu chữ Hán bằng từ điển của app, có nút Chép. `/find` tìm tên Việt hoặc chữ Hán trong các chương đã tải, kết quả theo chương, chạm số chương để mở. `/names` đếm Name / VietPhrase riêng của truyện, liệt kê từ trùng mà khác nghĩa và lớp đang được dùng, có nút Mở từ điển.
+- Ba lệnh chạy trên máy: không gọi AI, không cần API key, dùng được với cả provider web.
+- Chưa thử trên iPhone.
+
+## [1.3.1426] - 2026-12-25
+
+### feat: xếp và xoá model của provider AI, giữ câu trả lời bị cắt
+
+- Anh Bửu: "phần model trong provider sửa lại để dễ xoá, thay đổi vị trí model". Mockup đã duyệt: https://claude.ai/artifact/U9viMyBdByhESrX6iEvsWL.
+- "Sửa profile" có trang "Danh sách model": chạm tên để chọn, thùng rác để xoá, kéo ba gạch để đổi chỗ, chọn nhiều để xoá một lượt, xoá nhầm thì hoàn tác. Menu chọn model trong khung chat xếp theo thứ tự này. Sheet thêm provider dùng cùng các hàng.
+- "Load từ API" mở bảng tick chọn, model mới thêm vào cuối; không còn ghi đè danh sách nên thứ tự và model đã xoá được giữ. Provider mới không còn ghi sẵn tên model cũ.
+- Đoạn chat cũ có model đã bị xoá thì tự chuyển sang model đang chọn và báo ở đầu khung chat.
+- Câu trả lời bị cắt vì giới hạn độ dài có nút "Viết tiếp"; đứt mạng giữa chừng thì giữ phần đã nhận, có nút "Trả lời lại", không còn bị lặp chữ. Claude trả lời dài hơn trước (giới hạn 4096 lên 32000 token).
+- Chưa thử trên iPhone.
+
+## [1.3.1425] - 2026-12-24
+
+### fix: chỉ đổi bìa được khi đang bấm sửa ở Chi tiết sách
+
+- Anh Bửu: "Bấm sửa trong chi tiết sách mới cho mở thay đổi cover". Mockup đã duyệt: https://claude.ai/artifact/2c5Mzhb2eAdrkvEgXCA96R.
+- Lúc xem, bìa là ảnh thường. Bấm ✎ thì nút máy ảnh hiện trên bìa và chạm bìa mở popup "Đổi ảnh bìa". Lưu ở popup đó đổi bìa ngay; Huỷ phần sửa tên không trả lại bìa cũ.
+- Bản Android chưa đổi. Chưa thử trên iPhone.
+
 ## [1.3.1424] - 2026-12-24
 
 ### feat: nút của app cho phim nhúng trang
