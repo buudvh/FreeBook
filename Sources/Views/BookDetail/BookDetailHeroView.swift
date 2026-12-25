@@ -20,9 +20,9 @@ struct BookDetailHeroView: View {
     let title: String
     /// Tác giả đã dịch + in hoa đầu từ; rỗng ⇒ không có chip tác giả.
     let author: String
-    /// Host của sách (`BookDetailView.resolvedHost`) — chip nguồn hiện tên miền của nó.
+    /// Host của sách (`BookDetailView.resolvedHost`) — chip nguồn hiện kèm tên miền của nó.
     let sourceHost: String?
-    /// Tên tiện ích — chip nguồn dùng khi không suy ra được tên miền.
+    /// Tên tiện ích đang mở truyện, đứng đầu chip nguồn.
     let sourceName: String
     let localPath: String
     let iconUrl: String?
@@ -171,12 +171,15 @@ struct BookDetailHeroView: View {
         .padding(.horizontal, 20)
     }
 
-    /// Tên miền của host sách (bỏ `www.`); không suy ra được thì tên tiện ích.
+    /// Tên tiện ích kèm tên miền của host sách (bỏ `www.`): nhiều tiện ích dùng chung một trang, và có tiện ích đặt tên
+    /// trùng địa chỉ trang, nên chỉ hiện tên miền thì không biết truyện mở bằng tiện ích nào.
     private var sourceLabel: String {
         guard var value = ExtensionHostResolver.nonEmpty(sourceHost) else { return sourceName }
         if !value.contains("://") {
             value = "https://" + value
         }
-        return BrowserSitePreferenceStore.normalizedDomain(for: URL(string: value)?.host) ?? sourceName
+        guard let domain = BrowserSitePreferenceStore.normalizedDomain(for: URL(string: value)?.host) else { return sourceName }
+        guard !sourceName.isEmpty, sourceName.caseInsensitiveCompare(domain) != .orderedSame else { return domain }
+        return "\(sourceName) · \(domain)"
     }
 }

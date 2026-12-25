@@ -447,7 +447,7 @@ struct BookDetailView: View {
                         coverUrl: coverUrl,
                         title: title,
                         author: author,
-                        sourceName: sourceName,
+                        sourceName: ext?.name ?? sourceName,
                         sourceHost: resolvedHost,
                         iconUrl: ext?.iconUrl,
                         detail: detail,

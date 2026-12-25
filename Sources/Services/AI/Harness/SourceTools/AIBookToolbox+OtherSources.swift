@@ -64,9 +64,10 @@ extension AIBookToolbox {
         }
         let items = outcomes.flatMap(\.items)
         sources.remember(items)
+        let foundIn = zip(targets, outcomes).filter { !$0.1.items.isEmpty }.map(\.0.name).joined(separator: ", ")
         var result = Result(
             output: outcomes.map(\.text).joined(separator: "\n"),
-            detail: items.isEmpty ? "không thấy" : "\(items.count) kết quả ở \(outcomes.filter { !$0.items.isEmpty }.count) tiện ích"
+            detail: items.isEmpty ? "không thấy" : "\(items.count) kết quả ở \(foundIn)"
         )
         result.items = items
         result.isFailure = outcomes.allSatisfy(\.isFailure)

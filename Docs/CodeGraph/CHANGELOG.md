@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1436] - 2026-12-25
+
+### fix: nhãn nguồn ở trang chi tiết và dòng tìm của Trợ lý AI ghi đúng tên tiện ích
+
+- Anh Bửu: "phải đúng tên ext chứ". Nhãn nguồn ở trang Chi tiết trước chỉ hiện tên miền, trùng với tên một tiện ích đã gỡ nên tưởng truyện mở bằng tiện ích đó. Nay hiện tên tiện ích đang mở truyện kèm tên miền, ví dụ "STV App · 14.225.254.182".
+- Dòng tìm của Trợ lý AI ghi tên tiện ích có kết quả thay cho số tiện ích.
+
 ## [1.3.1435] - 2026-12-25
 
 ### fix: Trang chi tiết mở từ kết quả tìm của Trợ lý AI chỉ còn một nút quay lại
