@@ -126,6 +126,20 @@ final class VideoWatchPagePresenter {
         }
     }
 
+    /// Trang Chi tiết của một truyện AI tìm được, mở đè lên màn Trợ lý AI: đóng trang là về lại danh sách kết quả. Không dính
+    /// màn xem phim nên không tính là đè lên màn xem.
+    static func openBookDetail(_ item: AISourceItem, modelContainer: ModelContainer) {
+        present(modelContainer: modelContainer, coversWatchScreen: false) { _ in
+            BookDetailView(
+                bookId: item.link,
+                extensionPackageId: item.packageId,
+                initialDetailUrl: item.link,
+                sourceName: item.sourceName,
+                initialHost: item.host
+            )
+        }
+    }
+
     private static func categoryList(
         _ category: CategoryResult,
         packageId: String,

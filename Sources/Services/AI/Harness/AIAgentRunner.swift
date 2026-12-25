@@ -9,7 +9,7 @@ actor AIAgentRunner {
     static let shared = AIAgentRunner()
 
     /// Số vòng được tra cứu; quá thì mọi lời gọi nhận "hết lượt" để AI trả lời bằng những gì đã có.
-    private static let maxLookupRounds = 6
+    private static let maxLookupRounds = 8
 
     /// Model đã từ chối công cụ trong phiên app (`providerId|model`) ⇒ các lượt sau chat thường luôn, khỏi mất một lượt lỗi.
     private var modelsWithoutTools: Set<String> = []
@@ -85,9 +85,15 @@ actor AIAgentRunner {
         }
         var step = AIToolStep(title: toolbox.stepTitle(name, arguments))
         emit(.step(step))
-        let result = await toolbox.run(name, arguments)
+        let started = step
+        let result = await toolbox.run(name, arguments) { detail in
+            var running = started
+            running.detail = detail
+            emit(.step(running))
+        }
         step.detail = result.detail
         step.status = result.isFailure ? .failed : .done
+        step.items = result.items.isEmpty ? nil : result.items
         emit(.step(step))
         if let action = result.action { emit(.action(action)) }
         AppLogger.shared.log("🤖 [AI] Công cụ \(name): \(result.isFailure ? "không được" : "xong"), \(result.output.count) ký tự")

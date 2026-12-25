@@ -38,8 +38,13 @@ extension ReaderAIFullScreenView {
         )
     }
 
-    /// Chạm link trong tin: link chương thì đóng màn AI rồi mở chương đó; link khác để hệ thống mở.
+    /// Chạm link trong tin: link chương thì đóng màn AI rồi mở chương đó, link kết quả tìm thì mở đè lên màn AI; link khác để
+    /// hệ thống mở.
     internal func handleMessageLink(_ url: URL) -> OpenURLAction.Result {
+        if let id = AISourceItem.id(from: url) {
+            Task { @MainActor in openSourceItem(id) }
+            return .handled
+        }
         guard let index = AIChapterLink.chapterIndex(from: url) else { return .systemAction }
         openChapter(index)
         return .handled

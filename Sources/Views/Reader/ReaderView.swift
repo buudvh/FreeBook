@@ -472,7 +472,7 @@ struct ReaderView: View {
                 }
             )
         }
-        .fullScreenCover(isPresented: $showingAIFullScreen, onDismiss: runPendingAIChapterJump) { aiFullScreenDestination }
+        .fullScreenCover(isPresented: $showingAIFullScreen, onDismiss: handleAIScreenDismissed) { aiFullScreenDestination }
     }
 
     private var readerObserverLayer: some View {

@@ -19,6 +19,31 @@ extension ReaderView {
         )
     }
 
+    /// Màn AI vừa đóng: nhận các chương AI đã tải / thêm vào mục lục, rồi nhảy tới chương chọn ở link (nếu có).
+    internal func handleAIScreenDismissed() {
+        Task { @MainActor in
+            await syncChaptersChangedByAI()
+            runPendingAIChapterJump()
+        }
+    }
+
+    @MainActor
+    private func syncChaptersChangedByAI() async {
+        guard localBook != nil,
+              let count = try? await ChapterStore.shared.countChapters(bookId: bookId), count > 0 else { return }
+        // Hàng mục lục nhớ cờ "đã tải" ⇒ nạp lại kể cả khi số chương không đổi.
+        chapterListStore?.updateChapters(totalCount: count, onlineChapters: [])
+        guard count != localChaptersCount else { return }
+        localChaptersCount = count
+        // AI chỉ nối thêm chương vào cuối mục lục ⇒ chỗ đang đọc giữ nguyên.
+        viewModel?.applyLocalTOCReconciliation(LocalTOCRefreshResult(
+            totalCount: count,
+            readerOldIndex: readerPresentedChapterIndex,
+            readerNewIndex: readerPresentedChapterIndex,
+            isTOCUnchanged: true
+        ))
+    }
+
     /// Chương chọn ở link của màn AI: nhảy khi màn đó đã đóng hẳn (Reader bị che thì cú nhảy có thể bị bỏ lượt).
     internal func runPendingAIChapterJump() {
         guard let index = pendingAIChapterJump else { return }

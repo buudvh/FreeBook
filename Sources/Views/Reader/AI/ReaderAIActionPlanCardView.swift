@@ -13,7 +13,7 @@ struct ReaderAIActionPlanCardView: View {
     var body: some View {
         let pending = actions.filter { $0.status == .pendingReview }
         VStack(alignment: .leading, spacing: 12) {
-            Text(pending.isEmpty ? "AI sửa dữ liệu truyện" : "AI đề xuất sửa dữ liệu truyện")
+            Text(header(isPending: !pending.isEmpty))
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(.orange)
 
@@ -23,7 +23,7 @@ struct ReaderAIActionPlanCardView: View {
                         Text(action.title)
                             .font(.callout.weight(.semibold))
                         Spacer(minLength: 8)
-                        if let status = statusLabel(action.status) {
+                        if let status = statusLabel(action) {
                             Label(status.text, systemImage: status.icon)
                                 .font(.caption)
                                 .foregroundColor(status.color)
@@ -59,13 +59,19 @@ struct ReaderAIActionPlanCardView: View {
         .disabled(isLocked)
     }
 
-    private func statusLabel(_ status: AIHarnessAction.ActionStatus) -> (text: String, icon: String, color: Color)? {
-        switch status {
+    private func header(isPending: Bool) -> String {
+        if actions.allSatisfy({ $0.type == .downloadChapters }) { return isPending ? "AI xin tải chương" : "Tải chương" }
+        return isPending ? "AI đề xuất sửa dữ liệu truyện" : "AI sửa dữ liệu truyện"
+    }
+
+    private func statusLabel(_ action: AIHarnessAction) -> (text: String, icon: String, color: Color)? {
+        let isDownload = action.type == .downloadChapters
+        switch action.status {
         case .pendingReview: return nil
-        case .approved: return ("Đang lưu", "hourglass", .secondary)
-        case .executed: return ("Đã lưu", "checkmark.circle.fill", .green)
+        case .approved: return (isDownload ? "Đang tải" : "Đang lưu", "hourglass", .secondary)
+        case .executed: return (isDownload ? "Xong" : "Đã lưu", "checkmark.circle.fill", .green)
         case .rejected: return ("Đã bỏ", "xmark.circle", .secondary)
-        case .failed: return ("Lưu lỗi", "exclamationmark.triangle.fill", .red)
+        case .failed: return (isDownload ? "Tải lỗi" : "Lưu lỗi", "exclamationmark.triangle.fill", .red)
         }
     }
 }

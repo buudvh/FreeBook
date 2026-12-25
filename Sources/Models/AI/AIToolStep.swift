@@ -12,6 +12,8 @@ public struct AIToolStep: Identifiable, Codable, Sendable, Equatable {
     public let title: String
     public var detail: String
     public var status: Status
+    /// Kết quả tìm bằng tiện ích của bước này, để bấm mở về sau. Optional để đọc được lịch sử cũ.
+    public var items: [AISourceItem]?
 
     public init(id: UUID = UUID(), title: String, detail: String = "", status: Status = .running) {
         self.id = id

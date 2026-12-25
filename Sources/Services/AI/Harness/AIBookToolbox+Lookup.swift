@@ -1,6 +1,6 @@
 import Foundation
 
-/// Công cụ chỉ đọc: mục lục, chương, tìm, từ điển, dịch nhanh.
+/// Công cụ tra trên máy: mục lục, chương, tìm, từ điển, dịch nhanh.
 extension AIBookToolbox {
     private static let chapterPartLength = 12_000
     private static let maxListedHits = 40
@@ -20,19 +20,32 @@ extension AIBookToolbox {
         return Result(output: ([header] + rows).joined(separator: "\n"), detail: "\(toc.count) chương")
     }
 
-    func readChapter(_ arguments: AIJSONValue) async -> Result {
+    func readChapter(_ arguments: AIJSONValue, progress: @Sendable (String) -> Void) async -> Result {
         guard let number = arguments["chapter"]?.intValue, number > 0 else { return .failure("Thiếu số chương.") }
         guard scope.allows(number - 1) else { return .failure(blockedMessage(number)) }
-        guard let content = await AIBookDataInspector.shared.readRawChapterContent(
+        let stored = await AIBookDataInspector.shared.readRawChapterContent(
             bookId: bookId, chapterIndex: number - 1, convertsTraditional: convertsTraditional
-        ), !content.isEmpty else {
-            return .failure("Chương \(number) chưa tải về máy nên không đọc được.")
+        ) ?? ""
+        if !stored.isEmpty {
+            return Self.partResult(stored, part: arguments["part"]?.intValue, header: "Chương \(number)")
         }
-        let parts = max(1, (content.count + Self.chapterPartLength - 1) / Self.chapterPartLength)
-        let part = min(max(arguments["part"]?.intValue ?? 1, 1), parts)
-        let text = content.dropFirst((part - 1) * Self.chapterPartLength).prefix(Self.chapterPartLength)
+        do {
+            let content = try await autoDownload(chapterIndex: number - 1, progress: progress)
+            var result = Self.partResult(content, part: arguments["part"]?.intValue, header: "Chương \(number)")
+            result.detail = result.detail.isEmpty ? "vừa tải" : "vừa tải, \(result.detail)"
+            return result
+        } catch {
+            return .failure("Chương \(number) chưa có trên máy và không tải được: \(error.localizedDescription)")
+        }
+    }
+
+    /// Cắt chữ dài thành từng phần cho vừa một lần trả lời.
+    static func partResult(_ content: String, part: Int?, header: String) -> Result {
+        let parts = max(1, (content.count + chapterPartLength - 1) / chapterPartLength)
+        let part = min(max(part ?? 1, 1), parts)
+        let text = content.dropFirst((part - 1) * chapterPartLength).prefix(chapterPartLength)
         let suffix = parts > 1 ? "phần \(part)/\(parts)" : ""
-        return Result(output: "Chương \(number) \(suffix)\n\(text)", detail: suffix)
+        return Result(output: "\(header) \(suffix)\n\(text)", detail: suffix)
     }
 
     func searchBook(_ arguments: AIJSONValue) async -> Result {

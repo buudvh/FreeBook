@@ -74,6 +74,14 @@ public final class AIHarnessService: Sendable {
             }
             updated.status = .executed
             return updated
+
+        case .downloadChapters:
+            guard let first = action.payload["first"].flatMap(Int.init), let last = action.payload["last"].flatMap(Int.init) else {
+                throw NSError(domain: "AIHarness", code: 400, userInfo: [NSLocalizedDescriptionKey: "Thiếu số chương cần tải"])
+            }
+            updated.detail = try await AIChapterDownloader.download(bookId: bookId, first: first, last: last) { _ in }
+            updated.status = .executed
+            return updated
         }
 
         await MainActor.run {

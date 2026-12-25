@@ -63,6 +63,15 @@ public enum AIJSONValue: Codable, Sendable, Equatable {
         return value
     }
 
+    /// Đúng / sai, nhận cả `"true"`.
+    public var boolValue: Bool? {
+        switch self {
+        case .bool(let value): return value
+        case .string(let value): return Bool(value.lowercased())
+        default: return nil
+        }
+    }
+
     /// Số nguyên — nhận cả `12.0` và `"12"` vì model hay trả lẫn kiểu.
     public var intValue: Int? {
         switch self {

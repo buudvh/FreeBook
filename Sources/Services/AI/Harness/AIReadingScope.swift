@@ -27,6 +27,7 @@ struct AIReadingScope: Sendable, Equatable {
     private static func requestedRanges(in question: String, currentChapterIndex: Int) -> [ClosedRange<Int>] {
         // Bàn phím có thể gõ dấu tổ hợp ⇒ dựng sẵn rồi mới so.
         let text = question.precomposedStringWithCanonicalMapping.lowercased()
+            .components(separatedBy: .newlines).filter { !isDownloadOnly($0) }.joined(separator: "\n")
         if wholeBookPhrases.contains(where: text.contains) { return [0...Int.max] }
         var ranges: [ClosedRange<Int>] = []
         if nextChapterPhrases.contains(where: text.contains) {
@@ -40,6 +41,18 @@ struct AIReadingScope: Sendable, Equatable {
         }
         return ranges.filter { $0.lowerBound >= 0 }
     }
+
+    /// "Tải chương 120 đến 130" chỉ là nhờ tải, không phải hỏi nội dung ⇒ không mở khoá các chương đó. Kèm lời hỏi / nhờ đọc
+    /// ("tải chương 120 rồi tóm tắt") thì vẫn mở.
+    private static func isDownloadOnly(_ line: String) -> Bool {
+        let words = Set(line.components(separatedBy: CharacterSet.alphanumerics.inverted))
+        guard words.contains("tải") || words.contains("download") else { return false }
+        return !line.contains("?") && words.isDisjoint(with: contentWords)
+    }
+
+    private static let contentWords: Set<String> = [
+        "tóm", "đọc", "kể", "nói", "hỏi", "gì", "ai", "sao", "nào", "phân", "dịch", "giải", "tìm", "so", "trả"
+    ]
 
     private static func number(_ match: NSTextCheckingResult, _ group: Int, in text: String) -> Int? {
         Range(match.range(at: group), in: text).flatMap { Int(text[$0]) }

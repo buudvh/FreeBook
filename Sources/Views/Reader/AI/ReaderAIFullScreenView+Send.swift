@@ -127,7 +127,8 @@ extension ReaderAIFullScreenView {
                 bookId: bookId,
                 scope: AIReadingScope(currentChapterIndex: chapterIndex, question: question),
                 mode: selectedMode,
-                convertsTraditional: convertsTraditionalToSimplified
+                convertsTraditional: convertsTraditionalToSimplified,
+                sources: AISourceSession(question: question, knownItems: foundSourceItems)
             ),
             onDelta: { [self] (delta: String) in
                 Task { @MainActor in
