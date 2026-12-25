@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1433",
+          "buildVersion": "1552",
+          "date": "2026-12-25T06:24:04Z",
+          "localizedDescription": "- ci: script theo dõi build và tự chạy lại khi thiếu máy macOS\n- docs: giữ AGENTS.md trong trần 12 KB\n- fix: bảng lệnh nhanh của Trợ lý AI che ô nhập",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1552/TangCongCac-1.3.1433-1552.ipa",
+          "size": 33374495,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1431",
           "buildVersion": "1551",
           "date": "2026-12-25T05:42:40Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1545/TangCongCac-1.3.1423-1545.ipa",
           "size": 33182594,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1422",
-          "buildVersion": "1544",
-          "date": "2026-12-24T04:14:59Z",
-          "localizedDescription": "- feat: đóng trình duyệt vẫn tải tiếp file, theo dõi và huỷ trong hub\n- feat: popup Chi tiết sách ở Kệ, màn đọc và màn chi tiết",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1544/TangCongCac-1.3.1422-1544.ipa",
-          "size": 33176969,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1431",
-      "versionDate": "2026-12-25T05:42:40Z",
-      "versionDescription": "- feat: xếp và xoá model của provider AI, giữ câu trả lời bị cắt\n- feat: lệnh nhanh /qt, /find, /names trong Trợ lý AI\n- feat: AI tự tra truyện, từ điển và đề xuất Name\n- feat: trí nhớ truyện của AI có câu trích và chương\n- docs: rút gọn tài liệu phải đọc trước khi sửa code\n- fix: lệnh nhanh trong Trợ lý AI thiếu dòng nhận lệnh",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1551/TangCongCac-1.3.1431-1551.ipa",
-      "size": 33372004,
+      "version": "1.3.1433",
+      "versionDate": "2026-12-25T06:24:04Z",
+      "versionDescription": "- ci: script theo dõi build và tự chạy lại khi thiếu máy macOS\n- docs: giữ AGENTS.md trong trần 12 KB\n- fix: bảng lệnh nhanh của Trợ lý AI che ô nhập",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1552/TangCongCac-1.3.1433-1552.ipa",
+      "size": 33374495,
       "appPermissions": {}
     }
   ],
