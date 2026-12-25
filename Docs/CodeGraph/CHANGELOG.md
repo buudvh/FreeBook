@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1431] - 2026-12-25
+
+### fix: lệnh nhanh trong Trợ lý AI thiếu dòng nhận lệnh
+
+- 1.3.1427 gọi `quickCommand` mà thiếu dòng nhận lệnh trong `sendUserMessage` nên CI không biên dịch được. Thêm lại; lệnh nhanh cũng chạy được khi provider chưa có model.
+
 ## [1.3.1430] - 2026-12-25
 
 ### docs: rút gọn tài liệu phải đọc trước khi sửa code

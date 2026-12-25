@@ -6,7 +6,9 @@ extension ReaderAIFullScreenView {
         let textToSend = (promptOverride ?? inputText).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !textToSend.isEmpty, !isStreaming else { return }
 
-        guard ensureModelSelected() else { return }
+        // Lệnh nhanh chạy trên máy, không cần provider có model.
+        let quickCommand = AIQuickCommand(text: textToSend)
+        guard quickCommand != nil || ensureModelSelected() else { return }
 
         inputText = ""
         let userMsg = AIChatMessage(role: .user, content: textToSend)
