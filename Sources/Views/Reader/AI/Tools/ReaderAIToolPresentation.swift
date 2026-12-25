@@ -4,12 +4,15 @@ import SwiftUI
 struct ReaderAIToolPresentation: ViewModifier {
     @Binding var showingTools: Bool
     @Binding var openedWebLink: AIExtensionToolOutput.Link?
+    /// Provider và model đang chọn trong đoạn chat.
+    let profileId: String
+    let model: String
 
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $showingTools) {
                 Group {
-                    NavigationStack { AIExtensionToolsView(isPresentedAsSheet: true) }
+                    NavigationStack { AIExtensionToolsView(isPresentedAsSheet: true, chatProfileId: profileId, chatModel: model) }
                         .presentationDragIndicator(.visible)
                 }
                 .appGlassSheet()

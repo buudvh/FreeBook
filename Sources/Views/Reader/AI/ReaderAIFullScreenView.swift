@@ -43,6 +43,8 @@ public struct ReaderAIFullScreenView: View {
     @State internal var nameReviewTarget: ReaderAINameReviewSheet.Target? = nil
     @State internal var availableProfiles: [AIProviderProfile] = []
     @State internal var selectedProfileId: String = ""
+    /// Provider mặc định ở lần đọc cấu hình gần nhất: chỉ khi nó đổi thì đoạn chat mới đổi theo (`reloadSettings`).
+    @State internal var knownDefaultProfileId: String = ""
     @State internal var availableModels: [String] = []
     @State internal var selectedModel: String = ""
     /// Model ghim trong phiên đã bị xoá khỏi danh sách của provider ⇒ dòng báo đầu khung chat (`ReaderAIMissingModelBanner`).
@@ -266,7 +268,10 @@ public struct ReaderAIFullScreenView: View {
                 }
                 .appGlassSheet()
             }
-            .modifier(ReaderAIToolPresentation(showingTools: $showingTools, openedWebLink: $openedWebLink))
+            .modifier(ReaderAIToolPresentation(
+                showingTools: $showingTools, openedWebLink: $openedWebLink,
+                profileId: selectedProfileId, model: selectedModel
+            ))
             .fullScreenCover(isPresented: $showingBookDictionary) {
                 NavigationStack {
                     BookDictionaryView(bookId: bookId, bookName: bookTitle, isPresentedAsSheet: true)

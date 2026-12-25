@@ -2,8 +2,15 @@ import SwiftUI
 
 /// Các hàm xử lý tác vụ và logic tương tác của ReaderAIFullScreenView.
 extension ReaderAIFullScreenView {
+    /// Cài đặt AI vừa đổi / vừa đóng. Provider chọn riêng cho đoạn chat được giữ, trừ khi nó đã bị xoá hoặc người dùng vừa đổi
+    /// provider mặc định.
     internal func reloadSettings() {
-        let config = AISettingsStore.shared.loadConfiguration()
+        var config = AISettingsStore.shared.loadConfiguration()
+        let isDefaultChanged = config.activeProfileId != knownDefaultProfileId
+        knownDefaultProfileId = config.activeProfileId
+        if !isDefaultChanged, config.profiles.contains(where: { $0.id == selectedProfileId }) {
+            config.activeProfileId = selectedProfileId
+        }
         availableProfiles = config.profiles
         selectedProfileId = config.activeProfileId
         availableModels = config.activeProfile.availableModels

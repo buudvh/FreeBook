@@ -57,6 +57,7 @@ extension ReaderAIFullScreenView {
 
         let config = AISettingsStore.shared.loadConfiguration()
         availableProfiles = config.profiles
+        knownDefaultProfileId = config.activeProfileId
         // Profile ghim trong phiên không còn tồn tại ⇒ rơi về profile đang chọn, để pill và danh sách model
         // khớp với request thật sự được gửi (`sendUserMessage` cũng rơi về `activeProfileId` khi không tìm thấy).
         let pinnedId = session.providerProfileId.flatMap { id in
@@ -83,6 +84,7 @@ extension ReaderAIFullScreenView {
     internal func startNewChat() {
         let config = AISettingsStore.shared.loadConfiguration()
         availableProfiles = config.profiles
+        knownDefaultProfileId = config.activeProfileId
         selectedProfileId = config.activeProfileId
         availableModels = config.activeProfile.availableModels
         selectedModel = config.activeProfile.selectedModel

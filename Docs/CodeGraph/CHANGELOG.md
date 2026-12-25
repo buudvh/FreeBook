@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1442] - 2026-12-25
+
+### fix: Công cụ AI hiện đúng model của đoạn chat, đóng Cài đặt AI không đổi provider đang chọn
+
+- Anh Bửu: chọn API khác trong đoạn chat mà trang Công cụ AI vẫn báo đang dùng ChatGPT Web. Trang này đọc provider mặc định; nay đọc provider và model đang chọn trong đoạn chat.
+- Đóng Cài đặt AI không còn đưa đoạn chat về provider mặc định, trừ khi vừa đổi provider mặc định hoặc provider đang chọn đã bị xoá.
+
 ## [1.3.1441] - 2026-12-25
 
 ### feat: Trợ lý AI dùng được công cụ viết bằng tiện ích

@@ -4,12 +4,15 @@ import SwiftUI
 /// https://claude.ai/artifact/JhnUXQHsi9sEDPBREPKe3D khung 1, 6). Chi tiết từng công cụ và quyền ở màn Cấu hình tiện ích.
 struct AIExtensionToolsView: View {
     let isPresentedAsSheet: Bool
+    /// Provider và model đang chọn trong đoạn chat; `nil` (mở từ Cài đặt AI) ⇒ theo provider mặc định.
+    var chatProfileId: String? = nil
+    var chatModel: String? = nil
 
     @State private var entries = AIExtensionToolCatalog.entries()
     @State private var configuring: Extension?
     /// Model đang chọn có gọi được công cụ không; đổi nền thì kiểm lại.
     @State private var isRejected = false
-    @State private var config = AISettingsStore.shared.loadConfiguration()
+    @State private var settings = AISettingsStore.shared.loadConfiguration()
 
     var body: some View {
         Form { Group {
@@ -50,6 +53,15 @@ struct AIExtensionToolsView: View {
     }
 
     // MARK: - Model
+
+    /// Cấu hình mà câu hỏi thật sự dùng, tính như lúc gửi (`ReaderAIFullScreenView+Send`).
+    private var config: AIConfiguration {
+        var config = settings
+        guard let chatProfileId, config.profiles.contains(where: { $0.id == chatProfileId }) else { return config }
+        config.activeProfileId = chatProfileId
+        if let chatModel { config.selectedModel = chatModel }
+        return config
+    }
 
     private var modelSection: some View {
         let profile = config.activeProfile
@@ -126,6 +138,6 @@ struct AIExtensionToolsView: View {
 
     private func reload() {
         entries = AIExtensionToolCatalog.entries()
-        config = AISettingsStore.shared.loadConfiguration()
+        settings = AISettingsStore.shared.loadConfiguration()
     }
 }
