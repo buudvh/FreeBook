@@ -12,8 +12,8 @@ struct BookDetailHeaderView: View {
     let title: String
     let author: String
     let sourceName: String
-    /// Host của sách (`BookDetailView.resolvedHost`) — chip nguồn hiện tên miền.
-    let sourceHost: String?
+    /// Chữ của chip nguồn (`BookDetailView.sourceLabel`).
+    let sourceLabel: String
     let iconUrl: String?
     let detail: String
     let cleanedDetailText: String
@@ -55,8 +55,7 @@ struct BookDetailHeaderView: View {
                     persistsCover: persistsCover,
                     title: DisplayTextFormatter.titleCase(meta(title)),
                     author: formattedAuthor,
-                    sourceHost: sourceHost,
-                    sourceName: sourceName,
+                    sourceLabel: sourceLabel,
                     localPath: localPath,
                     iconUrl: iconUrl
                 )

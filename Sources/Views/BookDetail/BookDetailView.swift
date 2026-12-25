@@ -16,6 +16,7 @@ struct BookDetailView: View {
     let initialDetailUrl: String
     let sourceName: String
     let initialHost: String?
+    var isStackRoot = false // gốc stack, nút ‹ do nơi trình bày đặt (`asStackRoot`)
 
     init(bookId: String, extensionPackageId: String, initialDetailUrl: String, sourceName: String, initialHost: String? = nil) {
         self.bookId = bookId
@@ -232,8 +233,7 @@ struct BookDetailView: View {
         // Tiêu đề không hiện (`style: .hidden`: không tiêu đề giữa/trái) nhưng vẫn giữ: màn con lấy nó làm nhãn nút quay lại.
         // Luôn là trang đẩy vào (cả từ mục lục Reader/Comic) ⇒ `.hidden` cũng ẩn thanh tab: Chi tiết luôn toàn màn.
         .pageTitle("Chi Tiết Truyện", style: .hidden)
-        // Nút quay lại của màn này chỉ còn icon, không kèm tên màn trước.
-        .toolbarRole(.editor)
+        .toolbarRole(isStackRoot ? .automatic : .editor) // `.editor`: nút quay lại hệ thống chỉ còn icon
         .closesWhenNsfwHidden(packageId: extensionPackageId) // tắt NSFW ⇒ đóng, kể cả truyện trên Kệ
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -447,8 +447,8 @@ struct BookDetailView: View {
                         coverUrl: coverUrl,
                         title: title,
                         author: author,
-                        sourceName: ext?.name ?? sourceName,
-                        sourceHost: resolvedHost,
+                        sourceName: sourceName,
+                        sourceLabel: sourceLabel,
                         iconUrl: ext?.iconUrl,
                         detail: detail,
                         cleanedDetailText: cleanedDetailText,

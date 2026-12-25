@@ -123,6 +123,7 @@ final class VideoWatchPagePresenter {
                 sourceName: request.sourceName,
                 initialHost: request.host
             )
+            .asStackRoot()
         }
     }
 
