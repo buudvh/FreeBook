@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1440",
+          "buildVersion": "1558",
+          "date": "2026-12-25T09:09:20Z",
+          "localizedDescription": "- docs: ghi bẫy hai nút quay lại vào quy chuẩn giao diện\n- fix: bỏ nút quay lại thừa ở hai trang mở từ màn kiểm tra trong sheet hub",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1558/TangCongCac-1.3.1440-1558.ipa",
+          "size": 33463897,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1438",
           "buildVersion": "1557",
           "date": "2026-12-25T08:18:48Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1553/TangCongCac-1.3.1434-1553.ipa",
           "size": 33460622,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1433",
-          "buildVersion": "1552",
-          "date": "2026-12-25T06:24:04Z",
-          "localizedDescription": "- ci: script theo dõi build và tự chạy lại khi thiếu máy macOS\n- docs: giữ AGENTS.md trong trần 12 KB\n- fix: bảng lệnh nhanh của Trợ lý AI che ô nhập",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1552/TangCongCac-1.3.1433-1552.ipa",
-          "size": 33374495,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1438",
-      "versionDate": "2026-12-25T08:18:48Z",
-      "versionDescription": "- fix: Trang chi tiết mở từ kết quả tìm của Trợ lý AI chỉ còn một nút quay lại\n- fix: nhãn nguồn ở trang chi tiết và dòng tìm của Trợ lý AI ghi đúng tên tiện ích\n- fix: nhãn nguồn ở trang chi tiết chỉ hiện tên tiện ích, bỏ nút quay lại thừa ở chi tiết mở từ màn xem phim\n- fix: nhãn nguồn của truyện nhập từ file ở trang chi tiết ghi Local",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1557/TangCongCac-1.3.1438-1557.ipa",
-      "size": 33462238,
+      "version": "1.3.1440",
+      "versionDate": "2026-12-25T09:09:20Z",
+      "versionDescription": "- docs: ghi bẫy hai nút quay lại vào quy chuẩn giao diện\n- fix: bỏ nút quay lại thừa ở hai trang mở từ màn kiểm tra trong sheet hub",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1558/TangCongCac-1.3.1440-1558.ipa",
+      "size": 33463897,
       "appPermissions": {}
     }
   ],
