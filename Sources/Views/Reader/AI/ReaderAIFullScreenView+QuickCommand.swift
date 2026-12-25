@@ -45,6 +45,12 @@ extension ReaderAIFullScreenView {
         return .handled
     }
 
+    internal func openChapterPickedInMemory() {
+        guard let index = chapterPickedInMemory else { return }
+        chapterPickedInMemory = nil
+        openChapter(index)
+    }
+
     internal func openChapter(_ index: Int) {
         AppLogger.shared.log("🤖 [AI] Mở chương \(index + 1) từ câu trả lời")
         if let onOpenChapter {

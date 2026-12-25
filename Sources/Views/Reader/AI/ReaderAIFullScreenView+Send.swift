@@ -81,7 +81,7 @@ extension ReaderAIFullScreenView {
         let globalMem = BookAIMemoryStore.shared.loadGlobalMemory().trimmingCharacters(in: .whitespacesAndNewlines)
         let globalContext = globalMem.isEmpty ? "" : "\n\n[Trí nhớ tổng / Quy tắc AI toàn cục]:\n\(globalMem)"
         let bookMemory = BookAIMemoryStore.shared.loadMemory(for: bookId)
-        let memoryContext = bookMemory.compiledContextText()
+        let memoryContext = bookMemory.contextText(throughChapterIndex: chapterIndex)
 
         // 3. Nạp Tóm tắt ngữ cảnh cũ của session nếu đã compact
         let summaryContext = (!geminiKeepsHistory && currentSession.contextSummary?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)

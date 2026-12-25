@@ -8,10 +8,6 @@ extension ReaderAIFullScreenView {
         isLoadingSession = true
 
         let bid = bookId
-        Task.detached(priority: .utility) {
-            BookAIMemoryStore.shared.syncWithBookData(bookId: bid)
-        }
-
         // Chỉ trạng thái của chính truyện này (1.3.558): phiên đang chạy, hoặc phiên mà lượt gần nhất đã dùng.
         let run = AIRuntimeCoordinator.shared.run(for: bookId)
         if let active = run?.session {

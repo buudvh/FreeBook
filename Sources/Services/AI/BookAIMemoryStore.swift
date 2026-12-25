@@ -14,6 +14,9 @@ public final class BookAIMemoryStore: Sendable {
         return dir
     }
 
+    /// Màn Trí nhớ và công cụ của AI cùng sửa một file ⇒ đọc – sửa – ghi phải trọn một lượt.
+    private let lock = NSRecursiveLock()
+
     private init() {}
 
     private func sha256Hex(_ string: String) -> String {
@@ -27,72 +30,60 @@ public final class BookAIMemoryStore: Sendable {
         return storageDirectory.appendingPathComponent(filename)
     }
 
-    /// Tải trí nhớ của cuốn truyện. Nếu chưa có, trả về BookAIMemory rỗng mới.
+    /// Tải trí nhớ của cuốn truyện để hiện / đưa vào prompt; chưa có hoặc đọc lỗi thì trả bản rỗng.
     public func loadMemory(for bookId: String) -> BookAIMemory {
-        let url = fileURL(for: bookId)
-        guard FileManager.default.fileExists(atPath: url.path),
-              let data = try? Data(contentsOf: url),
-              let memory = try? JSONDecoder().decode(BookAIMemory.self, from: data) else {
+        do {
+            return try read(bookId)
+        } catch {
+            AppLogger.shared.log("❌ Không đọc được trí nhớ AI của sách \(bookId): \(error.localizedDescription)")
             return BookAIMemory(bookId: bookId)
         }
+    }
+
+    /// Sửa trí nhớ của truyện trong một lượt đọc – sửa – ghi, trả bản sau khi sửa. File cũ đọc lỗi thì ném lỗi chứ
+    /// không ghi đè bằng bản rỗng.
+    @discardableResult
+    public func update(bookId: String, _ change: (inout BookAIMemory) -> Void) throws -> BookAIMemory {
+        lock.lock()
+        defer { lock.unlock() }
+        var memory = try read(bookId)
+        change(&memory)
+        memory.updatedAt = Date()
+        try write(memory)
         return memory
     }
 
-    /// Lưu hoặc cập nhật trí nhớ của cuốn truyện.
-    public func saveMemory(_ memory: BookAIMemory) {
-        let url = fileURL(for: memory.bookId)
-        var toSave = memory
-        toSave.updatedAt = Date()
-        do {
-            let data = try JSONEncoder().encode(toSave)
-            try data.write(to: url, options: .atomic)
-        } catch {
-            AppLogger.shared.log("❌ Lỗi lưu trí nhớ AI cho sách \(memory.bookId): \(error.localizedDescription)")
-        }
+    /// File của bản cũ (ba ô chữ) được chuyển sang danh sách mục rồi ghi lại, để `id` của mục không đổi giữa hai lần đọc.
+    private func read(_ bookId: String) throws -> BookAIMemory {
+        lock.lock()
+        defer { lock.unlock() }
+        let url = fileURL(for: bookId)
+        guard FileManager.default.fileExists(atPath: url.path) else { return BookAIMemory(bookId: bookId) }
+        let memory = try JSONDecoder().decode(BookAIMemory.self, from: Data(contentsOf: url))
+        guard let migrated = memory.migratingLegacyText() else { return memory }
+        try write(migrated)
+        return migrated
     }
 
-    /// Tự động đồng bộ âm thầm dữ liệu truyện và từ điển vào trí nhớ của AI.
-    public func syncWithBookData(bookId: String, desc: String? = nil) {
-        var memory = loadMemory(for: bookId)
-        var changed = false
-
-        if memory.characterContext.isEmpty, let descText = desc?.trimmingCharacters(in: .whitespacesAndNewlines), !descText.isEmpty {
-            memory.characterContext = descText
-            changed = true
-        }
-
-        let dictContext = AIBookDataInspector.shared.fetchBookDictionaryContext(bookId: bookId)
-        if !dictContext.isEmpty && dictContext != memory.customDictionarySnapshot {
-            memory.customDictionarySnapshot = dictContext
-            changed = true
-        }
-
-        if changed {
-            saveMemory(memory)
-        }
+    private func write(_ memory: BookAIMemory) throws {
+        try JSONEncoder().encode(memory).write(to: fileURL(for: memory.bookId), options: .atomic)
     }
 
     /// Chép trí nhớ AI sang truyện mới khi đổi nguồn. **Không** xoá bản cũ (1.3.689: xoá sau mốc chốt, qua `clearMemory`);
     /// truyện mới đã có trí nhớ riêng thì giữ của truyện mới.
     public func copyMemory(from oldBookId: String, to newBookId: String) {
-        guard oldBookId != newBookId else { return }
-        let oldUrl = fileURL(for: oldBookId)
-        let newUrl = fileURL(for: newBookId)
-        guard FileManager.default.fileExists(atPath: oldUrl.path),
-              !FileManager.default.fileExists(atPath: newUrl.path) else { return }
-
-        let mem = loadMemory(for: oldBookId)
-        let copied = BookAIMemory(
-            id: mem.id,
-            bookId: newBookId,
-            characterContext: mem.characterContext,
-            plotSummary: mem.plotSummary,
-            customDictionarySnapshot: mem.customDictionarySnapshot,
-            notes: mem.notes,
-            updatedAt: Date()
-        )
-        saveMemory(copied)
-        AppLogger.shared.log("Đã chép trí nhớ AI từ \(oldBookId) sang \(newBookId)")
+        lock.lock()
+        defer { lock.unlock() }
+        guard oldBookId != newBookId,
+              FileManager.default.fileExists(atPath: fileURL(for: oldBookId).path),
+              !FileManager.default.fileExists(atPath: fileURL(for: newBookId).path) else { return }
+        do {
+            let old = try read(oldBookId)
+            try write(BookAIMemory(id: old.id, bookId: newBookId, entries: old.entries))
+            AppLogger.shared.log("Đã chép trí nhớ AI từ \(oldBookId) sang \(newBookId)")
+        } catch {
+            AppLogger.shared.log("❌ Lỗi chép trí nhớ AI từ \(oldBookId) sang \(newBookId): \(error.localizedDescription)")
+        }
     }
 
     /// Xóa trí nhớ của cuốn truyện.

@@ -30,6 +30,8 @@ public struct ReaderAIFullScreenView: View {
     @State private var showingOptionsMenu: Bool = false // Ngăn kéo "…"
     @State internal var showingSessionList: Bool = false
     @State internal var showingMemorySheet: Bool = false
+    /// Chương chọn ở màn Trí nhớ — mở sau khi sheet đóng hẳn.
+    @State internal var chapterPickedInMemory: Int? = nil
     @State internal var showingBookDictionary: Bool = false
     @State internal var showingBatchPromptSheet: Bool = false
     @State internal var nameExtractionPromptForSheet: String = ""
@@ -258,9 +260,12 @@ public struct ReaderAIFullScreenView: View {
                     BookDictionaryView(bookId: bookId, bookName: bookTitle, isPresentedAsSheet: true)
                 }
             }
-            .sheet(isPresented: $showingMemorySheet) {
+            .sheet(isPresented: $showingMemorySheet, onDismiss: openChapterPickedInMemory) {
                 Group {
-                    BookAIMemorySheet(bookId: bookId)
+                    BookAIMemorySheet(bookId: bookId, currentChapterIndex: chapterIndex) { index in
+                        chapterPickedInMemory = index
+                        showingMemorySheet = false
+                    }
                 }
                 .appGlassSheet()
             }

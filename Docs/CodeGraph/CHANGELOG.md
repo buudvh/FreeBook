@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1429] - 2026-12-25
+
+### feat: trí nhớ truyện của AI có câu trích và chương
+
+- Màn **Trí nhớ AI** đổi từ ba ô chữ tự do sang danh sách mục: Nhân vật, Quan hệ, Bí ẩn, Ghi chú. Có hàng lọc kèm số lượng, thêm / sửa / xoá từng mục; tab "Trí nhớ tổng" giữ như cũ. Chữ đã viết ở bản cũ chuyển thành mục "Ghi chú".
+- AI (provider dùng API key) tự ghi trí nhớ qua công cụ `remember`, chỉ khi câu trích có nguyên văn trong chương đã tải và chương đó không nằm sau chỗ đang đọc. Mục AI ghi hiện câu trích và "Chương N, mở xem" để nhảy tới chương. Manual / Plan hiện thẻ duyệt, Bypass ghi luôn.
+- Mục của chương sau chỗ đang đọc không đưa vào câu hỏi, nên đọc lại từ đầu không bị lộ.
+- `BookAIMemoryStore.update` khoá trọn đọc – sửa – ghi; file cũ đọc lỗi thì báo lỗi, không ghi đè bằng bản rỗng.
+
 ## [1.3.1428] - 2026-12-25
 
 ### feat: AI tự tra truyện, từ điển và đề xuất Name

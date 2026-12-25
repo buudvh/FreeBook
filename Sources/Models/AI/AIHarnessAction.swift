@@ -8,6 +8,7 @@ public struct AIHarnessAction: Identifiable, Codable, Sendable, Equatable {
         case addJunkFilter
         case deleteCustomEntry
         case addBookmark
+        case saveMemory
     }
 
     public enum ActionStatus: String, Codable, Sendable {

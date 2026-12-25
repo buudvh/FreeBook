@@ -63,6 +63,17 @@ public final class AIHarnessService: Sendable {
             }
             updated.status = .executed
             return updated
+
+        case .saveMemory:
+            guard let entry = BookAIMemoryEntry(payload: action.payload) else {
+                throw NSError(domain: "AIHarness", code: 400, userInfo: [NSLocalizedDescriptionKey: "Thiếu nội dung cần ghi nhớ"])
+            }
+            try BookAIMemoryStore.shared.update(bookId: bookId) { memory in
+                guard !memory.entries.contains(where: { $0.isSameFact(as: entry) }) else { return }
+                memory.entries.append(entry)
+            }
+            updated.status = .executed
+            return updated
         }
 
         await MainActor.run {
