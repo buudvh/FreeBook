@@ -1,11 +1,11 @@
 ---
 name: extension_helper
-description: Viết, sửa, gỡ lỗi tiện ích JavaScript của Tàng Công Các (plugin.json, home, genre, search, detail, toc, chap, track, explore, tts, translate, forum, news, name) và sửa môi trường chạy JS trong app iOS. Dùng khi làm tiện ích cho một trang, tiện ích lỗi / ra rỗng, hoặc thêm API cho tiện ích.
+description: Viết, sửa, gỡ lỗi tiện ích JavaScript của Tàng Công Các (plugin.json, home, genre, search, detail, toc, chap, track, explore, tts, translate, forum, news, name, tool) và sửa môi trường chạy JS trong app iOS. Dùng khi làm tiện ích cho một trang, tiện ích lỗi / ra rỗng, hoặc thêm API cho tiện ích.
 ---
 
 # Tiện ích JavaScript của Tàng Công Các
 
-Nội dung dưới đây đối chiếu với source engine ở bản app 1.3.1414. **Source thắng skill**: thấy lệch thì tin source rồi sửa skill. Skill có hai bản giống hệt nhau (`.agents/skills/extension_helper/` và `.claude/skills/extension_helper/`), sửa thì sửa cả hai.
+Nội dung dưới đây đối chiếu với source engine ở bản app 1.3.1441. **Source thắng skill**: thấy lệch thì tin source rồi sửa skill. Skill có hai bản giống hệt nhau (`.agents/skills/extension_helper/` và `.claude/skills/extension_helper/`), sửa thì sửa cả hai.
 
 Chỗ tra trong source:
 
@@ -77,6 +77,7 @@ Tiện ích thật để làm mẫu: `buudvh/leech_story_ext` (`69shuba` truyệ
 | `tts` | `voice`, `tts` |
 | `translate` | `language`, `translate`; tuỳ chọn `model`, `style` |
 | `name` | `name`; tuỳ chọn `search` (riêng của Tàng Công Các) |
+| `tool` | công cụ cho Trợ lý AI, khai ở `tools` thay cho `script` (mục "Công cụ cho Trợ lý AI") |
 
 Thiếu `type` thì app coi là truyện chữ.
 
@@ -293,6 +294,45 @@ Cũng `chap.js` rồi `track.js`, nhưng app chỉ lấy nguồn đầu tiên c�
 - **`forum`**: `posts.js` `execute(url, page)` trả `{ posts, page, total_pages, headers }` kèm `next`; bài: `{ id, floor, url, is_op, time, content, content_format, signature, user, likes, reactions, reply_to, attachments }`.
 - **`news`**: `article.js` `execute(url)` trả `{ name, author, cover, time, edited_time, source_name, tags, content, content_format, headers, comments }`.
 - **`name`**: `name.js` `execute(url)` trả `{ title, packs: [{ title, source, content, error, link }] }`; `content` là các dòng `Trung=Nghĩa`.
+
+### Công cụ cho Trợ lý AI (`type: "tool"`)
+
+Mẫu: `tim.web` trong `buudvh/leech_story_ext`. `plugin.json` không có `script`, thay bằng:
+
+```json
+"needs": ["network"],
+"tools": [
+  {
+    "name": "web_search", "title": "Tìm trên web",
+    "description": "Tìm trên Google / Bing. Trả tên trang, link và đoạn tóm tắt.",
+    "script": "search.js", "timeout": 60,
+    "input": { "query": { "type": "string", "description": "Câu cần tìm", "required": true } }
+  }
+]
+```
+
+- Tối đa 4 công cụ mỗi tiện ích. `name` chỉ gồm chữ không dấu, số, `_`, `-`. `description` là thứ AI đọc để biết khi nào dùng: viết ngắn, đúng việc nó làm, đừng dặn quy trình.
+- `input[].type`: `string` (tối đa 200 chữ), `number`, `boolean`, `choice` (kèm `values`), `list`, `result` (AI đưa `id` của một kết quả đã tìm, script nhận `{ title, url }`).
+- `needs`: `network`, `book`, `chapter`, `names`. Không khai hoặc người dùng tắt thì không có: thiếu `network` thì `fetch` trả 403 và trình duyệt ẩn trống. Tiện ích có mạng thì `chapter`, `names` mặc định tắt.
+- `sends: true` cho công cụ gửi / đổi thứ gì đó ngoài app: app hỏi người đọc trước mỗi lần chạy.
+- `timeout` giây, mặc định 30, tối đa 60. Mỗi câu hỏi AI gọi được 6 lần.
+
+Script: `execute(input, context)`. `context` chỉ có phần được phép: `book` `{ title, author, source, chapter }` (số chương đang đọc), `chapter` `{ number, text }`, `names` `[{ chinese, vietnamese }]`. Lúc Chạy thử thì `context` rỗng, nên phải kiểm trước khi đọc. Trả:
+
+```javascript
+return Response.success({
+    text: "chữ cho AI đọc",
+    note: "Google",                                          // hiện ở dòng bước, tối đa 40 chữ
+    results: [{ title: "…", url: "https://…", summary: "…" }], // tối đa 10
+    books: [{ title: "…", author: "…", cover: "…", link: "https://…" }], // tối đa 60
+    images: [{ title: "…", url: "https://…", page: "https://…" }],
+    table: { columns: ["A", "B"], rows: [["1", "2"]] },
+    proposals: [{ type: "name", chinese: "…", vietnamese: "…", chapter: 1, reason: "…" }],
+    verify: { title: "…", text: "…", button: "Mở trang", url: "https://…" }
+});
+```
+
+Trường nào cũng tuỳ chọn. App tự ướm link trong `results` và `books` vào `regexp` của tiện ích truyện đã cài, link khớp thì người đọc mở thẳng được; `books` không khớp tiện ích nào thì bị bỏ. Trang đòi captcha hay đăng nhập thì trả `verify` để người đọc tự mở, đừng tìm cách vượt. `Engine.newVisibleBrowser` không dùng được ở loại này.
 
 ## 7. API trong script
 

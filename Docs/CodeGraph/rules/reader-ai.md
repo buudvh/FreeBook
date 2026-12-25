@@ -133,3 +133,12 @@ Profile Gemini Web (`apiFormat == "geminiWeb"`) chạy được khi **chưa đă
 - AI chỉ nhận `AISourceItem.id`, không nhận link; link bài viết chỉ mở khi người đọc tự dán vào câu hỏi. Đọc chương ở nguồn khác cũng phải qua `AIReadingScope` và không ghi vào truyện.
 - "Tải chương N" là nhờ tải, không mở khoá đọc chương N (`AIReadingScope.isDownloadOnly`).
 - AI chỉ ghi mục lục khi nguồn **nối thêm** chương vào cuối. Trường hợp khác phải để người đọc tự làm mới, vì chỗ đang đọc / nghe có thể lệch.
+
+## Công cụ AI bằng tiện ích (`ExtensionTools/`, 1.3.1441)
+
+- Tiện ích `type: "tool"` khai công cụ trong `plugin.json` (`AIExtensionToolManifest`); thêm công cụ mới **không** sửa app. Hợp đồng ghi ở skill `extension_helper`.
+- Giới hạn chặn bằng code: 4 công cụ mỗi tiện ích, 10 công cụ bật cùng lúc, 6 lần gọi mỗi câu hỏi, 60 giây, 200 chữ mỗi ô, tiện ích NSFW chỉ khi câu hỏi có tên nó. Quyền (`needs`) chặn ở khối native (`JSExecutor+ToolSandbox`) trước khi nạp script. Tiện ích không bao giờ nhận API key, đoạn chat hay chương sau chỗ đang đọc.
+- **Bypass có ngoại lệ**: câu trả lời đã dùng công cụ tiện ích thì mọi đề xuất chờ duyệt (`AIBookToolbox.writesDirectly`), vì chữ từ web có thể cài lệnh lừa AI. Công cụ `sends` hỏi trước mỗi lần chạy, ở mọi chế độ.
+- AI chỉ dùng `id` kết quả (`tcc-web:`), không tự viết địa chỉ web; link trần chỉ nhận khi người đọc tự dán. Captcha thì hiện thẻ cho người đọc tự mở trang, không vượt.
+- Link tìm được khớp `regexp` của tiện ích truyện đã cài ⇒ thành `AISourceItem`, mở Chi tiết như kết quả `search_extensions`.
+- Anh Bửu 2026-12-25: "AI biết nó phải làm gì, nhưng do nó ko có công cụ thôi". Thiếu việc gì thì thêm công cụ và mô tả ngắn, đúng sự thật; đừng cài quy trình từng bước vào prompt.

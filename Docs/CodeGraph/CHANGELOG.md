@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1441] - 2026-12-25
+
+### feat: Trợ lý AI dùng được công cụ viết bằng tiện ích
+
+- Anh Bửu duyệt thiết kế và mockup: tiện ích loại "Công cụ AI" (`type: "tool"`) khai công cụ trong `plugin.json`, Trợ lý AI gọi được ngay, thêm công cụ mới không phải sửa app.
+- Trang "Công cụ AI" (menu … của Trợ lý AI, Cấu hình AI): bật tắt từng tiện ích, xem model có gọi được công cụ không, cài thêm từ kho. Màn cấu hình tiện ích công cụ có bật tắt từng công cụ, từng quyền và Chạy thử.
+- Khung chat hiện ảnh, bảng, truyện mở được, nguồn từ web, thẻ xác minh khi trang đòi captcha. Link tìm được khớp tiện ích truyện đã cài thì mở thẳng trang chi tiết.
+- Câu trả lời đã dùng công cụ tiện ích thì mọi đề xuất sửa dữ liệu đều chờ duyệt, kể cả ở Bypass.
+- Mô tả `search_extensions` ghi rõ chỉ tìm theo tên truyện.
+
 ## [1.3.1440] - 2026-12-25
 
 ### fix: bỏ nút quay lại thừa ở hai trang mở từ màn kiểm tra trong sheet hub

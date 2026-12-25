@@ -3,6 +3,7 @@ import Foundation
 /// Công cụ do tiện ích loại `tool` khai. Mọi giới hạn chặn ở đây và ở `AISourceSession`, không dựa vào lời dặn trong prompt.
 extension AIBookToolbox {
     private static let partLength = 6_000
+    private static let maxOpenable = 20
 
     /// Chế độ Bypass chỉ ghi thẳng khi câu trả lời **chưa** dùng công cụ của tiện ích: chữ từ ngoài có thể cài lệnh lừa AI.
     var writesDirectly: Bool {
@@ -89,7 +90,7 @@ extension AIBookToolbox {
             blocks.append("App đã hiện cho người đọc bảng:\n"
                 + ([table.columns] + table.rows).map { $0.joined(separator: " | ") }.joined(separator: "\n"))
         }
-        let books = openable(reply.books + output.links.map { .init(title: $0.title, author: "", cover: "", link: $0.url) })
+        let books = openable(books: reply.books, links: output.links)
         if !books.isEmpty {
             counts.append("\(books.count) mở được bằng tiện ích")
             blocks.append("Các kết quả có tiện ích đã cài mở được, dùng như kết quả của search_extensions:\n"
@@ -129,20 +130,30 @@ extension AIBookToolbox {
         return Result(output: "Phần \(part)/\(parts)\n\(text)\(more)", detail: "phần \(part)/\(parts)")
     }
 
-    /// Ướm link vào các tiện ích đã cài (`metadata.regexp`): chỉ giữ truyện có tiện ích nhận link của nó.
-    private func openable(_ books: [AIExtensionToolReply.Book]) -> [AISourceItem] {
-        guard !books.isEmpty else { return [] }
-        let installed = ExtensionLibraryRepository.installedSnapshot().filter {
+    /// Ướm link vào các tiện ích truyện đã cài (`metadata.regexp`): chỉ giữ truyện có tiện ích nhận link của nó. `books`
+    /// phải khớp cả link, vì một trang danh sách dẫn lẫn link truyện với link chương; kết quả tìm thì khớp một phần cũng
+    /// nhận, như nút nhập link của app.
+    private func openable(books: [AIExtensionToolReply.Book], links: [AIExtensionToolOutput.Link]) -> [AISourceItem] {
+        guard !books.isEmpty || !links.isEmpty else { return [] }
+        let candidates = ExtensionUrlMatcher.candidates(from: ExtensionLibraryRepository.installedSnapshot().filter {
             AISourceCatalog.groups.contains(AISourceCatalog.group(of: $0))
+                && AISourceCatalog.group(of: $0) != AISourceCatalog.translateGroup
                 && AISourceCatalog.isAllowed($0, session: sources, currentPackageId: nil)
-        }
-        let candidates = ExtensionUrlMatcher.candidates(from: installed)
+        })
+        let whole = ExtensionUrlMatcher.WholeMatcher(extensions: candidates)
         var seen = Set<String>()
-        return books.compactMap { book in
-            guard let ext = ExtensionUrlMatcher.matches(for: book.link, in: candidates).first?.ext else { return nil }
+        var items: [AISourceItem] = []
+        func add(_ book: AIExtensionToolReply.Book, _ ext: Extension?) {
+            guard let ext, items.count < Self.maxOpenable else { return }
             let item = AISourceItem(book: book, ext: ext)
-            return seen.insert(item.id).inserted ? item : nil
+            if seen.insert(item.id).inserted { items.append(item) }
         }
+        for link in links {
+            let ext = whole.matches(for: link.url).first?.ext ?? ExtensionUrlMatcher.matches(for: link.url, in: candidates).first?.ext
+            add(.init(title: link.title, author: "", cover: "", link: link.url), ext)
+        }
+        for book in books { add(book, whole.matches(for: book.link).first?.ext) }
+        return items
     }
 
     /// Đề xuất của script đi đúng đường của AI: app tự kiểm chứng rồi hiện thẻ chờ duyệt.

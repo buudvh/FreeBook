@@ -5,7 +5,8 @@ import JavaScriptCore
 enum AIExtensionToolReplyMapper {
     private static let maxLinks = 10
     private static let maxPictures = 12
-    private static let maxBooks = 10
+    /// Một trang danh sách có thể dẫn hàng chục truyện; app chỉ giữ link tiện ích đã cài mở được.
+    private static let maxBooks = 60
     private static let maxProposals = 20
     private static let maxColumns = 8
     private static let maxRows = 50
