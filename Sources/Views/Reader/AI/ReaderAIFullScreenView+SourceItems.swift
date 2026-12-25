@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Kết quả AI tìm bằng tiện ích (`AISourceItem`): bấm link trong câu trả lời để mở.
@@ -31,6 +32,22 @@ extension ReaderAIFullScreenView {
             modelContainer: container
         )
         guard !opened else { return }
-        VideoWatchPagePresenter.openBookDetail(item, modelContainer: container)
+        openedSourceItem = item
+    }
+
+    /// Trang Chi tiết dùng nút quay lại của hệ thống, đóng là về đúng chỗ đang xem kết quả.
+    @ViewBuilder
+    internal func sourceItemDetail(_ item: AISourceItem) -> some View {
+        // Màn AI mở từ hub trình bày bằng UIKit, không thừa hưởng `modelContainer`.
+        if let container = DownloadManager.shared.container {
+            BookDetailView(
+                bookId: item.link,
+                extensionPackageId: item.packageId,
+                initialDetailUrl: item.link,
+                sourceName: item.sourceName,
+                initialHost: item.host
+            )
+            .modelContainer(container)
+        }
     }
 }

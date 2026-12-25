@@ -32,6 +32,8 @@ public struct ReaderAIFullScreenView: View {
     @State internal var showingMemorySheet: Bool = false
     /// Chương chọn ở màn Trí nhớ — mở sau khi sheet đóng hẳn.
     @State internal var chapterPickedInMemory: Int? = nil
+    /// Kết quả tìm đang mở trang Chi tiết, đẩy vào ngay trong màn AI.
+    @State internal var openedSourceItem: AISourceItem? = nil
     @State internal var showingBookDictionary: Bool = false
     @State internal var showingBatchPromptSheet: Bool = false
     @State internal var nameExtractionPromptForSheet: String = ""
@@ -318,15 +320,7 @@ public struct ReaderAIFullScreenView: View {
                 }
                 .appGlassSheet()
             }
-            .onAppear {
-                AIRuntimeCoordinator.shared.screenDidAppear(runtimeContext) // ghi ngữ cảnh + `presentedAIBookId` (1.3.969)
-                initializeSessionAsync()
-            }
-            .onDisappear {
-                if AIRuntimeCoordinator.shared.presentedAIBookId == bookId {
-                    AIRuntimeCoordinator.shared.presentedAIBookId = nil
-                }
-            }
+            .navigationDestination(item: $openedSourceItem) { sourceItemDetail($0) }
             .onReceive(NotificationCenter.default.publisher(for: AISettingsStore.didChangeNotification)) { _ in
                 reloadSettings()
             }
@@ -339,6 +333,16 @@ public struct ReaderAIFullScreenView: View {
             // Chỉ trạng thái của **chính truyện này** (1.3.558) — tác vụ của truyện khác không khoá màn này.
             .onReceive(AIRuntimeCoordinator.shared.$runs) { runs in
                 applyRunState(runs[bookId])
+            }
+        }
+        // Gắn ngoài `NavigationStack`: đẩy / đóng trang Chi tiết không được tính là đóng / mở lại màn AI (nạp lại phiên).
+        .onAppear {
+            AIRuntimeCoordinator.shared.screenDidAppear(runtimeContext) // ghi ngữ cảnh + `presentedAIBookId` (1.3.969)
+            initializeSessionAsync()
+        }
+        .onDisappear {
+            if AIRuntimeCoordinator.shared.presentedAIBookId == bookId {
+                AIRuntimeCoordinator.shared.presentedAIBookId = nil
             }
         }
     }

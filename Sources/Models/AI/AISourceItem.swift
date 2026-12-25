@@ -2,7 +2,7 @@ import Foundation
 
 /// Một kết quả AI tìm được bằng tiện ích (truyện, phim, bài viết, bộ name). AI chỉ nhận `id` ngắn; link thật app tự giữ
 /// trong `AIToolStep.items`, nên AI không thể tự bịa ra địa chỉ để app mở.
-public struct AISourceItem: Identifiable, Codable, Sendable, Equatable {
+public struct AISourceItem: Identifiable, Codable, Sendable, Hashable {
     /// Link bấm mở trong câu trả lời: `[Tên truyện](tcc-book:<id>)`.
     static let scheme = "tcc-book"
 

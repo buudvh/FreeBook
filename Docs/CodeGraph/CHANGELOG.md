@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1435] - 2026-12-25
+
+### fix: Trang chi tiết mở từ kết quả tìm của Trợ lý AI chỉ còn một nút quay lại
+
+- Anh Bửu: "tìm xong bấm vào truyện ra trang chi tiết thì trang chi tiết bị lỗi hiển thị 2 nút back".
+- Trang Chi tiết nay đẩy vào trong chính màn Trợ lý AI như các màn khác, chỉ còn nút quay lại của hệ thống; trước đó mở bằng trang riêng có nút quay lại tự dựng. Quay lại vẫn về đúng cuộc chat.
+
 ## [1.3.1434] - 2026-12-25
 
 ### feat: Trợ lý AI dùng được tiện ích: tải chương, tìm truyện, đọc bài, dịch, lấy name
