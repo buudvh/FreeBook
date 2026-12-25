@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1445] - 2026-12-25
+
+### fix: màn cấu hình tiện ích công cụ không tự đóng khi TTS chuyển đoạn
+
+- Anh Bửu: "Lỗi mở cấu hình tiện ích công cụ mà mỗi lần chuyển đoạn đọc tts thì bị tự tắt".
+- Nguyên nhân (đọc code, chưa có log máy): TTS sang đoạn ngoài màn hình ⇒ Reader dưới màn AI ghi `scrollTarget` và vẽ lại ⇒ SwiftUI dựng lại sheet lồng (Reader, màn AI, Công cụ AI, Cấu hình), như lỗi đăng nhập Gemini Web 1.3.512.
+- Màn AI đang che thì Reader không tự cuộn theo TTS; đóng màn AI thì cuộn tới đoạn đang nghe.
+- `ExtensionConfigSheetHost` (mới): màn Cấu hình mở từ Công cụ AI là sheet UIKit riêng, trạng thái giữ ở gốc màn AI.
+- Chưa thử trên máy.
+
 ## [1.3.1444] - 2026-12-25
 
 ### feat: Trợ lý AI xem được mọi chương, kể cả chương chưa đọc

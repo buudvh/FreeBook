@@ -18,6 +18,8 @@ struct ReaderAIToolPresentation: ViewModifier {
                 .appGlassSheet()
             }
             .fullScreenCover(item: $openedWebLink) { browser($0) }
+            // Sau mọi `.sheet` ở trên và của màn AI ⇒ Công cụ AI và Cài đặt AI đều nhận được chỗ mở này.
+            .extensionConfigSheetHost()
     }
 
     /// Màn AI mở từ hub trình bày bằng UIKit, không thừa hưởng `modelContainer`.

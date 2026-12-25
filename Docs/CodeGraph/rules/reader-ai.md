@@ -135,6 +135,7 @@ Profile Gemini Web (`apiFormat == "geminiWeb"`) chạy được khi **chưa đă
 
 ## Công cụ AI bằng tiện ích (`ExtensionTools/`, 1.3.1441)
 
+- Màn AI đang che thì Reader không được tự vẽ lại theo đoạn TTS (`requestTTSScrollIfNeeded`), và màn mở từ Công cụ AI đi qua `ExtensionConfigSheetHost`, không `.sheet` lồng: sheet lồng tự đóng khi Reader vẽ lại (1.3.1445).
 - Tiện ích `type: "tool"` khai công cụ trong `plugin.json` (`AIExtensionToolManifest`); thêm công cụ mới **không** sửa app. Hợp đồng ghi ở skill `extension_helper`.
 - Giới hạn chặn bằng code: 4 công cụ mỗi tiện ích, 10 công cụ bật cùng lúc, 6 lần gọi mỗi câu hỏi, 60 giây, 200 chữ mỗi ô, tiện ích NSFW chỉ khi câu hỏi có tên nó. Quyền (`needs`) chặn ở khối native (`JSExecutor+ToolSandbox`) trước khi nạp script. Tiện ích không bao giờ nhận API key, đoạn chat hay chương sau chỗ đang đọc.
 - **Bypass có ngoại lệ**: câu trả lời đã dùng công cụ tiện ích thì mọi đề xuất chờ duyệt (`AIBookToolbox.writesDirectly`), vì chữ từ web có thể cài lệnh lừa AI. Công cụ `sends` hỏi trước mỗi lần chạy, ở mọi chế độ.

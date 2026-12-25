@@ -23,7 +23,11 @@ extension ReaderView {
     internal func handleAIScreenDismissed() {
         Task { @MainActor in
             await syncChaptersChangedByAI()
-            runPendingAIChapterJump()
+            if pendingAIChapterJump == nil {
+                scrollToTTSHighlightIfNeeded() // đoạn TTS đã sang lúc màn AI che
+            } else {
+                runPendingAIChapterJump()
+            }
         }
     }
 

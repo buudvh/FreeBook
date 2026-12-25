@@ -40,6 +40,9 @@ extension ReaderView {
 
     internal func requestTTSScrollIfNeeded(chapterIndex: Int, paragraphIndex: Int) {
         guard isSceneActive else { return }
+        // Màn AI đang che: ghi `scrollTarget` làm Reader vẽ lại, SwiftUI dựng lại các sheet lồng trong màn AI ⇒ chúng tự đóng
+        // (1.3.1445). Đóng màn AI thì cuộn bù (`handleAIScreenDismissed`).
+        guard !showingAIFullScreen else { return }
         guard !isRestoringReaderPosition else { return }
         let isInsideSafeViewport = paragraphTracker.isParagraphInsideSafeViewport(
             bookId: bookId,

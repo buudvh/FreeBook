@@ -9,6 +9,8 @@ struct AIExtensionToolsView: View {
     var chatModel: String? = nil
 
     @State private var entries = AIExtensionToolCatalog.entries()
+    /// Chỗ mở màn Cấu hình ở gốc màn AI; `nil` (mở từ tab Cài đặt) ⇒ tự mở qua `configuring`.
+    @Environment(\.extensionConfigPresenter) private var configPresenter
     @State private var configuring: Extension?
     /// Model đang chọn có gọi được công cụ không; đổi nền thì kiểm lại.
     @State private var isRejected = false
@@ -43,9 +45,7 @@ struct AIExtensionToolsView: View {
             }
         }.glassSheetRows() }
         .pageTitle("Công cụ AI", style: isPresentedAsSheet ? .leading : .centered)
-        .sheet(item: $configuring, onDismiss: reload) { ext in
-            Group { ExtensionConfigView(ext: ext) }.appGlassSheet()
-        }
+        .extensionConfigSheet(item: $configuring, onDismiss: reload)
         .onAppear(perform: reload)
         .task { isRejected = await AIAgentRunner.shared.rejectsTools(config) }
         .onReceive(NotificationCenter.default.publisher(for: AIExtensionToolStore.didChangeNotification)) { _ in reload() }
@@ -97,10 +97,14 @@ struct AIExtensionToolsView: View {
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
-            .onTapGesture { configuring = entry.ext }
+            .onTapGesture { configure(entry.ext) }
             .accessibilityAddTraits(.isButton)
             Toggle("Bật \(entry.ext.name)", isOn: binding(entry)).labelsHidden()
         }
+    }
+
+    private func configure(_ ext: Extension) {
+        if let configPresenter { configPresenter.present(ext, reload) } else { configuring = ext }
     }
 
     private func detail(of entry: AIExtensionToolCatalog.Entry) -> String {
