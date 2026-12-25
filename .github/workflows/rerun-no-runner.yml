@@ -1,0 +1,35 @@
+name: Rerun When No macOS Runner
+
+# Lượt build IPA bị huỷ vì GitHub không cấp được máy macOS thì tự chạy lại, tối đa 2 lần.
+# Lượt lỗi code hoặc người dùng tự huỷ thì để nguyên (xem Scripts/ci/rerun_if_no_runner.sh).
+on:
+  workflow_run:
+    workflows: ["Build Unsigned IPA"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID lượt cần kiểm"
+        required: true
+
+concurrency:
+  group: rerun-no-runner-${{ github.event.workflow_run.id || inputs.run_id }}
+
+jobs:
+  rerun:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Rerun if no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: bash Scripts/ci/rerun_if_no_runner.sh "$RUN_ID"

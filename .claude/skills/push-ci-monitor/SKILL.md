@@ -173,6 +173,8 @@ Xác định **Run ID** mới nhất được kích hoạt bởi commit vừa pu
 
 ### Bước 5: Theo dõi tiến độ chi tiết bằng `gh run view` (Non-blocking)
 
+> **Trên máy cloud của Claude Code** (`CLAUDE_CODE_REMOTE=true`): bỏ qua phần dưới của bước này, chỉ chạy `bash Scripts/ci/watch_ci.sh` (timeout 600000 ms, exit 2 thì gọi lại). Chi tiết: `.claude/rules/ci-release.md` › "Theo dõi CI".
+
 > [!IMPORTANT]
 > **Không bao giờ chạy polling loop liên tục** làm lãng phí tài nguyên và làm nghẽn context. Cách **đã kiểm chứng trên WorkBuddy**: chạy `gh run watch <run_id> --exit-status --interval 30` với `run_in_background=true`, rồi `TaskOutput` `block=true` — lệnh tự thoát khi run kết thúc và trả về exit code. (Công cụ `schedule` / `DurationSeconds` là của Antigravity, **không** tồn tại trên WorkBuddy.)
 

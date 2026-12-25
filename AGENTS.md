@@ -36,6 +36,7 @@ python Scripts/check_architecture.py  # gate kiến trúc, chạy được mọi
 - Chi tiết CI / phát hành: `.claude/rules/ci-release.md`.
 - **Dữ liệu app tải về** chỉ thêm vào kho Hugging Face `raikiri1498/TangCongCacData` và khai URL / revision / SHA trong `Sources/Resources/data-urls.json`, không viết URL trong code (`.claude/rules/app-data.md`).
 - Google Cloud TTS đã gỡ, đừng thêm lại.
+- Theo dõi CI: `bash Scripts/ci/watch_ci.sh`, không tự poll.
 
 ## Kỷ luật kiến trúc
 
@@ -56,7 +57,7 @@ python Scripts/check_architecture.py  # gate kiến trúc, chạy được mọi
 
 ## Ghi chú theo phân hệ (nạp lười)
 
-Chiều phụ thuộc: Views → ViewModel/Coordinator → Services/Repositories → Models. File trong `.claude/rules/` Claude Code tự nạp theo `paths:`; agent khác phải tự đọc trước khi sửa.
+Phụ thuộc: Views → ViewModel/Coordinator → Services/Repositories → Models. File trong `.claude/rules/` Claude Code tự nạp theo `paths:`; agent khác phải tự đọc trước khi sửa.
 
 | File | Phân hệ |
 |---|---|
@@ -97,7 +98,7 @@ Bẫy dùng chung nhiều phân hệ:
 
 ## Đặt tên & cấu trúc
 
-- "Extensions" có 4 nghĩa: `Services/Extensions/` (plugin JS), `Views/Extensions/` (màn quản lý), `*/Extensions/` khác (extension Swift), `struct Extension` (bản ghi tiện ích). Đọc kỹ path.
+- "Extensions" có 4 nghĩa: `Services/Extensions/` (plugin JS), `Views/Extensions/` (màn quản lý), `*/Extensions/` khác (extension Swift), `struct Extension` (bản ghi tiện ích). Đọc path.
 - Tách `X+Feature.swift` để giữ god-object dưới baseline; thêm code vào type lớn thì thêm ở file `+`.
 - Chỉ 5 ViewModel thật (`ReaderViewModel`, `FloatingWidgetViewModel`, `FloatingHubViewModel`, `ComicReaderViewModel`, `VideoPlayerController`), đặt cạnh view; màn khác dùng `@State` + projection reader.
 - View không observe trực tiếp `TTSManager`, dùng projection reader; `ReaderTTSStateReader.scope(to: bookId)` để snapshot sách khác inactive.
@@ -107,7 +108,7 @@ Bẫy dùng chung nhiều phân hệ:
 
 ## Tests
 
-**Coi `Tests/` như không tồn tại**: không tạo, sửa, chạy, đọc; không dùng làm bằng chứng; không báo "test pass". Xác minh bằng đọc code, build (macOS), `check_architecture.py`. Chặt hơn và bao trùm mục "Test Layer Removed" của `rules.md`.
+**Coi `Tests/` như không tồn tại**: không tạo, sửa, chạy, đọc; không dùng làm bằng chứng; không báo "test pass". Xác minh bằng đọc code, build (macOS), `check_architecture.py`. Chặt hơn mục "Test Layer Removed" của `rules.md`.
 
 ## Bẫy đã xác minh
 

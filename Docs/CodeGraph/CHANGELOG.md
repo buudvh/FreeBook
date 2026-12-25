@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1432] - 2026-12-25
+
+### ci: script theo dõi build và tự chạy lại khi thiếu máy macOS
+
+- `Scripts/ci/watch_ci.sh` chờ lượt build của một commit rồi in một kết quả ngắn: xanh, đỏ kèm dòng lỗi, chưa xong, hoặc thiếu máy.
+- Workflow `rerun-no-runner.yml` tự chạy lại lượt bị huỷ vì GitHub không cấp được máy, tối đa 2 lần; bỏ qua lượt lỗi code, lượt tự huỷ và lượt đã có bản push mới hơn. Không đổi code app.
+
 ## [1.3.1431] - 2026-12-25
 
 ### fix: lệnh nhanh trong Trợ lý AI thiếu dòng nhận lệnh
