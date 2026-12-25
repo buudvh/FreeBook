@@ -119,8 +119,7 @@ extension AIBookToolbox {
         return (item, ext)
     }
 
-    /// Đọc tạm một chương của truyện chữ ở tiện ích khác; bỏ trống `chapter` thì xem mục lục. Vẫn theo `scope`: bản ở nguồn
-    /// khác có thể là chính truyện đang đọc.
+    /// Đọc tạm một chương của truyện chữ ở tiện ích khác; bỏ trống `chapter` thì xem mục lục.
     func readSourceBook(_ arguments: AIJSONValue) async -> Result {
         do {
             let (item, installed) = try requireItem(arguments["book"]?.stringValue ?? "")
@@ -128,7 +127,6 @@ extension AIBookToolbox {
                 return .failure("Chỉ đọc được truyện chữ. Đưa link cho người đọc tự mở.")
             }
             let number = arguments["chapter"]?.intValue
-            if let number, !scope.allows(number - 1) { return .failure(blockedMessage(number)) }
             guard sources.admit(packageId: item.packageId) else { return .failure(Self.extensionLimitMessage) }
             let ext = ExtensionExecutionSnapshot(installed)
             let host = ExtensionHostResolver.nonEmpty(item.host) ?? ExtensionHostResolver.nonEmpty(installed.sourceUrl)
@@ -169,12 +167,12 @@ extension AIBookToolbox {
     }
 
     private func sourceTOC(_ chapters: [ChapterResult], item: AISourceItem, from: Int?) -> Result {
-        let first = max(0, from.map { $0 - 1 } ?? scope.currentChapterIndex - 20)
+        let first = max(0, from.map { $0 - 1 } ?? currentChapterIndex - 20)
         let rows = chapters.enumerated()
-            .filter { $0.offset >= first && scope.allows($0.offset) }
+            .filter { $0.offset >= first }
             .prefix(50)
             .map { "\($0.offset + 1). \($0.element.name)" }
-        let header = "\(item.name) ở \(item.sourceName) có \(chapters.count) chương. Tên các chương sau vị trí đọc bị ẩn."
+        let header = "\(item.name) ở \(item.sourceName) có \(chapters.count) chương."
         return Result(output: ([header] + rows).joined(separator: "\n"), detail: "\(chapters.count) chương")
     }
 }

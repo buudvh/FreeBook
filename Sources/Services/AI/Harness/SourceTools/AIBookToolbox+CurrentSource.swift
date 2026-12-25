@@ -8,7 +8,7 @@ extension AIBookToolbox {
 
     // MARK: - Tải chương
 
-    /// Người đọc nhờ tải. Chỉ tải, không trả nội dung: chương phía sau vẫn bị `AIReadingScope` chặn đọc.
+    /// Người đọc nhờ tải. Chỉ tải, không trả nội dung.
     func downloadChapters(_ arguments: AIJSONValue, progress: @Sendable (String) -> Void) async -> Result {
         guard let from = arguments["from"]?.intValue, from > 0 else { return .failure("Thiếu số chương bắt đầu.") }
         let first = min(from, arguments["to"]?.intValue ?? from)
@@ -47,8 +47,7 @@ extension AIBookToolbox {
         }
     }
 
-    /// Chương cần đọc mà chưa có trên máy: tự tải, tối đa `AISourceSession.maxAutoDownloads` chương mỗi câu hỏi. Nơi gọi đã
-    /// kiểm `scope`.
+    /// Chương cần đọc mà chưa có trên máy: tự tải, tối đa `AISourceSession.maxAutoDownloads` chương mỗi câu hỏi.
     func autoDownload(chapterIndex: Int, progress: @Sendable (String) -> Void) async throws -> String {
         let source = try AICurrentBookSource.load(bookId: bookId)
         guard let chapter = try await ChapterStore.shared.fetchOrderedTOC(bookId: bookId)
@@ -183,7 +182,7 @@ extension AIBookToolbox {
                 let text = item.content.isEmpty ? item.description : item.content
                 return "- \(item.name): \(text.cleanHTML().prefix(400))"
             }
-            return "Bình luận trên nguồn (có thể lộ chuyện phía sau, đừng kể phần đó):\n" + rows.joined(separator: "\n")
+            return "Bình luận trên nguồn:\n" + rows.joined(separator: "\n")
         } catch {
             return "Bình luận: không lấy được (\(error.localizedDescription))."
         }

@@ -16,10 +16,10 @@ extension AIBookToolbox {
             return Result(output: "\(word) = \(meaning) đã có sẵn trong \(kind), không cần thêm.", detail: "đã có sẵn")
         }
         let outcome = await AIBookTextSearch.search(
-            bookId: bookId, terms: [word], allows: scope.allows, convertsTraditional: convertsTraditional
+            bookId: bookId, terms: [word], convertsTraditional: convertsTraditional
         )
         guard !outcome.hits.isEmpty else {
-            return .failure("Không thấy \(word) trong chương đã tải nào được xem, kiểm lại chữ Hán.")
+            return .failure("Không thấy \(word) trong chương đã tải nào, kiểm lại chữ Hán.")
         }
         let chapters = outcome.hits.prefix(3).map { "\($0.chapterIndex + 1)" }.joined(separator: ", ")
         let more = outcome.hits.count > 3 ? " và \(outcome.hits.count - 3) chương nữa" : ""
@@ -34,7 +34,6 @@ extension AIBookToolbox {
 
     func proposeBookmark(_ arguments: AIJSONValue) async -> Result {
         guard let number = arguments["chapter"]?.intValue, number > 0 else { return .failure("Thiếu số chương.") }
-        guard scope.allows(number - 1) else { return .failure(blockedMessage(number)) }
         guard let toc = try? await ChapterStore.shared.fetchOrderedTOC(bookId: bookId),
               let chapter = toc.first(where: { $0.index == number - 1 }) else {
             return .failure("Không có chương \(number) trong mục lục.")

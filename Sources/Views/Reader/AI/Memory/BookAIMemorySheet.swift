@@ -148,7 +148,7 @@ public struct BookAIMemorySheet: View {
             } header: {
                 Text("Đã đọc tới chương \(currentChapterIndex + 1)")
             } footer: {
-                Text("AI chỉ ghi được điều có câu trích đúng trong chương đã đọc. Chương sau vị trí đọc bị chặn để không lộ nội dung.")
+                Text("AI chỉ ghi được điều có câu trích đúng trong chương đã tải, kể cả chương chưa đọc.")
             }
 
             if !entries.isEmpty {

@@ -83,7 +83,7 @@ extension ReaderAIFullScreenView {
         let globalMem = BookAIMemoryStore.shared.loadGlobalMemory().trimmingCharacters(in: .whitespacesAndNewlines)
         let globalContext = globalMem.isEmpty ? "" : "\n\n[Trí nhớ tổng / Quy tắc AI toàn cục]:\n\(globalMem)"
         let bookMemory = BookAIMemoryStore.shared.loadMemory(for: bookId)
-        let memoryContext = bookMemory.contextText(throughChapterIndex: chapterIndex)
+        let memoryContext = bookMemory.contextText()
 
         // 3. Nạp Tóm tắt ngữ cảnh cũ của session nếu đã compact
         let summaryContext = (!geminiKeepsHistory && currentSession.contextSummary?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
@@ -110,7 +110,7 @@ extension ReaderAIFullScreenView {
             chatMessages.append(OpenAIChatRequest.Message(role: m.role.rawValue, content: m.content))
         }
 
-        // Hai câu hỏi gần nhất: hỏi tiếp ("còn ai nữa?", "viết tiếp") vẫn được xem chương vừa nhắc ở câu trước.
+        // Hai câu hỏi gần nhất: hỏi tiếp vẫn dùng được tiện ích, link vừa nhắc ở câu trước.
         let question = currentSession.messages.filter { $0.role == .user }.suffix(2).map(\.content).joined(separator: "\n")
         let sources = AISourceSession(question: question, knownItems: foundSourceItems, knownLinks: foundWebLinks)
         isStreaming = true
@@ -126,7 +126,7 @@ extension ReaderAIFullScreenView {
             assistantMsgId: assistantMsgId,
             toolbox: AIBookToolbox(
                 bookId: bookId,
-                scope: AIReadingScope(currentChapterIndex: chapterIndex, question: question),
+                currentChapterIndex: chapterIndex,
                 mode: selectedMode,
                 convertsTraditional: convertsTraditionalToSimplified,
                 sources: sources,

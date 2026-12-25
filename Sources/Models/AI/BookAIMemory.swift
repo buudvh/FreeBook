@@ -63,12 +63,11 @@ public struct BookAIMemory: Identifiable, Codable, Sendable, Equatable {
 
     private static let maxContextLength = 12_000
 
-    /// Trí nhớ đưa vào system prompt. Mục của chương **sau** chỗ đang đọc bị bỏ (đọc lại từ đầu thì không bị lộ). Quá dài
-    /// thì giữ các mục mới nhất.
-    public func contextText(throughChapterIndex current: Int) -> String {
+    /// Trí nhớ đưa vào system prompt. Quá dài thì giữ các mục mới nhất.
+    public func contextText() -> String {
         var lines: [String] = []
         var length = 0
-        for entry in entries.reversed() where (entry.chapterIndex ?? 0) <= current {
+        for entry in entries.reversed() {
             let source = entry.chapterIndex.map { " (chương \($0 + 1))" } ?? ""
             let subject = entry.subject.isEmpty ? "" : "\(entry.subject): "
             let line = "- [\(entry.kind.title)] \(subject)\(entry.text)\(source)"

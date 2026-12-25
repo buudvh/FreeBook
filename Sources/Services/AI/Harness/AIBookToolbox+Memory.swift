@@ -1,6 +1,6 @@
 import Foundation
 
-/// Công cụ `remember`: ghi trí nhớ về truyện, **chỉ** khi câu trích có thật trong chương đã đọc.
+/// Công cụ `remember`: ghi trí nhớ về truyện, **chỉ** khi câu trích có thật trong chương đã tải.
 extension AIBookToolbox {
     private static let quoteLength = 4...120
 
@@ -11,8 +11,6 @@ extension AIBookToolbox {
         guard let number = arguments["chapter"]?.intValue, number > 0, !subject.isEmpty, !text.isEmpty else {
             return .failure("Thiếu chủ đề, nội dung hoặc số chương.")
         }
-        // Chặt hơn đọc chương: kể cả chương người đọc nhắc thẳng cũng không ghi, vì trí nhớ theo mọi lượt hỏi về sau.
-        guard number - 1 <= scope.currentChapterIndex else { return .failure(blockedMessage(number)) }
         guard Self.quoteLength.contains(quote.count) else { return .failure("Câu trích phải dài 4 đến 120 chữ.") }
         guard let content = await AIBookDataInspector.shared.readRawChapterContent(
             bookId: bookId, chapterIndex: number - 1, convertsTraditional: convertsTraditional

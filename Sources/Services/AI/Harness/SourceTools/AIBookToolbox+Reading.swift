@@ -150,7 +150,10 @@ extension AIBookToolbox {
     private func nearbyText() async -> String {
         guard let toc = try? await ChapterStore.shared.fetchOrderedTOC(bookId: bookId) else { return "" }
         var texts: [String] = []
-        for chapter in toc.filter({ $0.isCached && scope.allows($0.index) }).suffix(Self.nameCheckChapters) {
+        let nearest = toc.filter(\.isCached)
+            .sorted { abs($0.index - currentChapterIndex) < abs($1.index - currentChapterIndex) }
+            .prefix(Self.nameCheckChapters)
+        for chapter in nearest {
             guard !Task.isCancelled else { break }
             if let text = await AIBookDataInspector.shared.readRawChapterContent(
                 bookId: bookId, snapshot: chapter, convertsTraditional: convertsTraditional

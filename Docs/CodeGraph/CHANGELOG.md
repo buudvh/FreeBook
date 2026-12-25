@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1444] - 2026-12-25
+
+### feat: Trợ lý AI xem được mọi chương, kể cả chương chưa đọc
+
+- Anh Bửu: "Bỏ hạn chế với các chương chưa đọc ở ai cho anh". Đang ở chương 387, nhờ AI lọc name chương 388 đến 392 thì AI từ chối dù đã cho phép.
+- AI nay đọc, tìm, xem tên chương, đề xuất sửa từ, đánh dấu trang và ghi trí nhớ với **mọi chương**; bản ở nguồn khác cũng vậy. Gỡ `AIReadingScope`; bỏ lời dặn AI không kể trước. AI vẫn biết chỗ đang đọc để hiểu "chương này", "chương sau".
+- Trí nhớ của chương sau chỗ đang đọc không còn bị giấu khỏi AI. AI được báo rằng lời từ chối cũ trong đoạn chat không còn đúng.
+- Giữ nguyên: tự tải tối đa 5 chương mỗi câu hỏi, tiện ích NSFW chỉ khi gọi đúng tên, công cụ bằng tiện ích không nhận chương sau chỗ đang đọc.
+
 ## [1.3.1443] - 2026-12-25
 
 ### fix: màn Trợ lý AI và Từ điển truyện có nền đặc, không lộ màn phía sau

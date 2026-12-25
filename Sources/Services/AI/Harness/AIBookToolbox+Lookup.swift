@@ -10,19 +10,18 @@ extension AIBookToolbox {
             return .failure("Chưa có mục lục trên máy.")
         }
         let count = min(max(arguments["count"]?.intValue ?? 30, 1), 100)
-        let first = (arguments["from"]?.intValue).map { $0 - 1 } ?? max(0, scope.currentChapterIndex - count / 2)
-        let visible = toc.filter { $0.index >= first && scope.allows($0.index) && !$0.isSection }.prefix(count)
+        let first = (arguments["from"]?.intValue).map { $0 - 1 } ?? max(0, currentChapterIndex - count / 2)
+        let visible = toc.filter { $0.index >= first && !$0.isSection }.prefix(count)
         let rows = visible.map { chapter in
             let translated = chapter.titleTrans.map { $0.isEmpty ? "" : " (\($0))" } ?? ""
             return "\(chapter.index + 1). \(chapter.title)\(translated)\(chapter.isCached ? " [đã tải]" : "")"
         }
-        let header = "Truyện có \(toc.count) chương. Tên các chương sau vị trí đọc bị ẩn."
+        let header = "Truyện có \(toc.count) chương."
         return Result(output: ([header] + rows).joined(separator: "\n"), detail: "\(toc.count) chương")
     }
 
     func readChapter(_ arguments: AIJSONValue, progress: @Sendable (String) -> Void) async -> Result {
         guard let number = arguments["chapter"]?.intValue, number > 0 else { return .failure("Thiếu số chương.") }
-        guard scope.allows(number - 1) else { return .failure(blockedMessage(number)) }
         let stored = await AIBookDataInspector.shared.readRawChapterContent(
             bookId: bookId, chapterIndex: number - 1, convertsTraditional: convertsTraditional
         ) ?? ""
@@ -55,17 +54,16 @@ extension AIBookToolbox {
         let outcome = await AIBookTextSearch.search(
             bookId: bookId,
             terms: forms.contains(query) ? forms : forms + [query],
-            allows: scope.allows,
             convertsTraditional: convertsTraditional
         )
-        guard outcome.scannedChapters > 0 else { return .failure("Chưa tải chương nào trong phần được xem.") }
+        guard outcome.scannedChapters > 0 else { return .failure("Chưa tải chương nào về máy.") }
         let written = outcome.chapterCounts.sorted { $0.value > $1.value }.map(\.key)
         let equals = TranslateUtils.containsChinese(query) || written.isEmpty ? "" : "\(written.joined(separator: ", ")): "
         guard !outcome.hits.isEmpty else {
             let tried = forms.isEmpty ? "Không đổi được sang chữ Hán." : "Đã thử: \(forms.prefix(6).joined(separator: ", "))."
             return Result(output: "Không thấy trong \(outcome.scannedChapters) chương đã tải. \(tried)", detail: "không thấy")
         }
-        var lines = ["\(equals)có trong \(outcome.hits.count)/\(outcome.scannedChapters) chương đã tải được xem"]
+        var lines = ["\(equals)có trong \(outcome.hits.count)/\(outcome.scannedChapters) chương đã tải"]
         lines += outcome.hits.prefix(Self.maxListedHits).map {
             "Chương \($0.chapterIndex + 1) (\($0.count) lần): \($0.sentence)"
         }
@@ -97,9 +95,5 @@ extension AIBookToolbox {
         return Result(output: text.components(separatedBy: .newlines)
             .map { ChineseTextPipeline.content($0, options) }
             .joined(separator: "\n"))
-    }
-
-    func blockedMessage(_ number: Int) -> String {
-        "Chương \(number) nằm sau chỗ đang đọc (chương \(scope.currentChapterIndex + 1)) nên bị chặn."
     }
 }

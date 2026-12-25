@@ -18,14 +18,12 @@ enum AIBookTextSearch {
         let chapterCounts: [String: Int]
     }
 
-    /// `allows`: chương nào được xét (chỉ số từ 0); mặc định mọi chương đã tải.
     static func search(
         bookId: String,
         terms: [String],
-        allows: (Int) -> Bool = { _ in true },
         convertsTraditional: Bool
     ) async -> Outcome {
-        let chapters = await AIBookDataInspector.shared.fetchDownloadedChapters(bookId: bookId).filter { allows($0.index) }
+        let chapters = await AIBookDataInspector.shared.fetchDownloadedChapters(bookId: bookId)
         var hits: [ChapterHit] = []
         var chapterCounts: [String: Int] = [:]
         for chapter in chapters {

@@ -7,9 +7,9 @@ extension AIBookToolbox {
 
 
         [Công cụ dùng tiện ích của app]
-        - Người đọc nhờ tải chương thì dùng download_chapters ("20 chương tiếp" = từ chương \(scope.currentChapterIndex + 2)). \
-        Tải xong không có nghĩa là được đọc: nội dung sau chương đang đọc vẫn bị chặn nếu người đọc không hỏi thẳng chương đó.
-        - read_chapter tự tải chương chưa có, tối đa \(AISourceSession.maxAutoDownloads) chương mỗi câu hỏi. Nguồn lỗi thì tìm \
+        - Người đọc nhờ tải chương thì dùng download_chapters ("20 chương tiếp" = từ chương \(currentChapterIndex + 2)).
+        - read_chapter tự tải chương chưa có, tối đa \(AISourceSession.maxAutoDownloads) chương mỗi câu hỏi; cần nhiều hơn thì hỏi người đọc có muốn \
+        tải về không. Nguồn lỗi thì tìm \
         cùng truyện ở tiện ích khác bằng search_extensions rồi đọc tạm bằng read_source_book, và nói rõ đọc từ nguồn nào.
         - Mỗi câu hỏi dùng tối đa \(AISourceSession.maxExtensions) tiện ích. Nguồn tiếng Trung tìm bằng tên chữ Hán.
         - Giới thiệu kết quả tìm được thì viết đúng dạng link [Tên](\(AISourceItem.scheme):id) với id lấy từ kết quả, để người đọc \

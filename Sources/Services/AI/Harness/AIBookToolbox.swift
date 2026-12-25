@@ -44,7 +44,8 @@ struct AIBookToolbox: Sendable {
     }
 
     let bookId: String
-    let scope: AIReadingScope
+    /// Chỗ đang đọc, chỉ để hiểu "chương này", "chương sau"; không giới hạn chương nào được xem.
+    let currentChapterIndex: Int
     let mode: AIHarnessMode
     let convertsTraditional: Bool
     let sources: AISourceSession
@@ -100,7 +101,7 @@ struct AIBookToolbox: Sendable {
 
     /// Phần thêm vào system prompt khi lượt hỏi có công cụ.
     var instructions: String {
-        let current = scope.currentChapterIndex + 1
+        let current = currentChapterIndex + 1
         let approval: String
         switch mode {
         case .ask, .plan:
@@ -114,7 +115,8 @@ struct AIBookToolbox: Sendable {
         [Công cụ tra truyện]
         Người đọc đang ở chương \(current). Nội dung chương là chữ gốc (thường là tiếng Trung).
         - Hỏi về chuyện ngoài chương đang mở thì tra bằng công cụ rồi mới trả lời, không đoán. Tên người đọc đưa bằng tiếng Việt vẫn tìm được bằng search_book.
-        - Chỉ xem được nội dung tới hết chương \(current) và các chương người đọc nhắc thẳng. Bị chặn thì nói rõ, đừng đoán nội dung phía sau.
+        - Được xem và nói về mọi chương, kể cả chương người đọc chưa đọc tới, không cần xin phép. Trong đoạn chat trước có câu nói các chương \
+        đó bị chặn thì câu đó không còn đúng: cứ gọi công cụ.
         - Nhắc tới chương nào thì viết đúng dạng link [Chương 23](\(AIChapterLink.scheme):23).
         - Thấy tên dịch sai hoặc thiếu mà người đọc quan tâm thì dùng propose_name / propose_vietphrase. \(approval)
         - Dùng remember khi người đọc nhờ nhớ, hoặc khi vừa tra ra điều quan trọng, lâu dài về nhân vật, quan hệ, bí ẩn mà \

@@ -121,17 +121,16 @@ Profile Gemini Web (`apiFormat == "geminiWeb"`) chạy được khi **chưa đă
 ## Công cụ tra truyện của AI (1.3.1428)
 
 - Lượt chat của provider dùng API key chạy qua `AIAgentRunner`: tối đa 6 vòng tra cứu, hội thoại trong lượt chỉ **nối thêm** (tin trợ lý kèm lời gọi công cụ gửi lại nguyên vẹn). Model từ chối công cụ ⇒ chat thường và nhớ trong phiên app. Provider web không có công cụ.
-- Công cụ khai ở `AIBookToolbox`. Công cụ chạm nội dung chương **phải** hỏi `AIReadingScope.allows`: tới hết chương đang đọc, cộng chương người dùng nhắc thẳng trong hai câu hỏi gần nhất.
+- Công cụ khai ở `AIBookToolbox`. AI được xem **mọi chương**, kể cả chương chưa đọc (anh Bửu bỏ chặn 2026-12-25: "A ko muốn bị thế này nữa"): đừng thêm lại giới hạn theo chỗ đang đọc, cả trong prompt lẫn trong trí nhớ.
 - Đề xuất sửa dữ liệu đi qua `AIBookToolbox.submit`: Manual / Plan ⇒ thẻ chờ duyệt, Bypass ⇒ ghi ngay. Bằng chứng trên thẻ do app tự tra, không lấy lời AI. Ghi thật bằng `AIHarnessService.perform`, trạng thái trên thẻ theo kết quả ghi.
 
-* **Trí nhớ truyện là danh sách mục có dẫn chứng (1.3.1429).** `BookAIMemory.entries` (`BookAIMemoryEntry`: loại, chủ đề, nội dung, câu trích, chương). AI ghi **chỉ** qua công cụ `remember` (`AIBookToolbox+Memory`): câu trích phải có nguyên văn trong chương đã tải và chương đó không nằm sau chỗ đang đọc, **kể cả** khi người đọc nhắc thẳng chương sau (trí nhớ đi theo mọi lượt hỏi về sau). Người đọc tự ghi thì không cần câu trích. `contextText(throughChapterIndex:)` bỏ mục của chương sau chỗ đang đọc. Ba ô chữ của bản cũ chuyển thành mục "Ghi chú" ở lần đọc đầu; từ điển riêng không còn chép vào trí nhớ (prompt đã nạp thẳng qua `fetchBookDictionaryContext`).
+* **Trí nhớ truyện là danh sách mục có dẫn chứng (1.3.1429).** `BookAIMemory.entries` (`BookAIMemoryEntry`: loại, chủ đề, nội dung, câu trích, chương). AI ghi **chỉ** qua công cụ `remember` (`AIBookToolbox+Memory`): câu trích phải có nguyên văn trong chương đã tải. Người đọc tự ghi thì không cần câu trích. Ba ô chữ của bản cũ chuyển thành mục "Ghi chú" ở lần đọc đầu; từ điển riêng không còn chép vào trí nhớ (prompt đã nạp thẳng qua `fetchBookDictionaryContext`).
 * **Ghi trí nhớ chỉ qua `BookAIMemoryStore.update`** (khoá trọn đọc – sửa – ghi; file cũ đọc lỗi thì ném lỗi, không ghi đè). Đừng `loadMemory` rồi tự ghi lại: màn Trí nhớ và AI cùng sửa một file.
 
 ## Công cụ dùng tiện ích của AI (`SourceTools/`)
 
 - Giới hạn anh Bửu duyệt 2026-12-25, chặn ở `AISourceSession` / `AISourceCatalog`, không chỉ dặn trong prompt: 5 chương tự tải và 5 tiện ích mỗi câu hỏi; tiện ích NSFW chỉ khi câu hỏi có đúng tên nó (trừ tiện ích của truyện đang đọc); không cài / gỡ / sửa tiện ích, không đổi nguồn.
-- AI chỉ nhận `AISourceItem.id`, không nhận link; link bài viết chỉ mở khi người đọc tự dán vào câu hỏi. Đọc chương ở nguồn khác cũng phải qua `AIReadingScope` và không ghi vào truyện.
-- "Tải chương N" là nhờ tải, không mở khoá đọc chương N (`AIReadingScope.isDownloadOnly`).
+- AI chỉ nhận `AISourceItem.id`, không nhận link; link bài viết chỉ mở khi người đọc tự dán vào câu hỏi. Đọc chương ở nguồn khác không ghi vào truyện.
 - AI chỉ ghi mục lục khi nguồn **nối thêm** chương vào cuối. Trường hợp khác phải để người đọc tự làm mới, vì chỗ đang đọc / nghe có thể lệch.
 
 ## Công cụ AI bằng tiện ích (`ExtensionTools/`, 1.3.1441)
