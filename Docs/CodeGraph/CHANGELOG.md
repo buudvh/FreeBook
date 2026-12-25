@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1439] - 2026-12-25
+
+### docs: ghi bẫy hai nút quay lại vào quy chuẩn giao diện
+
+- Anh Bửu: "lỗi 2 back dễ bị lắm nhé, nhớ chú ý". Thêm một dòng bẫy vào `.claude/rules/ui-conventions.md`; không đổi code app.
+
 ## [1.3.1438] - 2026-12-25
 
 ### fix: nhãn nguồn của truyện nhập từ file ở trang chi tiết ghi Local
