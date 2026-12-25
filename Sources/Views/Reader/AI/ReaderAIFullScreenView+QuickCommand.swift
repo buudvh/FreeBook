@@ -45,6 +45,10 @@ extension ReaderAIFullScreenView {
             Task { @MainActor in openSourceItem(id) }
             return .handled
         }
+        if let id = AIExtensionToolOutput.Link.id(from: url) {
+            Task { @MainActor in openWebLink(id) }
+            return .handled
+        }
         guard let index = AIChapterLink.chapterIndex(from: url) else { return .systemAction }
         openChapter(index)
         return .handled

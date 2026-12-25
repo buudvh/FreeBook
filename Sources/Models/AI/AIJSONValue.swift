@@ -81,4 +81,33 @@ public enum AIJSONValue: Codable, Sendable, Equatable {
         default: return nil
         }
     }
+
+    /// Bản `Foundation` để đưa vào script JS.
+    public var foundationValue: Any {
+        switch self {
+        case .null: return NSNull()
+        case .bool(let value): return value
+        case .int(let value): return value
+        case .double(let value): return value
+        case .string(let value): return value
+        case .array(let values): return values.map(\.foundationValue)
+        case .object(let dictionary): return dictionary.mapValues(\.foundationValue)
+        }
+    }
+
+    public var doubleValue: Double? {
+        switch self {
+        case .int(let value): return Double(value)
+        case .double(let value): return value
+        case .string(let value): return Double(value.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+        default: return nil
+        }
+    }
+
+    /// Chuỗi JSON khoá đã sắp xếp: cùng giá trị thì cùng chuỗi.
+    public var canonicalJSON: String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return (try? encoder.encode(self)).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+    }
 }

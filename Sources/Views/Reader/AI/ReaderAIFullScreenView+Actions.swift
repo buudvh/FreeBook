@@ -33,6 +33,11 @@ extension ReaderAIFullScreenView {
         availableProfiles.first(where: { $0.id == selectedProfileId })?.isGoogleAIMode == true
     }
 
+    /// "2 đang bật" cạnh dòng Công cụ AI của ngăn kéo.
+    internal var activeToolLabel: String {
+        "\(AIExtensionToolCatalog.entries().reduce(0) { $0 + $1.activeTools.count }) đang bật"
+    }
+
     internal func stopStreaming() {
         let stopNote = AIRuntimeCoordinator.shared.stopActiveTask(bookId: bookId)
         isStreaming = false

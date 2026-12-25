@@ -6,6 +6,8 @@ final class AISourceSession: @unchecked Sendable {
     /// Số chương tự tải để trả lời một câu hỏi (không tính chương người đọc nhờ tải).
     static let maxAutoDownloads = 5
     static let maxExtensions = 5
+    /// Số lần chạy công cụ của tiện ích loại `tool` cho một câu hỏi.
+    static let maxExtensionToolCalls = 6
 
     /// Câu hỏi của người đọc: tiện ích NSFW chỉ dùng khi tên nó nằm trong đây, link chỉ mở khi người đọc tự đưa.
     let question: String
@@ -15,10 +17,16 @@ final class AISourceSession: @unchecked Sendable {
     private var autoDownloads = 0
     private var calledPackages: Set<String> = []
     private var chapters: [String: [ChapterResult]] = [:]
+    private var links: [String: AIExtensionToolOutput.Link]
+    private var toolCalls = 0
+    private var toolTexts: [String: String] = [:]
+    private var usedTool = false
+    private var usedNetworkTool = false
 
-    init(question: String, knownItems: [AISourceItem]) {
+    init(question: String, knownItems: [AISourceItem], knownLinks: [AIExtensionToolOutput.Link] = []) {
         self.question = question.precomposedStringWithCanonicalMapping.lowercased()
         items = Dictionary(knownItems.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        links = Dictionary(knownLinks.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
     }
 
     func isMentioned(_ ext: Extension) -> Bool {
@@ -59,6 +67,48 @@ final class AISourceSession: @unchecked Sendable {
 
     func cache(_ list: [ChapterResult], of itemId: String) {
         locked { chapters[itemId] = list }
+    }
+
+    // MARK: - Công cụ của tiện ích loại `tool`
+
+    func link(_ id: String) -> AIExtensionToolOutput.Link? {
+        locked { links[id] }
+    }
+
+    func remember(_ newLinks: [AIExtensionToolOutput.Link]) {
+        locked { for link in newLinks { links[link.id] = link } }
+    }
+
+    /// Link người đọc tự dán vào câu hỏi.
+    func isPasted(_ url: String) -> Bool {
+        question.contains(url.precomposedStringWithCanonicalMapping.lowercased())
+    }
+
+    func takeExtensionToolCall() -> Bool {
+        locked {
+            guard toolCalls < Self.maxExtensionToolCalls else { return false }
+            toolCalls += 1
+            return true
+        }
+    }
+
+    /// Từ lúc này mọi đề xuất của câu trả lời phải chờ duyệt, kể cả ở Bypass.
+    func markExtensionToolUsed(network: Bool) {
+        locked {
+            usedTool = true
+            usedNetworkTool = usedNetworkTool || network
+        }
+    }
+
+    var hasUsedExtensionTool: Bool { locked { usedTool } }
+    var hasUsedNetworkTool: Bool { locked { usedNetworkTool } }
+
+    func extensionToolText(_ key: String) -> String? {
+        locked { toolTexts[key] }
+    }
+
+    func cacheExtensionToolText(_ text: String, key: String) {
+        locked { toolTexts[key] = text }
     }
 
     private func locked<T>(_ body: () -> T) -> T {

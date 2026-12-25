@@ -33,8 +33,8 @@ extension AIBookToolbox {
                 "comments": .object(["type": .string("boolean"), "description": .string("Lấy cả bình luận")])
             ]),
             Self.tool(.listExtensions, "Liệt kê tiện ích đã cài.", ["type": type]),
-            Self.tool(.searchExtensions, "Tìm truyện, phim, âm thanh, bài viết hoặc bộ name bằng tiện ích đã cài.", [
-                "query": Self.string("Tên cần tìm"),
+            Self.tool(.searchExtensions, "Tìm truyện, phim, âm thanh, bài viết hoặc bộ name theo tên bằng tiện ích đã cài. Không tìm được theo thể loại hay tiêu chí.", [
+                "query": Self.string("Một tên truyện / tác phẩm, không phải thể loại hay mô tả"),
                 "extensions": .object([
                     "type": .string("array"), "items": .object(["type": .string("string")]),
                     "description": .string("Tên các tiện ích; bỏ trống = nguồn đang đọc rồi tới các tiện ích cùng loại")

@@ -24,15 +24,16 @@ extension AIBookToolbox {
             guard !missing.isEmpty else {
                 return Result(output: "Các chương này đã có sẵn trên máy.", detail: "đã có sẵn")
             }
-            guard mode == .bypass else {
+            guard writesDirectly else {
                 let isQueued = missing.count > AIChapterDownloader.immediateLimit
                 let range = first == last ? "chương \(first)" : "chương \(first) đến \(min(last, total))"
-                let action = AIHarnessAction(
+                var action = AIHarnessAction(
                     type: .downloadChapters,
                     title: "Tải \(range)",
                     detail: "\(missing.count) chương chưa có trên máy." + (isQueued ? " Tải bằng hàng đợi của app." : ""),
                     payload: ["first": "\(first - 1)", "last": "\(last - 1)"]
                 )
+                action.payload[AIHarnessAction.approvalNoteKey] = approvalNote
                 return Result(
                     output: "Đã hiện thẻ chờ người đọc duyệt: \(action.title). Chưa tải.", detail: "chờ duyệt", action: action
                 )

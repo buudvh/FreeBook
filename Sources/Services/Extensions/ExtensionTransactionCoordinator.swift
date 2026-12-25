@@ -285,6 +285,7 @@ public final class ExtensionTransactionCoordinator {
     public func deleteExtension(packageId: String) -> Result<Void, ExtensionTransactionError> {
         ExtensionLocalStorageStore.shared.removeAll(namespace: packageId)
         ExtensionCacheStorageStore.shared.removeAll(namespace: packageId)
+        AIExtensionToolStore.shared.remove(packageIds: [packageId])
         let list = library.installed
         guard list.contains(where: { $0.packageId == packageId }) else {
             return .failure(.entityNotFound(packageId))
@@ -303,6 +304,7 @@ public final class ExtensionTransactionCoordinator {
             ExtensionLocalStorageStore.shared.removeAll(namespace: id)
             ExtensionCacheStorageStore.shared.removeAll(namespace: id)
         }
+        AIExtensionToolStore.shared.remove(packageIds: ids)
         let list = library.installed
         let remaining = list.filter { !ids.contains($0.packageId) }
         guard remaining.count != list.count else { return .success(0) }

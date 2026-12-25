@@ -82,6 +82,11 @@ public final class AIHarnessService: Sendable {
             updated.detail = try await AIChapterDownloader.download(bookId: bookId, first: first, last: last) { _ in }
             updated.status = .executed
             return updated
+
+        case .runTool:
+            updated.detail = try await AIBookToolbox.runApprovedTool(action.payload, bookId: bookId)
+            updated.status = .executed
+            return updated
         }
 
         await MainActor.run {

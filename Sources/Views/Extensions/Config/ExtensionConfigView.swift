@@ -122,11 +122,11 @@ struct ExtensionConfigView: View {
     private var configForm: some View {
         Form { Group {
             Section {
-                // Tiện ích dịch không có trang để duyệt hay script nội dung để kiểm tra.
+                // Tiện ích dịch và công cụ không có trang để duyệt hay script nội dung để kiểm tra.
                 ExtensionConfigHeaderCard(
                     ext: current,
-                    onOpenBrowser: isTranslateEngine ? nil : openBrowserAction, // `+Browser`
-                    onCheck: isTranslateEngine ? nil : sourceCheckAction, // `+SourceCheck`
+                    onOpenBrowser: isTranslateEngine || isToolExtension ? nil : openBrowserAction, // `+Browser`
+                    onCheck: isTranslateEngine || isToolExtension ? nil : sourceCheckAction, // `+SourceCheck`
                     onUninstall: uninstallAction // `+Uninstall`
                 )
             }
@@ -134,7 +134,8 @@ struct ExtensionConfigView: View {
             translateEngineSections // Bộ dịch + Dịch thử, chỉ tiện ích dịch — `ExtensionConfigView+TranslateEngine`
             supportLinkSection // nút mở trang đăng nhập — `ExtensionConfigView+SupportLink`
             globalConfigSection // tự lưu — `ExtensionConfigView+GlobalConfig`
-            if !isTranslateEngine {
+            toolSections // công cụ cho AI, quyền, chạy thử, chỉ tiện ích công cụ — `ExtensionConfigView+Tool`
+            if !isTranslateEngine && !isToolExtension {
                 browsingAndHistorySection // tự lưu khi bấm — `ExtensionConfigView+History` / `+Nsfw`
                 webContentSection // tự lưu khi bấm — `ExtensionConfigView+WebContent`
             }

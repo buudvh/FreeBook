@@ -112,6 +112,7 @@ extension ReaderAIFullScreenView {
 
         // Hai câu hỏi gần nhất: hỏi tiếp ("còn ai nữa?", "viết tiếp") vẫn được xem chương vừa nhắc ở câu trước.
         let question = currentSession.messages.filter { $0.role == .user }.suffix(2).map(\.content).joined(separator: "\n")
+        let sources = AISourceSession(question: question, knownItems: foundSourceItems, knownLinks: foundWebLinks)
         isStreaming = true
         let sessionSnapshot = currentSession
         let configSnapshot = config
@@ -128,7 +129,8 @@ extension ReaderAIFullScreenView {
                 scope: AIReadingScope(currentChapterIndex: chapterIndex, question: question),
                 mode: selectedMode,
                 convertsTraditional: convertsTraditionalToSimplified,
-                sources: AISourceSession(question: question, knownItems: foundSourceItems)
+                sources: sources,
+                extensionTools: AIExtensionToolCatalog.activeTools(for: sources)
             ),
             onDelta: { [self] (delta: String) in
                 Task { @MainActor in

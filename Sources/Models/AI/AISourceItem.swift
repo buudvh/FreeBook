@@ -33,6 +33,20 @@ public struct AISourceItem: Identifiable, Codable, Sendable, Hashable {
         cover = result.cover
     }
 
+    /// Truyện do công cụ tiện ích đưa ra, mở bằng tiện ích đã cài nhận link của nó.
+    init(book: AIExtensionToolReply.Book, ext: Extension) {
+        id = String("\(ext.packageId)|\(book.link)".sha256().prefix(8))
+        packageId = ext.packageId
+        sourceName = ext.name
+        group = ExtensionFilterGroups.typeGroup(for: ext.type)
+        itemType = ""
+        name = book.title
+        author = book.author
+        link = book.link
+        host = ""
+        cover = book.cover
+    }
+
     static func id(from url: URL) -> String? {
         guard url.scheme == scheme else { return nil }
         return String(url.absoluteString.dropFirst(scheme.count + 1))
