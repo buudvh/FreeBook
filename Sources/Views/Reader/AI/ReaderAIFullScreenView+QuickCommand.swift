@@ -14,8 +14,8 @@ extension ReaderAIFullScreenView {
                     sendUserMessage(promptOverride: item.keyword)
                 }
             }
-            // Đáy bảng chạm đỉnh khung nhập.
-            .alignmentGuide(.top) { $0[.bottom] }
+            // Giữ đúng chiều cao nội dung: chỗ neo cao 0.
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -174,6 +174,12 @@ public struct ReaderAIFullScreenView: View {
                     handleQuickAction(actionType)
                 }
 
+                // Vạch cao 0 ngay trên khung nhập: bảng lệnh nhanh neo đáy vào đây nên mọc lên trên, không che ô đang gõ.
+                Color.clear
+                    .frame(height: 0)
+                    .overlay(alignment: .bottom) { slashSuggestions }
+                    .zIndex(1)
+
                 // Khung nhập tin nhắn tích hợp Mode Menu, Provider & Model Picker
                 ReaderAIInputBarView(
                     inputText: $inputText,
@@ -189,7 +195,6 @@ public struct ReaderAIFullScreenView: View {
                     onSend: { sendUserMessage() },
                     onStop: { stopStreaming() }
                 )
-                .overlay(alignment: .top) { slashSuggestions }
             }
             .environment(\.openURL, OpenURLAction { handleMessageLink($0) })
             // Màn toàn màn không vuốt đóng được ⇒ giữ nút ⌄, đứng **trước tiêu đề** bên trái (1.3.1021, anh Bửu: "Màn AI toàn
