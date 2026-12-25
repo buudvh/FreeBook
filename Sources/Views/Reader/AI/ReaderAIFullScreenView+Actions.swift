@@ -229,18 +229,4 @@ extension ReaderAIFullScreenView {
             }
         }
     }
-
-    internal func approveAction(_ action: AIHarnessAction) {
-        Task {
-            _ = try? await AIHarnessService.shared.executeAction(action, bookId: bookId)
-        }
-    }
-
-    internal func rejectAction(_ action: AIHarnessAction) {}
-
-    internal func approveAllActions(_ actions: [AIHarnessAction]) {
-        for action in actions where action.status == .pendingReview {
-            approveAction(action)
-        }
-    }
 }

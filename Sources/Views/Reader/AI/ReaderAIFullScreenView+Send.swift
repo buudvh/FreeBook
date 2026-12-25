@@ -93,7 +93,7 @@ extension ReaderAIFullScreenView {
             ? ""
             : "\n\nNội dung raw chương hiện tại:\n\(currentChapterRawContent.prefix(8000))"
 
-        let systemInstruction = "\(config.systemPrompt)\nChế độ: \(selectedMode.title).\(globalContext)\(bookDictContext)\(memoryContext)\(summaryContext)\(rawContext)"
+        let systemInstruction = "\(config.systemPrompt)\nChế độ: \(selectedMode.title).\(globalContext)\(bookDictContext)\(memoryContext)\(summaryContext)\(actionOutcomeContext)\(rawContext)"
         var chatMessages: [OpenAIChatRequest.Message] = [
             OpenAIChatRequest.Message(role: "system", content: systemInstruction)
         ]
@@ -108,6 +108,8 @@ extension ReaderAIFullScreenView {
             chatMessages.append(OpenAIChatRequest.Message(role: m.role.rawValue, content: m.content))
         }
 
+        // Hai câu hỏi gần nhất: hỏi tiếp ("còn ai nữa?", "viết tiếp") vẫn được xem chương vừa nhắc ở câu trước.
+        let question = currentSession.messages.filter { $0.role == .user }.suffix(2).map(\.content).joined(separator: "\n")
         isStreaming = true
         let sessionSnapshot = currentSession
         let configSnapshot = config
@@ -119,6 +121,12 @@ extension ReaderAIFullScreenView {
             bookId: bookId,
             bookTitle: bookTitle,
             assistantMsgId: assistantMsgId,
+            toolbox: AIBookToolbox(
+                bookId: bookId,
+                scope: AIReadingScope(currentChapterIndex: chapterIndex, question: question),
+                mode: selectedMode,
+                convertsTraditional: convertsTraditionalToSimplified
+            ),
             onDelta: { [self] (delta: String) in
                 Task { @MainActor in
                     if let idx = self.currentSession.messages.firstIndex(where: { $0.id == assistantMsgId }) {

@@ -10,8 +10,9 @@ extension AIRuntimeCoordinator {
     func makeChatStream(
         config: AIConfiguration,
         messages: [OpenAIChatRequest.Message],
-        session: AIChatSession
-    ) async -> AsyncThrowingStream<AIChatStreamEvent, Error> {
+        session: AIChatSession,
+        toolbox: AIBookToolbox?
+    ) async -> AsyncThrowingStream<AIAgentEvent, Error> {
         if config.activeProfile.isGeminiWeb {
             // Nối tiếp một cuộc chat Gemini cho mỗi phiên chat của app (1.3.514).
             return textEvents(await GeminiWebClient.shared.sendConversationStreaming(
@@ -36,19 +37,16 @@ extension AIRuntimeCoordinator {
                 sessionId: session.id
             ))
         }
-        if config.activeProfile.apiFormat == "anthropic" {
-            return await AnthropicClient.shared.sendChatStreaming(config: config, messages: messages)
-        }
-        return await OpenAIClient.shared.sendChatStreaming(config: config, messages: messages)
+        return AIAgentRunner.shared.stream(config: config, messages: messages, toolbox: toolbox)
     }
 
     /// Provider web chỉ trả chữ: bọc thành sự kiện luồng chung.
-    private func textEvents(_ stream: AsyncThrowingStream<String, Error>) -> AsyncThrowingStream<AIChatStreamEvent, Error> {
+    private func textEvents(_ stream: AsyncThrowingStream<String, Error>) -> AsyncThrowingStream<AIAgentEvent, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
                     for try await text in stream { continuation.yield(.text(text)) }
-                    continuation.yield(.finished(.completed))
+                    continuation.yield(.finished(truncated: false))
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)

@@ -2,6 +2,55 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1418] - 2026-12-23
+
+### perf: DongLao bớt CPU phần sinh giọng, không nạp lại mẫu giọng ở mỗi đoạn
+
+- Anh Bửu: "anh muốn giảm cpu và nhiệt khi dùng donglaotts". Decoder đã chạy Core ML từ 1.3.1384; phần còn lại trên ggml là LM + flow head. Đo từng op thấy ba chỗ phí: mỗi đoạn chữ (≤180 ký tự) chạy lại mẫu giọng 41–62 khung qua cả LM; GELU gọi `erff` từng số một (~20% thời gian LM trên ARM); phép nhân ma trận q8 chưa dùng bố cục dotprod.
+- Bản vá `Scripts/ci/donglao_patches/dtts-lm-energy.patch`: giữ mẫu giọng trong KV cache (đổi giọng mới tính lại), chép trọng số q8 của LM sang `CPU_REPACK` của ggml (thêm ~28 MB RAM), GELU bằng NEON. Số luồng, QoS, model, tốc độ đọc giữ nguyên.
+- Đo trên runner CI Apple M1 ảo, 4 câu, 3 vòng xen kẽ, cùng cờ build iOS: CPU phần LM 3,4–4,8 → 1,8–2,3 ms mỗi khung 80 ms (trung vị 3,8 → 2,2, giảm ~40%). Chỉ là phần LM, chưa gồm decoder Core ML; chưa đo CPU / nhiệt trên iPhone.
+- Tiếng: không trùng từng bit với bản trước (kích hoạt q8 đổi nấc làm tròn), nhưng độ lệch so model f16 ngang nhau (10 giọng × 4 câu, chênh trung bình ~0,25 dB) và độ dài câu như cũ (lệch tối đa 2 khung). Đổi giọng qua lại trên một engine ra đúng từng bit như engine mới.
+- Log `[DongLao] Chunk` thêm `prefill_ms` để so trên máy. Chưa nghe thử trên iPhone.
+
+## [1.3.1417] - 2026-12-23
+
+### docs: cho Claude trên máy cloud tự cài codegraph và tự init
+
+- `AGENTS.md` + skill `codegraph-setup`: máy cloud của Claude Code (`CLAUDE_CODE_REMOTE=true`) thiếu `codegraph` hoặc `.codegraph/` thì agent tự cài bản ghim 1.6.7 và chạy `codegraph init` (~20 giây), telemetry tắt. Trên máy của người dùng vẫn là người dùng chạy `init`. Không đổi code app.
+
+## [1.3.1416] - 2026-12-23
+
+### docs: giảm tài liệu AI phải đọc trước mỗi lần sửa code
+
+- `rules.md` chỉ còn phần chung + mục lục; quy chuẩn từng phân hệ chuyển **nguyên văn** sang 12 file `Docs/CodeGraph/rules/*.md`, chỉ đọc mục khớp phần sắp sửa. Phần nói về `validate_links.py` / manifest (đã gỡ từ 1.3.477) dời sang `rules/retired.md`. Không xoá quy tắc nào.
+- `.agents/AGENTS.md` gộp vào `AGENTS.md`, chỉ còn bảng trỏ. `.claude/rules/*` thêm dòng trỏ sang file quy chuẩn tương ứng, thêm `reader-ai.md` và `legado.md`.
+- CHANGELOG không còn là tài liệu phải đọc; giới hạn hạ từ ~30 xuống 15 entry (vượt thì giữ 10), dời bằng `Scripts/archive_changelog.py` để không phải mở file archive.
+
+## [1.3.1415] - 2026-12-23
+
+### docs: viết lại skill extension_helper theo source engine tiện ích
+
+- Anh Bửu: "extension-helper chưa chắc đúng đâu nhé, em đọc kỹ lại source rồi điều chỉnh skill lại cho hợp lý". Đối chiếu `ExtensionManager*`, `JSExecutor*`, các `*Bootstrap`, `JSDom`, `VideoSourceResolver` và tiện ích thật ở hai kho, sửa các chỗ skill cũ ghi sai: mẫu `chap.js` trả `.text()` làm mất xuống dòng (đổi sang `.html()`); lỗi trả `null` / `[]` giấu nguyên nhân (đổi sang `Response.error`); `detail.detail` là thông tin thêm chứ không phải URL; `genre` trỏ đường dẫn vào `search.js`; `regexp` ép `^https…$`; log xem bằng Xcode.
+- Thêm phần thiếu: trang kế ở tham số thứ hai của `Response.success`, từ khoá chưa mã hoá URL, `config`, `load()`, loại audio / forum / news / tts / translate / name, explore, API `Html` / `fetch` / trình duyệt ẩn, bảng log + triệu chứng, chỗ bản Android còn lệch, danh sách soát trước khi giao.
+- Hai bản `.agents/skills/` và `.claude/skills/` giống hệt nhau; `extensions-js.md` ghi luật sửa cả hai. Không đổi code app. Chưa viết thử tiện ích mới nào theo skill này trên máy.
+
+## [1.3.1414] - 2026-12-23
+
+### chore: thêm skill extension_helper vào .claude/skills
+
+- Chép nguyên văn `.agents/skills/extension_helper/SKILL.md` sang `.claude/skills/extension_helper/` để Claude Code tự nạp skill viết / sửa tiện ích JavaScript (trước đó chỉ có ở thư mục `.agents/`). Bản trong `.agents/` giữ nguyên; sửa mẫu tiện ích thì sửa cả hai bản. Không đổi code app.
+
+## [1.3.1413] - 2026-12-23
+
+### fix: chuyển truyện mất nguồn chỉ báo thành công khi truyện đã ở nguồn mới, có danh sách kết quả ở hub
+
+- Lỗi (anh Bửu: báo "thành công" mà truyện vẫn ở nguồn cũ, toast chung không biết truyện nào được, truyện nào lỗi). Đọc code thấy bốn chỗ sai, chưa có log để biết anh gặp chỗ nào: truyện bị giữ bản cũ vì chép chương lỗi vẫn đếm là "đã chuyển" (và báo lại ở mỗi lần mở app); chế độ Tự chuyển giấu hẳn truyện lỗi; báo xong trước khi xoá bản cũ; phiên nghe TTS còn giữ tiện ích cũ nên mở từ đĩa nghe vẫn ra nguồn cũ.
+- Sau mỗi truyện, app đọc lại kho dữ liệu: đúng tiện ích mới, và bản cũ đã xoá (khi đi luồng Đổi nguồn) thì mới tính là đã chuyển (`MissingSourceRebindCoordinator+Verify`). Ghi lỗi khi gắn tại chỗ ⇒ trả giá trị cũ, Kệ không hiện nguồn mới giả.
+- Sheet hub › "Cần xem" có ô kết quả ("2 truyện chưa chuyển được nguồn · Đã chuyển 5 truyện · Xem từng truyện"), chạm ô hoặc chạm toast mở trang "Kết quả chuyển nguồn": từng truyện, truyện lỗi đứng trước kèm lý do; danh sách còn nguyên sau khi mở lại app, × để xoá. Có lỗi mới ⇒ nút hub nháy tới khi xem. Tự chuyển gặp lại cùng một lỗi của cùng truyện ở lần mở app sau thì không toast lại.
+- Chương đã tải mà file hỏng / mất không còn giữ truyện cũ lại (giữ cũng không đọc được), chương đó tải lại ở nguồn mới; chỉ lỗi lúc ghi mới giữ truyện cũ. Áp cho cả nút Đổi nguồn thường, toast ghi thêm số chương hỏng.
+- Đang nghe truyện vừa được gắn lại nguồn tại chỗ ⇒ phiên nghe nhận tiện ích mới, không ngắt tiếng (`TTSManager.adoptReboundSource`).
+- Chưa build trên macOS — chờ CI; chưa thử trên máy.
+
 ## [1.3.1412] - 2026-12-23
 
 ### feat: màn Thông báo còn nguyên sau khi tắt app mở lại

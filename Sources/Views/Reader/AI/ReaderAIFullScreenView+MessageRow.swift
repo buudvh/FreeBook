@@ -31,6 +31,10 @@ extension ReaderAIFullScreenView {
                 // Tin lỗi cần mở trang của provider web (captcha Chế độ AI 1.3.609, ChatGPT Web 1.3.971): nền đỏ nhạt + nút.
                 let needsVerification = !message.isStreaming && AIWebRecoveryButtons.applies(to: message.content)
                 VStack(alignment: .leading, spacing: 8) {
+                    if let steps = message.toolSteps, !steps.isEmpty {
+                        ReaderAIToolStepsView(steps: steps, isRunning: message.isStreaming)
+                    }
+
                     if message.isStreaming && message.content.isEmpty {
                         ReaderAIThinkingIndicatorView()
                     } else if !message.content.isEmpty {
@@ -67,14 +71,18 @@ extension ReaderAIFullScreenView {
                         ReaderAIActionPlanCardView(
                             actions: actions,
                             mode: currentSession.mode,
-                            onApprove: { action in approveAction(action) },
-                            onReject: { action in rejectAction(action) },
-                            onApproveAll: { approveAllActions(actions) }
+                            isLocked: message.isStreaming,
+                            onApprove: { approveActions($0, in: message.id) },
+                            onReject: { rejectActions($0, in: message.id) }
                         )
                     }
 
                     if needsVerification {
                         AIWebRecoveryButtons(text: message.content)
+                    }
+
+                    if !message.isStreaming, message.quickCommand == nil {
+                        ReaderAIChapterButtonsRow(content: message.content, onOpen: openChapter)
                     }
 
                     if let kind = message.quickCommand, !message.isStreaming {

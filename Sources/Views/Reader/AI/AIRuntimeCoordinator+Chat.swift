@@ -13,6 +13,7 @@ extension AIRuntimeCoordinator {
         bookId: String,
         bookTitle: String,
         assistantMsgId: UUID,
+        toolbox: AIBookToolbox?,
         onDelta: @escaping (String) -> Void,
         onComplete: @escaping (String, AIChatMessage.Notice?) -> Void,
         onError: @escaping (String) -> Void
@@ -25,9 +26,10 @@ extension AIRuntimeCoordinator {
             let rotation = GoogleAccountRotation(config: config)
             var accumulated = ""
             var notice: AIChatMessage.Notice?
+            var hasActions = false
             do {
                 attempts: while true {
-                    guard let stream = await self?.makeChatStream(config: config, messages: messages, session: session) else { return }
+                    guard let stream = await self?.makeChatStream(config: config, messages: messages, session: session, toolbox: toolbox) else { return }
                     accumulated = ""
                     var lastUIUpdateTime: TimeInterval = 0
                     do {
@@ -36,10 +38,15 @@ extension AIRuntimeCoordinator {
                             switch event {
                             case .text(let delta):
                                 accumulated += delta
-                            case .finished(let reason):
-                                if reason == .truncated { notice = .truncated }
+                            case .step(let step):
+                                self?.noteToolStep(step, runId: runId, bookId: bookId, messageId: assistantMsgId)
                                 continue
-                            case .toolTurn:
+                            case .action(let action):
+                                hasActions = true
+                                self?.noteAction(action, runId: runId, bookId: bookId, messageId: assistantMsgId)
+                                continue
+                            case .finished(let truncated):
+                                if truncated { notice = .truncated }
                                 continue
                             }
                             let now = Date().timeIntervalSinceReferenceDate
@@ -71,6 +78,7 @@ extension AIRuntimeCoordinator {
 
                 // Phản hồi rỗng là lỗi, không phải hoàn tất: tin trợ lý rỗng bị màn AI ẩn đi, người dùng
                 // sẽ không thấy gì (lỗi thật 1.3.506). Ném để rơi vào nhánh `catch` bên dưới.
+                if Self.isBlank(accumulated), hasActions { accumulated = "Đề xuất ở thẻ bên dưới." }
                 guard !Self.isBlank(accumulated) else {
                     throw AIEmptyResponseError(providerName: providerName)
                 }
@@ -90,6 +98,25 @@ extension AIRuntimeCoordinator {
                 )
             }
         }
+    }
+
+    /// Bước tra cứu mới hoặc bản cập nhật của bước cùng `id`.
+    private func noteToolStep(_ step: AIToolStep, runId: UUID, bookId: String, messageId: UUID) {
+        guard isCurrentRun(runId, bookId: bookId) else { return }
+        updateMessage(messageId, bookId: bookId) { message in
+            var steps = message.toolSteps ?? []
+            if let index = steps.firstIndex(where: { $0.id == step.id }) {
+                steps[index] = step
+            } else {
+                steps.append(step)
+            }
+            message.toolSteps = steps
+        }
+    }
+
+    private func noteAction(_ action: AIHarnessAction, runId: UUID, bookId: String, messageId: UUID) {
+        guard isCurrentRun(runId, bookId: bookId) else { return }
+        updateMessage(messageId, bookId: bookId) { $0.harnessActions = ($0.harnessActions ?? []) + [action] }
     }
 
     /// Lệnh nhanh chạy trên máy (`AIQuickCommand`), không gọi AI. Đi cùng vòng đời với lượt chat: nút dừng, lưu lịch sử,

@@ -15,4 +15,16 @@ public enum AIChapterLink {
         }
         return number - 1
     }
+
+    /// Các chương (chỉ số từ 0) được nhắc trong câu trả lời, theo thứ tự, không trùng.
+    public static func chapterIndices(in content: String) -> [Int] {
+        var indices: [Int] = []
+        for piece in content.components(separatedBy: "](\(scheme):").dropFirst() {
+            guard let number = Int(piece.prefix { $0.isASCII && $0.isNumber }), number > 0, !indices.contains(number - 1) else {
+                continue
+            }
+            indices.append(number - 1)
+        }
+        return indices
+    }
 }

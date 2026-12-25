@@ -117,3 +117,9 @@ Profile Gemini Web (`apiFormat == "geminiWeb"`) chạy được khi **chưa đă
 - `/qt`, `/find`, `/names` (`AIQuickCommand`, chạy ở `AIQuickCommandRunner`) là việc trên máy: không gọi AI, không cần model / API key, dùng được với mọi provider. Lệnh mới thêm vào `AIQuickCommand.suggestions`, đi cùng vòng đời lượt chat qua `AIRuntimeCoordinator.startQuickCommand`.
 - Tìm chữ trong truyện chỉ qua `AIBookTextSearch` (chương **đã tải**, chữ gốc sau phồn → giản); tên Việt đổi sang chữ Hán bằng `AIBookTermResolver`.
 - Link chương trong câu trả lời dùng `AIChapterLink` (`tcc-chapter:<số chương từ 1>`), màn AI bắt ở `handleMessageLink`: Reader đang ở dưới thì nhảy sau khi màn AI đóng hẳn, mở từ hub thì nhờ Kệ mở Reader.
+
+## Công cụ tra truyện của AI (1.3.1428)
+
+- Lượt chat của provider dùng API key chạy qua `AIAgentRunner`: tối đa 6 vòng tra cứu, hội thoại trong lượt chỉ **nối thêm** (tin trợ lý kèm lời gọi công cụ gửi lại nguyên vẹn). Model từ chối công cụ ⇒ chat thường và nhớ trong phiên app. Provider web không có công cụ.
+- Công cụ khai ở `AIBookToolbox`. Công cụ chạm nội dung chương **phải** hỏi `AIReadingScope.allows`: tới hết chương đang đọc, cộng chương người dùng nhắc thẳng trong hai câu hỏi gần nhất.
+- Đề xuất sửa dữ liệu đi qua `AIBookToolbox.submit`: Manual / Plan ⇒ thẻ chờ duyệt, Bypass ⇒ ghi ngay. Bằng chứng trên thẻ do app tự tra, không lấy lời AI. Ghi thật bằng `AIHarnessService.perform`, trạng thái trên thẻ theo kết quả ghi.

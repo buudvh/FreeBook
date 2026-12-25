@@ -45,12 +45,43 @@ public final class AIHarnessService: Sendable {
                 try await TranslationManager.shared.deleteCustomEntry(word: original, isName: isName, bookId: bookId)
             }
             updated.status = .executed
+
+        case .addBookmark:
+            guard let index = action.payload["chapterIndex"].flatMap(Int.init) else {
+                throw NSError(domain: "AIHarness", code: 400, userInfo: [NSLocalizedDescriptionKey: "Thiếu chương cần đánh dấu"])
+            }
+            await MainActor.run {
+                let repository = BookAnnotationRepository.shared
+                // `toggleBookmark` là bật / tắt ⇒ đã có dấu trang thì thôi, không gỡ nhầm.
+                guard !repository.isBookmarked(bookId: bookId, chapterIndex: index) else { return }
+                repository.toggleBookmark(
+                    bookId: bookId,
+                    chapterIndex: index,
+                    chapterTitle: action.payload["chapterTitle"] ?? "",
+                    chapterUrl: action.payload["chapterUrl"] ?? ""
+                )
+            }
+            updated.status = .executed
+            return updated
         }
 
         await MainActor.run {
             TranslationManager.shared.notifyDictionariesDidUpdate()
         }
         return updated
+    }
+
+    /// Như `executeAction` nhưng không ném lỗi: hỏng thì trả hành động ở trạng thái `failed` kèm lý do.
+    public func perform(_ action: AIHarnessAction, bookId: String) async -> AIHarnessAction {
+        do {
+            return try await executeAction(action, bookId: bookId)
+        } catch {
+            AppLogger.shared.log("❌ 🤖 [AI] Không ghi được \(action.type.rawValue): \(error.localizedDescription)")
+            var failed = action
+            failed.status = .failed
+            failed.detail = error.localizedDescription
+            return failed
+        }
     }
 
     /// Kết quả `saveExtractedEntries` — số đếm cho toast theo đúng chế độ lưu.

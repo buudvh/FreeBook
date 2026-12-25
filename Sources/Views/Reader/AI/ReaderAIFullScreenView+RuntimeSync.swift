@@ -39,10 +39,14 @@ extension ReaderAIFullScreenView {
                 if currentSession.messages[idx].content != updatedMsg.content ||
                    currentSession.messages[idx].isStreaming != updatedMsg.isStreaming ||
                    currentSession.messages[idx].notice != updatedMsg.notice ||
+                   currentSession.messages[idx].toolSteps != updatedMsg.toolSteps ||
+                   currentSession.messages[idx].harnessActions != updatedMsg.harnessActions ||
                    currentSession.messages[idx].extractedNames?.count != updatedMsg.extractedNames?.count {
                     currentSession.messages[idx].content = updatedMsg.content
                     currentSession.messages[idx].isStreaming = updatedMsg.isStreaming
                     currentSession.messages[idx].notice = updatedMsg.notice
+                    currentSession.messages[idx].toolSteps = updatedMsg.toolSteps
+                    currentSession.messages[idx].harnessActions = updatedMsg.harnessActions
                     currentSession.messages[idx].extractedNames = updatedMsg.extractedNames
                 }
             } else {

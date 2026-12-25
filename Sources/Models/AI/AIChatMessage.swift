@@ -40,6 +40,8 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
     public var notice: Notice?
     /// Tin là kết quả lệnh nhanh chạy trên máy (không gọi AI). Optional như `struckNameKeys`.
     public var quickCommand: QuickCommandKind?
+    /// Các bước AI tra cứu trên máy khi trả lời. Optional như `struckNameKeys`.
+    public var toolSteps: [AIToolStep]?
 
     public init(
         id: UUID = UUID(),
@@ -51,7 +53,8 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
         extractedNames: [AIExtractedName]? = nil,
         struckNameKeys: [String]? = nil,
         notice: Notice? = nil,
-        quickCommand: QuickCommandKind? = nil
+        quickCommand: QuickCommandKind? = nil,
+        toolSteps: [AIToolStep]? = nil
     ) {
         self.id = id
         self.role = role
@@ -63,5 +66,6 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
         self.struckNameKeys = struckNameKeys
         self.notice = notice
         self.quickCommand = quickCommand
+        self.toolSteps = toolSteps
     }
 }

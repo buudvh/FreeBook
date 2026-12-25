@@ -1,146 +1,71 @@
 import SwiftUI
 
-/// Thẻ hiển thị Kế hoạch hành động hoặc Yêu cầu phê duyệt từ AI Agent Harness.
-public struct ReaderAIActionPlanCardView: View {
-    public let actions: [AIHarnessAction]
-    public let mode: AIHarnessMode
-    public let onApprove: (AIHarnessAction) -> Void
-    public let onReject: (AIHarnessAction) -> Void
-    public let onApproveAll: () -> Void
+/// Thẻ đề xuất sửa dữ liệu của AI (mockup https://claude.ai/artifact/U9viMyBdByhESrX6iEvsWL khung 4). Còn mục chờ duyệt thì
+/// luôn có nút, kể cả khi người dùng vừa đổi chế độ: Plan duyệt cả nhóm một lần, còn lại duyệt từng mục.
+struct ReaderAIActionPlanCardView: View {
+    let actions: [AIHarnessAction]
+    let mode: AIHarnessMode
+    /// AI còn đang trả lời ⇒ chưa cho bấm (tin đang được cập nhật).
+    let isLocked: Bool
+    let onApprove: ([AIHarnessAction]) -> Void
+    let onReject: ([AIHarnessAction]) -> Void
 
-    public init(
-        actions: [AIHarnessAction],
-        mode: AIHarnessMode,
-        onApprove: @escaping (AIHarnessAction) -> Void,
-        onReject: @escaping (AIHarnessAction) -> Void,
-        onApproveAll: @escaping () -> Void
-    ) {
-        self.actions = actions
-        self.mode = mode
-        self.onApprove = onApprove
-        self.onReject = onReject
-        self.onApproveAll = onApproveAll
-    }
+    var body: some View {
+        let pending = actions.filter { $0.status == .pendingReview }
+        VStack(alignment: .leading, spacing: 12) {
+            Text(pending.isEmpty ? "AI sửa dữ liệu truyện" : "AI đề xuất sửa dữ liệu truyện")
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(.orange)
 
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Header
-            HStack(spacing: 6) {
-                Image(systemName: mode.systemIcon)
-                    .foregroundColor(headerColor)
-                Text(headerTitle)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(headerColor)
-                Spacer()
-            }
-
-            // Danh sách các hành động
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(actions) { action in
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: iconForStatus(action.status))
-                            .foregroundColor(colorForStatus(action.status))
-                            .font(.system(size: 12))
-                            .padding(.top, 2)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(action.title)
-                                .font(.system(size: 12, weight: .semibold))
-                            if !action.detail.isEmpty {
-                                Text(action.detail)
-                                    .font(.system(size: 11))
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-
-                        Spacer()
-
-                        if mode == .ask && action.status == .pendingReview {
-                            HStack(spacing: 4) {
-                                Button("Đồng ý") {
-                                    onApprove(action)
-                                }
-                                .font(.system(size: 11, weight: .bold))
-                                .buttonStyle(.borderedProminent)
-                                .tint(.green)
-
-                                Button("Bỏ") {
-                                    onReject(action)
-                                }
-                                .font(.system(size: 11))
-                                .buttonStyle(.bordered)
-                            }
+            ForEach(actions) { action in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(action.title)
+                            .font(.callout.weight(.semibold))
+                        Spacer(minLength: 8)
+                        if let status = statusLabel(action.status) {
+                            Label(status.text, systemImage: status.icon)
+                                .font(.caption)
+                                .foregroundColor(status.color)
                         }
                     }
-                    .padding(.vertical, 2)
+                    if !action.detail.isEmpty {
+                        Text(action.detail)
+                            .font(.footnote)
+                            .foregroundColor(.secondary)
+                    }
+                    if mode != .plan, action.status == .pendingReview {
+                        buttons(approveTitle: "Đồng ý", [action])
+                    }
                 }
             }
 
-            // Nút duyệt toàn bộ (trong Plan mode)
-            if mode == .plan && hasPendingActions {
-                Button(action: onApproveAll) {
-                    HStack {
-                        Spacer()
-                        Image(systemName: "checkmark.circle.fill")
-                        Text("Duyệt & Thực thi toàn bộ kế hoạch")
-                            .fontWeight(.bold)
-                        Spacer()
-                    }
-                    .font(.system(size: 13))
-                    .padding(.vertical, 8)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.purple)
+            if mode == .plan, !pending.isEmpty {
+                buttons(approveTitle: pending.count == 1 ? "Đồng ý" : "Đồng ý cả \(pending.count) mục", pending)
             }
         }
-        .padding(12)
-        .background(cardBackground)
-        .cornerRadius(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(headerColor.opacity(0.35), lineWidth: 1)
-        )
+        .padding(14)
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.orange.opacity(0.5), lineWidth: 1))
     }
 
-    private var hasPendingActions: Bool {
-        actions.contains { $0.status == .pendingReview }
-    }
-
-    private var headerTitle: String {
-        switch mode {
-        case .ask: return "Yêu cầu phê duyệt hành động"
-        case .plan: return "Kế hoạch hành động đề xuất"
-        case .bypass: return "Đã tự động thực thi"
+    private func buttons(approveTitle: String, _ targets: [AIHarnessAction]) -> some View {
+        HStack(spacing: 8) {
+            Button(approveTitle) { onApprove(targets) }
+                .buttonStyle(.appFilled(.orange))
+            Button("Bỏ") { onReject(targets) }
+                .buttonStyle(.appFilled(Color(uiColor: .systemGray3)))
         }
+        .disabled(isLocked)
     }
 
-    private var headerColor: Color {
-        switch mode {
-        case .ask: return .orange
-        case .plan: return .purple
-        case .bypass: return .green
-        }
-    }
-
-    private var cardBackground: Color {
-        headerColor.opacity(0.08)
-    }
-
-    private func iconForStatus(_ status: AIHarnessAction.ActionStatus) -> String {
+    private func statusLabel(_ status: AIHarnessAction.ActionStatus) -> (text: String, icon: String, color: Color)? {
         switch status {
-        case .pendingReview: return "hourglass"
-        case .approved, .executed: return "checkmark.circle.fill"
-        case .rejected: return "xmark.circle.fill"
-        case .failed: return "exclamationmark.triangle.fill"
-        }
-    }
-
-    private func colorForStatus(_ status: AIHarnessAction.ActionStatus) -> Color {
-        switch status {
-        case .pendingReview: return .orange
-        case .approved, .executed: return .green
-        case .rejected: return .secondary
-        case .failed: return .red
+        case .pendingReview: return nil
+        case .approved: return ("Đang lưu", "hourglass", .secondary)
+        case .executed: return ("Đã lưu", "checkmark.circle.fill", .green)
+        case .rejected: return ("Đã bỏ", "xmark.circle", .secondary)
+        case .failed: return ("Lưu lỗi", "exclamationmark.triangle.fill", .red)
         }
     }
 }
