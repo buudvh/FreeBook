@@ -10,6 +10,8 @@ public struct AIHarnessAction: Identifiable, Codable, Sendable, Equatable {
         case addBookmark
         case saveMemory
         case downloadChapters
+        /// Chạy một công cụ tiện ích có gửi thứ gì đó ra ngoài app.
+        case runTool
     }
 
     public enum ActionStatus: String, Codable, Sendable {
@@ -19,6 +21,9 @@ public struct AIHarnessAction: Identifiable, Codable, Sendable, Equatable {
         case executed
         case failed
     }
+
+    /// Khoá của `payload`: câu giải thích vì sao thẻ vẫn chờ duyệt dù đang ở Bypass.
+    static let approvalNoteKey = "approvalNote"
 
     public let id: UUID
     public let type: ActionType

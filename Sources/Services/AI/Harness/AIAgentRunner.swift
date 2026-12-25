@@ -32,6 +32,11 @@ actor AIAgentRunner {
         }
     }
 
+    /// Model đã từ chối công cụ trong phiên app này (màn Công cụ AI hiện cho người đọc biết).
+    func rejectsTools(_ config: AIConfiguration) -> Bool {
+        modelsWithoutTools.contains("\(config.activeProfileId)|\(config.selectedModel)")
+    }
+
     private func run(
         config: AIConfiguration,
         messages: [OpenAIChatRequest.Message],
@@ -94,8 +99,9 @@ actor AIAgentRunner {
         step.detail = result.detail
         step.status = result.isFailure ? .failed : .done
         step.items = result.items.isEmpty ? nil : result.items
+        step.toolOutput = result.toolOutput
         emit(.step(step))
-        if let action = result.action { emit(.action(action)) }
+        for action in [result.action].compactMap({ $0 }) + result.moreActions { emit(.action(action)) }
         AppLogger.shared.log("🤖 [AI] Công cụ \(name): \(result.isFailure ? "không được" : "xong"), \(result.output.count) ký tự")
         return result.output
     }

@@ -66,7 +66,7 @@ extension RepositoryManagerView {
     }
 
     private func checkVisibleExtensions() {
-        let installed = filteredExtensions.filter(\.isInstalled)
+        let installed = filteredExtensions.filter { $0.isInstalled && !AIExtensionToolManifest.isToolExtension($0) }
         guard !installed.isEmpty else { return }
         let title = isFiltering || !storeSearchQuery.isEmpty
             ? "Tiện ích đã cài · theo danh sách đang hiện"

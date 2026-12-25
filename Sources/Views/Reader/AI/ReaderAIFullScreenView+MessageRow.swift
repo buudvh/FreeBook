@@ -67,6 +67,17 @@ extension ReaderAIFullScreenView {
                             .padding(.vertical, 8)
                     }
 
+                    if !message.isStreaming, let steps = message.toolSteps, ReaderAIToolOutputView.applies(to: steps) {
+                        ReaderAIToolOutputView(
+                            steps: steps,
+                            content: message.content,
+                            onRetry: message.id == currentSession.messages.last?.id && !isStreaming && !isBatchExtracting
+                                ? { regenerateAnswer(of: message.id) } : nil,
+                            onOpenLink: { openedWebLink = $0 },
+                            onOpenItem: { openSourceItem($0.id) }
+                        )
+                    }
+
                     if let actions = message.harnessActions, !actions.isEmpty {
                         ReaderAIActionPlanCardView(
                             actions: actions,

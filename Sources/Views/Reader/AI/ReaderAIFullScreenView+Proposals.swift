@@ -31,9 +31,19 @@ extension ReaderAIFullScreenView {
             let state: String
             switch action.status {
             case .pendingReview, .approved: state = "chờ người đọc duyệt"
-            case .executed: state = action.type == .downloadChapters ? action.detail : "đã lưu"
+            case .executed:
+                switch action.type {
+                case .downloadChapters: state = action.detail
+                case .runTool: state = "đã chạy: \(action.detail)"
+                default: state = "đã lưu"
+                }
             case .rejected: state = "người đọc đã bỏ"
-            case .failed: state = action.type == .downloadChapters ? "tải lỗi: \(action.detail)" : "lưu lỗi"
+            case .failed:
+                switch action.type {
+                case .downloadChapters: state = "tải lỗi: \(action.detail)"
+                case .runTool: state = "chạy lỗi: \(action.detail)"
+                default: state = "lưu lỗi"
+                }
             }
             return "- \(action.title): \(state)"
         }

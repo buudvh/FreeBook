@@ -1,7 +1,7 @@
 import Foundation
 
 /// Công cụ đề xuất sửa dữ liệu. App tự kiểm và tự ghi bằng chứng (đã có trong từ điển chưa, thấy ở chương nào) thay vì tin
-/// lời AI. Manual / Plan ⇒ thẻ chờ duyệt; Bypass ⇒ ghi ngay.
+/// lời AI. Manual / Plan ⇒ thẻ chờ duyệt; Bypass ⇒ ghi ngay, trừ khi câu trả lời đã dùng công cụ của tiện ích.
 extension AIBookToolbox {
     func proposeEntry(_ arguments: AIJSONValue, isName: Bool) async -> Result {
         let word = (arguments["chinese"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -51,9 +51,11 @@ extension AIBookToolbox {
         ))
     }
 
-    /// Manual / Plan: đưa thẻ chờ duyệt. Bypass: chạy luôn rồi báo kết quả thật.
+    /// Không ghi thẳng được (`writesDirectly`): đưa thẻ chờ duyệt. Bypass: chạy luôn rồi báo kết quả thật.
     func submit(_ action: AIHarnessAction) async -> Result {
-        guard mode == .bypass else {
+        guard writesDirectly else {
+            var action = action
+            action.payload[AIHarnessAction.approvalNoteKey] = approvalNote
             return Result(output: "Đã hiện thẻ chờ người đọc duyệt: \(action.title). Chưa lưu.", detail: "chờ duyệt", action: action)
         }
         let done = await AIHarnessService.shared.perform(action, bookId: bookId)
@@ -64,5 +66,12 @@ extension AIBookToolbox {
             action: done,
             isFailure: !isSaved
         )
+    }
+
+    /// Vì sao thẻ vẫn chờ duyệt dù đang ở Bypass; `nil` ở các chế độ khác.
+    var approvalNote: String? {
+        guard mode == .bypass, sources.hasUsedExtensionTool else { return nil }
+        let origin = sources.hasUsedNetworkTool ? "dữ liệu từ web" : "công cụ của tiện ích"
+        return "Câu trả lời có dùng \(origin) nên vẫn cần duyệt, dù đang ở Bypass."
     }
 }

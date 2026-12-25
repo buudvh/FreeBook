@@ -14,6 +14,8 @@ public struct AIToolStep: Identifiable, Codable, Sendable, Equatable {
     public var status: Status
     /// Kết quả tìm bằng tiện ích của bước này, để bấm mở về sau. Optional để đọc được lịch sử cũ.
     public var items: [AISourceItem]?
+    /// Link web, ảnh, bảng, thẻ xác minh của công cụ tiện ích. Optional để đọc được lịch sử cũ.
+    public var toolOutput: AIExtensionToolOutput?
 
     public init(id: UUID = UUID(), title: String, detail: String = "", status: Status = .running) {
         self.id = id

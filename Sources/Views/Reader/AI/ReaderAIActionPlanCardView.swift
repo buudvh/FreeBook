@@ -40,6 +40,12 @@ struct ReaderAIActionPlanCardView: View {
                 }
             }
 
+            if let note = pending.lazy.compactMap({ $0.payload[AIHarnessAction.approvalNoteKey] }).first {
+                Text(note)
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            }
+
             if mode == .plan, !pending.isEmpty {
                 buttons(approveTitle: pending.count == 1 ? "Đồng ý" : "Đồng ý cả \(pending.count) mục", pending)
             }
@@ -61,17 +67,23 @@ struct ReaderAIActionPlanCardView: View {
 
     private func header(isPending: Bool) -> String {
         if actions.allSatisfy({ $0.type == .downloadChapters }) { return isPending ? "AI xin tải chương" : "Tải chương" }
+        if actions.allSatisfy({ $0.type == .runTool }) { return isPending ? "AI xin gửi ra ngoài" : "Gửi ra ngoài" }
         return isPending ? "AI đề xuất sửa dữ liệu truyện" : "AI sửa dữ liệu truyện"
     }
 
     private func statusLabel(_ action: AIHarnessAction) -> (text: String, icon: String, color: Color)? {
-        let isDownload = action.type == .downloadChapters
+        let words: (running: String, done: String, failed: String)
+        switch action.type {
+        case .downloadChapters: words = ("Đang tải", "Xong", "Tải lỗi")
+        case .runTool: words = ("Đang chạy", "Đã gửi", "Lỗi")
+        default: words = ("Đang lưu", "Đã lưu", "Lưu lỗi")
+        }
         switch action.status {
         case .pendingReview: return nil
-        case .approved: return (isDownload ? "Đang tải" : "Đang lưu", "hourglass", .secondary)
-        case .executed: return (isDownload ? "Xong" : "Đã lưu", "checkmark.circle.fill", .green)
+        case .approved: return (words.running, "hourglass", .secondary)
+        case .executed: return (words.done, "checkmark.circle.fill", .green)
         case .rejected: return ("Đã bỏ", "xmark.circle", .secondary)
-        case .failed: return (isDownload ? "Tải lỗi" : "Lưu lỗi", "exclamationmark.triangle.fill", .red)
+        case .failed: return (words.failed, "exclamationmark.triangle.fill", .red)
         }
     }
 }

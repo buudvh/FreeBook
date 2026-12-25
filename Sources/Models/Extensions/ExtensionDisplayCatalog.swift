@@ -30,6 +30,7 @@ enum ExtensionDisplayCatalog {
         case ExtensionType.comic: return "Truyện tranh (Comic)"
         case ExtensionType.video: return "Phim/Video (Video)"
         case ExtensionType.tts: return "Giọng đọc (TTS)"
+        case ExtensionType.tool: return "Công cụ AI"
         default: return type.isEmpty ? "—" : type.capitalized
         }
     }

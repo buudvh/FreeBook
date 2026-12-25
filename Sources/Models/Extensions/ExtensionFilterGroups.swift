@@ -29,11 +29,13 @@ enum ExtensionFilterGroups {
     /// Tiện ích lấy bộ name từ trang truyện (`type: "name"`, loại riêng của Tàng Công Các — `ExtensionManager+NameSource`).
     /// Không phải nguồn nội dung ⇒ `ExtensionContentKind.unsupported` (không vào Khám phá / Tìm kiếm / dò link nhập truyện).
     static let nameGroup = "name"
+    /// Công cụ cho Trợ lý AI (`type: "tool"`, `AIExtensionToolManifest`), không phải nguồn nội dung.
+    static let toolGroup = "tool"
     static let otherGroup = "other"
 
     /// Thứ tự cố định của chip thể loại.
     static let typeGroupOrder = [
-        novelGroup, comicGroup, videoGroup, audioGroup, forumGroup, newsGroup, "tts", "translate", nameGroup, "tool", "ai",
+        novelGroup, comicGroup, videoGroup, audioGroup, forumGroup, newsGroup, "tts", "translate", nameGroup, toolGroup, "ai",
         otherGroup
     ]
 
@@ -48,7 +50,7 @@ enum ExtensionFilterGroups {
         if value == "news" { return newsGroup }
         if value == "tts" { return "tts" }
         if value.contains("trans") || value.contains("dịch") { return "translate" }
-        if value == "tool" || value == "tools" { return "tool" }
+        if value == "tool" || value == "tools" { return toolGroup }
         if value == "ai" { return "ai" }
         if value == "name" || value == "names" { return nameGroup }
         return otherGroup
@@ -64,7 +66,7 @@ enum ExtensionFilterGroups {
         case newsGroup: return "Tin tức"
         case "tts": return "Giọng đọc (TTS)"
         case "translate": return "Dịch thuật"
-        case "tool": return "Công cụ"
+        case toolGroup: return "Công cụ AI"
         case "ai": return "AI"
         case nameGroup: return "Lấy name"
         default: return "Khác"
@@ -81,7 +83,7 @@ enum ExtensionFilterGroups {
         case newsGroup: return "newspaper"
         case "tts": return "waveform"
         case "translate": return "character.bubble"
-        case "tool": return "wrench.and.screwdriver"
+        case toolGroup: return "wrench.and.screwdriver"
         case "ai": return "sparkles"
         case nameGroup: return "character.book.closed"
         default: return "book.closed"

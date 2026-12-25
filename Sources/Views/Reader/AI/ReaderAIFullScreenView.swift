@@ -34,6 +34,9 @@ public struct ReaderAIFullScreenView: View {
     @State internal var chapterPickedInMemory: Int? = nil
     /// Kết quả tìm đang mở trang Chi tiết, đẩy vào ngay trong màn AI.
     @State internal var openedSourceItem: AISourceItem? = nil
+    /// Trang web AI dẫn nguồn, đang mở trong trình duyệt của app.
+    @State internal var openedWebLink: AIExtensionToolOutput.Link? = nil
+    @State internal var showingTools: Bool = false // "Công cụ AI"
     @State internal var showingBookDictionary: Bool = false
     @State internal var showingBatchPromptSheet: Bool = false
     @State internal var nameExtractionPromptForSheet: String = ""
@@ -248,6 +251,7 @@ public struct ReaderAIFullScreenView: View {
                 SideDrawerActionRow("Trí nhớ truyện", systemImage: "brain") { showingMemorySheet = true }
                 SideDrawerActionRow("Lịch sử chat", systemImage: "clock.arrow.circlepath") { showingSessionList = true }
                 SideDrawerDivider()
+                SideDrawerActionRow("Công cụ AI", systemImage: "wrench.and.screwdriver", detail: activeToolLabel) { showingTools = true }
                 SideDrawerActionRow("Cài đặt AI", systemImage: "gearshape") { showingSettings = true }
             }
             .sheet(isPresented: $showingSettings) {
@@ -262,6 +266,7 @@ public struct ReaderAIFullScreenView: View {
                 }
                 .appGlassSheet()
             }
+            .modifier(ReaderAIToolPresentation(showingTools: $showingTools, openedWebLink: $openedWebLink))
             .fullScreenCover(isPresented: $showingBookDictionary) {
                 NavigationStack {
                     BookDictionaryView(bookId: bookId, bookName: bookTitle, isPresentedAsSheet: true)

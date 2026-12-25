@@ -8,6 +8,20 @@ extension ReaderAIFullScreenView {
         currentSession.messages.flatMap { $0.toolSteps ?? [] }.flatMap { $0.items ?? [] }
     }
 
+    /// Mọi trang web công cụ tiện ích đã tìm trong phiên này, để câu hỏi tiếp vẫn mở / đọc lại được.
+    internal var foundWebLinks: [AIExtensionToolOutput.Link] {
+        currentSession.messages.flatMap { $0.toolSteps ?? [] }.flatMap { $0.toolOutput?.links ?? [] }
+    }
+
+    @MainActor
+    internal func openWebLink(_ id: String) {
+        guard let link = foundWebLinks.last(where: { $0.id == id }) else {
+            ToastManager.shared.show(message: "Không mở được trang này, nhờ AI tìm lại", type: .error)
+            return
+        }
+        openedWebLink = link
+    }
+
     @MainActor
     internal func openSourceItem(_ id: String) {
         guard let item = foundSourceItems.last(where: { $0.id == id }), item.group != ExtensionFilterGroups.nameGroup else {

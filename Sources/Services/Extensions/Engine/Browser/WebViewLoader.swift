@@ -135,7 +135,9 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
         config.mediaTypesRequiringUserActionForPlayback = allowsAutoplay ? [] : .all
         if allowsAutoplay { config.allowsInlineMediaPlayback = true }
 
-        self.webView = WKWebView(frame: allowsAutoplay ? WebViewLoader.mediaFrame : .zero, configuration: config)
+        // Tiện ích công cụ AI: gắn cửa sổ ẩn để iOS không treo trang đang tìm, nhưng không cho autoplay.
+        let staysVisible = allowsAutoplay || extensionLocalPath.map(WebViewLoader.isToolExtension) ?? false
+        self.webView = WKWebView(frame: staysVisible ? WebViewLoader.mediaFrame : .zero, configuration: config)
         let decision = WebContentPolicy.decision(forExtensionLocalPath: extensionLocalPath)
         self.contentDecision = decision
         // Không có tiện ích (ngoài phạm vi chặn QC) ⇒ giữ hành vi cũ: luôn xét cổng 11 tên miền.
@@ -146,7 +148,7 @@ class WebViewLoader: NSObject, WKNavigationDelegate {
         WebContentConfigurator.apply(contentDecision, to: webView)  // luật chặn QC + UA (mobile/desktop)
         installNetworkCapture(mediaMode: allowsAutoplay)
         if exposesPageVariables { installPageVariables() }
-        if allowsAutoplay { attachToHiddenWindow() }
+        if staysVisible { attachToHiddenWindow() }
     }
 
     /// Cổng 11 tên miền chỉ khi tiện ích bật chặn QC (mọi khung dùng chung `contentDecision`); luật script tiện ích

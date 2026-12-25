@@ -58,6 +58,17 @@ public struct AISettingsView: View {
                 }
 
                 NavigationLink {
+                    AIExtensionToolsView(isPresentedAsSheet: false)
+                } label: {
+                    Label {
+                        Text("Công cụ AI")
+                    } icon: {
+                        Image(systemName: "wrench.and.screwdriver.fill")
+                            .foregroundColor(.orange)
+                    }
+                }
+
+                NavigationLink {
                     AIPromptSettingsView()
                 } label: {
                     Label {
