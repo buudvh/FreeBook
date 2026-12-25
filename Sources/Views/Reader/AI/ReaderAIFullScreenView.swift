@@ -276,6 +276,7 @@ public struct ReaderAIFullScreenView: View {
                 NavigationStack {
                     BookDictionaryView(bookId: bookId, bookName: bookTitle, isPresentedAsSheet: true)
                 }
+                .opaqueScreenBackground()
             }
             .sheet(isPresented: $showingMemorySheet, onDismiss: openChapterPickedInMemory) {
                 Group {
@@ -345,6 +346,7 @@ public struct ReaderAIFullScreenView: View {
                 applyRunState(runs[bookId])
             }
         }
+        .opaqueScreenBackground()
         // Gắn ngoài `NavigationStack`: đẩy / đóng trang Chi tiết không được tính là đóng / mở lại màn AI (nạp lại phiên).
         .onAppear {
             AIRuntimeCoordinator.shared.screenDidAppear(runtimeContext) // ghi ngữ cảnh + `presentedAIBookId` (1.3.969)

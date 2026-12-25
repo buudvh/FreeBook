@@ -67,6 +67,7 @@ struct ComicTranslationToolsModifier: ViewModifier {
                 NavigationStack {
                     BookDictionaryView(bookId: bookId, bookName: bookTitle, isPresentedAsSheet: true)
                 }
+                .opaqueScreenBackground()
                 .preferredColorScheme(.dark)
             }
     }

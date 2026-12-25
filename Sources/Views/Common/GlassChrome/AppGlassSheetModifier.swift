@@ -104,6 +104,12 @@ extension View {
         background(AppGlassSheetModifier.SolidBackground(color: color))
     }
 
+    /// Nền đặc phủ cả vùng an toàn, gắn ở **gốc** màn toàn màn có mở màn con: có lúc iOS bỏ nền mặc định của màn đó, lộ màn
+    /// phía sau (Lọc name local 1.3.1204, Trợ lý AI 1.3.1443; chưa rõ nguyên nhân phía UIKit).
+    func opaqueScreenBackground() -> some View {
+        background(Color(uiColor: .systemBackground).ignoresSafeArea())
+    }
+
     /// Ô mờ cho mọi dòng của một `List` / `Form` (gắn lên `Group` bọc nội dung danh sách) khi nằm trong sheet kính.
     func glassSheetRows() -> some View {
         modifier(AppGlassSheetModifier.Rows())

@@ -441,6 +441,7 @@ struct ReaderView: View {
             NavigationStack {
                 BookDictionaryView(bookId: bookId, bookName: bookTitle ?? "", isPresentedAsSheet: true)
             }
+            .opaqueScreenBackground()
         }
         .fullScreenCover(isPresented: $showingReaderSearch, onDismiss: runPendingPlayingChapterJump) { // toàn màn, ⌄ (1.3.1192)
             let snapshot = buildReaderSearchSnapshot()

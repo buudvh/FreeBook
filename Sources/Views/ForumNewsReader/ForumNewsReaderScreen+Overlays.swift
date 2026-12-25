@@ -43,6 +43,7 @@ extension ForumNewsReaderScreen {
                 NavigationStack {
                     BookDictionaryView(bookId: bookId, bookName: request.title ?? "", isPresentedAsSheet: true)
                 }
+                .opaqueScreenBackground()
             }
             // Panel Dịch của vùng bôi đen (1.3.1286) — đóng ⇒ đồng bộ dịch lại bài.
             .sheet(item: $definitionRequest, onDismiss: syncTranslation) { request in

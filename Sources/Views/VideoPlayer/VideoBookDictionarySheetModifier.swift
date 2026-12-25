@@ -21,6 +21,7 @@ struct VideoBookDictionarySheetModifier: ViewModifier {
                         isPresentedAsSheet: true
                     )
                 }
+                .opaqueScreenBackground()
                 .preferredColorScheme(.dark)
                 .appAccentTint()
             } else {
