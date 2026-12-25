@@ -224,11 +224,12 @@ public final class AIRuntimeCoordinator: ObservableObject {
     }
 
     /// Đóng màn hình AI toàn màn hình (bản mở bằng UIKit) nếu đang mở.
-    public func dismissFullScreen(animated: Bool = true) {
+    public func dismissFullScreen(animated: Bool = true, completion: (() -> Void)? = nil) {
         guard let presentedVC = currentPresentedVC else { return }
         presentedVC.dismiss(animated: animated) { [weak self] in
             self?.presentedAIBookId = nil
             self?.currentPresentedVC = nil
+            completion?()
         }
     }
 

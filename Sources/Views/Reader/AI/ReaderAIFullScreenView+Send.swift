@@ -16,7 +16,11 @@ extension ReaderAIFullScreenView {
             currentSession.title = String(textToSend.prefix(24))
         }
 
-        startReply(to: userMsg)
+        if let quickCommand {
+            runQuickCommand(quickCommand)
+        } else {
+            startReply(to: userMsg)
+        }
     }
 
     /// Provider mới chưa Load model thì không có gì để gọi: báo chỗ cần vào thay vì gửi đi rồi nhận lỗi API.

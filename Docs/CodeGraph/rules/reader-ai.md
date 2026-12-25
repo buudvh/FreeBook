@@ -111,3 +111,9 @@ Profile Gemini Web (`apiFormat == "geminiWeb"`) chạy được khi **chưa đă
 - Không ghi sẵn tên model cho provider dùng API key (tên cũ dần rồi thành lỗi). Chưa có model ⇒ chặn gửi (`ensureModelSelected`) và chỉ chỗ load.
 - `sendChatStreaming` của hai client phát `AIChatStreamEvent`. Chỉ đổi key / đổi tài khoản khi **chưa** phát chữ nào; đứt sau khi đã có chữ ⇒ giữ phần đã nhận, `AIChatMessage.notice = .interrupted`. Bị cắt vì độ dài ⇒ `.truncated`. Trường mới của tin phải khai cả ở `mergeRunningSession`.
 - Phiên cũ có model không còn trong danh sách ⇒ dùng model đang chọn của provider, báo bằng `ReaderAIMissingModelBanner`.
+
+## Lệnh nhanh & link mở chương (1.3.1427)
+
+- `/qt`, `/find`, `/names` (`AIQuickCommand`, chạy ở `AIQuickCommandRunner`) là việc trên máy: không gọi AI, không cần model / API key, dùng được với mọi provider. Lệnh mới thêm vào `AIQuickCommand.suggestions`, đi cùng vòng đời lượt chat qua `AIRuntimeCoordinator.startQuickCommand`.
+- Tìm chữ trong truyện chỉ qua `AIBookTextSearch` (chương **đã tải**, chữ gốc sau phồn → giản); tên Việt đổi sang chữ Hán bằng `AIBookTermResolver`.
+- Link chương trong câu trả lời dùng `AIChapterLink` (`tcc-chapter:<số chương từ 1>`), màn AI bắt ở `handleMessageLink`: Reader đang ở dưới thì nhảy sau khi màn AI đóng hẳn, mở từ hub thì nhờ Kệ mở Reader.

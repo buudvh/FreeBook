@@ -236,6 +236,7 @@ struct ReaderView: View {
     @State internal var chapterListInitialTab: ReaderChapterListTab = .chapters
     @State internal var noteEditorRequest: ReaderNoteEditorSheet.Request?
     @State internal var showingAIFullScreen = false
+    @State internal var pendingAIChapterJump: Int? = nil
     @State internal var showingReaderSearch = false
     /// Truy vấn "Tìm trong chương" lần trước — nhớ trong lượt đọc này (đóng Reader là mất).
     @State private var readerSearchQuery = ""
@@ -471,7 +472,7 @@ struct ReaderView: View {
                 }
             )
         }
-        .fullScreenCover(isPresented: $showingAIFullScreen) { aiFullScreenDestination }
+        .fullScreenCover(isPresented: $showingAIFullScreen, onDismiss: runPendingAIChapterJump) { aiFullScreenDestination }
     }
 
     private var readerObserverLayer: some View {

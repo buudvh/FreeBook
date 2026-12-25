@@ -12,6 +12,8 @@ public struct ReaderAIFullScreenView: View {
     /// Cấu hình dịch của Reader cho truyện (1.3.603) — sheet quét tên riêng dịch tên chương theo nó.
     public let translatesChapterTitles: Bool
     public let convertsTraditionalToSimplified: Bool
+    /// Mở chương từ link trong câu trả lời — Reader đang ở dưới màn này tự nhảy; `nil` khi màn mở từ hub.
+    internal var onOpenChapter: ((Int) -> Void)?
 
     @State internal var currentSession: AIChatSession
     @State internal var inputText: String = ""
@@ -28,6 +30,7 @@ public struct ReaderAIFullScreenView: View {
     @State private var showingOptionsMenu: Bool = false // Ngăn kéo "…"
     @State internal var showingSessionList: Bool = false
     @State internal var showingMemorySheet: Bool = false
+    @State internal var showingBookDictionary: Bool = false
     @State internal var showingBatchPromptSheet: Bool = false
     @State internal var nameExtractionPromptForSheet: String = ""
     @State internal var nameReviewTarget: ReaderAINameReviewSheet.Target? = nil
@@ -61,7 +64,8 @@ public struct ReaderAIFullScreenView: View {
         chapterTitle: String,
         currentChapterRawContent: String,
         translatesChapterTitles: Bool = false,
-        convertsTraditionalToSimplified: Bool = false
+        convertsTraditionalToSimplified: Bool = false,
+        onOpenChapter: ((Int) -> Void)? = nil
     ) {
         self.bookId = bookId
         self.bookTitle = bookTitle
@@ -70,6 +74,7 @@ public struct ReaderAIFullScreenView: View {
         self.currentChapterRawContent = currentChapterRawContent
         self.translatesChapterTitles = translatesChapterTitles
         self.convertsTraditionalToSimplified = convertsTraditionalToSimplified
+        self.onOpenChapter = onOpenChapter
 
         let initialSession = AIChatSession(bookId: bookId, title: "Phiên chat mới")
         self._currentSession = State(initialValue: initialSession)
@@ -182,7 +187,9 @@ public struct ReaderAIFullScreenView: View {
                     onSend: { sendUserMessage() },
                     onStop: { stopStreaming() }
                 )
+                .overlay(alignment: .top) { slashSuggestions }
             }
+            .environment(\.openURL, OpenURLAction { handleMessageLink($0) })
             // Màn toàn màn không vuốt đóng được ⇒ giữ nút ⌄, đứng **trước tiêu đề** bên trái (1.3.1021, anh Bửu: "Màn AI toàn
             // màn của Reader dời ⌄"); tiêu đề "Trợ lý AI" 22pt đậm như tiêu đề trang, tên phiên một dòng nhỏ bên dưới.
             .navigationTitle("Trợ lý AI")
@@ -245,6 +252,11 @@ public struct ReaderAIFullScreenView: View {
                     }
                 }
                 .appGlassSheet()
+            }
+            .fullScreenCover(isPresented: $showingBookDictionary) {
+                NavigationStack {
+                    BookDictionaryView(bookId: bookId, bookName: bookTitle, isPresentedAsSheet: true)
+                }
             }
             .sheet(isPresented: $showingMemorySheet) {
                 Group {

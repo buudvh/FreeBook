@@ -40,7 +40,7 @@ public struct ReaderAIInputBarView: View {
     public var body: some View {
         VStack(spacing: 8) {
             // Khung nhập text
-            TextField("Hỏi AI hoặc yêu cầu thao tác dữ liệu truyện...", text: $inputText, axis: .vertical)
+            TextField("Hỏi về truyện, hoặc gõ / để dùng lệnh nhanh", text: $inputText, axis: .vertical)
                 .lineLimit(1...5)
                 .font(.system(size: 14))
                 .padding(.horizontal, 12)

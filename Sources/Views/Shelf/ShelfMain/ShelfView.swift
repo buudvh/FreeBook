@@ -436,14 +436,16 @@ struct ShelfView: View {
                 guard let info = notification.userInfo,
                       let bookId = info[FloatingHubWindowManager.bookIdUserInfoKey] as? String,
                       !bookId.isEmpty else { return }
+                // Màn AI chỉ biết `bookId` + chương ⇒ thiếu trường nào thì lấy từ truyện trong thư viện.
+                let book = allBooks.first { $0.bookId == bookId }
                 self.selectedTab = .shelf
                 self.readerPresentationRoute = ShelfReaderRoute(
                     bookId: bookId,
-                    extensionPackageId: info[FloatingHubWindowManager.extensionPackageIdUserInfoKey] as? String ?? "",
+                    extensionPackageId: info[FloatingHubWindowManager.extensionPackageIdUserInfoKey] as? String ?? book?.extensionPackageId ?? "",
                     chapterIndex: info[FloatingHubWindowManager.chapterIndexUserInfoKey] as? Int ?? 0,
                     paragraphIndex: nil,
-                    detailUrl: info[FloatingHubWindowManager.detailUrlUserInfoKey] as? String ?? "",
-                    sourceName: info[FloatingHubWindowManager.sourceNameUserInfoKey] as? String ?? ""
+                    detailUrl: info[FloatingHubWindowManager.detailUrlUserInfoKey] as? String ?? book?.detailUrl ?? "",
+                    sourceName: info[FloatingHubWindowManager.sourceNameUserInfoKey] as? String ?? book?.sourceName ?? ""
                 )
             }
             .downloadedChaptersSheet(book: $downloadedChaptersBook)

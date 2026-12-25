@@ -18,6 +18,13 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
         case interrupted
     }
 
+    /// Lệnh nhanh sinh ra tin này (`AIQuickCommand`) — quyết định hàng nút dưới tin.
+    public enum QuickCommandKind: String, Codable, Sendable {
+        case translate
+        case find
+        case names
+    }
+
     public let id: UUID
     public let role: Role
     public var content: String
@@ -31,6 +38,8 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
     public var struckNameKeys: [String]?
     /// Optional như `struckNameKeys` để đọc được lịch sử cũ.
     public var notice: Notice?
+    /// Tin là kết quả lệnh nhanh chạy trên máy (không gọi AI). Optional như `struckNameKeys`.
+    public var quickCommand: QuickCommandKind?
 
     public init(
         id: UUID = UUID(),
@@ -41,7 +50,8 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
         harnessActions: [AIHarnessAction]? = nil,
         extractedNames: [AIExtractedName]? = nil,
         struckNameKeys: [String]? = nil,
-        notice: Notice? = nil
+        notice: Notice? = nil,
+        quickCommand: QuickCommandKind? = nil
     ) {
         self.id = id
         self.role = role
@@ -52,5 +62,6 @@ public struct AIChatMessage: Identifiable, Codable, Sendable, Equatable {
         self.extractedNames = extractedNames
         self.struckNameKeys = struckNameKeys
         self.notice = notice
+        self.quickCommand = quickCommand
     }
 }

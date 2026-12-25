@@ -77,6 +77,10 @@ extension ReaderAIFullScreenView {
                         AIWebRecoveryButtons(text: message.content)
                     }
 
+                    if let kind = message.quickCommand, !message.isStreaming {
+                        ReaderAIQuickCommandFooter(kind: kind, content: message.content) { showingBookDictionary = true }
+                    }
+
                     // Câu trả lời không trọn vẹn: chỉ tin cuối còn viết tiếp / trả lời lại được.
                     if let notice = message.notice, !message.isStreaming {
                         ReaderAIAnswerNoticeRow(

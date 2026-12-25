@@ -92,6 +92,30 @@ extension AIRuntimeCoordinator {
         }
     }
 
+    /// Lệnh nhanh chạy trên máy (`AIQuickCommand`), không gọi AI. Đi cùng vòng đời với lượt chat: nút dừng, lưu lịch sử,
+    /// đóng màn giữa chừng vẫn xong. Màn AI nhận kết quả qua `runs`.
+    func startQuickCommand(
+        _ command: AIQuickCommand,
+        session: AIChatSession,
+        bookId: String,
+        bookTitle: String,
+        translates: Bool,
+        convertsTraditional: Bool,
+        messageId: UUID
+    ) {
+        let runId = beginRun(bookId: bookId, bookTitle: bookTitle, taskTitle: "Đang chạy lệnh nhanh", session: session)
+        tasks[bookId] = Task { [weak self] in
+            let answer = await AIQuickCommandRunner.run(
+                command, bookId: bookId, translates: translates, convertsTraditional: convertsTraditional
+            )
+            guard !Task.isCancelled else { return }
+            self?.finishChat(
+                runId: runId, bookId: bookId, bookTitle: bookTitle, messageId: messageId,
+                content: answer, notice: nil, failed: false
+            )
+        }
+    }
+
     /// Ghi trạng thái cuối của lượt vào phiên, lưu, rồi báo toast nếu màn AI của truyện không mở.
     private func finishChat(
         runId: UUID,

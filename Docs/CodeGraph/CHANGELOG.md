@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1427] - 2026-12-25
+
+### feat: lệnh nhanh /qt, /find, /names trong Trợ lý AI
+
+- Mockup đã duyệt: https://claude.ai/artifact/U9viMyBdByhESrX6iEvsWL (khung 5, 6). Gõ `/` trong khung chat của Trợ lý AI thì hiện bảng lệnh ngay trên ô nhập.
+- `/qt` dịch câu chữ Hán bằng từ điển của app, có nút Chép. `/find` tìm tên Việt hoặc chữ Hán trong các chương đã tải, kết quả theo chương, chạm số chương để mở. `/names` đếm Name / VietPhrase riêng của truyện, liệt kê từ trùng mà khác nghĩa và lớp đang được dùng, có nút Mở từ điển.
+- Ba lệnh chạy trên máy: không gọi AI, không cần API key, dùng được với cả provider web.
+- Chưa thử trên iPhone.
+
 ## [1.3.1426] - 2026-12-25
 
 ### feat: xếp và xoá model của provider AI, giữ câu trả lời bị cắt

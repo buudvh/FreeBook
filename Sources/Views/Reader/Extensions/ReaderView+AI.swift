@@ -11,8 +11,19 @@ extension ReaderView {
             chapterTitle: readerChapterDisplayTitle,
             currentChapterRawContent: currentChapterRawContentForAI,
             translatesChapterTitles: isTranslationEnabled,
-            convertsTraditionalToSimplified: shouldConvertTraditionalToSimplified
+            convertsTraditionalToSimplified: shouldConvertTraditionalToSimplified,
+            onOpenChapter: { index in
+                pendingAIChapterJump = index
+                showingAIFullScreen = false
+            }
         )
+    }
+
+    /// Chương chọn ở link của màn AI: nhảy khi màn đó đã đóng hẳn (Reader bị che thì cú nhảy có thể bị bỏ lượt).
+    internal func runPendingAIChapterJump() {
+        guard let index = pendingAIChapterJump else { return }
+        pendingAIChapterJump = nil
+        openAnnotationLocation(chapterIndex: index, chapterUrl: "", paragraphIndex: -1)
     }
 
     /// Mở màn hình AI Agent thông qua trạng thái fullScreenCover native của ReaderView.

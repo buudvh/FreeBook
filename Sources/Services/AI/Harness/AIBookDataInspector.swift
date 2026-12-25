@@ -222,7 +222,7 @@ final class AIBookDataInspector: Sendable {
     }
 
     /// Khớp **trọn** chuỗi: khớp dài nhất từ đầu dài đúng bằng chuỗi (đơn vị UTF-16, như `existsInBaseDictionary`).
-    fileprivate static func exactValue(_ dictionary: TrieDictionary?, _ word: String) -> String? {
+    static func exactValue(_ dictionary: TrieDictionary?, _ word: String) -> String? {
         guard let dictionary, let match = dictionary.findLongestMatch(text: word, startIndex: 0),
               match.length == word.utf16.count else { return nil }
         return match.value
