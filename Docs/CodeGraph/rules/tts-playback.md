@@ -175,3 +175,31 @@
 * NghiTTS refill được phép retry tại `TTSManager` vì đây là chính sách cửa sổ prefetch, không phải retry nội bộ engine: tối đa hai attempt tổng cộng cho mỗi session/chapter/paragraph (`evaluateRefillError(maxAttempts: 2)`), retry backoff 1 giây, lỗi model/engine/request không retry bị block ngay.
 * Trong thời gian chờ backoff, scheduler không được tạo refill thay thế (`canScheduleNghiRefill` chặn khi còn `nghiRefillRetryTask`). Retry task phải xác thực session/chapter/generation, xóa reference của chính nó trước khi gọi lại prefetch, và bị hủy/reset khi stop, đổi session hoặc chuyển chương.
 * `CancellationError` không được ghi failure state, log như synthesis failure hoặc lên lịch retry. Index đã block chỉ bị bỏ qua ở prefetch; foreground/on-demand synthesis vẫn giữ quyền thử lại.
+
+## 5.6. Cửa sổ trượt prefetch audio
+
+*   **Tên**: Dọn dẹp cửa sổ trượt prefetch audio của đoạn văn
+*   **Loại quy tắc**: **Observed Rule**
+*   **Mô tả**: Bộ đệm audio đoạn văn là `preloadedData` (dữ liệu WAV/MP3) đi kèm `preloadedDurations`; mọi index nằm ngoài cửa sổ trượt hiện hành phải bị loại bỏ. Cửa sổ khác nhau theo engine:
+    *   Google/Ext (`updatePrefetchWindow`): giữ `[N, N + count]` với `count = max(1, min(10, currentPrefetchCount))` — `currentPrefetchCount` lấy từ `googlePrefetchCount` (2-10) hoặc `preload_size` của extension.
+    *   NghiTTS (`updateNghiPrefetchWindow`): giữ đoạn hiện tại `N`, đoạn kế `N + 1` (slot bắt buộc), tối đa `NghiSynthesisPolicy.maxOptionalReserveItems` (2) optional reserve từ `N + 2`, cộng audio chương kế do `TTSChapterPrefetcher` giữ riêng.
+*   **Lý do**: Buffer âm thanh thô tiêu tốn rất nhiều bộ nhớ RAM, nếu không dọn dẹp sẽ gây crash app vì cạn bộ nhớ (OOM).
+*   **Ví dụ đúng**:
+    ```swift
+    let cacheKeepIndices = Set(Array(N...(N + count)))
+    for idx in preloadedData.keys where !cacheKeepIndices.contains(idx) {
+        preloadedData.removeValue(forKey: idx)
+        preloadedDurations.removeValue(forKey: idx)
+    }
+    ```
+*   **Ví dụ sai**:
+    ```swift
+    preloadedData[index] = data // Không bao giờ giải phóng
+    ```
+
+## 6.3. Quy tắc phát audio
+
+* Tránh khởi tạo lại thực thể `AVAudioEngine` nhiều lần không cần thiết.
+* NGHI-TTS playback must run strictly via `AVAudioPlayer` double-buffering queue (`NghiAudioPlayerQueue`). `AVAudioEngine` node streaming path must not be used.
+* Technical split chunks (`TTSBoundaryKind.technicalChunk`) must not append `paragraphPauseDuration` (0.5s) silence; paragraph silence applies only to `.paragraphEnd` or `.chapterEnd`.
+* Scheduled handoff transitions must call `commitParagraphState` without re-invoking `speakCurrent()` to prevent double-play bugs.

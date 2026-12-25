@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1430] - 2026-12-25
+
+### docs: rút gọn tài liệu phải đọc trước khi sửa code
+
+- `AGENTS.md` 27 KB còn 12 KB, `rules.md` 43 KB còn 11 KB; thêm trần dung lượng và luật chỉ ghi thêm khi có bẫy hoặc quy tắc mới.
+- Quy tắc phân hệ chuyển sang `rules/ui.md`, `rules/reader.md`, `rules/tts-playback.md`, `rules/extensions.md`, `.claude/rules/app-data.md`, `.claude/rules/diagnostics.md`.
+- Bỏ phần mô tả code (cây thư mục, mô tả xoay vòng file log cũ) và mục lục kiểu nhật ký. Không đổi code app.
+
 ## [1.3.1429] - 2026-12-25
 
 ### feat: trí nhớ truyện của AI có câu trích và chương

@@ -55,3 +55,49 @@ Thêm `case` vào `ExtensionDebugEvent.Category` là đổi contract ⇒ nâng `
     *   `UserAgent`, `Crypto`, `Script`, `Http`: Các bộ công cụ giả lập môi trường Android gốc của tiện ích & WebKit.
     *   `crypto.getRandomValues`: polyfill native (`JSCryptoJSBridge`) cho mọi executor.
 *   **Thư viện dựng sẵn cho `load()`** (1.3.664): tên trong `JSBuiltInLibrary` (hiện chỉ `crypto.js` = CryptoJS 4.2.0 đóng gói ở `Sources/Resources/ExtensionLibraries/`) được app cấp khi tiện ích **không** mang file cùng tên; file của tiện ích luôn thắng (chủ ý khác hợp đồng chuẩn). Sau mỗi lần nạp `crypto.js` gắn phần native `AES.encryptGcm/decryptGcm`, `PBKDF2` (CommonCrypto) và `WordArray.random`. Bộ kiểm tra tĩnh không được báo thiếu file cho các tên này. Thêm thư viện dựng sẵn mới = thêm case vào `JSBuiltInLibrary` + file vào thư mục resource đó.
+
+## 5.7. Vòng đời JSExecutor
+
+*   **Tên**: Phân tách vòng đời JSExecutor bóc tách, Ext TTS và Tải truyện (Download)
+*   **Loại quy tắc**: **Normative Rule**
+*   **Mô tả**:
+    * Các tác vụ bóc tách nội dung ngắn hạn (`search`, `detail`, `toc`, `home`, `genre`) tiếp tục tạo `JSExecutor` ngắn hạn và giải phóng sau mỗi lần chạy.
+    * Ext TTS được phép dùng một `ExtTTSRuntime` actor giữ `JSExecutor` lâu dài cho extension/config đang hoạt động vì TTS gọi cùng script theo từng chunk.
+    * Tác vụ tải/xuất truyện của `DownloadManager` sử dụng duy nhất một `BookDownloadWorker` actor cho mỗi sách để giữ `JSExecutor` chạy tuần tự cho toàn bộ các chương của tác vụ đó, hỗ trợ ngắt hủy request tức thì và giải phóng khi hoàn tất.
+*   **Lý do**: Bóc tách đơn lẻ cần cô lập trạng thái; Ext TTS và Download cần tránh tạo và bootstrap lại `JSContext` hàng trăm lần liên tục cho cùng một sách.
+*   **Ví dụ đúng**:
+    ```swift
+    public func chap(url: String) async throws -> String {
+        let executor = JSExecutor(localPath: localPath, downloadUrl: downloadUrl)
+        return try await executor.runAsync(...)
+    }
+
+    actor ExtTTSRuntime {
+        private var executor: JSExecutor? // Dùng tuần tự cho TTS hiện tại
+    }
+
+    actor BookDownloadWorker {
+        private var executor: JSExecutor? // Dùng tuần tự cho tác vụ tải/xuất sách hiện tại
+    }
+    ```
+*   **Ví dụ sai**:
+    ```swift
+    public final class ExtensionManager {
+        private let sharedExecutor = JSExecutor() // Dùng chung không kiểm soát cho mọi loại script
+    }
+    ```
+
+## 5.12. Lưu path plugin vào downloadUrl
+
+*   **Tên**: Save path plugin gốc vào `downloadUrl` khi đồng bộ repo
+*   **Loại quy tắc**: **Observed Rule**
+*   **Mô tả**: Lưu trực tiếp thuộc tính `path` từ `plugin.json` của repo vào `downloadUrl` của model `Extension`.
+*   **Lý do**: Đảm bảo link tải zip của plugin chính xác và thống nhất.
+*   **Ví dụ đúng**:
+    ```swift
+    extension.downloadUrl = item.path
+    ```
+*   **Ví dụ sai**:
+    ```swift
+    extension.downloadUrl = "https://raw.githubusercontent.com/.../plugin.zip"
+    ```

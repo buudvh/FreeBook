@@ -8,7 +8,7 @@ paths:
 
 > Tách từ `AGENTS.md` (1.3.959). Claude Code tự nạp file này khi đọc / sửa file khớp `paths`; agent khác phải tự đọc trước khi sửa phân hệ này.
 >
-> **Quy chuẩn bắt buộc kèm theo**: `Docs/CodeGraph/rules/code-patterns.md` — `grep -n "^## "` rồi đọc mục khớp phần sắp sửa.
+> **Quy chuẩn bắt buộc kèm theo**: `Docs/CodeGraph/rules/code-patterns.md`, `Docs/CodeGraph/rules/ui.md` — `grep -n "^## "` rồi đọc mục khớp phần sắp sửa.
 
 - **Không hiển thị chương kiểu "Ch. stt"** (anh Bửu, 1.3.1055): chỗ nào hiện chương đang đọc / đang nghe thì ghi **tên chương**, không thêm tiền tố "Ch. N" (hay "Ch. N/tổng"); tên rỗng mới lùi về "Chương N" (tiền lệ widget TTS 1.3.804, dải "Đọc tiếp" 1.3.1055). Từ 1.3.1058 (mockup https://claude.ai/artifact/2fREpEgACNQJVkuwVMhyoj) không còn chỗ nào: thẻ Kệ kiểu Lưới / Chỉ bìa / Danh sách gọn + dải "Đọc tiếp" dùng chung `BookListRowSize.progressLabel(kind:chapterIndex:chapterTitle:options:)` (chữ / tranh ⇒ tên chương đã dịch, rỗng ⇒ "Chương N"; phim "Tập N", âm thanh "Bài N" giữ); sheet "+" của Chi tiết ghi "N chương" (tổng). Nhãn tiến độ mới thì gọi hàm đó, đừng tự ghép "Ch. N".
 - **Video / audio không gọi là "truyện"** (anh Bửu, 1.3.1056): chữ hiển thị về một mục trên kệ lấy danh từ theo loại — `ExtensionContentKind.shelfItemNoun` ("truyện" / "video" / "audio", suy loại bằng `BookContentKindResolver.kind`); đã áp cho sheet tuỳ chọn (`BookActionSheet`) + toast bỏ khỏi bộ sưu tập. Anh chỉ yêu cầu context menu — thanh chọn nhiều / toast của nó anh đã gạt, đừng tự đổi.

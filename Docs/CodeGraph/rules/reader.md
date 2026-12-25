@@ -60,3 +60,24 @@
 * All selection and translation offsets exchanged with UIKit must use UTF-16 `NSRange` semantics.
 * The definition editor must resolve `chapterIndex + paragraph id` and use `ParagraphItem.original` as its only source text; translated text may only be used to map the selected range.
 * Exact stored spans take precedence. The historical sentence/token heuristic is fallback-only when span coverage is missing or invalid.
+
+## Lưu tiến độ đọc khi app xuống nền (rules.md §5.4)
+
+*   **Tên**: Lưu bookmark tiến độ đọc truyện khẩn cấp khi chuyển nền
+*   **Loại quy tắc**: **Observed Rule**
+*   **Mô tả**: View chính của trình đọc phải lắng nghe sự kiện thay đổi trạng thái của app (`scenePhase == .background`) để lưu bookmark vị trí đọc hiện tại ngay lập tức.
+*   **Lý do**: Hệ điều hành iOS có thể chấm dứt ứng dụng chạy ngầm bất cứ lúc nào để giải phóng RAM, gây mất bookmark của người đọc nếu không lưu kịp thời.
+*   **Ví dụ đúng**:
+    ```swift
+    .onChange(of: scenePhase) { _, newPhase in
+        if newPhase == .background {
+            viewModel?.saveProgressImmediately()
+        }
+    }
+    ```
+*   **Ví dụ sai**:
+    ```swift
+    .onDisappear {
+        viewModel?.saveProgressImmediately()
+    }
+    ```
