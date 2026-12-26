@@ -37,7 +37,7 @@ struct DiscoverySourceMenuButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Tuỳ chọn nguồn")
         .sideDrawerMenu(isPresented: $showingDrawer, title: "Tuỳ chọn nguồn") {
-            SideDrawerToggleRow("Nội dung NSFW", systemImage: "eye", isOn: $includeNsfw)
+            SideDrawerToggleRow("Nội dung NSFW", systemImage: "eye", isOn: AppLockNsfwGate.binding($includeNsfw))
             if canOpenBrowser {
                 SideDrawerActionRow("Mở trình duyệt", systemImage: "safari", action: onOpenBrowser)
             }

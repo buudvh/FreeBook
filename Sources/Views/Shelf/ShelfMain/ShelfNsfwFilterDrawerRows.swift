@@ -6,13 +6,22 @@ import SwiftUI
 /// riêng vẫn thấy dấu tích mới sau `refreshContent()` của `SideDrawerOptionRow`; chọn ở đâu thì Kệ, playlist và công tắc
 /// NSFW chung cùng đổi theo.
 struct ShelfNsfwFilterDrawerRows: View {
+    @Environment(\.sideDrawerMenuDismiss) private var drawer
+
     var body: some View {
         let state = ShelfNsfwFilterState.shared
         SideDrawerDivider()
         SideDrawerSectionHeader("NSFW")
         ForEach(ShelfNsfwFilter.allCases, id: \.self) { mode in
             SideDrawerOptionRow(mode.title, isSelected: state.mode == mode) {
-                state.select(mode)
+                if mode != .hide, !RepositoryFilterPolicy.includesNsfwPreference {
+                    AppLockNsfwGate.requestEnable {
+                        state.select(mode)
+                        drawer.refreshContent()
+                    }
+                } else {
+                    state.select(mode)
+                }
             }
         }
     }

@@ -92,7 +92,7 @@ public struct FilterSheet: View {
 
     private var nsfwToggle: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle(isOn: $includeNsfw) {
+            Toggle(isOn: AppLockNsfwGate.binding($includeNsfw)) {
                 Text("Nội dung nhạy cảm (NSFW)")
                     .font(.subheadline.weight(.semibold))
             }

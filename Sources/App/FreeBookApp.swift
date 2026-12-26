@@ -82,6 +82,7 @@ struct AppLaunchRootView: View {
         // Subscriber UI duy nhất của engine nguồn Legado: trình duyệt / mã xác minh do JS mở, làm mới khám phá, toast.
         .legadoPresentationHandler()
         .onAppear {
+            AppLockController.shared.start()
             KeyboardDismissGesture.shared.activate()
             // Thanh công cụ trên bàn phím (đóng bàn phím, aa…AA, xoá/sao chép/dán) cho mọi ô nhập.
             KeyboardTextToolbarInstaller.shared.activate()

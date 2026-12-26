@@ -13,7 +13,7 @@ struct NsfwSettingsView: View {
     var body: some View {
         Form { Group {
             Section {
-                Toggle("Hiện nội dung nhạy cảm", isOn: $includeNsfw)
+                Toggle("Hiện nội dung nhạy cảm", isOn: AppLockNsfwGate.binding($includeNsfw))
                 Toggle("Làm mờ bìa nội dung nhạy cảm", isOn: $blursNsfwCovers)
             } header: {
                 SectionHelpHeader("Hiển thị", paragraphs: [

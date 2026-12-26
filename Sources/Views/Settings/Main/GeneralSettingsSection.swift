@@ -13,6 +13,9 @@ struct GeneralSettingsSection: View {
             NavigationLink(destination: NetworkSettingsView()) {
                 Label("Mạng & DNS", systemImage: "network")
             }
+            NavigationLink(destination: AppLockSettingsView()) {
+                Label("Khoá app", systemImage: "lock")
+            }
         }
     }
 }

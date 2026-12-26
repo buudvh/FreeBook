@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1447] - 2026-12-26
+
+### feat: khoá app và nội dung NSFW bằng Face ID
+
+- Anh Bửu chọn và duyệt mockup https://claude.ai/artifact/F2UVuEmare1hQSqWiJpz9u (2026-12-26).
+- Cài đặt › Chung › Khoá app (`Views/AppLock/`, `Services/AppLock/`): "Khoá cả app" hỏi khi mở app và khi rời app quá thời gian chọn (ngay, 1, 5, 15 phút); "Khoá nội dung nhạy cảm" hỏi khi bật công tắc NSFW ở mọi chỗ; "Che màn khi chuyển app". Mặc định tắt cả hai khoá. Bật hay tắt khoá đều phải xác thực.
+- Màn khoá là một cửa sổ trên cùng (`AppLockWindow`, trên cả toast): TTS, nhạc, tải truyện không bị dừng.
+- Khác mockup: một nút "Mở khoá" thay hai nút. iOS tự chuyển sang mật mã máy khi Face ID không nhận, không có cách mở thẳng ô mật mã.
+- Nút mới bật công tắc NSFW phải đi qua `AppLockNsfwGate`.
+- Chưa thử trên máy, gồm Face ID trong LiveContainer.
+
 ## [1.3.1446] - 2026-12-26
 
 ### feat: thêm từ cho token tùy chọn bằng màn nhiều dòng như VP / Name

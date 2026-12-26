@@ -10,7 +10,7 @@ struct ExtensionNsfwToggle: View {
     @AppStorage(RepositoryFilterPolicy.includeNsfwDefaultsKey) private var includeNsfw = false
 
     var body: some View {
-        Button(action: { includeNsfw.toggle() }) {
+        Button(action: { AppLockNsfwGate.binding($includeNsfw).wrappedValue = !includeNsfw }) {
             HStack(spacing: 3) {
                 Image(systemName: includeNsfw ? "eye" : "eye.slash")
                     .font(.system(size: 11, weight: .semibold))
