@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1446] - 2026-12-26
+
+### feat: thêm từ cho token tùy chọn bằng màn nhiều dòng như VP / Name
+
+- Anh Bửu: "Sửa phần thêm từ của danh sách từ của token tự thêm dạng giống thêm từ của vp/name".
+- Nút + ở danh sách từ của `<@tên>` mở màn "Thêm từ mới" (`DictEntrySheet`), mỗi dòng `Từ gốc=Nghĩa`, lưu một lần. Từ đã có thì ghi đè nghĩa (trước báo trùng), từ mới đứng đầu danh sách, dòng sai luật bị bỏ qua và báo số.
+- Không dòng nào lưu được thì màn giữ nguyên, báo lỗi đỏ (`onSaveText`). Chạm một từ vẫn mở màn Sửa từ như cũ.
+- Chưa thử trên máy.
+
 ## [1.3.1445] - 2026-12-25
 
 ### fix: màn cấu hình tiện ích công cụ không tự đóng khi TTS chuyển đoạn
@@ -69,44 +78,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 
 - Anh Bửu: "luôn hiển thị tên ext nhé, không xác định đc thì hiển thị không xác định", "chỉ hiển thị tên ext thôi, ko cần url". Nhãn nguồn ở mọi trang Chi tiết tra theo mã tiện ích của truyện: tên tiện ích; tiện ích đã gỡ thêm "(đã gỡ)"; truyện từ file ghi "Nhập từ file"; còn lại "Không xác định".
 - Trang Chi tiết mở từ đề xuất trong màn xem phim: bỏ kiểu thanh `.editor` ở trang gốc, nơi nghi làm nút quay lại hiện thành hai.
-
-## [1.3.1436] - 2026-12-25
-
-### fix: nhãn nguồn ở trang chi tiết và dòng tìm của Trợ lý AI ghi đúng tên tiện ích
-
-- Anh Bửu: "phải đúng tên ext chứ". Nhãn nguồn ở trang Chi tiết trước chỉ hiện tên miền, trùng với tên một tiện ích đã gỡ nên tưởng truyện mở bằng tiện ích đó. Nay hiện tên tiện ích đang mở truyện kèm tên miền, ví dụ "STV App · 14.225.254.182".
-- Dòng tìm của Trợ lý AI ghi tên tiện ích có kết quả thay cho số tiện ích.
-
-## [1.3.1435] - 2026-12-25
-
-### fix: Trang chi tiết mở từ kết quả tìm của Trợ lý AI chỉ còn một nút quay lại
-
-- Anh Bửu: "tìm xong bấm vào truyện ra trang chi tiết thì trang chi tiết bị lỗi hiển thị 2 nút back".
-- Trang Chi tiết nay đẩy vào trong chính màn Trợ lý AI như các màn khác, chỉ còn nút quay lại của hệ thống; trước đó mở bằng trang riêng có nút quay lại tự dựng. Quay lại vẫn về đúng cuộc chat.
-
-## [1.3.1434] - 2026-12-25
-
-### feat: Trợ lý AI dùng được tiện ích: tải chương, tìm truyện, đọc bài, dịch, lấy name
-
-- Trợ lý AI (provider dùng API key) gọi được tiện ích đã cài. Với truyện đang đọc: tải chương theo yêu cầu (tới 20 chương tải ngay, nhiều hơn vào hàng đợi), tự tải chương còn thiếu để trả lời (tối đa 5 chương mỗi câu hỏi), kiểm tra chương mới, xem giới thiệu và bình luận trên nguồn.
-- Với tiện ích khác: tìm truyện / phim / âm thanh / bài viết và bấm link trong câu trả lời để mở, đọc tạm chương truyện chữ khi nguồn đang đọc lỗi (không ghi vào truyện), đọc bài diễn đàn / tin tức, dịch thử một đoạn, lấy bộ name rồi đề xuất từng tên.
-- Manual và Plan hiện thẻ trước khi tải theo yêu cầu, Bypass tải luôn. Tối đa 5 tiện ích mỗi câu hỏi, tiện ích NSFW chỉ dùng khi gọi đúng tên. Nhờ "tải chương N" không mở khoá cho AI đọc chương đó.
-
-## [1.3.1433] - 2026-12-25
-
-### fix: bảng lệnh nhanh của Trợ lý AI che ô nhập
-
-- Gõ "/" thì bảng lệnh nhanh rơi xuống che ô nhập và chui dưới bàn phím. Bảng giờ neo đáy vào đỉnh khung nhập nên hiện đủ 3 lệnh ở phía trên, ô đang gõ luôn thấy.
-
-## [1.3.1432] - 2026-12-25
-
-### ci: script theo dõi build và tự chạy lại khi thiếu máy macOS
-
-- `Scripts/ci/watch_ci.sh` chờ lượt build của một commit rồi in một kết quả ngắn: xanh, đỏ kèm dòng lỗi, chưa xong, hoặc thiếu máy.
-- Workflow `rerun-no-runner.yml` tự chạy lại lượt bị huỷ vì GitHub không cấp được máy, tối đa 2 lần; bỏ qua lượt lỗi code, lượt tự huỷ và lượt đã có bản push mới hơn. Không đổi code app.
-
-## [1.3.1431] - 2026-12-25
-
-### fix: lệnh nhanh trong Trợ lý AI thiếu dòng nhận lệnh
-
-- 1.3.1427 gọi `quickCommand` mà thiếu dòng nhận lệnh trong `sendUserMessage` nên CI không biên dịch được. Thêm lại; lệnh nhanh cũng chạy được khi provider chưa có model.

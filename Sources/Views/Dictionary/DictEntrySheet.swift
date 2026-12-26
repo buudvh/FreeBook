@@ -30,6 +30,9 @@ public struct DictEntrySheet: View {
     /// Nghĩa hiện có của một từ gốc trong danh sách đang mở (`nil` = chưa có) — chế độ sửa cảnh báo ghi đè.
     public let existingValue: (String) -> String?
     public let onSaveBatch: ([(key: String, value: String)]) -> Void
+    /// Chế độ thêm của danh sách có luật riêng (token tùy chọn): nhận nguyên văn ô nhập thay cho `onSaveBatch`; trả chuỗi
+    /// lỗi ⇒ hiện đỏ, sheet giữ nguyên để sửa tiếp; `nil` ⇒ đã lưu, sheet đóng.
+    public let onSaveText: ((String) -> String?)?
     /// Chế độ sửa: (từ gốc, nghĩa) — từ gốc bằng từ đang sửa ⇒ cập nhật, khác ⇒ đổi từ gốc (như cũ).
     public let onSaveSingle: (String, String) -> Void
     /// Chế độ sửa, vùng chọn là một phần từ gốc: thêm mục mới (từ gốc, nghĩa), mục đang sửa giữ nguyên.
@@ -38,6 +41,7 @@ public struct DictEntrySheet: View {
     public let onDefinitionsChanged: () -> Void
 
     @State private var rawText: String = ""
+    @State private var saveError: String?
 
     public init(
         mode: Mode,
@@ -46,6 +50,7 @@ public struct DictEntrySheet: View {
         scopeBookId: String? = nil,
         existingValue: @escaping (String) -> String? = { _ in nil },
         onSaveBatch: @escaping ([(key: String, value: String)]) -> Void = { _ in },
+        onSaveText: ((String) -> String?)? = nil,
         onSaveSingle: @escaping (String, String) -> Void = { _, _ in },
         onAddEntry: @escaping (String, String) -> Void = { _, _ in },
         onDefinitionsChanged: @escaping () -> Void = {}
@@ -56,6 +61,7 @@ public struct DictEntrySheet: View {
         self.scopeBookId = scopeBookId
         self.existingValue = existingValue
         self.onSaveBatch = onSaveBatch
+        self.onSaveText = onSaveText
         self.onSaveSingle = onSaveSingle
         self.onAddEntry = onAddEntry
         self.onDefinitionsChanged = onDefinitionsChanged
@@ -99,6 +105,13 @@ public struct DictEntrySheet: View {
             GlassSheetSection {
                 VStack(alignment: .leading, spacing: 8) {
                     clipboardToolbar(for: $rawText)
+                    // Đặt trên ô nhập: sheet không đổi chiều cao khi đang mở nên dòng thêm ở dưới sẽ bị khuất.
+                    if let saveError {
+                        Label(saveError, systemImage: "exclamationmark.circle.fill")
+                            .font(.footnote)
+                            .foregroundColor(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     ZStack(alignment: .topLeading) {
                         if rawText.isEmpty {
                             Text("Từ gốc 1=nghĩa 1\nTừ gốc 2=nghĩa 2")
@@ -119,6 +132,7 @@ public struct DictEntrySheet: View {
             }
         }
         .glassSheetContentPadding()
+        .onChange(of: rawText) { _, _ in saveError = nil }
         .premeasuredFallbackFitted("Thêm từ điển (nhiều dòng)")
     }
 
@@ -128,7 +142,14 @@ public struct DictEntrySheet: View {
     private func handleSave() {
         let entries = parsedBatchEntries
         guard !entries.isEmpty else { return }
-        onSaveBatch(entries)
+        if let onSaveText {
+            if let error = onSaveText(rawText) {
+                saveError = error
+                return
+            }
+        } else {
+            onSaveBatch(entries)
+        }
         sheetActions.close(fallback: dismiss)
     }
 

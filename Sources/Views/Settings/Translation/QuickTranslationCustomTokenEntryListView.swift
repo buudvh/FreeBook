@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// Màn **danh sách từ** của một token tùy chọn `<@tên>` (1.3.1063) — mở từ màn Token tùy chọn hoặc từ menu nhấn giữ của
 /// bảng token ở màn sửa rule (đẩy trang trong sheet). Kiểu màn danh sách 1.3.636 như `QuickTranslationSurnameListView`:
 /// header nút quay lại + `…` (`.sideDrawerMenu`: Sửa mô tả, Tắt / Bật token, Nhập file, Xuất file, Xoá token), ô tìm luôn
-/// hiện, nút `+` nổi "Thêm từ", hàng `QuickTranslationCustomTokenEntryRow` (chạm thân hàng mở màn Sửa từ
+/// hiện, nút `+` nổi "Thêm từ mới" (màn nhiều dòng của VP / Name, `DictEntrySheet` chế độ thêm), hàng `QuickTranslationCustomTokenEntryRow` (chạm thân hàng mở màn Sửa từ
 /// `QuickTranslationCustomTokenEntryEditorSheet`, `[Xoá]`).
 ///
 /// Store không phát thay đổi ⇒ giữ bản chụp ở `@State`, đọc lại sau mọi lần ghi và ở `onAppear`. Xoá token ở ngăn kéo
@@ -13,12 +13,6 @@ struct QuickTranslationCustomTokenEntryListView: View {
     typealias Token = QuickTranslationCustomToken
     typealias Entry = QuickTranslationCustomToken.Entry
     typealias Store = QuickTranslationCustomTokenStore
-
-    /// Đích của sheet sửa; `entry == nil` = thêm từ mới.
-    private struct EditorTarget: Identifiable {
-        let id = UUID()
-        let entry: Entry?
-    }
 
     private struct SharedExport: Identifiable {
         let url: URL
@@ -30,7 +24,8 @@ struct QuickTranslationCustomTokenEntryListView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var token: Token?
     @State private var searchText = ""
-    @State private var editorTarget: EditorTarget?
+    @State private var editingEntry: Entry?
+    @State private var showingAddSheet = false
     @State private var editingToken: Token?
     @State private var showingMenu = false
     @State private var showingFilePicker = false
@@ -74,7 +69,7 @@ struct QuickTranslationCustomTokenEntryListView: View {
                 ForEach(matched) { entry in
                     QuickTranslationCustomTokenEntryRow(
                         entry: entry,
-                        onEdit: { editorTarget = EditorTarget(entry: entry) },
+                        onEdit: { editingEntry = entry },
                         onDelete: { delete(entry) }
                     )
                 }
@@ -85,9 +80,7 @@ struct QuickTranslationCustomTokenEntryListView: View {
         .listStyle(.plain)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Tìm chữ gốc hoặc nghĩa")
         .backPageTitle(syntax)
-        .floatingAddButton("Thêm từ") {
-            editorTarget = EditorTarget(entry: nil)
-        }
+        .floatingAddButton("Thêm từ mới") { showingAddSheet = true }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
@@ -113,8 +106,11 @@ struct QuickTranslationCustomTokenEntryListView: View {
                 .disabled(entries.isEmpty)
             SideDrawerActionRow("Xoá token", systemImage: "trash", role: .destructive) { pendingDeletion = token }
         }
-        .glassPremeasuredSheet(item: $editorTarget, key: "Sửa từ · token tùy chọn") { target in
-            QuickTranslationCustomTokenEntryEditorSheet(tokenName: tokenName, original: target.entry) { key, meaning, replacing in
+        .glassPremeasuredSheet(isPresented: $showingAddSheet, key: "Thêm từ điển (nhiều dòng)") {
+            DictEntrySheet(mode: .add, onSaveText: { text in addEntries(from: text) })
+        }
+        .glassPremeasuredSheet(item: $editingEntry, key: "Sửa từ · token tùy chọn") { entry in
+            QuickTranslationCustomTokenEntryEditorSheet(tokenName: tokenName, original: entry) { key, meaning, replacing in
                 save(key: key, meaning: meaning, replacing: replacing)
             }
         }
@@ -155,6 +151,20 @@ struct QuickTranslationCustomTokenEntryListView: View {
             ToastManager.shared.show(message: originalKey == nil ? "Đã thêm \(key)" : "Đã lưu \(key)", type: .success)
         }
         return error
+    }
+
+    /// Lưu cả loạt từ màn "Thêm từ mới". `nil` = đã lưu; chuỗi = lỗi để sheet hiện.
+    private func addEntries(from text: String) -> String? {
+        do {
+            let outcome = try Store.shared.addEntries(from: text, to: tokenName)
+            reload()
+            var message = "Đã thêm \(outcome.added), cập nhật \(outcome.updated) từ"
+            if outcome.skipped > 0 { message += ", bỏ qua \(outcome.skipped) dòng lỗi" }
+            ToastManager.shared.show(message: message, type: .success)
+            return nil
+        } catch {
+            return (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
     }
 
     private func delete(_ entry: Entry) {

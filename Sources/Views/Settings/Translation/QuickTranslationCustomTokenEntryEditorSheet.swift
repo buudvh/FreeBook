@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sheet thêm / sửa **một từ** của token tùy chọn `<@tên>` = màn **Sửa từ** của từ điển (`DictEntryEditSheet` chế độ danh
+/// Sheet sửa **một từ** của token tùy chọn `<@tên>` = màn **Sửa từ** của từ điển (`DictEntryEditSheet` chế độ danh
 /// sách, plan 2026-11-27 — anh Bửu: danh sách vế trái chữ Hán làm kiểu Sửa từ; trước đó là form hai ô của 1.3.1063):
 /// badge "<@tên> · Chung", hàng chữ gốc chọn được, hàng token, **ô nghĩa = nghĩa của từ** (`{i}` khi khớp), chip nghĩa
 /// gợi ý, aa…AA. Chỗ trình bày bọc `Group { … }.appGlassSheet()`.
@@ -14,14 +14,13 @@ struct QuickTranslationCustomTokenEntryEditorSheet: View {
     typealias Store = QuickTranslationCustomTokenStore
 
     let tokenName: String
-    /// `nil` = thêm từ mới.
-    let original: Entry?
-    /// `replacing` = chữ gốc bị thay (`nil` = thêm mới, kể cả thêm phần chọn một phần khi đang sửa).
+    let original: Entry
+    /// `replacing` = chữ gốc bị thay (`nil` = thêm phần đang chọn thành từ mới).
     let onSave: (_ key: String, _ meaning: String, _ replacing: String?) -> String?
 
     init(
         tokenName: String,
-        original: Entry?,
+        original: Entry,
         onSave: @escaping (_ key: String, _ meaning: String, _ replacing: String?) -> String?
     ) {
         self.tokenName = tokenName
@@ -31,8 +30,8 @@ struct QuickTranslationCustomTokenEntryEditorSheet: View {
 
     var body: some View {
         DictEntryEditSheet(
-            originalKey: original?.key ?? "",
-            originalValue: original?.meaning ?? "",
+            originalKey: original.key,
+            originalValue: original.meaning,
             dictType: .vietPhrase, // chỉ nuôi badge mặc định — `badgeText` thay
             scopeBookId: nil,
             chipBookId: nil,

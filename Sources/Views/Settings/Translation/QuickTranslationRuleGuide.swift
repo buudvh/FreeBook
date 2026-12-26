@@ -144,6 +144,8 @@ enum QuickTranslationRuleGuide {
             p("Từ dài thử trước; phần sau của mẫu không khớp thì lùi về từ ngắn hơn: 红色 thắng 红.",
               help: [.customTokenEntries]),
             p("Mỗi từ có chữ gốc (tối đa 12 ký tự) và nghĩa; nghĩa chính là chữ {i} trả ra.", help: [.customTokenEntries]),
+            p("Bấm + để thêm nhiều từ một lần, mỗi dòng 红色=màu đỏ; chữ đã có thì nghĩa mới ghi đè, dòng sai bị bỏ qua.",
+              help: [.customTokenEntries]),
             p("Nhập / xuất file dạng 红色=màu đỏ, mỗi dòng một từ; dòng sai bị bỏ qua.", help: [.customTokenEntries]),
             p("<@TÊN> viết hoa cả tên thì nghĩa được viết hoa chữ đầu mọi từ, như <VP>."),
             p("Không nhận độ dài :min-max, không ghép |; muốn “hoặc” thì dùng nhóm (<@a>|<@b>)."),

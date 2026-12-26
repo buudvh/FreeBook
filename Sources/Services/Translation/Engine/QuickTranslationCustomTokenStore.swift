@@ -52,6 +52,9 @@ public final class QuickTranslationCustomTokenStore {
     public enum ImportError: LocalizedError {
         case unreadable
         case noValidLine(skipped: Int)
+        /// Ô "Thêm từ mới" (nhiều dòng) không có dòng nào đúng luật.
+        case noValidTypedLine
+        case writeFailed(String)
         case tooManyEntries
         case tokenMissing
 
@@ -63,6 +66,10 @@ public final class QuickTranslationCustomTokenStore {
                 return skipped > 0
                     ? "File không có dòng hợp lệ (bỏ qua \(skipped) dòng sai)."
                     : "File không có dòng nào."
+            case .noValidTypedLine:
+                return "Không có dòng nào hợp lệ. Mỗi dòng dạng Từ gốc=Nghĩa, từ gốc tối đa \(Parser.maxKeyUTF16Length) ký tự."
+            case .writeFailed(let message):
+                return message
             case .tooManyEntries:
                 return "Vượt \(QuickTranslationCustomTokenStore.maxTotalEntries) từ cho mọi token tùy chọn."
             case .tokenMissing:
@@ -216,7 +223,23 @@ public final class QuickTranslationCustomTokenStore {
         }
         let parsed = Parser.parse(text)
         guard !parsed.entries.isEmpty else { throw ImportError.noValidLine(skipped: parsed.invalidLineCount) }
+        return try apply(parsed, to: name, mode: mode, newEntriesFirst: false)
+    }
 
+    /// Thêm nhiều từ gõ tay (màn "Thêm từ mới" như VP / Name): cùng luật với nhập file, chữ đã có ⇒ ghi đè nghĩa tại chỗ,
+    /// từ mới đứng đầu danh sách theo thứ tự gõ. Không có dòng hợp lệ hoặc vượt trần ⇒ ném lỗi, không đụng dữ liệu.
+    public func addEntries(from text: String, to name: String) throws -> ImportOutcome {
+        let parsed = Parser.parse(text)
+        guard !parsed.entries.isEmpty else { throw ImportError.noValidTypedLine }
+        return try apply(parsed, to: name, mode: .overwriteExisting, newEntriesFirst: true)
+    }
+
+    private func apply(
+        _ parsed: Parser.Result,
+        to name: String,
+        mode: DataImportMode,
+        newEntriesFirst: Bool
+    ) throws -> ImportOutcome {
         var tokens = self.tokens()
         guard let tokenIndex = tokens.firstIndex(where: { $0.name == name }) else { throw ImportError.tokenMissing }
         let current = tokens[tokenIndex].entries
@@ -225,10 +248,13 @@ public final class QuickTranslationCustomTokenStore {
         let otherTotal = tokens.enumerated().reduce(0) { $0 + ($1.offset == tokenIndex ? 0 : $1.element.entries.count) }
         guard otherTotal + merged.entries.count <= Self.maxTotalEntries else { throw ImportError.tooManyEntries }
 
-        tokens[tokenIndex].entries = merged.entries
+        // `merge` nối từ mới ở cuối.
+        tokens[tokenIndex].entries = newEntriesFirst
+            ? Array(merged.entries.suffix(merged.added) + merged.entries.dropLast(merged.added))
+            : merged.entries
         if let message = write(tokens) {
             AppLogger.shared.log("❌ [CustomToken] \(message)")
-            throw ImportError.unreadable
+            throw ImportError.writeFailed(message)
         }
         return ImportOutcome(added: merged.added, updated: merged.updated, removed: merged.removed,
                              skipped: parsed.invalidLineCount)
