@@ -45,6 +45,7 @@ public actor BookSourceMigrator {
         // Dấu trang + ghi chú (1.3.1040): gộp theo id, mục của truyện đích giữ nguyên; chương neo kèm link nên Reader tra
         // lại được ở nguồn mới.
         BookAnnotationStore.copy(from: oldBookId, to: newBookId)
+        ReadingStatsStore.rename(from: oldBookId, to: newBookId) // dồn hẳn sang truyện mới, chép thì đếm hai lần
         await MainActor.run { BookAnnotationRepository.shared.invalidate(bookId: newBookId) }
         // Gói name tạm chưa lưu: gộp theo id, giữ 5 gói ghi gần nhất của truyện đích.
         LocalNameFilterDraftStore.copy(from: oldBookId, to: newBookId)

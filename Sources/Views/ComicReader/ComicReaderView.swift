@@ -7,8 +7,7 @@ import UIKit
 ///
 /// - View chỉ **đọc** `Book` một lần lúc mở (lấy tiến độ đã lưu + host); mọi ghi tiến độ đi qua
 ///   `ComicReaderViewModel` → `ReadingProgressStore.checkpoint`.
-/// - Đổi chương chỉ bằng nút Chương trước/sau ở thanh dưới hoặc mục lục (1.3.667 bỏ chạm 1/3 hai bên và vuốt ngang).
-///   Chạm ảnh ở đâu cũng bật/tắt thanh, chạm đúp phóng to.
+/// - Đổi chương chỉ bằng nút ở thanh dưới hoặc mục lục. Chạm ảnh ở đâu cũng bật/tắt thanh, chạm đúp phóng to.
 /// - Trình xem phóng to là `fullScreenCover`, nên `onDisappear`/`onAppear` của màn này nổ khi mở/đóng nó:
 ///   bỏ qua dọn dẹp lúc đó, nếu không sẽ ghi tiến độ, giải phóng executor và trả màn hình tự tắt giữa chừng.
 @MainActor
@@ -85,6 +84,7 @@ struct ComicReaderView: View {
         .task { await bootstrap() }
         .task { await viewModel.observeChapterDownloads() } // icon "đã tải" của mục lục đổi khi tải xong
         .comicExtensionText(extensionText, launch: launch, translates: isTranslationEnabled)
+        .background(ReadingStatsProbe(launch: launch, book: localBook))
         .onAppear { keepScreenAwake() }
         .onDisappear { handleDisappear() }
         .onChange(of: scenePhase) { _, newPhase in
