@@ -84,6 +84,7 @@ struct AppLaunchRootView: View {
         .onAppear {
             AppLockController.shared.start()
             ReadingStatsTracker.shared.start()
+            TTSMusicPlayer.shared.start()
             KeyboardDismissGesture.shared.activate()
             // Thanh công cụ trên bàn phím (đóng bàn phím, aa…AA, xoá/sao chép/dán) cho mọi ô nhập.
             KeyboardTextToolbarInstaller.shared.activate()

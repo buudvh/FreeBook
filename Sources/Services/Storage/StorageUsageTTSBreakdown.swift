@@ -41,7 +41,7 @@ enum StorageUsageTTSBreakdown {
     private static let knownFolders = [
         "TTS/VieNeu/CustomVoices", "TTS/VieNeuTurbo/CustomVoices", "TTS/VieNeu/CoreML", "TTS/VieNeu/Models",
         "TTS/VieNeu/Assets", "TTS/VieNeuTurbo/Models", "TTS/VieNeuTurbo/Voices", "TTS/Models", "TTS/Vtts",
-        "TTS/VttsDownloads", "TTS/ViPocket", "TTS/DongLao"
+        "TTS/VttsDownloads", "TTS/ViPocket", "TTS/DongLao", "TTS/Music"
     ]
 
     /// `root` = thư mục của loại TTS (`StorageUsageCategory.tts`); `junk` = lượt quét rác cùng lần đo.

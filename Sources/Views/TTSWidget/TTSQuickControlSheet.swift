@@ -44,6 +44,9 @@ struct TTSQuickControlSheet: View {
     /// Chương vừa chọn ở Mục lục — chờ sheet Mục lục đóng xong rồi mới báo `onOpenChapter`.
     @State private var pendingChapterIndex: Int?
     @State private var showingSettings = false
+    @State private var showingMusic = false
+    /// Tên tiếng nền đang bật (nhãn nút "Nhạc nền"), `nil` ⇒ đang tắt.
+    @State private var musicTitle: String?
 
     var body: some View {
         content
@@ -71,6 +74,9 @@ struct TTSQuickControlSheet: View {
                 }
                 .appGlassSheet()
             }
+            .sheet(isPresented: $showingMusic, onDismiss: refreshMusicTitle) {
+                TTSMusicSheet(bookId: ttsState.snapshot.playingBookId).appGlassSheet()
+            }
             .ttsSleepTimerPopup(isPresented: $showingTimerPopup)
             .ttsSpeedPopup(isPresented: $showingSpeedPopup)
             // "Giọng đọc" ⇒ Cài đặt TTS **toàn màn** (2026-12-05, anh Bửu: "cho giọng đọc hiển thị full màn, kiểu giống AI
@@ -81,8 +87,14 @@ struct TTSQuickControlSheet: View {
                 settingsSheet
                     .environment(\.colorScheme, .dark)
             }
-            .onAppear { refreshCover() }
-            .onChange(of: ttsState.snapshot.playingBookId) { _, _ in refreshCover() }
+            .onAppear {
+                refreshCover()
+                refreshMusicTitle()
+            }
+            .onChange(of: ttsState.snapshot.playingBookId) { _, _ in
+                refreshCover()
+                refreshMusicTitle()
+            }
             .onChange(of: ttsState.snapshot.playingCoverUrl) { _, _ in refreshCover() }
     }
 
@@ -273,8 +285,8 @@ struct TTSQuickControlSheet: View {
 
     // MARK: - Hàng dưới
 
-    /// Mục lục · Giọng đọc · Tốc độ · Dừng (2026-12-05, anh Bửu duyệt mockup: "đổi cách hiển thị các nút này kiểu icon to
-    /// phía trên, chữ nhỏ phía dưới căn đều vừa đủ icon"): bốn cột rộng bằng nhau, mỗi nút là vòng tròn nền mờ ôm icon +
+    /// Mục lục · Giọng đọc · Tốc độ · Nhạc nền · Dừng (2026-12-05, anh Bửu duyệt mockup: "đổi cách hiển thị các nút này kiểu
+    /// icon to phía trên, chữ nhỏ phía dưới căn đều vừa đủ icon"; Nhạc nền thêm 2026-12-26): năm cột rộng bằng nhau, mỗi nút là vòng tròn nền mờ ôm icon +
     /// nhãn nhỏ bên dưới — hàng cao cố định (50 + 5 + 13). "Tốc độ" hiện số tốc độ phát đang dùng thay icon (đọc qua
     /// `TTSWidgetStateReader`), chạm ⇒ popup Tốc độ phát.
     private var actionRow: some View {
@@ -304,6 +316,17 @@ struct TTSQuickControlSheet: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .padding(.horizontal, 4)
+            }
+            actionButton(
+                title: musicTitle ?? "Nhạc nền",
+                accessibilityLabel: "Nhạc nền",
+                accessibilityValue: musicTitle ?? "Tắt"
+            ) {
+                showingMusic = true
+            } icon: {
+                Image(systemName: "music.note")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(musicTitle == nil ? Color.primary : Color.accentColor)
             }
             actionButton(title: "Dừng", isDestructive: true) {
                 onStop()
@@ -361,6 +384,11 @@ struct TTSQuickControlSheet: View {
         guard let index = pendingChapterIndex else { return }
         pendingChapterIndex = nil
         onOpenChapter(index)
+    }
+
+    private func refreshMusicTitle() {
+        let config = TTSMusicStore.shared.config(bookId: ttsState.snapshot.playingBookId)
+        musicTitle = config.isEnabled ? TTSMusicLibrary.title(soundId: config.soundId) : nil
     }
 
     private func refreshCover() {

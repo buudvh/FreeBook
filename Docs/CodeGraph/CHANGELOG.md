@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1449] - 2026-12-26
+
+### feat: nhạc nền khi nghe truyện bằng TTS
+
+- Anh Bửu chọn và duyệt mockup https://claude.ai/artifact/F2UVuEmare1hQSqWiJpz9u (2026-12-26).
+- Sheet nghe truyện có nút "Nhạc nền": bốn tiếng đóng sẵn (mưa, sóng, lửa trại, gió rừng, 4 MB), thêm được file nhạc của mình, chỉnh âm lượng (mặc định 25%), nhỏ dần trong phút cuối của hẹn giờ theo phút, dừng cùng lúc tạm dừng đọc, chỉ dùng cho một truyện.
+- Bốn tiếng do `Scripts/generate_background_sounds.py` tổng hợp, không dùng bản thu của ai. Sửa tiếng thì sửa script rồi chạy lại.
+- `TTSMusicPlayer` chỉ nghe trạng thái TTS, không chen vào đường phát và không tự bật / tắt phiên âm thanh.
+- File thêm vào nằm ở `FreeBook/TTS/Music`, không vào bản sao lưu. Chưa nghe thử trên máy.
+
 ## [1.3.1448] - 2026-12-26
 
 ### feat: thống kê giờ đọc và giờ nghe
