@@ -7,12 +7,7 @@ struct AIModelLoadButton: View {
     let load: () async throws -> [String]
 
     @State private var isLoading = false
-    @State private var fetched: Fetched?
-
-    private struct Fetched: Identifiable {
-        let id = UUID()
-        let models: [String]
-    }
+    @Environment(\.aiModelPickerPresenter) private var pickerPresenter
 
     var body: some View {
         Button(action: start) {
@@ -26,12 +21,6 @@ struct AIModelLoadButton: View {
             }
         }
         .disabled(isLoading)
-        .sheet(item: $fetched) { fetched in
-            Group {
-                AIModelPickerSheet(fetched: fetched.models, existing: list.models) { list.append($0) }
-            }
-            .appGlassSheet()
-        }
     }
 
     private func start() {
@@ -45,7 +34,16 @@ struct AIModelLoadButton: View {
                     return
                 }
                 list.recordLoaded(models)
-                fetched = Fetched(models: models)
+                let listBinding = $list
+                guard let pickerPresenter else {
+                    AppLogger.shared.log("❌ [AIModels] Trang này chưa gắn aiModelPickerHost, không mở được bảng chọn model")
+                    return
+                }
+                pickerPresenter.present(AIModelPickerHost.Request(
+                    fetched: models,
+                    existing: listBinding.wrappedValue.models,
+                    onAdd: { listBinding.wrappedValue.append($0) }
+                ))
             } catch {
                 ToastManager.shared.show(message: "Lỗi load model: \(error.localizedDescription)", type: .error)
             }

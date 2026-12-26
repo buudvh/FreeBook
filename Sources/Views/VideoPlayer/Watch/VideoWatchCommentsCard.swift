@@ -6,12 +6,12 @@ import SwiftUI
 struct VideoWatchCommentsCard: View {
     let category: CategoryResult
     let model: VideoWatchModel
+    let routes: VideoWatchRoutes
 
     @State private var comments: [ExtensionItemResult] = []
     @State private var hasMore = false
     @State private var isLoading = true
     @State private var errorMessage = ""
-    @State private var showingAll = false
     /// Nhóm đã tải xong (thành công / lỗi thật) — cuộn qua lại không tải lại; lượt bị huỷ thì lần hiện sau tải tiếp.
     @State private var loadedCategoryId: String? = nil
 
@@ -28,28 +28,11 @@ struct VideoWatchCommentsCard: View {
         .padding(14)
         .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .onTapGesture { if !comments.isEmpty { showingAll = true } }
+        .onTapGesture { if !comments.isEmpty { routes.open(.comments(category)) } }
         .padding(.horizontal, 16)
         .task(id: category.id) {
             guard loadedCategoryId != category.id else { return }
             await load()
-        }
-        .sheet(isPresented: $showingAll) {
-            Group {
-                NavigationStack {
-                    AllCommentsView(
-                        category: category,
-                        localPath: ext?.localPath ?? "",
-                        downloadUrl: ext?.downloadUrl ?? "",
-                        configJson: ext?.configJson ?? "{}",
-                        isTranslationEnabled: model.isTranslationEnabled,
-                        host: host,
-                        extensionPackageId: model.request.packageId
-                    )
-                }
-                .presentationDragIndicator(.visible)
-            }
-            .appGlassSheet()
         }
     }
 
@@ -61,7 +44,7 @@ struct VideoWatchCommentsCard: View {
             Spacer()
             if !comments.isEmpty {
                 Button {
-                    showingAll = true
+                    routes.open(.comments(category))
                 } label: {
                     HStack(spacing: 4) {
                         Text(hasMore || comments.count > Self.previewCount ? "Tất cả" : "Mở")

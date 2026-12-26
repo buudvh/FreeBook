@@ -9,14 +9,11 @@ struct SearchEnginesConfigView: View {
     }
 
     /// `true` khi mở dạng sheet (Reader): hiện tiêu đề trang; đẩy từ Cài đặt thì có nút back, không hiện.
-    var isPresentedAsSheet = false
+    let isPresentedAsSheet: Bool
 
     @State private var engines: [SearchEngine] = []
-    @State private var showingAddEditSheet = false
-    @State private var editingEngine: SearchEngine? = nil
-
-    @State private var inputName = ""
-    @State private var inputTemplate = ""
+    /// Nơi mở dạng sheet truyền vào (giữ ngoài sheet này); đẩy từ Cài đặt thì của riêng màn.
+    @State private var editor: SearchEngineEditorState
 
     // Trạng thái Nhập/Xuất cấu hình JSON
     /// Bộ chọn file của `.dataImportFilePicker`: chọn file trước, popup chọn cách nhập hiện sau (kèm tên file).
@@ -26,7 +23,12 @@ struct SearchEnginesConfigView: View {
     @State private var activeExportURL: URL? = nil
     @State private var alertMessage = ""
     @State private var showingAlert = false
-    
+
+    init(isPresentedAsSheet: Bool = false, editor: SearchEngineEditorState = SearchEngineEditorState()) {
+        self.isPresentedAsSheet = isPresentedAsSheet
+        _editor = State(initialValue: editor)
+    }
+
     var body: some View {
         List { Group {
             Section {
@@ -39,7 +41,7 @@ struct SearchEnginesConfigView: View {
             }
         }.glassSheetRows() }
         // "Thêm công cụ mới" là nút "+" nổi góc dưới phải (trước đây là hàng cuối danh sách).
-        .floatingAddButton("Thêm công cụ") { prepareForAdd() }
+        .floatingAddButton("Thêm công cụ") { editor.begin(nil) }
         .pageTitle("Công cụ tra cứu nhanh", style: isPresentedAsSheet ? .leading : .centered)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -60,17 +62,17 @@ struct SearchEnginesConfigView: View {
             SideDrawerActionRow("Khôi phục mặc định", systemImage: "arrow.counterclockwise", role: .destructive, action: restoreDefaults)
         }
         .onAppear(perform: loadEngines)
-        .sheet(isPresented: $showingAddEditSheet) {
+        .sheet(isPresented: $editor.isPresented) {
             Group {
                 NavigationStack {
                     Form { Group {
                         Section(header: Text("Thông tin công cụ")) {
-                            TextField("Tên công cụ (ví dụ: Google)", text: $inputName)
-                            TextField("Mẫu URL chứa %s", text: $inputTemplate)
+                            TextField("Tên công cụ (ví dụ: Google)", text: $editor.name)
+                            TextField("Mẫu URL chứa %s", text: $editor.template)
                                 .textInputAutocapitalization(.never)
                         }
                     }.glassSheetRows() }
-                    .pageTitle(editingEngine == nil ? "Thêm công cụ" : "Sửa công cụ")
+                    .pageTitle(editor.editingEngine == nil ? "Thêm công cụ" : "Sửa công cụ")
                     // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước
                     // cố định 260). Lần đầu 235 (tính theo phần tử): tiêu đề 56 · khoảng trên 20 · tiêu đề nhóm 35 · 2 ô
                     // nhập × 44 · vạch home 34 ≈ 233. Từ lần sau: số đã nhớ; không đổi nấc khi đang mở.
@@ -79,12 +81,12 @@ struct SearchEnginesConfigView: View {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Lưu") {
                                 saveEngine()
-                                showingAddEditSheet = false
+                                editor.isPresented = false
                             }
                             .headerTextButton()
-                            .disabled(inputName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                                      inputTemplate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                                      !inputTemplate.contains("%s"))
+                            .disabled(editor.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                                      editor.template.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                                      !editor.template.contains("%s"))
                         }
                     }
                 }
@@ -131,10 +133,10 @@ struct SearchEnginesConfigView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .onTapGesture { prepareForEdit(engine) }
+            .onTapGesture { editor.begin(engine) }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: "Sửa") { prepareForEdit(engine) }
+            .accessibilityAction(named: "Sửa") { editor.begin(engine) }
 
             Button {
                 removeEngine(id: engine.id)
@@ -146,20 +148,6 @@ struct SearchEnginesConfigView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Xoá công cụ \(engine.name)")
         }
-    }
-
-    private func prepareForAdd() {
-        editingEngine = nil
-        inputName = ""
-        inputTemplate = ""
-        showingAddEditSheet = true
-    }
-
-    private func prepareForEdit(_ engine: SearchEngine) {
-        editingEngine = engine
-        inputName = engine.name
-        inputTemplate = engine.urlTemplate
-        showingAddEditSheet = true
     }
 
     private func loadEngines() {
@@ -183,10 +171,10 @@ struct SearchEnginesConfigView: View {
     }
     
     private func saveEngine() {
-        let name = inputName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let template = inputTemplate.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = editor.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let template = editor.template.trimmingCharacters(in: .whitespacesAndNewlines)
         
-        if let editing = editingEngine {
+        if let editing = editor.editingEngine {
             if let index = engines.firstIndex(where: { $0.id == editing.id }) {
                 engines[index].name = name
                 engines[index].urlTemplate = template

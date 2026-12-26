@@ -169,6 +169,6 @@ extension ComicDefinitionSheet {
               let url = URL(string: encoded),
               let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else { return }
-        lookupRoute = ReaderLookupRoute(urlString: url.absoluteString)
+        routes.lookup = ReaderLookupRoute(urlString: url.absoluteString)
     }
 }

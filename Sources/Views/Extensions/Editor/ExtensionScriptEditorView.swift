@@ -165,8 +165,15 @@ public struct ExtensionScriptEditorView: View {
                 }
             }
             .onAppear {
-                loadScriptFiles()
+                // Chỉ nạp lần đầu: hiện lại (sheet con đóng…) mà nạp lại là mất chữ đang sửa chưa lưu.
+                if isLoading { loadScriptFiles() }
             }
+        }
+        .sheet(isPresented: $showingScriptPickerSheet) {
+            Group {
+                scriptPickerSheetView
+            }
+            .appGlassSheet()
         }
         .presentationDragIndicator(.visible)
     }
@@ -243,12 +250,6 @@ public struct ExtensionScriptEditorView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(Color(uiColor: .systemBackground))
-        .sheet(isPresented: $showingScriptPickerSheet) {
-            Group {
-                scriptPickerSheetView
-            }
-            .appGlassSheet()
-        }
     }
 
     // MARK: - Actions

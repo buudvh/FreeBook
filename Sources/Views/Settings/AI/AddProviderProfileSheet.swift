@@ -147,6 +147,7 @@ public struct AddProviderProfileSheet: View {
                 }
             }.glassSheetRows() }
             .pageTitle("Thêm Option Provider Mới")
+            .aiModelPickerHost()
         }
     }
 

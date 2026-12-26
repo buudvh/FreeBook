@@ -7,9 +7,10 @@ import SwiftUI
 /// URL hiện nguyên văn (chỉ trên máy, không gửi đi); bản sao chép báo cáo mới che giá trị query.
 struct LegadoSourceDebugStepCard: View {
     let step: LegadoDebugStep
+    /// "Xem HTML trang": sheet do trang giữ và trình bày, không gắn ở thẻ (thẻ bị dựng lại theo từng bước chạy).
+    let onShowBody: () -> Void
 
     @State private var showsLogs = false
-    @State private var showingBody = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -81,12 +82,6 @@ struct LegadoSourceDebugStepCard: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(step.isFailure ? Color.red : Color.clear, lineWidth: 1.5)
         )
-        .sheet(isPresented: $showingBody) {
-            Group {
-                bodySheet
-            }
-            .appGlassSheet()
-        }
     }
 
     // MARK: - Phần
@@ -157,7 +152,7 @@ struct LegadoSourceDebugStepCard: View {
                     }
                 }
                 if hasBody {
-                    Button("Xem HTML trang (cắt 4 KB)") { showingBody = true }
+                    Button("Xem HTML trang (cắt 4 KB)") { onShowBody() }
                 }
                 Spacer()
             }
@@ -174,20 +169,6 @@ struct LegadoSourceDebugStepCard: View {
                         .textSelection(.enabled)
                 }
             }
-        }
-    }
-
-    private var bodySheet: some View {
-        NavigationStack {
-            ScrollView {
-                Text(step.lastBodySnippet)
-                    .font(.caption2.monospaced())
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-            }
-            .pageTitle("HTML trang (4 KB đầu)")
-            .presentationDragIndicator(.visible)
         }
     }
 }

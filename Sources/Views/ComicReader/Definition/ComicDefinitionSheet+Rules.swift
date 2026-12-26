@@ -46,7 +46,7 @@ extension ComicDefinitionSheet {
             performRuleCommand(.disable(pattern: trace.pattern, disabled: disabled, scope: scope),
                 message: "\(disabled ? "Đã tắt" : "Đã bật") rule \(target).")
         case .edit:
-            ruleEditorMode = .edit(
+            routes.ruleEditorMode = .edit(
                 pattern: trace.pattern,
                 replacement: trace.replacement,
                 sourceLine: trace.sourceLine,

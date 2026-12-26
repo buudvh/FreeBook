@@ -4,8 +4,8 @@ import SwiftUI
 /// - Ngăn kéo `⋯` (1.3.833) mở **Cài đặt dịch** (`ComicTranslationSettingsSheet`) và **Từ điển truyện** (`BookDictionaryView`
 ///   dạng sheet — chỉ khi truyện đã có `Book` trên máy, Reader cũng vậy).
 /// - **Dịch** (1.3.837): chạm một khối dịch trên trang ⇒ `definitionRequest` ⇒ `ComicDefinitionSheet`.
-/// - **Chi tiết sách** (1.3.1422): hàng đầu ngăn kéo, khi truyện đã có `Book`; `bookInfoCoversReader` báo trình duyệt / popup
-///   đổi bìa mở từ đó đang che màn đọc.
+/// - **Chi tiết sách** (1.3.1422): hàng đầu ngăn kéo, khi truyện đã có `Book`; `toolCoversReader` báo trình duyệt / popup
+///   đổi bìa mở từ đó, hoặc Từ điển truyện (toàn màn), đang che màn đọc ⇒ màn đọc không dọn dẹp ở `onDisappear`.
 /// Sheet nào đóng cũng gọi `onToolClosed` để màn dịch lại tên chương + ảnh.
 ///
 /// Tách khỏi `ComicReaderView` để file đó dưới 400 dòng: trạng thái các sheet sống ở đây (trừ hai binding màn đọc cần bật),
@@ -14,7 +14,7 @@ import SwiftUI
 struct ComicTranslationToolsModifier: ViewModifier {
     @Binding var isMenuPresented: Bool
     @Binding var definitionRequest: ComicDefinitionSheet.Request?
-    @Binding var bookInfoCoversReader: Bool
+    @Binding var toolCoversReader: Bool
     let bookId: String
     let packageId: String
     let sourceName: String
@@ -26,6 +26,7 @@ struct ComicTranslationToolsModifier: ViewModifier {
     let onToolClosed: () -> Void
 
     @State private var showsSettings = false
+    @State private var settingsRuleSheet: ReaderBookRuleSheet?
     @State private var showsDictionary = false
     @State private var bookInfoRequest: BookInfoSheetRequest?
 
@@ -46,11 +47,12 @@ struct ComicTranslationToolsModifier: ViewModifier {
                 }
                 if localBook != nil {
                     SideDrawerActionRow("Từ điển truyện", systemImage: "book.closed") {
+                        toolCoversReader = true
                         showsDictionary = true
                     }
                 }
             }
-            .bookInfoSheet(item: $bookInfoRequest, coversScreen: $bookInfoCoversReader)
+            .bookInfoSheet(item: $bookInfoRequest, coversScreen: $toolCoversReader)
             .sheet(item: $definitionRequest, onDismiss: onToolClosed) { request in
                 ComicDefinitionSheet(request: request)
             }
@@ -59,11 +61,12 @@ struct ComicTranslationToolsModifier: ViewModifier {
                     bookId: bookId,
                     packageId: packageId,
                     sourceName: sourceName,
-                    isChineseSourceHint: isChineseSourceHint
+                    isChineseSourceHint: isChineseSourceHint,
+                    ruleSheet: $settingsRuleSheet
                 )
             }
             // Toàn màn (1.3.1188, như Reader): đóng bằng ⌄ của `DictionaryHubView`.
-            .fullScreenCover(isPresented: $showsDictionary, onDismiss: onToolClosed) {
+            .fullScreenCover(isPresented: $showsDictionary, onDismiss: { toolCoversReader = false }) {
                 NavigationStack {
                     BookDictionaryView(bookId: bookId, bookName: bookTitle, isPresentedAsSheet: true)
                 }

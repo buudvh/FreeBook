@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// - Chọn nguồn ⇒ ghi `selectedExtensionId` + đánh dấu "vừa dùng".
 /// - Đóng sheet Cấu hình / Chi tiết nguồn ⇒ `onConfigClosed` (Khám phá tải lại nếu config của nguồn đang xem vừa đổi).
-/// - "Import truyện" trong trình duyệt mở từ Cấu hình: đóng sheet trước, ~0,35 s sau mới chuyển `onImport` — đẩy màn
+/// - "Import truyện" trong trình duyệt mở từ Cấu hình: đóng sheet trước, đóng **xong** mới chuyển `onImport` — đẩy màn
 ///   Chi tiết vào stack khi sheet còn đang trượt xuống thì lượt đẩy có thể bị bỏ.
 struct DiscoverySourcePickerModifier: ViewModifier {
     @Binding var isPresented: Bool
@@ -16,6 +16,8 @@ struct DiscoverySourcePickerModifier: ViewModifier {
     let onConfigClosed: () -> Void
 
     @State private var configExtension: Extension? = nil
+    /// "Import truyện" từ màn Cấu hình, chờ sheet đóng xong mới chạy.
+    @State private var pendingImport: (() -> Void)? = nil
     /// Nguồn Legado đang mở màn Chi tiết nguồn (thay cho nút cấu hình của tiện ích JS).
     @State private var legadoDetailExtension: Extension? = nil
 
@@ -43,17 +45,14 @@ struct DiscoverySourcePickerModifier: ViewModifier {
                 )
             }
             // Hai sheet có thể chứa màn kiểm tra nguồn: đóng khi lượt còn chạy ⇒ thu nhỏ vào hub (1.3.702).
-            .sheet(item: $configExtension, onDismiss: { closeSheet(.script) }) { ext in
-                Group {
-                    ExtensionConfigView(ext: ext, onImport: { detailUrl, packageId, sourceName in
-                        configExtension = nil
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            onImport(detailUrl, packageId, sourceName)
-                        }
-                    })
-                }
-                .appGlassSheet()
-            }
+            // Màn Cấu hình tự đóng rồi mới gọi `onImport` ⇒ giữ lại, chuyển tiếp khi sheet đã đóng hẳn.
+            .extensionConfigSheet(item: $configExtension, onDismiss: {
+                closeSheet(.script)
+                pendingImport?()
+                pendingImport = nil
+            }, onImport: { detailUrl, packageId, sourceName in
+                pendingImport = { onImport(detailUrl, packageId, sourceName) }
+            })
             .sheet(item: $legadoDetailExtension, onDismiss: { closeSheet(.legado) }) { ext in
                 Group {
                     LegadoSourceDetailView(packageId: ext.packageId)

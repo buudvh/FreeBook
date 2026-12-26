@@ -5,19 +5,19 @@ import SwiftUI
 /// thân `BypassWebView` bằng `browserContextSheets(store:)`.
 ///
 /// Quan sát **trực tiếp** `BrowserContextActions`: store chỉ chuyển tiếp thay đổi của các tab, không của đối tượng này.
-/// Sheet Tra từ điển mở từ nút của sheet Dịch QT được trình bày **lồng** trong sheet đó, không qua đây.
+/// Sheet Tra từ điển mở từ nút của sheet Dịch QT được trình bày **lồng** trong sheet đó, cờ ở `actions.translateLookup`.
 struct BrowserContextSheetsModifier: ViewModifier {
     @ObservedObject var store: BypassBrowserTabStore
     @ObservedObject var actions: BrowserContextActions
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $actions.sheet) { sheet in
+            .sheet(item: $actions.sheet, onDismiss: { actions.translateLookup = nil }) { sheet in
                 Group {
                     switch sheet.kind {
                     case .translate(let source):
                         // `source` đã qua phồn → giản của tab lúc bấm (`BypassBrowserTabStore+ContextActions`, 1.3.846).
-                        BrowserTranslateSheet(source: source)
+                        BrowserTranslateSheet(source: source, lookupRequest: $actions.translateLookup)
                     case .lookup(let request):
                         BrowserDictionarySheet(request: request)
                     }

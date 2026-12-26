@@ -70,7 +70,7 @@ extension ExtensionConfigView {
         case .success:
             AppLogger.shared.log("🧹 [ExtConfig] Đã gỡ tiện ích: \(name)")
             ToastManager.shared.show(message: "Đã gỡ «\(name)»", type: .success)
-            dismiss()
+            sheetActions.close(fallback: dismiss)
         case .failure(let err):
             AppLogger.shared.log("❌ [ExtConfig] Lỗi gỡ tiện ích \(name): \(err.localizedDescription)")
             uninstallAlertMessage = "Lỗi gỡ tiện ích \(name): \(err.localizedDescription)"

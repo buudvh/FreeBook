@@ -2,6 +2,35 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1454] - 2026-12-27
+
+### fix: gỡ các sheet lồng còn lại dễ tự đóng (trình duyệt, Legado, thay thế TTS)
+
+- Anh Bửu chọn "Cả 3 đợt" sau bản rà soát https://claude.ai/artifact/TuVuEN4Ky6YJwNkoJNQuBg; giao diện giữ nguyên.
+- Trình duyệt: Dịch QT ⇒ Tra từ điển, cờ giữ ở `BrowserContextActions`.
+- Gỡ lỗi nguồn Legado: "Xem HTML trang" trình bày ở gốc trang, không ở từng thẻ.
+- Cài đặt TTS ⇒ Thay thế ký tự: sheet trang lớn trình bày bằng UIKit.
+- Khám phá: "Nhập truyện" từ Cấu hình tiện ích chạy khi sheet đã đóng xong, bỏ chờ cứng 0,35 giây.
+- Reader và truyện tranh: đang bị màn toàn màn (từ điển, AI, lọc name) che thì hoãn dịch lại tới lúc đóng.
+
+## [1.3.1453] - 2026-12-27
+
+### fix: sheet màn xem phim không tự đóng khi xoay ngang hay sang phim khác
+
+- Mọi sheet của phần dưới khung phim (Tất cả tập, Tải, Đổi nguồn, Chia sẻ, Bình luận, Thông tin, Bộ sưu tập, Playlist) trình bày ở gốc `VideoPlayerScreen`, cờ ở `VideoWatchRoutes`; chỉ một sheet một lúc.
+- Đóng "Tất cả tập" lúc đang chuẩn bị tải thì không bật sheet tải nữa.
+- Mở Từ điển truyện trên màn phim không còn làm phim thu vào hub và huỷ lượt đang tải; trên truyện tranh không còn dừng màn đọc (`CoveredScreenLease`).
+- Xuất nhiều bản gần nhau: bảng chia sẻ hiện lần lượt, không mất bản sau.
+
+## [1.3.1452] - 2026-12-27
+
+### fix: sheet con không tự đóng khi màn bên dưới vẽ lại
+
+- Cờ sheet con giữ ngoài sheet cha: rule của truyện (Cài đặt trình đọc, Cài đặt dịch truyện tranh), các màn con của panel Dịch truyện tranh / diễn đàn, Thêm công cụ tra cứu.
+- Reader đang bị sheet che thì không nhảy chương / cuộn theo TTS; đóng xong đuổi kịp một lần.
+- Trợ lý AI: Cài đặt AI, Công cụ AI, duyệt tên trình bày bằng UIKit (`GlassLargePremeasuredSheet`); bảng "Load từ API" mở từ gốc trang.
+- Cấu hình tiện ích: mọi chỗ mở cùng một đường UIKit; trình sửa script không nạp lại đè chữ đang sửa.
+
 ## [1.3.1451] - 2026-12-26
 
 ### feat: thuyết minh phim bằng giọng offline
@@ -71,61 +100,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Màn AI đang che thì Reader không tự cuộn theo TTS; đóng màn AI thì cuộn tới đoạn đang nghe.
 - `ExtensionConfigSheetHost` (mới): màn Cấu hình mở từ Công cụ AI là sheet UIKit riêng, trạng thái giữ ở gốc màn AI.
 - Chưa thử trên máy.
-
-## [1.3.1444] - 2026-12-25
-
-### feat: Trợ lý AI xem được mọi chương, kể cả chương chưa đọc
-
-- Anh Bửu: "Bỏ hạn chế với các chương chưa đọc ở ai cho anh". Đang ở chương 387, nhờ AI lọc name chương 388 đến 392 thì AI từ chối dù đã cho phép.
-- AI nay đọc, tìm, xem tên chương, đề xuất sửa từ, đánh dấu trang và ghi trí nhớ với **mọi chương**; bản ở nguồn khác cũng vậy. Gỡ `AIReadingScope`; bỏ lời dặn AI không kể trước. AI vẫn biết chỗ đang đọc để hiểu "chương này", "chương sau".
-- Trí nhớ của chương sau chỗ đang đọc không còn bị giấu khỏi AI. AI được báo rằng lời từ chối cũ trong đoạn chat không còn đúng.
-- Giữ nguyên: tự tải tối đa 5 chương mỗi câu hỏi, tiện ích NSFW chỉ khi gọi đúng tên, công cụ bằng tiện ích không nhận chương sau chỗ đang đọc.
-
-## [1.3.1443] - 2026-12-25
-
-### fix: màn Trợ lý AI và Từ điển truyện có nền đặc, không lộ màn phía sau
-
-- Anh Bửu: mở màn khác từ Trợ lý AI thì màn AI bị trong suốt, thấy trang đọc phía sau. Hai màn tự vẽ nền đặc phủ kín (`opaqueScreenBackground`), như Lọc name local ở 1.3.1204.
-- Nguyên nhân iOS bỏ nền mặc định **chưa xác nhận**; bản này chỉ chặn việc lộ màn phía sau.
-
-## [1.3.1442] - 2026-12-25
-
-### fix: Công cụ AI hiện đúng model của đoạn chat, đóng Cài đặt AI không đổi provider đang chọn
-
-- Anh Bửu: chọn API khác trong đoạn chat mà trang Công cụ AI vẫn báo đang dùng ChatGPT Web. Trang này đọc provider mặc định; nay đọc provider và model đang chọn trong đoạn chat.
-- Đóng Cài đặt AI không còn đưa đoạn chat về provider mặc định, trừ khi vừa đổi provider mặc định hoặc provider đang chọn đã bị xoá.
-
-## [1.3.1441] - 2026-12-25
-
-### feat: Trợ lý AI dùng được công cụ viết bằng tiện ích
-
-- Anh Bửu duyệt thiết kế và mockup: tiện ích loại "Công cụ AI" (`type: "tool"`) khai công cụ trong `plugin.json`, Trợ lý AI gọi được ngay, thêm công cụ mới không phải sửa app.
-- Trang "Công cụ AI" (menu … của Trợ lý AI, Cấu hình AI): bật tắt từng tiện ích, xem model có gọi được công cụ không, cài thêm từ kho. Màn cấu hình tiện ích công cụ có bật tắt từng công cụ, từng quyền và Chạy thử.
-- Khung chat hiện ảnh, bảng, truyện mở được, nguồn từ web, thẻ xác minh khi trang đòi captcha. Link tìm được khớp tiện ích truyện đã cài thì mở thẳng trang chi tiết.
-- Câu trả lời đã dùng công cụ tiện ích thì mọi đề xuất sửa dữ liệu đều chờ duyệt, kể cả ở Bypass.
-- Mô tả `search_extensions` ghi rõ chỉ tìm theo tên truyện.
-
-## [1.3.1440] - 2026-12-25
-
-### fix: bỏ nút quay lại thừa ở hai trang mở từ màn kiểm tra trong sheet hub
-
-- Anh Bửu duyệt sửa nốt hai trang: kết quả một tiện ích (Kiểm tra tiện ích) và "Gỡ lỗi từng bước" (Kiểm tra nguồn Legado), khi mở từ sheet hub, nhận cả nút ‹ của sheet hub (`sheetPageBack`) lẫn nút hệ thống. Nay chỉ còn nút hệ thống.
-
-## [1.3.1439] - 2026-12-25
-
-### docs: ghi bẫy hai nút quay lại vào quy chuẩn giao diện
-
-- Anh Bửu: "lỗi 2 back dễ bị lắm nhé, nhớ chú ý". Thêm một dòng bẫy vào `.claude/rules/ui-conventions.md`; không đổi code app.
-
-## [1.3.1438] - 2026-12-25
-
-### fix: nhãn nguồn của truyện nhập từ file ở trang chi tiết ghi Local
-
-- Anh Bửu: truyện nhập từ file "để local chứ". Nhãn nguồn ở trang Chi tiết ghi "Local", giống nhãn ở Kệ và mục lục (trước ghi "Nhập từ file").
-
-## [1.3.1437] - 2026-12-25
-
-### fix: nhãn nguồn ở trang chi tiết chỉ hiện tên tiện ích, bỏ nút quay lại thừa ở chi tiết mở từ màn xem phim
-
-- Anh Bửu: "luôn hiển thị tên ext nhé, không xác định đc thì hiển thị không xác định", "chỉ hiển thị tên ext thôi, ko cần url". Nhãn nguồn ở mọi trang Chi tiết tra theo mã tiện ích của truyện: tên tiện ích; tiện ích đã gỡ thêm "(đã gỡ)"; truyện từ file ghi "Nhập từ file"; còn lại "Không xác định".
-- Trang Chi tiết mở từ đề xuất trong màn xem phim: bỏ kiểu thanh `.editor` ở trang gốc, nơi nghi làm nút quay lại hiện thành hai.

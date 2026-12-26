@@ -29,7 +29,6 @@ struct RepositoryManagerView: View {
     @ObservedObject internal var extensionManager = ExtensionManager.shared
     @State internal var errorMessage = ""
     @State internal var selectedExtensionForConfig: Extension? = nil
-    @State internal var selectedExtensionForScriptEditor: Extension? = nil
     @State internal var sourceCheckRoute: ExtensionCheckView.Route? // `+SourceCheck`
 
     internal var updatableExtensions: [Extension] {
@@ -165,18 +164,9 @@ struct RepositoryManagerView: View {
             .navigationDestination(item: $checkReportsKind) { kind in
                 CheckReportListView(initialKind: kind)
             }
-            .sheet(item: $selectedExtensionForConfig, onDismiss: { MinimizedSourceCheckCoordinator.shared.screenDidClose(.script, screenId: nil) }) { ext in
-                Group {
-                    ExtensionConfigView(ext: ext)
-                }
-                .appGlassSheet()
-            }
-            .sheet(item: $selectedExtensionForScriptEditor) { ext in
-                Group {
-                    ExtensionScriptEditorView(ext: ext)
-                }
-                .appGlassSheet()
-            }
+            .extensionConfigSheet(item: $selectedExtensionForConfig, onDismiss: {
+                MinimizedSourceCheckCoordinator.shared.screenDidClose(.script, screenId: nil)
+            })
             .sheet(item: $sourceCheckRoute, onDismiss: stopSourceCheck) { route in sourceCheckSheet(route).appGlassSheet() }
             .background {
                 DocumentPickerPresenter(

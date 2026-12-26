@@ -35,14 +35,15 @@ struct VideoPlayerScreen: View {
     @State var watch: VideoWatchModel? = nil
     @State var isLeaving = false
     /// Việc chạy sau khi màn đã đóng hẳn (chuyển tab Khám phá…) — `leave(then:)`.
-    @State private var pendingExitAction: (() -> Void)? = nil
+    @State var pendingExitAction: (() -> Void)? = nil
     /// "Mở link lỗi" của lỗi tải chi tiết phim (màn xem) — thử lại bằng `VideoWatchModel`, không đụng phiên phát.
     @State var openingDetailErrorLink: SourceErrorLink? = nil
     /// Nút "Trình duyệt" của hàng nút màn xem (1.3.763): trang chi tiết của phim, đóng lại chỉ chép cookie, không thử lại.
     @State var openingDetailPage: SourceErrorLink? = nil
-    /// Trình duyệt "Mở link lỗi" / "Trình duyệt" (`fullScreenCover`) đã che màn lúc `onDisappear` ⇒ lần `onAppear` kế tiếp
-    /// là quay lại từ trình duyệt, không phải mở màn — bỏ qua cả hai (xem chú thích ở `onDisappear`).
-    @State private var isCoveredByErrorBrowser = false
+    /// Màn bị cover của chính nó che lúc `onDisappear` ⇒ lần `onAppear` kế tiếp là quay lại, không phải mở màn (`+Cover`).
+    @State var coverLease = CoveredScreenLease()
+    /// Sheet mở từ phần dưới khung phim, trình bày ở gốc màn này (`VideoWatchSheetsModifier`).
+    @State private var routes = VideoWatchRoutes()
 
     init(launch: BookContentLaunch) {
         self.launch = launch
@@ -113,6 +114,7 @@ struct VideoPlayerScreen: View {
             .appGlassSheet()
         }
         .sheet(isPresented: $controller.showsDubbingSheet) { VideoDubbingSheet().appGlassSheet() }
+        .modifier(VideoWatchSheetsModifier(routes: routes, model: watch, session: session, onExit: handleExit))
         .modifier(VideoBookDictionarySheetModifier(isPresented: $controller.showsBookDictionarySheet, session: session))
         .glassPremeasuredSheet(item: $controller.playlistAddRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
         // Lớp phủ lỗi ⇒ "Mở link lỗi": đóng trình duyệt ⇒ chép cookie ⇒ đúng hành động "Thử lại" của lớp phủ.
@@ -122,8 +124,8 @@ struct VideoPlayerScreen: View {
         // Nút "Trình duyệt": không lỗi nên không thử lại gì — phim đang phát giữ nguyên.
         .sourcePageBrowser(link: $openingDetailPage, packageId: watch?.request.packageId)
         .onAppear {
-            if isCoveredByErrorBrowser {
-                isCoveredByErrorBrowser = false
+            if coverLease.isCovered {
+                coverLease.cancel()
                 return
             }
             VideoPlayerPresenter.install()
@@ -174,37 +176,7 @@ struct VideoPlayerScreen: View {
                 watch?.refreshResumePoint()
             }
         }
-        .onDisappear {
-            // Trình duyệt "Mở link lỗi" / "Trình duyệt" che màn (không phải rời màn): gỡ màn lúc này sẽ thu nhỏ trình phát
-            // (hub hiện mục Video) và trả khoá xoay; khi quay lại, `open` lại tự `retry()` trước khi kịp chép cookie. Giữ
-            // nguyên hết.
-            if controller.openingErrorLink != nil || openingDetailErrorLink != nil || openingDetailPage != nil {
-                isCoveredByErrorBrowser = true
-                return
-            }
-            controller.cancelTimers()
-            controller.onMinimizeRelease = nil
-            VideoLeaveToHubCoordinator.shared.unregister(controller)
-            FloatingWidgetSuppression.shared.isSuppressed = false
-            VideoOrientationLock.resetForExit()
-            // `resetForExit` vừa bỏ khoá ⇒ đồng bộ nút khoá xoay nếu màn này hiện lại.
-            controller.isOrientationLocked = false
-            session.detachScreen(controller)
-            VideoBrightnessKeeper.shared.deactivate(controller)
-            VideoVolumeObserver.shared.deactivate(controller)
-            // Màn xem bị đóng bằng code (presenter mở phim khác, về tab…) không qua `leave` ⇒ huỷ lượt tải ở đây, kẻo tải
-            // xong muộn lại tự mở phim khi không còn màn.
-            watch?.cancel()
-            if let watch {
-                VideoWatchPresenter.noteCoverScreen(watch, isVisible: false)
-                VideoAutoNextCoordinator.shared.noteScreen(watch, isVisible: false)
-            }
-            // Màn đã đóng hẳn ⇒ mới mở trang tiếp theo của lối rời màn (một nhịp main sau, khi UIKit xong chuyển cảnh).
-            if let action = pendingExitAction {
-                pendingExitAction = nil
-                DispatchQueue.main.async { action() }
-            }
-        }
+        .onDisappear { screenDidDisappear() }
     }
 
     /// "Tải nhiều tập…" của menu `⋯`: sheet tải chung (`TaskOptionsSheet` tự sang chế độ video theo nguồn).
@@ -232,6 +204,7 @@ struct VideoPlayerScreen: View {
         guard !isLeaving else { return }
         isLeaving = true
         pendingExitAction = action
+        postponeExitActionIfCovered(action)
         // Thu nhỏ khi đang phát ⇒ phiên giữ phát lúc màn rời đi (1.3.765, `noteMinimizing`).
         if !stopPlayback, watchOwnsSession {
             session.noteMinimizing()
@@ -355,6 +328,7 @@ struct VideoPlayerScreen: View {
                 session: session,
                 openingDetailErrorLink: $openingDetailErrorLink,
                 openingDetailPage: $openingDetailPage,
+                routes: routes,
                 onExit: handleExit
             )
         } else {

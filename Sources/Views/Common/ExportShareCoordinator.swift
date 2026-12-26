@@ -9,7 +9,7 @@ import UIKit
 /// vụ xuất xong lúc app ở background thì share sheet **mất luôn**, người dùng phải vào trình theo dõi bấm
 /// chia sẻ lại. Nay tầng Services chỉ phát `DownloadPresentationEvent.exportReady`, còn coordinator này:
 ///
-/// * giữ **một** bàn giao đang chờ (`pendingFileURL`) nếu chưa trình bày được;
+/// * giữ hàng chờ (`pendingFileURLs`) nếu chưa trình bày được — nhiều bản xuất xong gần nhau thì hiện lần lượt;
 /// * thử lại vài nhịp ngắn khi view controller đang được present/dismiss;
 /// * và được `MainTabView` gọi lại `flushPendingShare()` mỗi lần `scenePhase == .active`, nên bản xuất hoàn
 ///   thành trong background vẫn hiện share sheet ngay khi người dùng mở app lên.
@@ -20,7 +20,7 @@ final class ExportShareCoordinator {
     /// Số nhịp thử lại ngắn (0.5s/nhịp) trước khi nhường cho `flushPendingShare()` lúc app active.
     private static let maxImmediateRetries = 6
 
-    private var pendingFileURL: URL?
+    private var pendingFileURLs: [URL] = []
     private var retryCount = 0
     private var isPresenting = false
 
@@ -35,7 +35,8 @@ final class ExportShareCoordinator {
             ToastManager.shared.show(message: "Tệp xuất không tồn tại hoặc đã bị xóa.", type: .error)
             return
         }
-        pendingFileURL = URL(fileURLWithPath: filePath)
+        let fileURL = URL(fileURLWithPath: filePath)
+        if !pendingFileURLs.contains(fileURL) { pendingFileURLs.append(fileURL) }
         retryCount = 0
         AppLogger.shared.log("📤 [ExportShareCoordinator] Bản xuất '\(bookTitle)' đã sẵn sàng chia sẻ.")
         flushPendingShare()
@@ -43,17 +44,14 @@ final class ExportShareCoordinator {
 
     /// Thử trình bày bàn giao đang chờ. Gọi được nhiều lần, không có bàn giao thì không làm gì.
     func flushPendingShare() {
-        guard !isPresenting, let fileURL = pendingFileURL else { return }
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            pendingFileURL = nil
-            return
-        }
+        pendingFileURLs.removeAll { !FileManager.default.fileExists(atPath: $0.path) }
+        guard !isPresenting, let fileURL = pendingFileURLs.first else { return }
         guard let host = presentableViewController() else {
             scheduleRetry()
             return
         }
 
-        pendingFileURL = nil
+        pendingFileURLs.removeFirst()
         retryCount = 0
         present(fileURL: fileURL, from: host)
     }
@@ -89,6 +87,7 @@ final class ExportShareCoordinator {
         let items = Self.shareItems(for: fileURL)
         guard !items.isEmpty else {
             ToastManager.shared.show(message: "Thư mục xuất không có tệp nào để chia sẻ.", type: .error)
+            flushPendingShare()
             return
         }
         let activityVC = UIActivityViewController(activityItems: items, applicationActivities: nil)
@@ -101,7 +100,9 @@ final class ExportShareCoordinator {
 
         isPresenting = true
         activityVC.completionWithItemsHandler = { [weak self] _, _, _, _ in
+            // Bản xuất khác xong trong lúc share sheet còn mở ⇒ hiện tiếp (đang đóng dở thì `flushPendingShare` tự thử lại).
             self?.isPresenting = false
+            self?.flushPendingShare()
         }
         host.present(activityVC, animated: true, completion: nil)
     }

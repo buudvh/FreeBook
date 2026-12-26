@@ -21,16 +21,17 @@ struct ComicTranslationSettingsSheet: View {
     @State private var sourceOverride: ScopeOverride
     @State private var globalEnabled: Bool
     @State private var isEnabled: Bool
-    @State private var showsRulePriority = false
-    @State private var showsTokenSettings = false
+    /// Sheet con — màn đọc giữ, xem `ReaderBookRuleSheet`.
+    @Binding private var ruleSheet: ReaderBookRuleSheet?
 
     /// Đọc trạng thái lưu ngay trong `init` (không trong `onAppear`): gán `@State` lúc hiện sẽ kích `onChange` ⇒ ghi lại cùng
     /// giá trị và bắn thông báo đổi cấu hình thừa (như `MediaCaptionTranslationSheet`).
-    init(bookId: String, packageId: String, sourceName: String, isChineseSourceHint: Bool?) {
+    init(bookId: String, packageId: String, sourceName: String, isChineseSourceHint: Bool?, ruleSheet: Binding<ReaderBookRuleSheet?>) {
         self.bookId = bookId
         self.packageId = packageId
         self.sourceName = sourceName
         self.isChineseSourceHint = isChineseSourceHint
+        _ruleSheet = ruleSheet
         let store = TranslationConfigStore.shared
         _bookOverride = State(initialValue: store.getBookOverride(bookId: bookId))
         _sourceOverride = State(initialValue: store.getSourceOverride(packageId: packageId))
@@ -66,14 +67,7 @@ struct ComicTranslationSettingsSheet: View {
         }
         .preferredColorScheme(.dark)
         .presentationDragIndicator(.visible)
-        .sheet(isPresented: $showsRulePriority) {
-            NavigationStack { ReaderBookRulePriorityView(bookId: bookId) }
-                .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $showsTokenSettings) {
-            NavigationStack { ReaderBookTokenSettingsView(bookId: bookId) }
-                .presentationDragIndicator(.visible)
-        }
+        .readerBookRuleChildSheet($ruleSheet, bookId: bookId)
     }
 
     // MARK: - Mục
@@ -119,10 +113,10 @@ struct ComicTranslationSettingsSheet: View {
                     : "Đang theo cài đặt chung",
                 systemImage: "arrow.up.arrow.down"
             ) {
-                showsRulePriority = true
+                ruleSheet = .priority
             }
             ruleRow(title: "Token rule của truyện", detail: tokenRuleDetail, systemImage: "switch.2") {
-                showsTokenSettings = true
+                ruleSheet = .tokens
             }
         } header: {
             SectionHelpHeader("Cách dịch", texts: [

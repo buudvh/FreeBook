@@ -16,6 +16,9 @@ struct ReaderSettingsView: View {
     var sourceName: String = ""
     /// `false` ⇒ ẩn hai công tắc tên chương (màn đọc diễn đàn / tin tức không có chương).
     var showsChapterTitleOptions = true
+    /// Sheet con (thứ tự ưu tiên rule, token rule) — màn đọc giữ, xem `ReaderBookRuleSheet`. Sheet lồng chứ không
+    /// `NavigationLink`: bảng cài đặt này là sheet trần, không có `NavigationStack`.
+    @Binding var ruleSheet: ReaderBookRuleSheet?
 
     /// Hai công tắc tiêu đề chương không tự đủ: `ReaderViewModel` đọc cờ từ UserDefaults theo từng
     /// truyện lúc dựng `[ParagraphItem]`, nên đổi binding thôi thì màn hình không đổi gì. `ReaderView`
@@ -23,10 +26,6 @@ struct ReaderSettingsView: View {
     let onShowChapterTitleChanged: (Bool) -> Void
     let onRemoveDuplicatedTitleChanged: (Bool) -> Void
 
-    /// Sheet lồng chứ không `NavigationLink`: bảng cài đặt này là sheet trần, không có
-    /// `NavigationStack` nên link sẽ không đẩy màn. Cùng cách `ReaderView` mở `BookDictionaryView`.
-    @State private var showingRulePriority = false
-    @State private var showingTokenSettings = false
     @State private var bookOverride: TranslationConfigStore.ScopeOverride = .inherited
     @State private var sourceOverride: TranslationConfigStore.ScopeOverride = .inherited
     @State private var globalEnabled: Bool = false
@@ -141,14 +140,7 @@ struct ReaderSettingsView: View {
             fallbackHeight: (isTranslationEnabled ? 720 : 610) - (showsChapterTitleOptions ? 0 : 107)
         )
         .presentationDragIndicator(.visible)
-        .sheet(isPresented: $showingRulePriority) {
-            NavigationStack { ReaderBookRulePriorityView(bookId: bookId) }
-                .presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $showingTokenSettings) {
-            NavigationStack { ReaderBookTokenSettingsView(bookId: bookId) }
-                .presentationDragIndicator(.visible)
-        }
+        .readerBookRuleChildSheet($ruleSheet, bookId: bookId)
         .onAppear {
             loadTranslationScopes()
         }
@@ -178,7 +170,7 @@ struct ReaderSettingsView: View {
                     : "Đang theo cài đặt chung",
                 systemImage: "arrow.up.arrow.down"
             ) {
-                showingRulePriority = true
+                ruleSheet = .priority
             }
 
             ruleEngineButton(
@@ -188,7 +180,7 @@ struct ReaderSettingsView: View {
                     : "Đang đặt riêng \(ownLabel)",
                 systemImage: "switch.2"
             ) {
-                showingTokenSettings = true
+                ruleSheet = .tokens
             }
         }
         .padding(.horizontal)

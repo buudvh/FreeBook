@@ -57,7 +57,7 @@ extension ExtensionConfigView {
         AppLogger.shared.log("🌐 [ExtConfig] Import từ trình duyệt của \(current.name): \(detailUrl)")
 
         if let onImport {
-            dismiss()
+            sheetActions.close(fallback: dismiss)
             onImport(detailUrl, packageId, sourceName)
             return
         }

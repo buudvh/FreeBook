@@ -20,11 +20,9 @@ struct VideoWatchDetailsView: View {
     @Binding var openingDetailErrorLink: SourceErrorLink?
     /// Nút "Trình duyệt" của hàng nút (trang chi tiết của phim) — trình duyệt cũng gắn ở `VideoPlayerScreen`, cùng lý do.
     @Binding var openingDetailPage: SourceErrorLink?
+    /// Cờ các sheet — trình bày ở gốc `VideoPlayerScreen` (`VideoWatchSheetsModifier`), không ở đây.
+    let routes: VideoWatchRoutes
     let onExit: (VideoWatchExit) -> Void
-
-    @State private var showingInfo = false
-    /// Thể loại bấm trong sheet Thông tin — mở trang sau khi sheet đã đóng.
-    @State private var pendingGenre: CategoryResult? = nil
 
     private var ownsSession: Bool { model.ownsSession }
     private var episodes: [VideoPlaybackSession.Episode] { ownsSession ? session.episodes : model.episodes }
@@ -41,25 +39,6 @@ struct VideoWatchDetailsView: View {
                     withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(Self.topAnchor, anchor: .top) }
                 }
         }
-        // Sheet đo trước nền đen (1.3.1199) — trượt lên đúng chiều cao ngay lần đầu.
-        .premeasuredSheet(
-            isPresented: $showingInfo,
-            key: "Thông tin phim",
-            alwaysScrolls: true,
-            onDismiss: openPendingGenre,
-            background: { Color.black },
-            content: {
-                VideoWatchInfoSheet(
-                    model: model,
-                    episodeCount: episodes.filter { !$0.isSection }.count,
-                    onSelectGenre: { genre in
-                        pendingGenre = genre
-                        showingInfo = false
-                    }
-                )
-                .modifier(GlassPremeasuredSheetChrome())
-            }
-        )
         .onAppear { VideoOfflineLibrary.shared.refresh(bookId: model.bookId) }
     }
 
@@ -71,7 +50,7 @@ struct VideoWatchDetailsView: View {
                 VideoWatchTitleBlock(
                     model: model,
                     episodeCount: episodes.filter { !$0.isSection }.count,
-                    onShowInfo: { showingInfo = true },
+                    onShowInfo: { routes.openInfo() },
                     onSelectGenre: { onExit(.openCategory($0)) }
                 )
                 .id(Self.topAnchor)
@@ -80,7 +59,7 @@ struct VideoWatchDetailsView: View {
                 VideoWatchActionRow(
                     model: model,
                     openingDetailPage: $openingDetailPage,
-                    onSourceChanged: { onExit(.close) }
+                    routes: routes
                 )
                 detailErrorRow
                 descriptionBlock
@@ -90,14 +69,13 @@ struct VideoWatchDetailsView: View {
                         episodes: episodes,
                         currentIndex: currentEpisodeIndex,
                         bookId: model.bookId,
-                        packageId: model.request.packageId,
                         playlistAlbum: PlaylistItemMapper.album(of: model),
-                        watchModel: model,
+                        routes: routes,
                         onSelect: { model.play(episodeIndex: $0.index) }
                     )
                 }
                 ForEach(model.comments) { category in
-                    VideoWatchCommentsCard(category: category, model: model)
+                    VideoWatchCommentsCard(category: category, model: model, routes: routes)
                 }
                 VideoWatchSuggestFeed(
                     model: model,
@@ -117,12 +95,6 @@ struct VideoWatchDetailsView: View {
         }
         .scrollIndicators(.hidden)
         .floatingAddButton("Về Khám phá", systemImage: "house") { onExit(.home) }
-    }
-
-    private func openPendingGenre() {
-        guard let genre = pendingGenre else { return }
-        pendingGenre = nil
-        onExit(.openCategory(genre))
     }
 
     // MARK: - Lỗi chi tiết
@@ -158,7 +130,7 @@ struct VideoWatchDetailsView: View {
         let text = model.desc.trimmingCharacters(in: .whitespacesAndNewlines)
         if !text.isEmpty {
             Button {
-                showingInfo = true
+                routes.openInfo()
             } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Giới thiệu")

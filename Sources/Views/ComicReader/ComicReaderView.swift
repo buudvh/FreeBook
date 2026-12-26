@@ -29,10 +29,10 @@ struct ComicReaderView: View {
     @State private var extensionText = ComicExtensionTextTranslation()
     /// Ngăn kéo `⋯` (Cài đặt dịch, Từ điển truyện) — nội dung + hai sheet ở `ComicTranslationToolsModifier`.
     @State private var showsTranslationMenu = false
-    @State private var definitionRequest: ComicDefinitionSheet.Request? // màn Dịch của khối vừa chạm (1.3.837) — sheet ở modifier trên
-    @State private var bookInfoCoversReader = false // trình duyệt / popup đổi bìa của "Chi tiết sách" đang che màn (1.3.1422)
-    @State private var titleTranslationTask: Task<Void, Never>? // lượt dịch tên chương đang chạy — lượt mới huỷ lượt cũ
-    @State private var viewModel: ComicReaderViewModel
+    @State var definitionRequest: ComicDefinitionSheet.Request? // màn Dịch của khối vừa chạm (1.3.837) — sheet ở modifier trên
+    @State var toolCoversReader = false // công cụ ở `ComicTranslationToolsModifier` đang che cả màn
+    @State var titleTranslationTask: Task<Void, Never>? // lượt dịch tên chương đang chạy — lượt mới huỷ lượt cũ
+    @State var viewModel: ComicReaderViewModel
     @State private var showsChrome = true
     @State private var showsChapterList = false
     @State private var tocChildSheet: ComicChapterListSheet.ChildSheet? = nil // sheet con của mục lục — giữ ngoài cây sheet mục lục (1.3.1369, 1.3.1374)
@@ -41,11 +41,12 @@ struct ComicReaderView: View {
     /// `Book` đọc một lần lúc mở màn — chỉ để mục lục có thể mở `TaskOptionsSheet` (tải ảnh offline).
     @State private var localBook: Book?
     /// Ảnh đang phóng to — `fullScreenCover(item:)` (1.3.835: cờ `isPresented` + biến ảnh riêng làm cover lần đầu tự đóng).
-    @State private var zoomTarget: ComicZoomViewer.Target?
+    @State var zoomTarget: ComicZoomViewer.Target?
     /// Trình duyệt "Mở link lỗi" đang mở (cũng là `fullScreenCover` ⇒ bỏ qua dọn dẹp như trình xem phóng to).
-    @State private var openingErrorLink: SourceErrorLink?
+    @State var openingErrorLink: SourceErrorLink?
     /// Chi tiết truyện đang đẩy vào từ bìa ở mục lục (URL chi tiết) — màn đọc vẫn sống bên dưới, bỏ qua dọn dẹp như trên.
-    @State private var bookDetailUrl: String?
+    @State var bookDetailUrl: String?
+    @State var coverLease = CoveredScreenLease() // `+Lifecycle`
     @State private var pendingBookDetailUrl: String?
 
     init(launch: BookContentLaunch) {
@@ -85,7 +86,7 @@ struct ComicReaderView: View {
         .task { await viewModel.observeChapterDownloads() } // icon "đã tải" của mục lục đổi khi tải xong
         .comicExtensionText(extensionText, launch: launch, translates: isTranslationEnabled)
         .background(ReadingStatsProbe(launch: launch, book: localBook))
-        .onAppear { keepScreenAwake() }
+        .onAppear { handleAppear() }
         .onDisappear { handleDisappear() }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .background {
@@ -105,6 +106,7 @@ struct ComicReaderView: View {
             refreshTranslations()
         }
         .onChange(of: isTranslationEnabled) { _, _ in translateChapterTitles() }
+        .onChange(of: toolCoversReader) { _, covered in if !covered { refreshTranslations() } }
         // Nút "Dịch lại tên chương" của mục lục (1.3.844) ghi `title_trans` xong ⇒ nạp lại rồi dịch lại tên đang hiện.
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("chapterTitlesDidRetranslate"))) { note in
             guard note.userInfo?["bookId"] as? String == launch.bookId else { return }
@@ -155,7 +157,7 @@ struct ComicReaderView: View {
         .errorLinkBrowser(link: $openingErrorLink, packageId: launch.extensionPackageId) { viewModel.retry() }
         .modifier(ComicTranslationToolsModifier(
             isMenuPresented: $showsTranslationMenu,
-            definitionRequest: $definitionRequest, bookInfoCoversReader: $bookInfoCoversReader,
+            definitionRequest: $definitionRequest, toolCoversReader: $toolCoversReader,
             bookId: launch.bookId,
             packageId: launch.extensionPackageId,
             sourceName: sourceDisplayName,
@@ -338,6 +340,7 @@ struct ComicReaderView: View {
 
     /// Từ điển / rule / phồn→giản / cài đặt dịch đổi ⇒ dịch lại tên chương và các ảnh đang hiện (chữ đã nhận lấy từ RAM).
     private func refreshTranslations() {
+        guard !toolCoversReader else { return } // vẽ lại lúc đang bị che làm sheet lồng tự đóng; đóng xong dịch lại một lần
         if isTranslationEnabled { imageTranslationRevision += 1 } // lớp dịch ảnh chỉ khi bật dịch
         translateChapterTitles() // tên chương: phồn → giản chạy cả khi tắt dịch (1.3.846)
     }
@@ -382,19 +385,5 @@ struct ComicReaderView: View {
         var descriptor = FetchDescriptor<Book>(predicate: #Predicate<Book> { $0.bookId == targetBookId })
         descriptor.fetchLimit = 1
         return try? modelContext.fetch(descriptor).first
-    }
-
-    /// Qua `ScreenIdleTimerLock` (dùng chung với trình phát video): rời màn chỉ trả phần của màn này — video đang
-    /// phát trên màn khác vẫn giữ màn sáng, và giá trị gốc không bị ghi đè chéo. Gọi lặp (đóng trình xem phóng to) an toàn.
-    private func keepScreenAwake() {
-        ScreenIdleTimerLock.acquire(ObjectIdentifier(viewModel))
-    }
-
-    private func handleDisappear() {
-        // Trình xem phóng to / trình duyệt "Mở link lỗi" đang che màn này — màn đọc vẫn sống, không dọn dẹp.
-        if zoomTarget != nil || openingErrorLink != nil || bookDetailUrl != nil || bookInfoCoversReader { return }
-        ScreenIdleTimerLock.release(ObjectIdentifier(viewModel))
-        titleTranslationTask?.cancel()
-        viewModel.shutdown()
     }
 }

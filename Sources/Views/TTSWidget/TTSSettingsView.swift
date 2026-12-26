@@ -138,12 +138,9 @@ struct TTSSettingsView: View {
                 ttsManager.extensionConfigJson = "{}"
             }
         }
-        .sheet(item: $selectedExtForConfig, onDismiss: { MinimizedSourceCheckCoordinator.shared.screenDidClose(.script, screenId: nil) }) { ext in
-            Group {
-                ExtensionConfigView(ext: ext)
-            }
-            .appGlassSheet()
-        }
+        .extensionConfigSheet(item: $selectedExtForConfig, onDismiss: {
+            MinimizedSourceCheckCoordinator.shared.screenDidClose(.script, screenId: nil)
+        })
         .vieNeuVoicePickerSheet(isPresented: $showingVieNeuVoicePicker)
         .onChange(of: showingVieNeuVoicePicker) { _, presented in
             if !presented { vieNeuHybridRefreshToken += 1 }
@@ -163,12 +160,9 @@ struct TTSSettingsView: View {
             }
             .appGlassSheet()
         }
-        .sheet(isPresented: $showingReplacementManagerSheet) {
-            Group {
-                NavigationStack { TTSReplacementManagerView(isPresentedAsSheet: true) }
-                    .presentationDragIndicator(.visible)
-            }
-            .appGlassSheet()
+        // Màn này còn mở tiếp sheet Thêm / Sửa quy tắc ⇒ trình bày bằng UIKit (`GlassLargePremeasuredSheet`).
+        .glassLargePremeasuredSheet(isPresented: $showingReplacementManagerSheet, key: "Thay thế ký tự TTS") {
+            NavigationStack { TTSReplacementManagerView(isPresentedAsSheet: true) }
         }
     }
 }

@@ -26,6 +26,8 @@ struct ComicDefinitionSheet: View {
         let convertsTraditional: Bool
         /// Vùng chọn UTF-16 trên `sentence` lúc mở; `nil` / không hợp lệ ⇒ chọn cả câu.
         var initialSelection: NSRange? = nil
+        /// Cờ màn con, sống theo lần mở (ngoài cây view của panel).
+        let routes = ComicDefinitionRoutes()
     }
 
     let request: Request
@@ -46,13 +48,9 @@ struct ComicDefinitionSheet: View {
     @State var dictionaryMatches: [DictionaryMatchInfo] = []
     /// "VP" (VietPhrase) hoặc "HV" (Hán-Việt) — như Reader, không nhớ giữa các lần mở.
     @State var translationMode = "VP"
-    @State var showingManageDefinitionsSheet = false
     @State var ruleTraces: [QuickTranslationRuleTrace] = []
     @State var focusedRuleTraceID: String?
     @State var definitionSession = ReaderDefinitionSession()
-    @State var ruleEditorMode: QuickTranslationRuleEditorSheet.Mode?
-    @State var showingSearchEnginesConfigSheet = false
-    @State var lookupRoute: ReaderLookupRoute?
     @State private var hasStarted = false
 
     /// Cùng màu nền với ba panel bôi đen của Reader (`ReaderView+SelectionSheets.selectionSheetBackground`).
@@ -60,6 +58,7 @@ struct ComicDefinitionSheet: View {
 
     var sentence: String { request.sentence }
     var bookId: String { request.bookId }
+    var routes: ComicDefinitionRoutes { request.routes }
 
     init(request: Request) {
         self.request = request
@@ -76,13 +75,14 @@ struct ComicDefinitionSheet: View {
     }
 
     var body: some View {
-        overlay
+        @Bindable var routes = request.routes
+        return overlay
             .padding([.horizontal, .bottom])
             .fittedSheet("Panel Dịch truyện tranh", followsContent: true, measuring: .content)
             .selectionSheetChrome(Self.background)
             .preferredColorScheme(.dark)
             // Presentation con gắn **trong** sheet này (một view đang trình bày sheet thì không trình bày thêm được).
-            .sheet(item: $ruleEditorMode) { mode in
+            .sheet(item: $routes.ruleEditorMode) { mode in
                 Group {
                     QuickTranslationRuleEditorSheet(
                         mode: mode,
@@ -94,14 +94,14 @@ struct ComicDefinitionSheet: View {
                 }
                 .appGlassSheet()
             }
-            .sheet(isPresented: $showingSearchEnginesConfigSheet, onDismiss: { searchEngines = SearchEngine.loadEngines() }) {
+            .sheet(isPresented: $routes.showsSearchEngines, onDismiss: { searchEngines = SearchEngine.loadEngines() }) {
                 Group {
-                    NavigationStack { SearchEnginesConfigView(isPresentedAsSheet: true) }
+                    NavigationStack { SearchEnginesConfigView(isPresentedAsSheet: true, editor: routes.searchEngineEditor) }
                         .presentationDragIndicator(.visible)
                 }
                 .appGlassSheet()
             }
-            .fullScreenCover(item: $lookupRoute) { route in
+            .fullScreenCover(item: $routes.lookup) { route in
                 BypassWebView(urlString: route.urlString)
             }
             .onAppear(perform: start)
@@ -137,7 +137,7 @@ struct ComicDefinitionSheet: View {
             bookId: bookId,
             dictionaryMatches: $dictionaryMatches,
             translationMode: $translationMode,
-            showingManageDefinitionsSheet: $showingManageDefinitionsSheet,
+            showingManageDefinitionsSheet: Bindable(routes).showsManageDefinitions,
             onExpandSelectionLeft: expandSelectionLeft,
             onShrinkSelectionLeft: shrinkSelectionLeft,
             onShrinkSelectionRight: shrinkSelectionRight,
@@ -146,7 +146,7 @@ struct ComicDefinitionSheet: View {
             onFormatMeaning: { ReaderSelectionCoordinator.shared.formatMeaning($0, style: $1) },
             onSaveDefinition: saveDefinition,
             onPerformQuickLookup: { performQuickLookup(using: $0) },
-            onOpenSearchEngineConfig: { showingSearchEnginesConfigSheet = true },
+            onOpenSearchEngineConfig: { routes.showsSearchEngines = true },
             onGetDictionaryMatches: { _ in dictionaryMatches },
             onGetHanViet: { ReaderSelectionCoordinator.shared.getHanViet(for: $0) },
             onApplyTranslation: { loadDefinitionData() },
@@ -159,7 +159,7 @@ struct ComicDefinitionSheet: View {
             isSaving: definitionSession.saving,
             onRuleAction: { trace, action in handleRuleAction(trace, action) },
             onAddRule: {
-                ruleEditorMode = .add(
+                routes.ruleEditorMode = .add(
                     prefilledPattern: selectedOriginalText(),
                     prefilledReplacement: customMeaning.trimmingCharacters(in: .whitespacesAndNewlines)
                 )

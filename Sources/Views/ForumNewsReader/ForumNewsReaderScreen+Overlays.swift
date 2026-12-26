@@ -35,6 +35,7 @@ extension ForumNewsReaderScreen {
                     packageId: request.packageId,
                     sourceName: request.sourceName,
                     showsChapterTitleOptions: false,
+                    ruleSheet: $settingsRuleSheet,
                     onShowChapterTitleChanged: { _ in },
                     onRemoveDuplicatedTitleChanged: { _ in }
                 )

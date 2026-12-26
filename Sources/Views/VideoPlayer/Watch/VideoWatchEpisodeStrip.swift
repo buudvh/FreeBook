@@ -12,19 +12,13 @@ struct VideoWatchEpisodeStrip: View {
     let currentIndex: Int
     /// Phim của màn xem — dấu đã tải đọc theo id này, không theo phim đang chạy trong phiên.
     let bookId: String
-    /// Tiện ích của phim của màn xem — sheet "Tất cả tập" nhớ kiểu Lưới / Danh sách theo id này.
-    let packageId: String
     /// Phim của màn xem — dựng mục playlist cho tập được nhấn giữ; `nil` ⇒ không có mục "Thêm vào playlist".
     let playlistAlbum: PlaylistAlbumInfo?
-    /// Model của màn xem — sheet "Tất cả tập" dùng để mở "Tập đã tải" / tải nhiều tập (1.3.1366).
-    let watchModel: VideoWatchModel?
+    /// Sheet "Tất cả tập" và "Thêm vào playlist" trình bày ở gốc màn xem.
+    let routes: VideoWatchRoutes
     let onSelect: (VideoPlaybackSession.Episode) -> Void
 
     @State private var selectedGroup = 0
-    @State private var showingAll = false
-    /// Sheet con của sheet "Tất cả tập" ("Tập đã tải" 1.3.1370, sheet tải 1.3.1374) — giữ ngoài cây của sheet đó.
-    @State private var episodeChildSheet: VideoWatchEpisodeSheet.ChildSheet? = nil
-    @State private var playlistRequest: PlaylistAddRequest? = nil
 
     private static let cellSize = CGSize(width: 58, height: 46)
 
@@ -49,26 +43,6 @@ struct VideoWatchEpisodeStrip: View {
         .onAppear(perform: syncGroupToCurrent)
         .onChange(of: currentIndex) { _, _ in syncGroupToCurrent() }
         .onChange(of: episodes) { _, _ in syncGroupToCurrent() }
-        .sheet(isPresented: $showingAll, onDismiss: { episodeChildSheet = nil }) {
-            Group {
-                VideoWatchEpisodeSheet(
-                    episodes: episodes,
-                    currentIndex: currentIndex,
-                    bookId: bookId,
-                    packageId: packageId,
-                    playlistAlbum: playlistAlbum,
-                    watchModel: watchModel,
-                    onSelect: { episode in
-                        showingAll = false
-                        onSelect(episode)
-                    },
-                    onOpenChildSheet: { episodeChildSheet = $0 }
-                )
-            }
-            .appGlassSheet()
-            .videoEpisodeChildSheet(item: $episodeChildSheet)
-        }
-        .glassPremeasuredSheet(item: $playlistRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
     }
 
     private var header: some View {
@@ -78,7 +52,7 @@ struct VideoWatchEpisodeStrip: View {
                 .foregroundStyle(.white)
             Spacer()
             Button {
-                showingAll = true
+                routes.open(.allEpisodes)
             } label: {
                 HStack(spacing: 4) {
                     Text("Tất cả")
@@ -168,7 +142,7 @@ struct VideoWatchEpisodeStrip: View {
             cell(episode, number: number)
                 .contextMenu {
                     Button {
-                        playlistRequest = PlaylistItemMapper.addRequest(episode: episode, album: album)
+                        routes.playlistRequest = PlaylistItemMapper.addRequest(episode: episode, album: album)
                     } label: {
                         Label("Thêm vào playlist", systemImage: "text.badge.plus")
                     }

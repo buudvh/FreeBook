@@ -129,6 +129,7 @@ struct ReaderView: View {
     @State var selectedDisplayedOffset = 0
     @State internal var searchEngines: [SearchEngine] = []
     @State internal var showingSearchEnginesConfigSheet = false
+    @State internal var searchEngineEditor = SearchEngineEditorState()
     @State var translationMode: String = "VP" // Dịch dạng: "VP" (Vietphrase) hoặc "HV" (Hán Việt)
     @State var translationTokens: [TranslationWordToken] = []
     /// Đoạn văn mà `translationTokens` đang mô tả — xem `updateEditorFromSelection()`.
@@ -143,8 +144,8 @@ struct ReaderView: View {
     @State internal var showingFloatingMenu = false
     @State private var selectionMinY: CGFloat? = nil
     @State private var selectionMaxY: CGFloat? = nil
-    @State private var showingAddNghiTTSPhonemeSheet = false
-    @State private var showingAddTTSReplacementSheet = false
+    @State internal var showingAddNghiTTSPhonemeSheet = false
+    @State internal var showingAddTTSReplacementSheet = false
     @State private var pendingTTSReplacementPattern = ""
     @State var selectedDisplayedText = ""
     @State var clearSelectionTrigger: UUID? = nil
@@ -167,6 +168,7 @@ struct ReaderView: View {
     @AppStorage("readerFontFamily") internal var fontFamily: ReaderFontFamily = .georgia // Phông chữ đọc sách
     @AppStorage("hasOpenedReader") internal var hasOpenedReader = false
     @State internal var showingSettings = false // Hiện bảng cài đặt font chữ, màu nền
+    @State private var settingsRuleSheet: ReaderBookRuleSheet? // sheet con của bảng cài đặt, giữ ngoài sheet đó
     @State internal var showingJunkDeleteSheet = false
     @State internal var junkPatternInput = ""
 
@@ -216,7 +218,7 @@ struct ReaderView: View {
     @State internal var skeletonHandshakeIndex: Int? = nil
     @State internal var isAutoScrollDisabled = false
     @State internal var isSceneActive: Bool = true
-    @State internal var pendingTTSSyncChapterIndex: Int? = nil // Chương TTS sang lúc scene không active
+    @State internal var pendingTTSSyncChapterIndex: Int? = nil // Chương TTS sang lúc scene không active / Reader bị che
     @State internal var ttsAutoScrollGeneration: Int = 0
     @State internal var viewModel: ReaderViewModel? = nil
     @State private var updateProgressWorkItem: DispatchWorkItem? = nil
@@ -420,6 +422,7 @@ struct ReaderView: View {
                 removeDuplicatedTitle: $removeDuplicatedTitle,
                 packageId: localBook?.extensionPackageId ?? "",
                 sourceName: localBook?.sourceName ?? bookSourceName ?? "",
+                ruleSheet: $settingsRuleSheet,
                 onShowChapterTitleChanged: applyShowChapterTitle,
                 onRemoveDuplicatedTitleChanged: applyRemoveDuplicatedTitle
             ) // chiều cao sheet: `.fittedSheet` trong `ReaderSettingsView` (1.3.1209)
@@ -841,8 +844,8 @@ struct ReaderView: View {
                   let nextIdx = userInfo["chapterIndex"] as? Int else { return }
 
             guard !isAutoScrollDisabled, bid == bookId else { return }
-            // Nền/khoá màn hình: chỉ nhớ chương mới nhất, dựng khi scene active lại (tránh dịch + dựng chương ở nền).
-            guard isSceneActive else { pendingTTSSyncChapterIndex = nextIdx; return }
+            // Nền/khoá màn hình, sheet đang che: chỉ nhớ chương mới nhất, dựng khi Reader hiện lại (tránh dịch + dựng chương ở nền).
+            guard isSceneActive, !isReaderCovered else { pendingTTSSyncChapterIndex = nextIdx; return }
             if nextIdx != chapterIndex {
                 requestChapter(
                     at: nextIdx,
@@ -1566,7 +1569,7 @@ struct ReaderView: View {
 
     private var isAnySelectionOrOverlayActive: Bool {
         showingFloatingMenu || showingDefinitionSheet || showingAddNghiTTSPhonemeSheet || showingJunkDeleteSheet || showingAddTTSReplacementSheet
-            || ruleEditorMode != nil || showingManageDefinitionsSheet
+            || ruleEditorMode != nil || showingManageDefinitionsSheet || isReaderHiddenByCover
     }
 
     func checkAndReleaseDeferredTranslationRefresh() {

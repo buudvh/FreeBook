@@ -14,6 +14,8 @@ import SwiftData
 /// `onImport` có mặc định `nil` nên Quản lý tiện ích và màn TTS vẫn gọi `ExtensionConfigView(ext:)` như cũ.
 struct ExtensionConfigView: View {
     @Environment(\.dismiss) internal var dismiss
+    /// Sheet đo trước (mọi chỗ mở từ 1.3.1452) ⇒ đóng qua nơi trình bày để `onDismiss` chạy sau khi đóng hẳn.
+    @Environment(\.premeasuredSheetActions) internal var sheetActions
     /// Container cho màn xem phim: "Import" phim từ trình duyệt của nguồn video mở màn xem thay cho Chi tiết.
     @Environment(\.modelContext) internal var modelContext
 
@@ -60,15 +62,16 @@ struct ExtensionConfigView: View {
             supportLinkPresentation(on: sourceCheckPresentation(on: browserPresentation(on: uninstallDialogs(on: screenContent))))
                 .pageTitle("Cấu hình tiện ích")
                 .presentationDragIndicator(.visible)
-                .sheet(isPresented: $showingScriptEditor) {
-                    Group {
-                        ExtensionScriptEditorView(ext: current)
-                    }
-                    .appGlassSheet()
-                }
                 .onChange(of: userValues) { oldValues, newValues in
                     handleConfigChange(from: oldValues, to: newValues)
                 }
+        }
+        // Ngoài `NavigationStack`: đẩy / đóng trang con không dựng lại chỗ gắn ⇒ trình sửa script không tự đóng.
+        .sheet(isPresented: $showingScriptEditor) {
+            Group {
+                ExtensionScriptEditorView(ext: current)
+            }
+            .appGlassSheet()
         }
         // Gắn ở `NavigationStack` (không phải nội dung bên trong): đẩy màn plugin.json / Chi tiết truyện làm
         // nội dung gốc nhận `onAppear`/`onDisappear` mỗi lần, còn stack chỉ nhận khi sheet thật sự mở/đóng.
@@ -101,7 +104,7 @@ struct ExtensionConfigView: View {
         VStack(spacing: 16) {
             Text("Lỗi đọc cấu hình")
                 .font(.headline)
-            Button(action: { dismiss() }) {
+            Button(action: { sheetActions.close(fallback: dismiss) }) {
                 Text("Đóng")
                     .font(.subheadline.weight(.medium))
                     .foregroundColor(.white)

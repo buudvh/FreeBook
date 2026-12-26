@@ -30,7 +30,11 @@ struct ComicZoomScreen: View {
                 image: target.image,
                 request: target.request,
                 translation: translation,
-                onOpenDefinition: { definitionRequest = makeDefinitionRequest($0) },
+                onOpenDefinition: {
+                    // Đang lấy ảnh gốc cho "Chia sẻ" ⇒ sheet chia sẻ sắp mở, không mở chồng Dịch.
+                    guard !isWorking else { return }
+                    definitionRequest = makeDefinitionRequest($0)
+                },
                 onClose: onClose
             )
             .ignoresSafeArea()

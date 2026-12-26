@@ -80,6 +80,7 @@ struct DictEntryEditSheet: View {
     @State var searchEngines: [SearchEngine] = []
     @State var lookupRoute: ReaderLookupRoute? = nil
     @State var showingSearchEngineConfig = false
+    @State private var searchEngineEditor = SearchEngineEditorState()
     @State var showingManageDefinitions = false
     @State var manageWord = ""
     /// Từ gốc mà vùng chọn và token đang bám — đổi khi `displayKey` thật sự đổi (không tính khoảng trắng hai đầu).
@@ -151,7 +152,7 @@ struct DictEntryEditSheet: View {
             .sheet(isPresented: $showingManageDefinitions) { manageDefinitionsSheet.appGlassSheet() }
             .sheet(isPresented: $showingSearchEngineConfig, onDismiss: { searchEngines = SearchEngine.loadEngines() }) {
                 Group {
-                    NavigationStack { SearchEnginesConfigView(isPresentedAsSheet: true) }
+                    NavigationStack { SearchEnginesConfigView(isPresentedAsSheet: true, editor: searchEngineEditor) }
                         .presentationDragIndicator(.visible)
                 }
                 .appGlassSheet()

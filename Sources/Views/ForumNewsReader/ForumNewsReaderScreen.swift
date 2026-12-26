@@ -35,6 +35,7 @@ struct ForumNewsReaderScreen: View {
     @State var showsChrome = true
     @State var showingMenu = false
     @State var showingSettings = false
+    @State var settingsRuleSheet: ReaderBookRuleSheet?
     @State var showingDictionary = false
     @State var showingPageList = false
     @State var isTranslationEnabled = false

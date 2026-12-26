@@ -22,6 +22,8 @@ final class BrowserContextActions: ObservableObject {
     static let maxTranslateLength = 6_000
 
     @Published var sheet: Sheet?
+    /// Sheet Tra từ điển mở từ nút của sheet Dịch QT — giữ ở đây (ngoài sheet đó) kẻo sheet Dịch QT bị dựng lại là nó tự đóng.
+    @Published var translateLookup: BrowserLookupRequest?
 
     func presentTranslate(source: String) {
         let trimmed = source.trimmingCharacters(in: .whitespacesAndNewlines)

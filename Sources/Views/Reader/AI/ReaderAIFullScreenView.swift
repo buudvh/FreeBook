@@ -256,17 +256,10 @@ public struct ReaderAIFullScreenView: View {
                 SideDrawerActionRow("Công cụ AI", systemImage: "wrench.and.screwdriver", detail: activeToolLabel) { showingTools = true }
                 SideDrawerActionRow("Cài đặt AI", systemImage: "gearshape") { showingSettings = true }
             }
-            .sheet(isPresented: $showingSettings) {
-                Group {
-                    NavigationStack {
-                        AISettingsView(isPresentedAsSheet: true)
-                    }
-                    .presentationDragIndicator(.visible)
-                    .onDisappear {
-                        reloadSettings()
-                    }
-                }
-                .appGlassSheet()
+            // Ba sheet còn mở tiếp sheet khác (Cài đặt AI, Công cụ AI, duyệt tên) trình bày bằng UIKit, xem `GlassLargePremeasuredSheet`.
+            .glassLargePremeasuredSheet(isPresented: $showingSettings, key: "Cài đặt AI", onDismiss: reloadSettings) {
+                NavigationStack { AISettingsView(isPresentedAsSheet: true) }
+                    .extensionConfigSheetHost()
             }
             .modifier(ReaderAIToolPresentation(
                 showingTools: $showingTools, openedWebLink: $openedWebLink,
@@ -298,23 +291,20 @@ public struct ReaderAIFullScreenView: View {
                 }
                 .appGlassSheet()
             }
-            .sheet(item: $nameReviewTarget) { target in
-                Group {
-                    ReaderAINameReviewSheet(
-                        content: target.content,
-                        bookId: bookId,
-                        struckKeys: Set(target.struckKeys),
-                        onSave: { itemsToSave, isName, mode in
-                            saveNamesToDictionary(itemsToSave, isName: isName, mode: mode)
-                        },
-                        onStrikeName: { key, struck in
-                            setNameStruck(key: key, struck: struck, inMessage: target.messageId)
-                        },
-                        onEditName: { edit in applyNameEdit(edit, toMessage: target.messageId) },
-                        exportBookTitle: bookTitle
-                    )
-                }
-                .appGlassSheet()
+            .glassLargePremeasuredSheet(item: $nameReviewTarget, key: "Duyệt tên AI") { target in
+                ReaderAINameReviewSheet(
+                    content: target.content,
+                    bookId: bookId,
+                    struckKeys: Set(target.struckKeys),
+                    onSave: { itemsToSave, isName, mode in
+                        saveNamesToDictionary(itemsToSave, isName: isName, mode: mode)
+                    },
+                    onStrikeName: { key, struck in
+                        setNameStruck(key: key, struck: struck, inMessage: target.messageId)
+                    },
+                    onEditName: { edit in applyNameEdit(edit, toMessage: target.messageId) },
+                    exportBookTitle: bookTitle
+                )
             }
             .sheet(isPresented: $showingBatchPromptSheet) {
                 Group {

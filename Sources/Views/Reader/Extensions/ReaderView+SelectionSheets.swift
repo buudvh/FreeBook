@@ -25,7 +25,7 @@ extension ReaderView {
     /// Gắn các sheet chọn chữ và popup "Chi tiết sách" lên tầng trình bày của `ReaderView` (gọi từ `readerSheetLayer`). Mỗi sheet một
     /// property riêng để trình biên dịch suy luận kiểu từng phần, không vượt ngân sách type-check.
     func withSelectionSheets<Base: View>(_ base: Base) -> some View {
-        base
+        withCoveredTTSCatchUp(base)
             .sheet(isPresented: $showingDefinitionSheet) {
                 definitionSheetContent
             }
@@ -62,7 +62,7 @@ extension ReaderView {
             }
             .sheet(isPresented: $showingSearchEnginesConfigSheet, onDismiss: { searchEngines = SearchEngine.loadEngines() }) {
                 Group {
-                    NavigationStack { SearchEnginesConfigView(isPresentedAsSheet: true) }
+                    NavigationStack { SearchEnginesConfigView(isPresentedAsSheet: true, editor: searchEngineEditor) }
                         .presentationDragIndicator(.visible)
                 }
                 .appGlassSheet()

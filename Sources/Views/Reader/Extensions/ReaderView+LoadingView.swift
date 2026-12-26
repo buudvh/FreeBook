@@ -21,6 +21,7 @@ extension ReaderView {
     /// Phát lại đúng việc handler cũ đã làm ở nền (kể cả khi TTS đã dừng, để tiến độ không lùi);
     /// chỉ bỏ khi TTS đã chuyển sang sách khác hoặc đang có điều hướng tới chính chương đó.
     internal func applyPendingTTSSyncChapterIfNeeded() {
+        guard !isReaderCovered else { return } // giữ lại tới khi màn che đóng (`+CoveredTTSSync`)
         guard let pending = pendingTTSSyncChapterIndex else { return }
         pendingTTSSyncChapterIndex = nil
         let snapshot = ttsState.snapshot
@@ -40,9 +41,9 @@ extension ReaderView {
 
     internal func requestTTSScrollIfNeeded(chapterIndex: Int, paragraphIndex: Int) {
         guard isSceneActive else { return }
-        // Màn AI đang che: ghi `scrollTarget` làm Reader vẽ lại, SwiftUI dựng lại các sheet lồng trong màn AI ⇒ chúng tự đóng
-        // (1.3.1445). Đóng màn AI thì cuộn bù (`handleAIScreenDismissed`).
-        guard !showingAIFullScreen else { return }
+        // Sheet / màn đang che: ghi `scrollTarget` làm Reader vẽ lại, SwiftUI dựng lại sheet đang mở ⇒ sheet lồng trong đó tự
+        // đóng (1.3.1445). Đóng thì cuộn bù (`+CoveredTTSSync`).
+        guard !isReaderCovered else { return }
         guard !isRestoringReaderPosition else { return }
         let isInsideSafeViewport = paragraphTracker.isParagraphInsideSafeViewport(
             bookId: bookId,

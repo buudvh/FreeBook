@@ -10,16 +10,11 @@ struct ReaderAIToolPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $showingTools) {
-                Group {
-                    NavigationStack { AIExtensionToolsView(isPresentedAsSheet: true, chatProfileId: profileId, chatModel: model) }
-                        .presentationDragIndicator(.visible)
-                }
-                .appGlassSheet()
+            .glassLargePremeasuredSheet(isPresented: $showingTools, key: "Công cụ AI") {
+                NavigationStack { AIExtensionToolsView(isPresentedAsSheet: true, chatProfileId: profileId, chatModel: model) }
+                    .extensionConfigSheetHost()
             }
             .fullScreenCover(item: $openedWebLink) { browser($0) }
-            // Sau mọi `.sheet` ở trên và của màn AI ⇒ Công cụ AI và Cài đặt AI đều nhận được chỗ mở này.
-            .extensionConfigSheetHost()
     }
 
     /// Màn AI mở từ hub trình bày bằng UIKit, không thừa hưởng `modelContainer`.

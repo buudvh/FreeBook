@@ -37,6 +37,7 @@ extension AISettingsView {
             }
         }.glassSheetRows() }
         .backPageTitle("Sửa profile")
+        .aiModelPickerHost()
     }
 
     /// Gemini Web, Chế độ AI của Google, ChatGPT Web: đăng nhập web thay cho URL + key.

@@ -3,7 +3,7 @@ import SwiftUI
 /// Lối **rời màn xem** (`VideoWatchExit`) mà phần dưới khung phim yêu cầu, và lời xin **thu vào hub** của
 /// `VideoLeaveToHubCoordinator` (tắt NSFW lúc phát phim NSFW, rời app) — tách khỏi `VideoPlayerScreen.swift` để file gốc dưới giới
 /// hạn dòng. Việc tiếp theo (chuyển tab, mở trang) luôn chạy **sau khi** màn đã đóng (`leave(then:)` → `pendingExitAction`
-/// ở `onDisappear`).
+/// ở `onDisappear`, `+Cover`).
 extension VideoPlayerScreen {
     /// - Home: thu nhỏ phim **theo cài đặt "Vuốt xuống trình phát"** (cửa sổ nhỏ hoặc hub — `minimizeByPolicy`, 1.3.775;
     ///   phim NSFW cũng phát tiếp, tắt tiếng theo cài đặt) rồi, khi màn đã đóng, về trang gốc tab Khám phá.
@@ -97,8 +97,7 @@ extension VideoPlayerScreen {
     }
 
     /// Chỉ màn **đang sở hữu phiên** và chưa rời mới thu (màn hiện bìa không gắn phiên — phim chạy nền không thuộc nó).
-    /// Trình duyệt "Mở link lỗi" / "Trình duyệt" đang che màn ⇒ bỏ qua: đóng màn lúc đó kéo theo đóng trình duyệt, mà
-    /// `onDisappear` vẫn tưởng bị che nên không gỡ màn khỏi phiên (hub mất dòng Video).
+    /// Trình duyệt "Mở link lỗi" / "Trình duyệt" / Từ điển truyện đang che màn ⇒ bỏ qua: đóng màn lúc đó kéo theo đóng màn che.
     /// - Tắt NSFW ⇒ y như nút ⌄ (dọc thì khung phim bay vào hub, ngang / toàn màn thì đóng), không nhận `then`.
     /// - Rời app ⇒ đóng **không hiệu ứng** (ở nền, completion của animation có thể không bao giờ chạy; hiệu ứng bay đang
     ///   dở cũng bị vượt — completion của nó gọi `leave` lần nữa là no-op), nhận `then` (về Khám phá sau khi màn đã đóng);
@@ -107,8 +106,8 @@ extension VideoPlayerScreen {
     ///   dừng — `leave` chỉ dừng khi được yêu cầu), phim của màn thu nhỏ theo cài đặt vuốt xuống, nhận `then` (về gốc tab).
     private func collapseToHub(for reason: VideoLeaveToHubCoordinator.Reason, then: (() -> Void)?) -> Bool {
         guard !isLeaving else { return false }
-        guard controller.openingErrorLink == nil, openingDetailErrorLink == nil, openingDetailPage == nil else {
-            AppLogger.shared.log("⚠️ [VideoPlayer] Xin thu vào hub (\(reason.logLabel)) lúc trình duyệt đang che màn ⇒ bỏ qua")
+        guard !isCoveredByOwnCover else {
+            AppLogger.shared.log("⚠️ [VideoPlayer] Xin thu vào hub (\(reason.logLabel)) lúc trình duyệt / từ điển đang che màn ⇒ bỏ qua")
             return false
         }
         switch reason {

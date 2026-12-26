@@ -9,8 +9,10 @@ struct BrowserTranslateSheet: View {
     /// đã chuyển và sheet chỉ còn bước dịch.
     let source: String
 
+    /// Sheet Tra từ điển lồng — nơi mở giữ cờ (`BrowserContextActions.translateLookup`).
+    @Binding var lookupRequest: BrowserLookupRequest?
+
     @State private var translated: String?
-    @State private var lookupRequest: BrowserLookupRequest?
 
     var body: some View {
         NavigationStack {

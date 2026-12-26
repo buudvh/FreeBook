@@ -11,8 +11,8 @@ import SwiftUI
 ///
 /// Bản tải (1.3.1366, anh Bửu duyệt mockup "Tập đã tải" — khuôn mục lục Reader): có `watchModel` và phim không nhập từ file
 /// ⇒ nút 📁 ở đầu sheet (cạnh nút đổi kiểu) mở màn "Tập đã tải" (`DownloadedChaptersView`, nền đen) và nút "Tải xuống N tập"
-/// ở đáy (`VideoEpisodeDownloadBar`) mở sheet tải nhiều tập như viên "Tải" của màn xem. Cả hai do dải tập
-/// (`VideoWatchEpisodeStrip`) giữ cờ + trình bày (`ChildSheet`, `videoEpisodeChildSheet` — "Tập đã tải" 1.3.1370, sheet tải
+/// ở đáy (`VideoEpisodeDownloadBar`) mở sheet tải nhiều tập như viên "Tải" của màn xem. Cả hai do màn xem
+/// (`VideoWatchRoutes`) giữ cờ + trình bày (`ChildSheet`, `videoEpisodeChildSheet` — "Tập đã tải" 1.3.1370, sheet tải
 /// 1.3.1374; cùng lỗi "mở lên rồi tự đóng" của mục lục truyện tranh 1.3.1369 / 1.3.1374 khi cờ nằm trong sheet này).
 struct VideoWatchEpisodeSheet: View {
     let episodes: [VideoPlaybackSession.Episode]
@@ -32,6 +32,8 @@ struct VideoWatchEpisodeSheet: View {
     @State private var layout: VideoEpisodeLayoutMode
     @State private var playlistRequest: PlaylistAddRequest? = nil
     @State private var isPreparingDownload = false
+    /// Lượt tạo `Book` cho sheet tải — đóng sheet này thì huỷ, không mở sheet tải khi không còn ai chờ.
+    @State private var downloadTask: Task<Void, Never>? = nil
 
     init(
         episodes: [VideoPlaybackSession.Episode],
@@ -78,6 +80,7 @@ struct VideoWatchEpisodeSheet: View {
             }
         }
         .onAppear { VideoOfflineLibrary.shared.refresh(bookId: bookId) }
+        .onDisappear { downloadTask?.cancel() }
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
         // Cao vừa nội dung (1.3.1209, anh Bửu: "sửa luôn tất cả sheet … lần sau mở thẳng theo chiều cao"; trước mở nửa
@@ -102,9 +105,11 @@ struct VideoWatchEpisodeSheet: View {
     private func openDownload() {
         guard let watchModel, !isPreparingDownload else { return }
         isPreparingDownload = true
-        Task {
+        downloadTask = Task {
             defer { isPreparingDownload = false }
-            if let book = await watchModel.bookForDownload() {
+            let book = await watchModel.bookForDownload()
+            guard !Task.isCancelled else { return }
+            if let book {
                 onOpenChildSheet(.download(book))
             } else {
                 ToastManager.shared.show(message: "Chưa tải xong danh sách tập, thử lại sau giây lát.", type: .error)
@@ -250,7 +255,7 @@ struct VideoWatchEpisodeSheet: View {
 
 extension VideoWatchEpisodeSheet {
 
-    /// Sheet con mở từ sheet "Tất cả tập" — dải tập giữ cờ (`VideoWatchEpisodeStrip`), trình bày qua
+    /// Sheet con mở từ sheet "Tất cả tập" — màn xem giữ cờ (`VideoWatchRoutes`), trình bày qua
     /// `videoEpisodeChildSheet`.
     enum ChildSheet: Identifiable {
         /// Nút 📁 "Tập đã tải" (1.3.1370).
@@ -270,7 +275,7 @@ extension VideoWatchEpisodeSheet {
 extension View {
 
     /// Sheet con phủ lên sheet "Tất cả tập" (sheet đó đứng yên): màn "Tập đã tải" nền đen, hoặc sheet tải nhiều tập
-    /// (`TaskOptionsSheet`, nền kính). Gắn ở **gốc nội dung** sheet "Tất cả tập", cờ giữ ở `VideoWatchEpisodeStrip` (ngoài
+    /// (`TaskOptionsSheet`, nền kính). Gắn ở **gốc nội dung** sheet "Tất cả tập", cờ giữ ở `VideoWatchRoutes` (ngoài
     /// cây của sheet đó) — 1.3.1370, anh Bửu: "Sửa luôn phim đi" sau lỗi "mở lên rồi tự đóng" của mục lục truyện tranh
     /// (1.3.1369); 1.3.1374 thêm sheet tải (anh Bửu: "sheet tải của truyện tranh cũng bị lỗi tự đóng khi mở từ mục lục" —
     /// sheet "Tất cả tập" cùng khuôn: cờ trong sheet tự ép `.preferredColorScheme(.dark)`). Sheet con mới thêm case vào

@@ -29,16 +29,6 @@ struct ExtensionConfigSheetHost: ViewModifier {
                 onClose = nil
             }
     }
-
-    /// Sheet UIKit không thừa hưởng environment ⇒ tự gắn `modelContainer`.
-    @ViewBuilder
-    fileprivate static func screen(_ ext: Extension) -> some View {
-        if let container = DownloadManager.shared.container {
-            ExtensionConfigView(ext: ext).modelContainer(container)
-        } else {
-            ExtensionConfigView(ext: ext)
-        }
-    }
 }
 
 extension EnvironmentValues {
@@ -55,15 +45,14 @@ extension View {
         modifier(ExtensionConfigSheetHost())
     }
 
-    /// `Form` không có chiều cao tự nhiên ⇒ mở thẳng trang lớn, không đo.
-    func extensionConfigSheet(item: Binding<Extension?>, onDismiss: @escaping () -> Void) -> some View {
-        premeasuredSheet(
-            item: item,
-            key: { _ in "Cấu hình tiện ích" },
-            startsLarge: true,
-            onDismiss: onDismiss,
-            background: { DrawerGlassSheetBackground() },
-            content: { ExtensionConfigSheetHost.screen($0).modifier(GlassPremeasuredSheetChrome()) }
-        )
+    /// Màn Cấu hình tiện ích, sheet trang lớn. `onImport`: xem `ExtensionConfigView.onImport`.
+    func extensionConfigSheet(
+        item: Binding<Extension?>,
+        onDismiss: @escaping () -> Void,
+        onImport: ((_ detailUrl: String, _ extensionPackageId: String, _ sourceName: String) -> Void)? = nil
+    ) -> some View {
+        glassLargePremeasuredSheet(item: item, key: "Cấu hình tiện ích", onDismiss: onDismiss) { ext in
+            ExtensionConfigView(ext: ext, onImport: onImport)
+        }
     }
 }

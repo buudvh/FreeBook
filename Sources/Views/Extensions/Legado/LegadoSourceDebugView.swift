@@ -21,6 +21,8 @@ struct LegadoSourceDebugView: View {
     @State private var runTask: Task<Void, Never>?
     @State private var message: String?
     @State private var loadedCheckKeyWord: String?
+    /// Bước đang xem HTML trang (chụp lúc bấm).
+    @State private var bodyStep: LegadoDebugStep?
     @FocusState private var inputFocused: Bool
 
     private var isRunning: Bool { runTask != nil }
@@ -47,7 +49,7 @@ struct LegadoSourceDebugView: View {
                     LegadoFailureVerdictBanner(verdict: verdict, reason: stopping.verdictReason ?? "")
                 }
                 ForEach(steps) { step in
-                    LegadoSourceDebugStepCard(step: step)
+                    LegadoSourceDebugStepCard(step: step) { bodyStep = step }
                 }
             }
             .padding()
@@ -65,6 +67,9 @@ struct LegadoSourceDebugView: View {
                 .accessibilityLabel("Sao chép báo cáo")
             }
         }
+        .sheet(item: $bodyStep) { step in
+            bodySheet(step).appGlassSheet()
+        }
         .onDisappear {
             runTask?.cancel()
             runTask = nil
@@ -74,6 +79,20 @@ struct LegadoSourceDebugView: View {
             if case .success(let source) = await LegadoSourceCoordinator.shared.loadSource(packageId: packageId) {
                 loadedCheckKeyWord = source.ruleSearch.checkKeyWord
             }
+        }
+    }
+
+    private func bodySheet(_ step: LegadoDebugStep) -> some View {
+        NavigationStack {
+            ScrollView {
+                Text(step.lastBodySnippet)
+                    .font(.caption2.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+            }
+            .pageTitle("HTML trang (4 KB đầu)")
+            .presentationDragIndicator(.visible)
         }
     }
 

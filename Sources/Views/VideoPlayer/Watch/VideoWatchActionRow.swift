@@ -8,7 +8,7 @@ import SwiftUI
 /// - Tải: sheet tải nhiều tập (`TaskOptionsSheet` chế độ video) của **phim này** (`bookForDownload`), không phải phim
 ///   đang chạy trong phiên.
 /// - Đổi nguồn: `SearchView` chế độ đổi nguồn trong sheet; `executeSourceChange` dừng phim của truyện cũ trước khi chạy
-///   `BookSourceChangeCoordinator`. Xong ⇒ đóng sheet rồi đóng màn (`onSourceChanged`). Phim chưa lưu ⇒ chỉ tìm nguồn
+///   `BookSourceChangeCoordinator`. Xong ⇒ đóng sheet rồi đóng màn (`VideoWatchSheetsModifier`). Phim chưa lưu ⇒ chỉ tìm nguồn
 ///   khác cùng loại (bấm kết quả là mở phim đó).
 /// - Chia sẻ: link chi tiết tuyệt đối (`shareURL`); không có link http(s) thì ẩn.
 /// - Trình duyệt (1.3.763): luôn hiện, có lỗi hay không — mở **trang chi tiết của phim** (`detailPageLink`, không phải
@@ -19,16 +19,8 @@ struct VideoWatchActionRow: View {
     let model: VideoWatchModel
     /// Trang đang mở trong trình duyệt — `VideoPlayerScreen` giữ để biết màn bị che (không thu nhỏ phim).
     @Binding var openingDetailPage: SourceErrorLink?
-    let onSourceChanged: () -> Void
-
-    @State private var collectionPickerBookId = ""
-    @State private var showingCollectionPicker = false
-    /// Sheet đo trước (1.3.1196) không thừa hưởng environment ⇒ truyền context cho `@Query` của sheet chọn bộ sưu tập.
-    @Environment(\.modelContext) private var modelContext
-    @State private var downloadBook: Book? = nil
-    @State private var showingChangeSource = false
-    @State private var didChangeSource = false
-    @State private var showingShare = false
+    /// Các sheet của hàng nút trình bày ở gốc màn xem.
+    let routes: VideoWatchRoutes
 
     private var isLocalMedia: Bool { LocalMediaPackage.isLocalMedia(packageId: model.request.packageId) }
     /// Có `Book` (đã từng xem / lưu) hoặc đã đủ mục lục để tạo ⇒ nút Kệ / Tải bấm được.
@@ -46,10 +38,10 @@ struct VideoWatchActionRow: View {
                 )
                 if !isLocalMedia {
                     pill(title: "Tải", systemImage: "arrow.down.circle", isEnabled: canCreateBook && !model.isRunningAction, action: openDownload)
-                    pill(title: "Đổi nguồn", systemImage: "arrow.2.squarepath") { showingChangeSource = true }
+                    pill(title: "Đổi nguồn", systemImage: "arrow.2.squarepath") { routes.open(.changeSource) }
                 }
-                if model.shareURL != nil {
-                    pill(title: "Chia sẻ", systemImage: "square.and.arrow.up") { showingShare = true }
+                if let shareURL = model.shareURL {
+                    pill(title: "Chia sẻ", systemImage: "square.and.arrow.up") { routes.open(.share(shareURL)) }
                 }
                 if let page = model.detailPageLink {
                     pill(title: "Trình duyệt", systemImage: ErrorLinkButton.systemImage) { openingDetailPage = page }
@@ -57,42 +49,6 @@ struct VideoWatchActionRow: View {
                 }
             }
             .padding(.horizontal, 16)
-        }
-        .glassPremeasuredSheet(isPresented: $showingCollectionPicker, key: "Chọn bộ sưu tập") {
-            CollectionPickerSheet(bookId: collectionPickerBookId)
-                .modelContext(modelContext)
-        }
-        .sheet(item: $downloadBook) { book in
-            Group {
-                TaskOptionsSheet(book: book, taskType: .download)
-            }
-            .appGlassSheet()
-        }
-        .sheet(isPresented: $showingChangeSource, onDismiss: finishSourceChangeIfNeeded) {
-            Group {
-                NavigationStack {
-                    SearchView(
-                        activeExtensions: ExtensionLibraryRepository.shared.installed,
-                        selectedExtension: nil,
-                        initialSearchQuery: model.displayTitle,
-                        changeSourceTargetBook: model.fetchBook(),
-                        kindScopePackageId: model.request.packageId,
-                        onSourceChanged: {
-                            didChangeSource = true
-                            showingChangeSource = false
-                        },
-                        isPresentedAsSheet: true
-                    )
-                }
-                .presentationDragIndicator(.visible)
-            }
-            .appGlassSheet()
-        }
-        .sheet(isPresented: $showingShare) {
-            if let url = model.shareURL {
-                ShareSheet(activityItems: [url])
-                    .presentationDetents([.medium, .large])
-            }
         }
     }
 
@@ -103,8 +59,7 @@ struct VideoWatchActionRow: View {
             switch await model.toggleShelf() {
             case .added(let bookId):
                 ToastManager.shared.show(message: "Đã thêm phim vào kệ", type: .success)
-                collectionPickerBookId = bookId
-                showingCollectionPicker = true
+                routes.openCollectionPicker(bookId: bookId)
             case .removed:
                 ToastManager.shared.show(message: "Đã bỏ phim khỏi kệ (vẫn còn trong Lịch sử)", type: .success)
             case .failed(let message):
@@ -116,18 +71,11 @@ struct VideoWatchActionRow: View {
     private func openDownload() {
         Task {
             if let book = await model.bookForDownload() {
-                downloadBook = book
+                routes.open(.download(book))
             } else {
                 ToastManager.shared.show(message: "Chưa tải xong danh sách tập, thử lại sau giây lát.", type: .error)
             }
         }
-    }
-
-    /// Sheet đổi nguồn đã đóng hẳn ⇒ mới đóng màn (đóng màn lúc sheet còn hiện chỉ đóng được sheet).
-    private func finishSourceChangeIfNeeded() {
-        guard didChangeSource else { return }
-        didChangeSource = false
-        onSourceChanged()
     }
 
     // MARK: - Viên thuốc

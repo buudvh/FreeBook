@@ -9,7 +9,7 @@ struct AIExtensionToolsView: View {
     var chatModel: String? = nil
 
     @State private var entries = AIExtensionToolCatalog.entries()
-    /// Chỗ mở màn Cấu hình ở gốc màn AI; `nil` (mở từ tab Cài đặt) ⇒ tự mở qua `configuring`.
+    /// Chỗ mở màn Cấu hình ở gốc sheet (Công cụ AI, Cài đặt AI); `nil` (mở từ tab Cài đặt) ⇒ tự mở qua `configuring`.
     @Environment(\.extensionConfigPresenter) private var configPresenter
     @State private var configuring: Extension?
     /// Model đang chọn có gọi được công cụ không; đổi nền thì kiểm lại.

@@ -41,6 +41,7 @@ struct AIModelListView: View {
         .environment(\.editMode, .constant(.active))
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         .backPageTitle("Danh sách model")
+        .aiModelPickerHost()
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsAddAlert = true } label: {
