@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1450] - 2026-12-26
+
+### feat: "Trước đó có gì?" tóm tắt trước khi đọc tiếp
+
+- Anh Bửu chọn và duyệt mockup https://claude.ai/artifact/F2UVuEmare1hQSqWiJpz9u (2026-12-26).
+- Mở lại truyện đã bỏ từ 7 ngày: thẻ gợi ý ở đáy Reader. Lúc nào cũng mở được từ menu `…` của Reader và ô "Tóm tắt" của sheet tuỳ chọn truyện ở Kệ.
+- AI chỉ chạy khi bấm nút. Nó nhận 10 chương đã tải ngay trước chương đang đọc và các mục trí nhớ AI thuộc chương trước đó; mục trí nhớ không ghi chương thì bỏ. Trợ lý AI vẫn xem mọi chương như cũ.
+- Kết quả: "Vừa xảy ra", "Người cần nhớ", "Còn bỏ ngỏ", kèm link chương; giữ trong phiên app, có nút tạo lại.
+- Provider web nhận câu hỏi ngắn nên mỗi chương chỉ đưa đoạn đầu và cuối.
+
 ## [1.3.1449] - 2026-12-26
 
 ### feat: nhạc nền khi nghe truyện bằng TTS

@@ -35,6 +35,7 @@ struct ReaderHeaderFooterOverlayView: View {
     let onNextChapter: () -> Void
     let onOpenAppSettings: () -> Void
     let onOpenAI: () -> Void
+    let onOpenRecap: () -> Void
     /// Popup "Chi tiết sách" (1.3.1422).
     let onOpenBookInfo: () -> Void
     /// Dấu trang của chương đang hiện (1.3.1040). `nil` ⇒ không có nút (truyện chưa có trong thư viện).
@@ -240,6 +241,7 @@ struct ReaderHeaderFooterOverlayView: View {
             }
             SideDrawerActionRow("Trợ lý AI", systemImage: "sparkles", action: onOpenAI)
             if hasLocalBook {
+                SideDrawerActionRow("Trước đó có gì?", systemImage: "text.append", action: onOpenRecap)
                 SideDrawerActionRow("Từ điển truyện", systemImage: "book.closed") { showingBookDictionary = true }
                 SideDrawerActionRow("Lọc name local", systemImage: "tag") { showingLocalNameFilter = true }
                 SideDrawerActionRow("Name từ tiện ích", systemImage: "puzzlepiece.extension") { showingNameSource = true }

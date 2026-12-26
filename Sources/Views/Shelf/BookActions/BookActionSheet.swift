@@ -254,6 +254,11 @@ struct BookActionSheet: View {
                 if !isForumNews {
                     tile(.retranslateChapterTitles, "Dịch tên", "arrow.clockwise.circle", full: "Dịch lại tên chương")
                 }
+                if canRecap {
+                    BookActionTile(title: "Tóm tắt", systemImage: "text.append", accessibilityTitle: "Trước đó có gì?") {
+                        openRecap()
+                    }
+                }
                 // Album / phim ⇒ thêm mọi bài / tập vào playlist (ô tự tải mục lục + mở sheet chọn playlist).
                 if let playlistKind = PlaylistKind(contentKind: BookContentKindResolver.kind(bookId: book.bookId, packageId: book.extensionPackageId)) {
                     PlaylistAddBookActionRow(book: book, kind: playlistKind)
@@ -274,6 +279,26 @@ struct BookActionSheet: View {
                     tile(.deleteBook, "Xoá", "trash.fill", destructive: true)
                 }
             }
+        }
+    }
+
+    /// "Trước đó có gì?": chỉ truyện chữ đã đọc qua chương đầu.
+    private var canRecap: Bool {
+        book.currentChapterIndex > 0 && BookContentKindResolver.kind(bookId: book.bookId, packageId: book.extensionPackageId) == .text
+    }
+
+    /// Mở thẳng, không qua `BookSheetAction`: sheet tóm tắt trình bày bằng UIKit nên màn gọi không phải giữ gì.
+    private func openRecap() {
+        let request = BookRecapRequest(
+            bookId: book.bookId, packageId: book.extensionPackageId, chapterIndex: book.currentChapterIndex,
+            chapterTitle: BookDisplayTranslation.chapterTitle(book.currentChapterTitle, BookDisplayTranslation.options(for: book))
+        )
+        let present = { BookRecapPresenter.present(request, onOpenChapter: nil) }
+        if sheetActions.isPremeasured {
+            sheetActions.dismissThen(present)
+        } else {
+            dismiss()
+            present()
         }
     }
 
