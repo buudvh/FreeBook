@@ -14,7 +14,7 @@ struct VideoSubtitleOverlay: View {
     var body: some View {
         VStack {
             Spacer(minLength: 0)
-            if session.subtitlesEnabled, !session.currentCueText.isEmpty {
+            if session.subtitlesEnabled, !session.currentCueText.isEmpty, !VideoDubbingEngine.shared.hidesSubtitles {
                 let lines = displayMode.lines(original: session.currentCueText, translation: session.currentCueTranslation)
                 VStack(spacing: 2) {
                     Text(lines.primary)

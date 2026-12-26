@@ -203,8 +203,9 @@ enum CloneSampleSynthesizer {
 
     /// Trả engine nguồn về trạng thái trình đọc như đường thử giọng: VieNeu nạp lại model của trình
     /// đọc, vtts/ViPocket/DongLao nhả runtime nếu trình đọc không dùng, NghiTTS nạp lại giọng trình đọc.
+    /// `VideoDubbingEngine` cũng gọi khi thôi thuyết minh.
     @MainActor
-    private static func cleanUpAfterUse(_ option: Option) {
+    static func cleanUpAfterUse(_ option: Option) {
         let tts = TTSManager.shared
         switch option.kind {
         case .vieneuNano:
@@ -226,7 +227,7 @@ enum CloneSampleSynthesizer {
         }
     }
 
-    private static func synthesizeChunk(_ option: Option, text: String) async throws -> VieNeuAudioResampler.Decoded {
+    static func synthesizeChunk(_ option: Option, text: String) async throws -> VieNeuAudioResampler.Decoded {
         switch option.kind {
         case .siri(let identifier):
             return try await SiriSampleWriter.write(text: text, identifier: identifier)
@@ -320,7 +321,7 @@ enum CloneSampleSynthesizer {
     }
 
     /// Cắt lặng hai đầu một câu (ngưỡng −50 dBFS, giữ đệm 0,08 s) để nối câu không chồng khoảng lặng.
-    private static func trimSilence(_ samples: [Float], sampleRate: Double) -> [Float] {
+    static func trimSilence(_ samples: [Float], sampleRate: Double) -> [Float] {
         let threshold: Float = 0.0032
         guard let first = samples.firstIndex(where: { abs($0) > threshold }),
               let last = samples.lastIndex(where: { abs($0) > threshold }) else { return [] }

@@ -112,6 +112,7 @@ struct VideoPlayerScreen: View {
             }
             .appGlassSheet()
         }
+        .sheet(isPresented: $controller.showsDubbingSheet) { VideoDubbingSheet().appGlassSheet() }
         .modifier(VideoBookDictionarySheetModifier(isPresented: $controller.showsBookDictionarySheet, session: session))
         .glassPremeasuredSheet(item: $controller.playlistAddRequest, key: "Thêm vào playlist") { presentedItem in PlaylistAddSheet(request: presentedItem) }
         // Lớp phủ lỗi ⇒ "Mở link lỗi": đóng trình duyệt ⇒ chép cookie ⇒ đúng hành động "Thử lại" của lớp phủ.

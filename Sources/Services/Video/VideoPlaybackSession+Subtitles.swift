@@ -31,6 +31,7 @@ extension VideoPlaybackSession {
                 guard let self, self.isCurrent(generation) else { return }
                 self.cues = loaded
                 self.hasSubtitles = !loaded.isEmpty
+                VideoDubbingEngine.shared.refresh()
                 AppLogger.shared.log("💬 [VideoPlayer] Đã nạp phụ đề: \(loaded.count) dòng")
                 await self.translateLoadedCues(generation: generation)
             } catch {
