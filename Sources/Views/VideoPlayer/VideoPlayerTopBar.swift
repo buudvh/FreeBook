@@ -276,6 +276,7 @@ struct VideoPlayerTopBar: View {
         }
         // Phụ đề in sẵn trong hình (OCR) — khác "Dịch phụ đề" ở trên (phụ đề mềm VTT/SRT của tiện ích).
         VideoHardSubtitleDrawerRow(session: session, controller: controller)
+        VideoDubbingDrawerRow(session: session, controller: controller)
         SideDrawerDivider()
         if showsGravity {
             SideDrawerSectionHeader("Khung hình")

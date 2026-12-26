@@ -142,3 +142,7 @@ Profile Gemini Web (`apiFormat == "geminiWeb"`) chạy được khi **chưa đă
 - AI chỉ dùng `id` kết quả (`tcc-web:`), không tự viết địa chỉ web; link trần chỉ nhận khi người đọc tự dán. Captcha thì hiện thẻ cho người đọc tự mở trang, không vượt.
 - Link tìm được khớp `regexp` của tiện ích truyện đã cài ⇒ thành `AISourceItem`, mở Chi tiết như kết quả `search_extensions`.
 - Anh Bửu 2026-12-25: "AI biết nó phải làm gì, nhưng do nó ko có công cụ thôi". Thiếu việc gì thì thêm công cụ và mô tả ngắn, đúng sự thật; đừng cài quy trình từng bước vào prompt.
+
+## Tóm tắt "Trước đó có gì?" (1.3.1450)
+- Phần tóm tắt chỉ được nhận chương đứng trước chương đang đọc và mục trí nhớ AI thuộc các chương đó; mục trí nhớ không ghi chương thì bỏ. Trợ lý AI không có giới hạn này (anh Bửu chốt 2026-12-26).
+- Chỉ gọi AI khi người dùng bấm nút, không tự chạy lúc mở truyện.

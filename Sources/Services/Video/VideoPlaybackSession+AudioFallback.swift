@@ -61,6 +61,7 @@ extension VideoPlaybackSession {
         noticeTask = nil
         if playbackNotice != nil { playbackNotice = nil }
         seekChip.clear()
+        VideoDubbingEngine.shared.stop()
     }
 
     /// Dòng báo chờ của `open(startNotice:)` (tự sang phim đề xuất) — hiện khi phim mới bắt đầu phát.

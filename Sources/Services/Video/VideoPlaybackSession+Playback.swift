@@ -274,6 +274,7 @@ extension VideoPlaybackSession {
         VideoNativePlaybackFlag.set(playing && embedContent == nil)
         let buffering = status == .waitingToPlayAtSpecifiedRate
         if isBuffering != buffering { isBuffering = buffering }
+        VideoDubbingEngine.shared.playbackStateDidChange()
         refreshIdleTimer()
         guard launch != nil else { return }
         switch status {
