@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1447",
+          "buildVersion": "1565",
+          "date": "2026-12-26T15:45:56Z",
+          "localizedDescription": "- feat: khoá app và nội dung NSFW bằng Face ID",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1565/TangCongCac-1.3.1447-1565.ipa",
+          "size": 33664452,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1446",
           "buildVersion": "1564",
           "date": "2026-12-26T05:08:12Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1560/TangCongCac-1.3.1442-1560.ipa",
           "size": 33635072,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1441",
-          "buildVersion": "1559",
-          "date": "2026-12-25T10:35:10Z",
-          "localizedDescription": "- feat: Trợ lý AI dùng được công cụ viết bằng tiện ích",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1559/TangCongCac-1.3.1441-1559.ipa",
-          "size": 33635606,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1446",
-      "versionDate": "2026-12-26T05:08:12Z",
-      "versionDescription": "- feat: thêm từ cho token tùy chọn bằng màn nhiều dòng như VP / Name",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1564/TangCongCac-1.3.1446-1564.ipa",
-      "size": 33649610,
+      "version": "1.3.1447",
+      "versionDate": "2026-12-26T15:45:56Z",
+      "versionDescription": "- feat: khoá app và nội dung NSFW bằng Face ID",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1565/TangCongCac-1.3.1447-1565.ipa",
+      "size": 33664452,
       "appPermissions": {}
     }
   ],
