@@ -5,7 +5,8 @@ import Foundation
 ///
 /// **Đến giờ là dừng ngay**, âm lượng giữ nguyên tới lúc dừng (2026-12-16, anh Bửu: "Bỏ logic giảm âm lượng khi còn 20s.
 /// Đến giờ thì tắt luôn" — bỏ cả nhỏ dần ở đoạn cuối của hẹn theo chương và ở hẹn giờ phim / nhạc; nhỏ dần có từ
-/// 2026-12-15). Đừng thêm lại nhỏ dần nếu anh không yêu cầu.
+/// 2026-12-15). Đừng thêm lại nhỏ dần nếu anh không yêu cầu. Nhạc nền (`TTSMusicPlayer`) có công tắc nhỏ dần riêng, anh duyệt
+/// 2026-12-26; giọng đọc vẫn dừng ngay.
 ///
 /// Bốn chế độ (`SleepTimerMode`):
 /// - `minutes(N)`: chỉ đếm khi đang phát; tạm dừng giữ số giây; hết giờ ⇒ tạm dừng, chế độ giữ, lần phát sau đếm vòng mới.
@@ -125,6 +126,7 @@ extension TTSManager {
     /// Mốc phút đếm về 0 (nhịp đếm ở `scheduleSleepTimerTick`).
     func onSleepTimerExpired() {
         pause()
+        TTSMusicPlayer.shared.stopForSleepTimer()
         let label: String
         if case .minutes(let m) = timerMode {
             label = " (\(m) phút)"
@@ -168,6 +170,7 @@ extension TTSManager {
         AppLogger.shared.log("⏱️ [TTSSleepTimer] Hết chương \(playingChapterIndex) ⇒ tạm dừng")
         stopCurrentPlayback()
         pause()
+        TTSMusicPlayer.shared.stopForSleepTimer()
         sleepTimerState.chapterStopMark = chapterKey
         TTSPresentationEventCenter.shared.send(.showToast(message: message, type: .info))
     }
