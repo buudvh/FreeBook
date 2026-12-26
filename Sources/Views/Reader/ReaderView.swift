@@ -270,6 +270,7 @@ struct ReaderView: View {
 
     @State private var currentChapterHost: String? = nil
     @State private var metadataTask: Task<Void, Never>? = nil
+    @State internal var recapDaysAway: Int? // số ngày bỏ truyện ⇒ thẻ "Trước đó có gì?" (`ReaderView+Recap`)
     @State private var metadataGeneration: Int = 0
 
     private var isCurrentlyPlayingThisChapter: Bool {
@@ -955,6 +956,7 @@ struct ReaderView: View {
                 onOpenAI: {
                     openAIFromReader()
                 },
+                onOpenRecap: openRecap,
                 onOpenBookInfo: {
                     guard let book else { return }
                     bookInfoRequest = BookInfoSheetRequest(
@@ -964,6 +966,7 @@ struct ReaderView: View {
                 isChapterBookmarked: isAnnotationChapterBookmarked,
                 onToggleBookmark: canAnnotate ? { toggleAnnotationBookmark(chapterIndex: annotationChapterIndex) } : nil
             )
+            recapPromptCard.frame(maxHeight: .infinity, alignment: .bottom)
         }
     }
 
@@ -1049,6 +1052,8 @@ struct ReaderView: View {
             descriptor.fetchLimit = 1
             localBookSnapshot = (try? modelContext.fetch(descriptor))?.first(where: { $0.bookId == bookId })
         }
+        // Trước mọi lượt ghi tiến độ của phiên này (chúng đặt lại `lastReadDate`).
+        recapDaysAway = localBook.flatMap { BookRecapPromptCard.daysAway(since: $0.lastReadDate) }
 
         // Cập nhật lại tên dịch/phương âm khi mở truyện (không chờ migration lần mở app sau).
         // Transaction thuộc `BookTransactionCoordinator` — View không tự `modelContext.save()`.
