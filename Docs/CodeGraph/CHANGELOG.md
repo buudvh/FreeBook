@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1448] - 2026-12-26
+
+### feat: thống kê giờ đọc và giờ nghe
+
+- Anh Bửu chọn và duyệt mockup https://claude.ai/artifact/F2UVuEmare1hQSqWiJpz9u (2026-12-26).
+- Cài đặt › Thư Viện › Thống kê: tổng giờ và chuỗi ngày liên tục, biểu đồ cột đọc / nghe theo tuần, tháng, năm, tất cả; 10 truyện nhiều giờ nhất. Truyện NSFW ẩn khi tắt công tắc NSFW.
+- `ReadingStatsTracker` nhìn trạng thái 10 giây một lần: đang phát TTS / âm thanh ⇒ nghe, không thì màn đọc đang hiện và có chạm trong 2 phút ⇒ đọc. Phim không đếm.
+- Tiện ích không lưu lịch sử: chỉ cộng vào tổng giờ, không ghi truyện nào.
+- Dữ liệu `reading_stats/<yyyy-MM>.json`, theo sao lưu (`library/reading_stats.json`), dồn sang truyện mới khi đổi nguồn, giữ lại khi xoá truyện.
+
 ## [1.3.1447] - 2026-12-26
 
 ### feat: khoá app và nội dung NSFW bằng Face ID

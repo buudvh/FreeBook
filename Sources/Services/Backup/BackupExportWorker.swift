@@ -94,6 +94,8 @@ public actor BackupExportWorker {
         counts.config = try BackupConfigArchiver.stage(into: staging)
         BackupPlaylistArchiver.stage(into: staging) // playlist: dữ liệu người dùng, luôn đi kèm (không đếm vào manifest)
         BackupAnnotationArchiver.stage(into: staging) // dấu trang + ghi chú: như playlist
+        await ReadingStatsTracker.shared.flush()
+        BackupReadingStatsArchiver.stage(into: staging) // thống kê đọc / nghe: như playlist
 
         let manifest = BackupManifest(
             appVersion: BackupManifest.runningAppVersion,

@@ -19,6 +19,8 @@ public enum BackupPaths {
     public static let playlists = "library/playlists.json"
     /// Dấu trang + ghi chú theo truyện (`BackupAnnotationArchiver`, 1.3.1040), đi kèm nhóm `.books` như `playlists`.
     public static let annotations = "library/annotations.json"
+    /// Số liệu đọc / nghe (`BackupReadingStatsArchiver`, 1.3.1448), đi kèm nhóm `.books` như `annotations`.
+    public static let readingStats = "library/reading_stats.json"
     public static let repositories = "library/repositories.json"
     public static let extensions = "library/extensions.json"
     /// `localStorage` của tiện ích (`[packageId: [key: value]]`), chỉ các tiện ích có trong `extensions.json`.

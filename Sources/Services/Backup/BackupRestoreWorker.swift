@@ -137,7 +137,7 @@ public actor BackupRestoreWorker {
         }
         // Playlist + dấu trang / ghi chú đi kèm nhóm `.books`, gộp chứ không ghi đè (`Backup…Archiver`).
         let playlistErrors = await BackupPlaylistArchiver.restore(from: prepared.directory)
-            + BackupAnnotationArchiver.restore(from: prepared.directory)
+            + BackupAnnotationArchiver.restore(from: prepared.directory) + BackupReadingStatsArchiver.restore(from: prepared.directory)
         library.errors.append(contentsOf: playlistErrors)
 
         await restoreChapters(books: books, library: &library, chapters: &chapters)

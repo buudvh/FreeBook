@@ -742,6 +742,14 @@ struct ReaderView: View {
         }
     }
 
+    private var readingStatsProbe: ReadingStatsProbe {
+        ReadingStatsProbe(
+            bookId: bookId, title: localBook?.title ?? bookTitle ?? "",
+            coverUrl: localBook?.coverUrl ?? bookCoverUrl ?? "",
+            packageId: localBook?.extensionPackageId ?? extensionPackageId
+        )
+    }
+
     private var readerLifecycleView: some View {
         readerDataObservationView
         .task(id: readerBootstrapKey) {
@@ -751,6 +759,7 @@ struct ReaderView: View {
             }
             await initializeReaderIfNeeded()
         }
+        .background(readingStatsProbe)
         .onAppear {
             AIRuntimeCoordinator.shared.activeReaderBookId = bookId
             isSceneActive = (scenePhase == .active)
