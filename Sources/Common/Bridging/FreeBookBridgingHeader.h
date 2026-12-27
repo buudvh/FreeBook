@@ -19,4 +19,7 @@
 // libxml2 hệ thống cho XPath của nguồn Legado.
 #include "../../Services/LegadoSource/Rule/LegadoLibXML2.h"
 
+// Thẻ tiến độ của iOS 26 (`BGContinuedProcessingTask`).
+#include "../../Services/SystemProgress/ContinuedProcessingBridge.h"
+
 #endif /* FreeBookBridgingHeader_h */

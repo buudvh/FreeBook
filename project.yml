@@ -68,6 +68,7 @@ targets:
       - package: SafariConverterLib
         product: ContentBlockerConverter
       - sdk: libsqlite3.tbd
+      - sdk: BackgroundTasks.framework
       # XPath của nguồn Legado (`LegadoXPathDocument`). Header nằm ở HEADER_SEARCH_PATHS bên dưới.
       - sdk: libxml2.tbd
       # audio.cpp (ggml) cho VieNeu Turbo GGUF — dynamic framework, Swift `import AudioCpp`. Không commit: CI dựng bằng
@@ -96,6 +97,9 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         UIBackgroundModes:
           - audio
+        # Thẻ tiến độ ở màn khoá (`SystemProgressCard`, iOS 26). Phải bắt đầu bằng bundle id; công cụ ký tự đổi theo.
+        BGTaskSchedulerPermittedIdentifiers:
+          - "$(PRODUCT_BUNDLE_IDENTIFIER).progress.*"
         # Liên kết nhập nhanh nguồn Legado `legado://import/importonline?src=…` (spec §12.2) — app luôn hỏi lại trước khi nhập.
         CFBundleURLTypes:
           - CFBundleURLName: com.raikiri1498.FreeBook.legado

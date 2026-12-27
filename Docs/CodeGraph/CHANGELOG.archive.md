@@ -2,6 +2,62 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1448] - 2026-12-26
+
+### feat: thống kê giờ đọc và giờ nghe
+
+- Anh Bửu chọn và duyệt mockup https://claude.ai/artifact/F2UVuEmare1hQSqWiJpz9u (2026-12-26).
+- Cài đặt › Thư Viện › Thống kê: tổng giờ và chuỗi ngày liên tục, biểu đồ cột đọc / nghe theo tuần, tháng, năm, tất cả; 10 truyện nhiều giờ nhất. Truyện NSFW ẩn khi tắt công tắc NSFW.
+- `ReadingStatsTracker` nhìn trạng thái 10 giây một lần: đang phát TTS / âm thanh ⇒ nghe, không thì màn đọc đang hiện và có chạm trong 2 phút ⇒ đọc. Phim không đếm.
+- Tiện ích không lưu lịch sử: chỉ cộng vào tổng giờ, không ghi truyện nào.
+- Dữ liệu `reading_stats/<yyyy-MM>.json`, theo sao lưu (`library/reading_stats.json`), dồn sang truyện mới khi đổi nguồn, giữ lại khi xoá truyện.
+
+## [1.3.1447] - 2026-12-26
+
+### feat: khoá app và nội dung NSFW bằng Face ID
+
+- Anh Bửu chọn và duyệt mockup https://claude.ai/artifact/F2UVuEmare1hQSqWiJpz9u (2026-12-26).
+- Cài đặt › Chung › Khoá app (`Views/AppLock/`, `Services/AppLock/`): "Khoá cả app" hỏi khi mở app và khi rời app quá thời gian chọn (ngay, 1, 5, 15 phút); "Khoá nội dung nhạy cảm" hỏi khi bật công tắc NSFW ở mọi chỗ; "Che màn khi chuyển app". Mặc định tắt cả hai khoá. Bật hay tắt khoá đều phải xác thực.
+- Màn khoá là một cửa sổ trên cùng (`AppLockWindow`, trên cả toast): TTS, nhạc, tải truyện không bị dừng.
+- Khác mockup: một nút "Mở khoá" thay hai nút. iOS tự chuyển sang mật mã máy khi Face ID không nhận, không có cách mở thẳng ô mật mã.
+- Nút mới bật công tắc NSFW phải đi qua `AppLockNsfwGate`.
+- Chưa thử trên máy, gồm Face ID trong LiveContainer.
+
+## [1.3.1446] - 2026-12-26
+
+### feat: thêm từ cho token tùy chọn bằng màn nhiều dòng như VP / Name
+
+- Anh Bửu: "Sửa phần thêm từ của danh sách từ của token tự thêm dạng giống thêm từ của vp/name".
+- Nút + ở danh sách từ của `<@tên>` mở màn "Thêm từ mới" (`DictEntrySheet`), mỗi dòng `Từ gốc=Nghĩa`, lưu một lần. Từ đã có thì ghi đè nghĩa (trước báo trùng), từ mới đứng đầu danh sách, dòng sai luật bị bỏ qua và báo số.
+- Không dòng nào lưu được thì màn giữ nguyên, báo lỗi đỏ (`onSaveText`). Chạm một từ vẫn mở màn Sửa từ như cũ.
+- Chưa thử trên máy.
+
+## [1.3.1445] - 2026-12-25
+
+### fix: màn cấu hình tiện ích công cụ không tự đóng khi TTS chuyển đoạn
+
+- Anh Bửu: "Lỗi mở cấu hình tiện ích công cụ mà mỗi lần chuyển đoạn đọc tts thì bị tự tắt".
+- Nguyên nhân (đọc code, chưa có log máy): TTS sang đoạn ngoài màn hình ⇒ Reader dưới màn AI ghi `scrollTarget` và vẽ lại ⇒ SwiftUI dựng lại sheet lồng (Reader, màn AI, Công cụ AI, Cấu hình), như lỗi đăng nhập Gemini Web 1.3.512.
+- Màn AI đang che thì Reader không tự cuộn theo TTS; đóng màn AI thì cuộn tới đoạn đang nghe.
+- `ExtensionConfigSheetHost` (mới): màn Cấu hình mở từ Công cụ AI là sheet UIKit riêng, trạng thái giữ ở gốc màn AI.
+- Chưa thử trên máy.
+
+## [1.3.1444] - 2026-12-25
+
+### feat: Trợ lý AI xem được mọi chương, kể cả chương chưa đọc
+
+- Anh Bửu: "Bỏ hạn chế với các chương chưa đọc ở ai cho anh". Đang ở chương 387, nhờ AI lọc name chương 388 đến 392 thì AI từ chối dù đã cho phép.
+- AI nay đọc, tìm, xem tên chương, đề xuất sửa từ, đánh dấu trang và ghi trí nhớ với **mọi chương**; bản ở nguồn khác cũng vậy. Gỡ `AIReadingScope`; bỏ lời dặn AI không kể trước. AI vẫn biết chỗ đang đọc để hiểu "chương này", "chương sau".
+- Trí nhớ của chương sau chỗ đang đọc không còn bị giấu khỏi AI. AI được báo rằng lời từ chối cũ trong đoạn chat không còn đúng.
+- Giữ nguyên: tự tải tối đa 5 chương mỗi câu hỏi, tiện ích NSFW chỉ khi gọi đúng tên, công cụ bằng tiện ích không nhận chương sau chỗ đang đọc.
+
+## [1.3.1443] - 2026-12-25
+
+### fix: màn Trợ lý AI và Từ điển truyện có nền đặc, không lộ màn phía sau
+
+- Anh Bửu: mở màn khác từ Trợ lý AI thì màn AI bị trong suốt, thấy trang đọc phía sau. Hai màn tự vẽ nền đặc phủ kín (`opaqueScreenBackground`), như Lọc name local ở 1.3.1204.
+- Nguyên nhân iOS bỏ nền mặc định **chưa xác nhận**; bản này chỉ chặn việc lộ màn phía sau.
+
 ## [1.3.1442] - 2026-12-25
 
 ### fix: Công cụ AI hiện đúng model của đoạn chat, đóng Cài đặt AI không đổi provider đang chọn
