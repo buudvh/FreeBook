@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1460",
+          "buildVersion": "1576",
+          "date": "2026-12-27T06:28:24Z",
+          "localizedDescription": "- docs: ghi công nguồn dữ liệu trên kho Hugging Face\n- feat: 77 nhạc nền tải về khi cần, ghi công nguồn dữ liệu\n- docs: ghi nguồn giọng NghiTTS và giấy phép Apache-2.0\n- feat: hiện thư mục Documents trong app Tệp, chuyển bản sao lưu ra đó",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1576/TangCongCac-1.3.1460-1576.ipa",
+          "size": 33921934,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1459",
           "buildVersion": "1575",
           "date": "2026-12-27T06:19:10Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1568/TangCongCac-1.3.1452-1568.ipa",
           "size": 37696489,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1451",
-          "buildVersion": "1566",
-          "date": "2026-12-26T17:33:42Z",
-          "localizedDescription": "- feat: thống kê giờ đọc và giờ nghe\n- feat: nhạc nền khi nghe truyện bằng TTS\n- feat: \"Trước đó có gì?\" tóm tắt trước khi đọc tiếp\n- feat: thuyết minh phim bằng giọng offline",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1566/TangCongCac-1.3.1451-1566.ipa",
-          "size": 37741830,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1459",
-      "versionDate": "2026-12-27T06:19:10Z",
-      "versionDescription": "- feat: nhận link và file từ bảng Chia sẻ của app khác\n- ci: đăng nhạc nền TTS lên kho dữ liệu app\n- fix: tiện ích chia sẻ biên dịch được với API dành cho extension\n- feat: hiện tiến độ ở màn khoá và trung tâm thông báo\n- docs: ghi công nguồn dữ liệu trên kho Hugging Face\n- feat: 77 nhạc nền tải về khi cần, ghi công nguồn dữ liệu",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1575/TangCongCac-1.3.1459-1575.ipa",
-      "size": 33918048,
+      "version": "1.3.1460",
+      "versionDate": "2026-12-27T06:28:24Z",
+      "versionDescription": "- docs: ghi công nguồn dữ liệu trên kho Hugging Face\n- feat: 77 nhạc nền tải về khi cần, ghi công nguồn dữ liệu\n- docs: ghi nguồn giọng NghiTTS và giấy phép Apache-2.0\n- feat: hiện thư mục Documents trong app Tệp, chuyển bản sao lưu ra đó",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1576/TangCongCac-1.3.1460-1576.ipa",
+      "size": 33921934,
       "appPermissions": {}
     }
   ],
