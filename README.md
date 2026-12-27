@@ -260,7 +260,7 @@ Dữ liệu app tải về nằm ở kho [`raikiri1498/TangCongCacData`](https:/
 
 | Dữ liệu | Tác giả / nguồn | Giấy phép |
 |---|---|---|
-| Giọng NghiTTS | [nghimestudio/nghitts](https://github.com/nghimestudio/nghitts), huấn luyện tiếp từ [Piper](https://huggingface.co/datasets/rhasspy/piper-checkpoints) của Rhasspy | tác giả ghi miễn phí, mã nguồn mở, được dùng thương mại; người dùng tự chịu trách nhiệm về luật giọng nói. Tên giấy phép và nguồn riêng của giọng Duy Onyx chưa xác nhận được |
+| 20 giọng NghiTTS và từ điển viết tắt | nghimestudio: [nghitts](https://github.com/nghimestudio/nghitts), xây trên [Piper](https://github.com/OHF-Voice/piper1-gpl) của OHF-Voice, huấn luyện tiếp từ [checkpoint Piper](https://huggingface.co/datasets/rhasspy/piper-checkpoints) của Rhasspy | Apache-2.0. Tác giả nhắc người dùng tự chịu trách nhiệm về luật giọng nói và nội dung |
 | VieNeu-TTS v3 Nano, Turbo | Phạm Nguyễn Ngọc Bảo: [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS), [Nano](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Nano), [Turbo](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo); bản Turbo dùng codec [MOSS-Audio-Tokenizer-Nano](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano) của OpenMOSS-Team | Apache-2.0 |
 | Bộ phiên âm `sea_g2p` | Phạm Nguyễn Ngọc Bảo: [sea-g2p](https://github.com/pnnbao97/sea-g2p) | Apache-2.0 |
 | Giọng vtts nu-en, nam-1 | [tuanpmt/vtts](https://github.com/tuanpmt/vtts), kèm từ điển CMUdict của Carnegie Mellon University | Apache-2.0; CMUdict: BSD 2 điều khoản |
@@ -275,7 +275,8 @@ Dữ liệu app tải về nằm ở kho [`raikiri1498/TangCongCacData`](https:/
 | Model tách từ LAC 2.1.2 | Baidu: [baidu/lac](https://github.com/baidu/lac); FreeBook đổi định dạng | Apache-2.0 |
 | Model nhận diện tên riêng | HFL: [hfl/rbt4](https://huggingface.co/hfl/rbt4); FreeBook huấn luyện tiếp và nén lại | Apache-2.0 |
 | Bảng tên Nhật | FreeBook tổng hợp, một phần từ mecab-ipadic của Nara Institute of Science and Technology | [mecab-ipadic](Docs/ThirdParty/mecab-ipadic-COPYING.txt) |
-| Bộ luật dịch nhanh, model đoán tên Latin | FreeBook | |
+| Từ điển phiên âm từ nước ngoài | cùng tên với `non-vietnamese-words.csv` của [NghiTTS](https://github.com/nghimestudio/nghitts), cách đọc trong app đã khác bản đó | Apache-2.0 với phần của NghiTTS |
+| Từ điển phiên âm tiếng Nhật, bộ luật dịch nhanh, model đoán tên Latin | FreeBook | |
 | VietPhrase, âm Hán Việt, đại từ | chưa xác định được tác giả gốc | chưa xác định |
 
 ### Nhạc nền và tiếng môi trường

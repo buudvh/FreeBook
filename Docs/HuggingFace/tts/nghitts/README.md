@@ -1,22 +1,18 @@
 ---
-license: other
+license: apache-2.0
 ---
 
 # tts/nghitts — giọng NghiTTS và từ điển phiên âm
 
-## Giọng (`models/`)
+- **Tác giả**: **nghimestudio**, https://github.com/nghimestudio/nghitts
+- **Giấy phép**: Apache-2.0 (`LICENSE`). Tác giả nhắc người dùng tự chịu trách nhiệm về luật giọng nói và nội dung khi
+  dùng âm thanh tạo ra.
+- **Nền**: Piper của OHF-Voice, https://github.com/OHF-Voice/piper1-gpl; giọng huấn luyện tiếp từ checkpoint của Rhasspy,
+  https://huggingface.co/datasets/rhasspy/piper-checkpoints
 
-- **Tác giả**: NghiTTS của **nghimestudio**, https://github.com/nghimestudio/nghitts
-- **Nền**: huấn luyện tiếp từ checkpoint Piper của dự án Rhasspy, https://huggingface.co/datasets/rhasspy/piper-checkpoints
-- **Đối chiếu**: 19 trong 20 file `.onnx` trùng sha256 với bản lưu https://huggingface.co/doof-ferb/nghitts-copy.
-  Riêng `duy_onyx_moi.onnx` không có ở bản lưu đó nên chưa xác nhận được nguồn.
-- **Giấy phép**: README của tác giả ghi miễn phí, mã nguồn mở, được dùng thương mại, và người dùng tự chịu trách nhiệm
-  về luật giọng nói, nội dung. Tên giấy phép cụ thể chưa xác nhận được; hai bản lưu trên Hugging Face ghi Apache-2.0.
-
-File ở đây chỉ đổi tên, không sửa nội dung.
-
-## Từ điển phiên âm
-
-- `non-vietnamese-words.plist`, `acronyms.plist`: cùng tên với hai file `non-vietnamese-words.csv` và `acronyms.csv`
-  của kho NghiTTS ở trên. Chưa đối chiếu được nội dung từng mục.
-- `phien-am-tieng-nhat.plist`: chưa có ghi chép về nguồn.
+| File | Nguồn | Thay đổi của FreeBook |
+|---|---|---|
+| `models/*.onnx`, `*.onnx.json` | 20 giọng của NghiTTS | đổi tên file |
+| `acronyms.plist` | `public/acronyms.csv` | đổi sang plist |
+| `non-vietnamese-words.plist` | `public/non-vietnamese-words.csv` | đổi sang plist. Cách đọc ở đây đã khác file gốc |
+| `phien-am-tieng-nhat.plist` | FreeBook | lọc từ Nhật trong file trên rồi phiên âm lại bằng `Scripts/rebuild_vieneu_japanese_dictionary.py` của repo app |

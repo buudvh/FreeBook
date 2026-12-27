@@ -65,7 +65,7 @@ Công sức làm ra dữ liệu thuộc về các tác giả dưới đây. Mỗ
 
 | Thư mục | Tác giả / nguồn | Giấy phép |
 |---|---|---|
-| `tts/nghitts/` | [NghiTTS](https://github.com/nghimestudio/nghitts) của nghimestudio | xem `tts/nghitts/README.md` |
+| `tts/nghitts/` | [NghiTTS](https://github.com/nghimestudio/nghitts) của nghimestudio | Apache-2.0 |
 | `tts/vieneu/` | [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) và [sea-g2p](https://github.com/pnnbao97/sea-g2p) của Phạm Nguyễn Ngọc Bảo | Apache-2.0 |
 | `tts/vtts/` | [vtts](https://github.com/tuanpmt/vtts) của tuanpmt | Apache-2.0 |
 | `tts/vtts/` giọng Ngọc Huyền | FreeBook huấn luyện từ dữ liệu [ngochuyen_voice](https://huggingface.co/datasets/pnnbao-ump/ngochuyen_voice) của pnnbao-ump | CC BY-NC 4.0, chỉ dùng phi thương mại |

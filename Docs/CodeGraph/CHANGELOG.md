@@ -10,7 +10,7 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 - Bỏ 4 file nhạc đóng trong app (~3,9 MB). Tiếng nền nằm ở `tts/music/` của kho dữ liệu, bấm ô nào tải ô đó (~0,6 MB), kiểm sha256, lần sau nghe không cần mạng. Nhấn giữ ô đã tải để xoá.
 - Màn Nhạc nền chia nhóm: Đã tải, Cổ trang, Hiện đại, Cảm xúc, Thiên nhiên, Việt Nam, Trong nhà, File của tôi. Thêm trang "Nguồn nhạc và giấy phép".
 - Mưa, sóng, lửa, gió đang chọn đổi sang bản thu thật cùng loại, giữ âm lượng và tuỳ chọn; chưa có trên máy thì tự tải lúc bắt đầu đọc.
-- README có mục Ghi công cho mọi dữ liệu tải về; kho dữ liệu có README nguồn gốc từng thư mục (`Docs/HuggingFace/`). Nguồn của VietPhrase, âm Hán Việt, đại từ và giọng Duy Onyx chưa xác định được.
+- README có mục Ghi công cho mọi dữ liệu tải về; kho dữ liệu có README nguồn gốc từng thư mục (`Docs/HuggingFace/`). Giọng NghiTTS lấy từ GitHub nghimestudio/nghitts (anh Bửu xác nhận, Apache-2.0). Nguồn của VietPhrase, âm Hán Việt, đại từ chưa xác định được.
 - Chưa thử trên máy.
 
 ## [1.3.1458] - 2026-12-27
