@@ -2,6 +2,13 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1452] - 2026-12-27
+
+### refactor: bỏ chức năng "Trước đó có gì?"
+
+- Anh Bửu 2026-12-27: "Bỏ trước đó có gì choa", chọn "Bỏ hẳn cả hai chỗ".
+- Gỡ mục trong menu `…` của Reader, thẻ gợi ý khi mở lại truyện bỏ lâu, ô "Tóm tắt" ở Kệ và toàn bộ code riêng. Kết quả chỉ nằm trong bộ nhớ nên không có dữ liệu cũ phải dọn.
+
 ## [1.3.1451] - 2026-12-26
 
 ### feat: thuyết minh phim bằng giọng offline
@@ -87,45 +94,3 @@ Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tà
 
 - Anh Bửu: mở màn khác từ Trợ lý AI thì màn AI bị trong suốt, thấy trang đọc phía sau. Hai màn tự vẽ nền đặc phủ kín (`opaqueScreenBackground`), như Lọc name local ở 1.3.1204.
 - Nguyên nhân iOS bỏ nền mặc định **chưa xác nhận**; bản này chỉ chặn việc lộ màn phía sau.
-
-## [1.3.1442] - 2026-12-25
-
-### fix: Công cụ AI hiện đúng model của đoạn chat, đóng Cài đặt AI không đổi provider đang chọn
-
-- Anh Bửu: chọn API khác trong đoạn chat mà trang Công cụ AI vẫn báo đang dùng ChatGPT Web. Trang này đọc provider mặc định; nay đọc provider và model đang chọn trong đoạn chat.
-- Đóng Cài đặt AI không còn đưa đoạn chat về provider mặc định, trừ khi vừa đổi provider mặc định hoặc provider đang chọn đã bị xoá.
-
-## [1.3.1441] - 2026-12-25
-
-### feat: Trợ lý AI dùng được công cụ viết bằng tiện ích
-
-- Anh Bửu duyệt thiết kế và mockup: tiện ích loại "Công cụ AI" (`type: "tool"`) khai công cụ trong `plugin.json`, Trợ lý AI gọi được ngay, thêm công cụ mới không phải sửa app.
-- Trang "Công cụ AI" (menu … của Trợ lý AI, Cấu hình AI): bật tắt từng tiện ích, xem model có gọi được công cụ không, cài thêm từ kho. Màn cấu hình tiện ích công cụ có bật tắt từng công cụ, từng quyền và Chạy thử.
-- Khung chat hiện ảnh, bảng, truyện mở được, nguồn từ web, thẻ xác minh khi trang đòi captcha. Link tìm được khớp tiện ích truyện đã cài thì mở thẳng trang chi tiết.
-- Câu trả lời đã dùng công cụ tiện ích thì mọi đề xuất sửa dữ liệu đều chờ duyệt, kể cả ở Bypass.
-- Mô tả `search_extensions` ghi rõ chỉ tìm theo tên truyện.
-
-## [1.3.1440] - 2026-12-25
-
-### fix: bỏ nút quay lại thừa ở hai trang mở từ màn kiểm tra trong sheet hub
-
-- Anh Bửu duyệt sửa nốt hai trang: kết quả một tiện ích (Kiểm tra tiện ích) và "Gỡ lỗi từng bước" (Kiểm tra nguồn Legado), khi mở từ sheet hub, nhận cả nút ‹ của sheet hub (`sheetPageBack`) lẫn nút hệ thống. Nay chỉ còn nút hệ thống.
-
-## [1.3.1439] - 2026-12-25
-
-### docs: ghi bẫy hai nút quay lại vào quy chuẩn giao diện
-
-- Anh Bửu: "lỗi 2 back dễ bị lắm nhé, nhớ chú ý". Thêm một dòng bẫy vào `.claude/rules/ui-conventions.md`; không đổi code app.
-
-## [1.3.1438] - 2026-12-25
-
-### fix: nhãn nguồn của truyện nhập từ file ở trang chi tiết ghi Local
-
-- Anh Bửu: truyện nhập từ file "để local chứ". Nhãn nguồn ở trang Chi tiết ghi "Local", giống nhãn ở Kệ và mục lục (trước ghi "Nhập từ file").
-
-## [1.3.1437] - 2026-12-25
-
-### fix: nhãn nguồn ở trang chi tiết chỉ hiện tên tiện ích, bỏ nút quay lại thừa ở chi tiết mở từ màn xem phim
-
-- Anh Bửu: "luôn hiển thị tên ext nhé, không xác định đc thì hiển thị không xác định", "chỉ hiển thị tên ext thôi, ko cần url". Nhãn nguồn ở mọi trang Chi tiết tra theo mã tiện ích của truyện: tên tiện ích; tiện ích đã gỡ thêm "(đã gỡ)"; truyện từ file ghi "Nhập từ file"; còn lại "Không xác định".
-- Trang Chi tiết mở từ đề xuất trong màn xem phim: bỏ kiểu thanh `.editor` ở trang gốc, nơi nghi làm nút quay lại hiện thành hai.
