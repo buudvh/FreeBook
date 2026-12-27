@@ -3,6 +3,16 @@ import Foundation
 enum CloneSampleSourceCatalog {
     /// Danh sách giọng nguồn cho `CloneSampleSynthesizer` — tách file để mỗi file dưới trần dòng.
 
+    /// Đọc lại các danh mục giọng ở nền; có dữ liệu thì các thư mục (`@Observable`) tự báo.
+    @MainActor
+    static func reloadVoiceLists() {
+        SiriVoiceList.shared.reload()
+        NghiVoiceDirectory.shared.reload()
+        VieNeuVoiceDirectory.shared.reload()
+        VttsImportedVoiceRepository.shared.reload()
+        VttsVoiceDownloadRepository.shared.reload()
+    }
+
     /// Mọi giọng nguồn chọn được, nhóm theo `engineTitle`. Đọc danh mục sẵn có trên main (không mạng,
     /// không tải model); thư mục giọng được View `reload()` trước.
     @MainActor
@@ -62,7 +72,7 @@ enum CloneSampleSourceCatalog {
                     detail: directory.isDownloaded(voice) ? "Offline" : "Chưa tải giọng",
                     isOnline: false,
                     notReadyReason: directory.isDownloaded(voice)
-                        ? nil : "Chưa tải giọng NghiTTS này — tải ở sheet Giọng đọc rồi quay lại.",
+                        ? nil : "Chưa tải giọng NghiTTS này — bấm hàng giọng đọc để tải.",
                     kind: .nghi(voiceId: voice.id)
                 )
             }
@@ -74,7 +84,7 @@ enum CloneSampleSourceCatalog {
                     voiceName: entry.name, detail: entry.isMine ? "Giọng clone · Offline" : "Offline",
                     isOnline: false,
                     notReadyReason: directory.isNanoReady
-                        ? nil : "Chưa tải model VieNeu Nano — tải ở sheet Giọng đọc rồi quay lại.",
+                        ? nil : "Chưa tải model VieNeu Nano — bấm hàng giọng đọc để tải.",
                     kind: .vieneuNano(voiceId: entry.selection.voiceId)
                 )
             }
@@ -84,7 +94,7 @@ enum CloneSampleSourceCatalog {
                     voiceName: entry.name, detail: entry.isMine ? "Giọng clone · Offline" : "Offline",
                     isOnline: false,
                     notReadyReason: directory.isReady(entry)
-                        ? nil : "Chưa tải đủ model/giọng VieNeu Turbo — tải ở sheet Giọng đọc rồi quay lại.",
+                        ? nil : "Chưa tải đủ model/giọng VieNeu Turbo — bấm hàng giọng đọc để tải.",
                     kind: .vieneuTurbo(voiceId: entry.selection.voiceId)
                 )
             }
@@ -101,7 +111,7 @@ enum CloneSampleSourceCatalog {
                     isOnline: false,
                     notReadyReason: !available
                         ? "Bản cài này chưa có dữ liệu vtts."
-                        : (installed ? nil : "Chưa tải giọng vtts này — tải ở sheet Giọng đọc rồi quay lại."),
+                        : (installed ? nil : "Chưa tải giọng vtts này — bấm hàng giọng đọc để tải."),
                     kind: .vtts(voiceId: voice.id)
                 )
             }
@@ -111,7 +121,7 @@ enum CloneSampleSourceCatalog {
                     id: "vipocket:\(voice.id)", engineTitle: title, voiceName: voice.name,
                     detail: "Offline", isOnline: false,
                     notReadyReason: ViPocketTTSService.shared.isAvailable
-                        ? nil : "Chưa tải model ViPocket — tải ở sheet Giọng đọc rồi quay lại.",
+                        ? nil : "Chưa tải model ViPocket — bấm hàng giọng đọc để tải.",
                     kind: .vipocket(voiceId: voice.id)
                 )
             }
@@ -124,8 +134,8 @@ enum CloneSampleSourceCatalog {
                     detail: voice.isCloned ? "Giọng clone · Offline" : (installed ? "Offline" : "Chưa tải giọng"),
                     isOnline: false,
                     notReadyReason: !serviceReady
-                        ? "Chưa tải model DongLao — tải ở sheet Giọng đọc rồi quay lại."
-                        : (installed ? nil : "Chưa tải giọng DongLao này — tải ở sheet Giọng đọc rồi quay lại."),
+                        ? "Chưa tải model DongLao — bấm hàng giọng đọc để tải."
+                        : (installed ? nil : "Chưa tải giọng DongLao này — bấm hàng giọng đọc để tải."),
                     kind: .donglao(voiceId: voice.id)
                 )
             }

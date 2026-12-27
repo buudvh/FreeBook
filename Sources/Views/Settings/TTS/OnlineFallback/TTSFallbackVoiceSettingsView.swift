@@ -5,8 +5,8 @@ import SwiftUI
 /// (`TTSFallbackVoiceSection`). **Kiểu thẻ** như Cài đặt TTS (2026-12-05, anh Bửu: "bạn sót chưa chuẩn hóa cài đặt cho giọng
 /// dư phòng của tts online"): các thẻ y như Cài đặt TTS khi engine đó là trình đọc chính, dùng chung các mảnh ở
 /// `Views/Settings/TTS/SettingsCard/`:
-/// 1. "Trình đọc dự phòng": menu Không dùng / NghiTTS / VieNeu / vtts, rồi hàng giọng đọc (cùng hàng + sheet chọn giọng) —
-///    menu đứng **trước** (thẻ đầu Cài đặt TTS để giọng trước) để chọn engine từ "Không dùng" không đẩy menu xuống;
+/// 1. "Trình đọc dự phòng": hàng giọng đọc rồi hàng "Trình đọc" như thẻ đầu Cài đặt TTS, cùng hàng + sheet; sheet chọn
+///    trình chỉ có trình offline, thêm "Không dùng" (khi đó không có hàng giọng);
 /// 2. "Tốc độ": Tốc độ nghe, VieNeu Nano thêm Tốc độ tổng hợp, vtts thêm Tự đọc nhanh tối đa; ↺ = "Đặt lại" cũ;
 ///    ngay dưới là thẻ "Âm lượng" (`TTSOfflineVolumeSection`, 1.3.1294 — chung mức với Cài đặt TTS, để kéo cho đều tai với
 ///    giọng online);
@@ -37,6 +37,7 @@ struct TTSFallbackVoiceSettingsView: View {
     @State private var synthesisSpeed: Double = 1.0
     @StateObject private var japaneseFlags = VieNeuJapaneseFlags()
     @State private var showingVieNeuPicker = false
+    @State private var showingEnginePicker = false
     /// Sheet chọn giọng chung của NghiTTS / vtts.
     @State private var voicePicker: TTSVoiceEngine?
     /// Tăng khi sheet chọn giọng VieNeu đóng ⇒ đọc lại model (Nano / Turbo quyết hàng Tốc độ tổng hợp).
@@ -45,8 +46,10 @@ struct TTSFallbackVoiceSettingsView: View {
     var body: some View {
         Form { Group {
             Section {
-                engineMenuRow
                 if let engine { voiceRow(engine) }
+                TTSReaderEngineRow(title: engine.map { TTSReaderEngineItems.rowTitle($0.rawValue) } ?? "Không dùng") {
+                    showingEnginePicker = true
+                }
             } header: {
                 TTSSettingsSectionHeader("Trình đọc dự phòng", help: Self.helpParagraphs)
             }
@@ -61,6 +64,14 @@ struct TTSFallbackVoiceSettingsView: View {
         }.glassSheetRows() }
         .backPageTitle("Giọng dự phòng")
         .onAppear(perform: reload)
+        .ttsReaderEnginePickerSheet(
+            isPresented: $showingEnginePicker,
+            segmentKey: "ttsReaderPickerSegment.fallback",
+            items: TTSReaderEngineItems.offline.filter { Engine(rawValue: $0.tool) != nil },
+            selection: engine?.rawValue ?? "",
+            noneTitle: "Không dùng",
+            onSelect: { selectEngine(Engine(rawValue: $0)) }
+        )
         .vieNeuVoicePickerSheet(isPresented: $showingVieNeuPicker, selectsForFallback: true)
         .ttsVoicePickerSheet(engine: $voicePicker)
         .onChange(of: showingVieNeuPicker) { _, presented in
@@ -70,15 +81,10 @@ struct TTSFallbackVoiceSettingsView: View {
 
     // MARK: - Trạng thái
 
-    private var engineBinding: Binding<Engine?> {
-        Binding(
-            get: { engine },
-            set: { newValue in
-                TTSOnlineFallbackSettings.engine = newValue
-                AppLogger.shared.log("[TTSFallback] Chọn trình đọc dự phòng: \(newValue?.title ?? "không dùng")")
-                reload()
-            }
-        )
+    private func selectEngine(_ newValue: Engine?) {
+        TTSOnlineFallbackSettings.engine = newValue
+        AppLogger.shared.log("[TTSFallback] Chọn trình đọc dự phòng: \(newValue?.title ?? "không dùng")")
+        reload()
     }
 
     private func speedBinding(_ engine: Engine) -> Binding<Double> {
@@ -106,18 +112,6 @@ struct TTSFallbackVoiceSettingsView: View {
     }
 
     // MARK: - Thẻ
-
-    /// Menu "Trình đọc": nhãn đầy đủ trong menu (chữ Picker cũ), cuối hàng tên ngắn.
-    private var engineMenuRow: some View {
-        TTSSettingsMenuRow(
-            "Trình đọc",
-            icon: .system("lifepreserver"),
-            selection: engineBinding,
-            options: [Engine?.none] + Engine.allCases.map { Engine?.some($0) },
-            optionTitle: { $0?.pickerTitle ?? "Không dùng" },
-            valueText: { $0?.title ?? "Không dùng" }
-        )
-    }
 
     @ViewBuilder
     private func voiceRow(_ engine: Engine) -> some View {

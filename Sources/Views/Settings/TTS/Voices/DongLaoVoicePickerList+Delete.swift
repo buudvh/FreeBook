@@ -3,6 +3,24 @@ import SwiftUI
 /// Xoá từng giọng DongLao (clone / preset đã tải) + đổi tên giọng clone — tách file để danh
 /// sách chính dưới trần 400 dòng. Chuẩn xoá chung 1.3.1395 (`TTSVoiceDeleteButton`).
 extension DongLaoVoicePickerList {
+    /// Trạng thái decoder Core ML: luôn tự động tải gói (~46,4 MB) + biên dịch + tự
+    /// kiểm ở nền khi đọc DongLao, xong mới dùng; chưa sẵn sàng / lỗi thì đọc ggml.
+    var coreMLSection: some View {
+        Section {
+            Text(DongLaoCoreMLRoute.shared.statusLine)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("Decoder Core ML")
+        } footer: {
+            Text("Tự động: tải gói decoder (~46,4 MB) + biên dịch + tự kiểm ở nền, qua mới dùng, lỗi thì đọc ggml như thường.")
+        }
+    }
+
+    func reloadInstalledVoices() {
+        installedVoiceIDs = Set(DongLaoVoiceCatalog.voices.map(\.id).filter { DongLaoModelStore.isVoiceInstalled(voiceID: $0) })
+    }
+
     /// Xoá một giọng clone hoặc file một giọng preset. Đang đọc bằng đúng giọng đó (trình đọc
     /// chính DongLao hoặc giọng dự phòng) ⇒ dừng phiên + nhả runtime + bỏ đệm như xoá model;
     /// đang chọn giọng vừa xoá ⇒ trỏ lựa chọn về giọng preset đã tải (ưu tiên mặc định),
@@ -37,11 +55,16 @@ extension DongLaoVoicePickerList {
                     try DongLaoModelStore.deleteVoice(voiceID: voice.id)
                 }
                 if selectedID == voice.id {
-                    select(fallbackVoice(afterDeleting: voice))
+                    // Lựa chọn của trình đọc, kể cả khi sheet đang chọn giọng nguồn (`source` tự chọn lại ở dưới).
+                    let fallback = fallbackVoice(afterDeleting: voice)
+                    selectedID = fallback.id
+                    ttsManager.selectDongLaoVoice(fallback)
                 }
                 // Vẽ lại danh sách ngay: hàng preset tính từ file trên đĩa, không state nào
                 // khác đổi khi xoá giọng không đang chọn (anh Bửu báo 21/12/2026).
                 voiceListRevision += 1
+                reloadInstalledVoices()
+                source?.refresh()
                 TTSVoiceDeleteButton.toastDeleted(voice.name)
             } catch {
                 TTSVoiceDeleteButton.toastDeleteFailed(voice.name, error)

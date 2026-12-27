@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// **Sheet chọn giọng VieNeu** (1.3.900, mockup anh Bửu duyệt): chip "Nano | Turbo" (mở ra chọn sẵn model đang dùng),
-/// rồi "Giọng của tôi" (giọng nhân bản của model đó), rồi Turbo "Tuyển chọn" + "Giọng khác" / Nano "Giọng có sẵn".
+/// rồi "Giọng của tôi" (giọng nhân bản của model đó), rồi Turbo "Đã tải" + "Chưa tải" (tuyển chọn đứng trước) / Nano "Giọng
+/// có sẵn" (chung một gói nên không chia).
 ///
 /// - Không có dòng tải model riêng: mỗi giọng có nút ⬇ của nó. Nano tải chung một gói ⇒ bấm ⬇ một giọng Nano thì **mọi**
 ///   hàng Nano cùng hiện tiến độ; Turbo tải model nếu thiếu rồi file của đúng giọng đó ⇒ tiến độ chỉ ở hàng đó.
@@ -25,7 +26,7 @@ struct VieNeuVoicePickerSheet: View {
 
     @ObservedObject private var downloads = ModelDownloadCenter.shared
     @ObservedObject private var ttsManager = TTSManager.shared
-    @State private var model: VieNeuModelChoice = VieNeuModelChoice.current
+    @State private var model: VieNeuModelChoice
     @State private var renaming: VieNeuVoiceEntry?
     @State private var renameText = ""
     @State private var pendingDeletion: VieNeuVoiceEntry?
@@ -34,9 +35,15 @@ struct VieNeuVoicePickerSheet: View {
     @State private var query = ""
     /// Giọng dự phòng (1.3.945): chọn = chỉ lưu lựa chọn, không chuyển trình đọc chính; không có hàng nhân bản.
     let selectsForFallback: Bool
+    /// Có ⇒ chọn giọng nguồn, không đụng giọng của trình đọc; không có hàng nhân bản.
+    let source: TTSSourceVoiceSelection?
     @State private var fallbackToken = 0
 
-    init(selectsForFallback: Bool = false) { self.selectsForFallback = selectsForFallback }
+    init(selectsForFallback: Bool = false, source: TTSSourceVoiceSelection? = nil) {
+        self.selectsForFallback = selectsForFallback
+        self.source = source
+        _model = State(initialValue: source?.selected?.kind.vieNeuSelection?.model ?? VieNeuModelChoice.current)
+    }
 
     private var directory: VieNeuVoiceDirectory { .shared }
     private var preview: VieNeuVoicePreviewPlayer { .shared }
@@ -45,9 +52,7 @@ struct VieNeuVoicePickerSheet: View {
         // Giọng trình đọc đang dùng — tính **một lần** mỗi lượt vẽ (`VieNeuModelChoice.current` kiểm file GGUF), không
         // theo từng hàng: sheet vẽ lại theo mỗi nhịp tiến độ tải.
         let _ = fallbackToken
-        let reader: VieNeuVoiceSelection? = ttsManager.tool == "vieneu"
-            ? VieNeuVoiceSelection(model: VieNeuModelChoice.current, voiceId: ttsManager.selectedVoice)
-            : (selectsForFallback ? VieNeuVoiceSummaryRow.displayedSelection(tool: "", selectedVoice: "") : nil)
+        let reader = highlightedSelection
         NavigationStack {
             VStack(spacing: 0) {
                 VieNeuChipBar(options: [(value: VieNeuModelChoice.nano, title: "Nano"), (value: .turbo, title: "Turbo")], selection: $model)
@@ -56,7 +61,7 @@ struct VieNeuVoicePickerSheet: View {
                     .padding(.vertical, 8)
                 List {
                     Group {
-                        if normalizedQuery.isEmpty && !selectsForFallback {
+                        if normalizedQuery.isEmpty && !selectsForFallback && source == nil {
                             cloneEntryRow
                         }
                         if model == .nano {
@@ -114,30 +119,21 @@ struct VieNeuVoicePickerSheet: View {
         )
     }
 
+    /// Giọng gắn ✓.
+    private var highlightedSelection: VieNeuVoiceSelection? {
+        if let source { return source.selected?.kind.vieNeuSelection }
+        if ttsManager.tool == "vieneu" {
+            return VieNeuVoiceSelection(model: VieNeuModelChoice.current, voiceId: ttsManager.selectedVoice)
+        }
+        return selectsForFallback ? VieNeuVoiceSummaryRow.displayedSelection(tool: "", selectedVoice: "") : nil
+    }
+
     // MARK: - Nhóm
 
-    /// Hàng đầu danh sách: "Nhân bản giọng đọc" (đũa thần, chữ màu nhấn, chevron) ⇒ sheet nhân bản.
     private var cloneEntryRow: some View {
-        Section {
-            Button {
-                preview.stop()
-                isClonePresented = true
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "wand.and.stars")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 36)
-                    Text("Nhân bản giọng đọc")
-                        .font(.body)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                .foregroundColor(.accentColor)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+        TTSVoiceListActionRow(title: "Nhân bản giọng đọc", systemImage: "wand.and.stars") {
+            preview.stop()
+            isClonePresented = true
         }
     }
 
@@ -194,21 +190,22 @@ struct VieNeuVoicePickerSheet: View {
         let query = normalizedQuery
         let mine = filtered(directory.turboMine)
         let copies = copyRows(target: .turbo)
-        let featured = filtered(directory.turboFeatured)
-        let others = filtered(directory.turboOthers)
+        let catalog = filtered(directory.turboFeatured + directory.turboOthers)
+        let downloaded = catalog.filter { directory.isReady($0) }
+        let missing = catalog.filter { !directory.isReady($0) }
         if !mine.isEmpty || !copies.isEmpty {
             Section("Giọng của tôi") {
                 rows(mine, reader: reader)
                 copyRowViews(copies)
             }
         }
-        if !featured.isEmpty {
-            Section("Tuyển chọn") { rows(featured, reader: reader) }
+        if !downloaded.isEmpty {
+            Section("Đã tải") { rows(downloaded, reader: reader) }
         }
-        if !others.isEmpty {
-            Section("Giọng khác") { rows(others, reader: reader) }
+        if !missing.isEmpty {
+            Section("Chưa tải") { rows(missing, reader: reader) }
         }
-        if mine.isEmpty, copies.isEmpty, featured.isEmpty, others.isEmpty, !query.isEmpty {
+        if mine.isEmpty, copies.isEmpty, catalog.isEmpty, !query.isEmpty {
             noMatchSection
         }
     }
@@ -327,6 +324,10 @@ struct VieNeuVoicePickerSheet: View {
 
     private func select(_ entry: VieNeuVoiceEntry) {
         guard directory.isReady(entry) else { return }
+        if let source {
+            source.select(optionId: TTSSourceVoiceSelection.optionId(for: entry.selection))
+            return
+        }
         if selectsForFallback {
             VieNeuVoiceSelection.store(entry.selection)
             fallbackToken += 1
@@ -377,10 +378,12 @@ struct VieNeuVoicePickerSheet: View {
 
 extension View {
     /// Trình bày sheet chọn giọng VieNeu (kính, vuốt xuống đóng) — Cài đặt TTS gắn ở gốc `Form`.
-    func vieNeuVoicePickerSheet(isPresented: Binding<Bool>, selectsForFallback: Bool = false) -> some View {
+    func vieNeuVoicePickerSheet(
+        isPresented: Binding<Bool>, selectsForFallback: Bool = false, source: TTSSourceVoiceSelection? = nil
+    ) -> some View {
         sheet(isPresented: isPresented) {
             Group {
-                VieNeuVoicePickerSheet(selectsForFallback: selectsForFallback)
+                VieNeuVoicePickerSheet(selectsForFallback: selectsForFallback, source: source)
                     .presentationDragIndicator(.visible)
             }
             .appGlassSheet()

@@ -7,6 +7,8 @@ import SwiftUI
 /// Giọng hiển thị = giọng trình đọc **đang dùng** (model hiệu lực + `selectedVoice`): lựa chọn Turbo mà máy thiếu file
 /// Turbo thì hiện giọng Nano đang thay. Chưa tải dữ liệu của giọng đó ⇒ dòng phụ cam "Chưa tải dữ liệu giọng".
 struct VieNeuVoiceSummaryRow: View {
+    /// Có ⇒ hiện giọng này (giọng nguồn) thay vì giọng của trình đọc.
+    var selection: VieNeuVoiceSelection? = nil
     let onTap: () -> Void
 
     @ObservedObject private var ttsManager = TTSManager.shared
@@ -14,7 +16,7 @@ struct VieNeuVoiceSummaryRow: View {
     private var directory: VieNeuVoiceDirectory { .shared }
 
     var body: some View {
-        let selection = displayedSelection
+        let selection = self.selection ?? displayedSelection
         let entry = directory.entry(for: selection)
         let isReady = entry.map { directory.isReady($0) } ?? false
         Button(action: onTap) {

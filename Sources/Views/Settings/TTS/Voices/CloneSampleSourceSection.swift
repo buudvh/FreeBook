@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// Khối **"Tạo từ giọng TTS khác"** trong sheet nhân bản giọng (VieNeu Nano/Turbo, DongLao — 1.3.1394):
-/// chọn trình + giọng nguồn (ext online, Siri, mọi trình offline đã sẵn sàng), sửa đoạn văn mẫu
+/// chọn giọng nguồn bằng đúng hai hàng của Cài đặt TTS (`TTSSourceVoiceRows`), sửa đoạn văn mẫu
 /// (mặc định theo trình đích, lưu lần sửa cuối), bấm tạo ⇒ `CloneSampleSynthesizer` tổng hợp thành
 /// file mẫu và trả về sheet qua `onSample` để nghe lại + lưu clone như file chọn tay. Giọng chưa tải
-/// hiện lý do và không tự tải; online chỉ gọi mạng khi bấm tạo.
+/// thì tải ở sheet chọn giọng; trình online nạp danh sách giọng ngay khi được chọn.
 struct CloneSampleSourceSection: View {
     let target: CloneSampleSynthesizer.Target
     /// Sheet đang lưu clone / thu âm ⇒ khoá khối này.
@@ -15,8 +15,7 @@ struct CloneSampleSourceSection: View {
     let onSample: (CloneSampleSynthesizer.Result) -> Void
     let onError: (String) -> Void
 
-    @State private var options: [CloneSampleSynthesizer.Option] = []
-    @State private var selectedId = ""
+    @State private var selection = TTSSourceVoiceSelection(allowsOnline: true)
     @State private var text = ""
     @State private var isCreating = false
     @State private var createdLabel = ""
@@ -25,39 +24,7 @@ struct CloneSampleSourceSection: View {
     /// lại (tránh tự điền lại tên anh vừa xoá trắng).
     @State private var lastNotifiedKey = "\u{0}"
 
-    private var engines: [String] {
-        var seen: [String] = []
-        for option in options where !seen.contains(option.engineTitle) {
-            seen.append(option.engineTitle)
-        }
-        return seen
-    }
-
-    private var selected: CloneSampleSynthesizer.Option? {
-        options.first { $0.id == selectedId } ?? options.first
-    }
-
-    private var engineBinding: Binding<String> {
-        Binding(
-            get: { selected?.engineTitle ?? "" },
-            set: { engine in
-                if let first = options.first(where: { $0.engineTitle == engine }) {
-                    selectedId = first.id
-                    notifySelectionChange()
-                }
-            }
-        )
-    }
-
-    private var voiceBinding: Binding<String> {
-        Binding(
-            get: { selected?.id ?? "" },
-            set: {
-                selectedId = $0
-                notifySelectionChange()
-            }
-        )
-    }
+    private var selected: CloneSampleSynthesizer.Option? { selection.selected }
 
     private var words: Int { CloneSampleSynthesizer.wordCount(text) }
     private var estimated: Double { CloneSampleSynthesizer.estimatedSeconds(text) }
@@ -67,27 +34,8 @@ struct CloneSampleSourceSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Picker("Trình nguồn", selection: engineBinding) {
-                ForEach(engines, id: \.self) { engine in
-                    Text(engine).tag(engine)
-                }
-            }
-            .glassSheetCell()
-            Picker("Giọng nguồn", selection: voiceBinding) {
-                ForEach(options.filter { $0.engineTitle == selected?.engineTitle }) { option in
-                    Text(option.voiceName).tag(option.id)
-                }
-            }
-            .glassSheetCell()
-            if let selected {
-                LabeledContent(
-                    "Nguồn",
-                    value: selected.notReadyReason ?? selected.detail
-                )
-                .font(.footnote)
-                .foregroundColor(selected.isReady ? .secondary : .orange)
-                .glassSheetCell()
-            }
+            TTSSourceVoiceRows(selection: selection, usesSheetCells: true, segmentKey: "ttsReaderPickerSegment.clone")
+                .disabled(isCreating || isBusy)
             TextEditor(text: $text)
                 .frame(minHeight: 84)
                 .disabled(isCreating || isBusy)
@@ -146,7 +94,10 @@ struct CloneSampleSourceSection: View {
                     .glassSheetCell()
             }
         }
-        .onAppear { reload() }
+        .onAppear {
+            if text.isEmpty { text = target.text }
+        }
+        .onChange(of: selection.selected, initial: true) { _, _ in notifySelectionChange() }
         .onChange(of: target) { _, newTarget in
             text = newTarget.text
         }
@@ -155,29 +106,11 @@ struct CloneSampleSourceSection: View {
         }
         .onDisappear {
             createTask?.cancel()
-        }
-    }
-
-    private func reload() {
-        if text.isEmpty { text = target.text }
-        SiriVoiceList.shared.reload()
-        NghiVoiceDirectory.shared.reload()
-        VieNeuVoiceDirectory.shared.reload()
-        VttsImportedVoiceRepository.shared.reload()
-        options = CloneSampleSourceCatalog.options()
-        if selected == nil {
-            selectedId = options.first(where: \.isReady)?.id ?? options.first?.id ?? ""
-        }
-        notifySelectionChange()
-        // Danh mục đọc đĩa ngoài main (Nghi/VieNeu/Siri) — nạp lại một nhịp sau cho đủ giọng.
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            let fresh = CloneSampleSourceCatalog.options()
-            options = fresh
-            if !fresh.contains(where: { $0.id == selectedId }) {
-                selectedId = fresh.first(where: \.isReady)?.id ?? fresh.first?.id ?? ""
+            // Danh sách giọng tiện ích chỉ giữ một tiện ích: vừa mượn cho giọng nguồn thì trả lại cho trình đọc.
+            let reader = TTSManager.shared.tool
+            if TTSManager.isExtensionTool(reader), ExtensionTTSVoiceList.shared.packageId != reader {
+                ExtensionTTSVoiceList.shared.load(packageId: reader)
             }
-            notifySelectionChange()
         }
     }
 

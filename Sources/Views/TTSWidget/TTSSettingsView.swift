@@ -24,10 +24,6 @@ struct TTSSettingsView: View {
     /// `catalog` (gồm cả nguồn chưa cài) như `@Query` cũ; danh sách chọn engine lọc lại chỉ bản đã cài.
     var allExtensions: [Extension] { ExtensionLibraryRepository.shared.catalog }
 
-    var ttsExtensions: [Extension] {
-        ExtensionLibraryRepository.shared.installed.filter { $0.type == ExtensionType.tts }
-    }
-
     /// Mở sheet cấu hình tiện ích — gán từ hàng "Cấu hình tiện ích" của mục Nâng cao (`+Advanced`).
     @State var selectedExtForConfig: Extension? = nil
     /// Sheet "Thay thế ký tự" — mở từ mục Phát âm (`+Pronunciation`).
@@ -149,20 +145,12 @@ struct TTSSettingsView: View {
             if !presented { vieNeuHybridRefreshToken += 1 }
         }
         .ttsVoicePickerSheet(engine: $voicePickerEngine)
-        .sheet(isPresented: $showingReaderEnginePicker) {
-            Group {
-                TTSReaderEnginePickerSheet(
-                    items: readerEngineItems,
-                    selection: ttsManager.tool,
-                    onSelect: { ttsManager.tool = $0 }
-                )
-                .presentationDragIndicator(.visible)
-                // Một nấc cố định (anh Bửu 21/12/2026: "cố định 1 nấc... đừng có nó kéo đc lên large"):
-                // danh sách trình cuộn trong nấc này, không kéo sheet lên large được.
-                .presentationDetents([.fraction(0.72)])
-            }
-            .appGlassSheet()
-        }
+        .ttsReaderEnginePickerSheet(
+            isPresented: $showingReaderEnginePicker,
+            items: TTSReaderEngineItems.system + TTSReaderEngineItems.offline + TTSReaderEngineItems.online,
+            selection: ttsManager.tool,
+            onSelect: { ttsManager.tool = $0 }
+        )
         .sheet(isPresented: $showingReplacementManagerSheet) {
             Group {
                 NavigationStack { TTSReplacementManagerView(isPresentedAsSheet: true) }

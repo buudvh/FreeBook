@@ -15,6 +15,8 @@ import SwiftUI
 struct ViPocketVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
+    /// Có ⇒ chọn vào đây (nguồn mẫu nhân bản, thuyết minh phim), không đụng giọng của trình đọc.
+    var source: TTSSourceVoiceSelection? = nil
 
     @ObservedObject private var downloads = ModelDownloadCenter.shared
     @State private var isInstalled = ViPocketModelStore.isInstalled
@@ -80,7 +82,7 @@ struct ViPocketVoicePickerList: View {
             detail: detailText(voice),
             progress: isDownloading ? entry.map { Self.progress(of: $0) } : nil,
             isReady: isInstalled,
-            isSelected: selectedID == voice.id,
+            isSelected: source.map { $0.optionId == previewKey(voice) } ?? (selectedID == voice.id),
             primary: primary(voice, isDownloading: isDownloading),
             badge: .light,
             onPrimary: { primaryTapped(voice, isDownloading: isDownloading) },
@@ -136,7 +138,12 @@ struct ViPocketVoicePickerList: View {
     }
 
     private func select(_ voice: ViPocketModelStore.Voice) {
-        guard isInstalled, selectedID != voice.id else { return }
+        guard isInstalled else { return }
+        if let source {
+            source.select(optionId: previewKey(voice))
+            return
+        }
+        guard selectedID != voice.id else { return }
         selectedID = voice.id
         TTSManager.shared.selectViPocketVoice(voice)
     }

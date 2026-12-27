@@ -14,6 +14,8 @@ import SwiftUI
 ///   `TTSSettingsView.onAppear` làm việc này.
 struct TTSReaderVoiceSummaryRow: View {
     let engine: TTSVoiceEngine
+    /// Có ⇒ hiện giọng này (giọng nguồn, `TTSSourceVoiceSelection`) thay vì giọng của trình đọc.
+    var voiceId: String? = nil
     let onTap: () -> Void
 
     @ObservedObject private var ttsManager = TTSManager.shared
@@ -43,12 +45,16 @@ struct TTSReaderVoiceSummaryRow: View {
             VttsVoiceDownloadRepository.shared.reload()
         case .vipocket, .donglao:
             break
-        case .ext(let packageId): ExtensionTTSVoiceList.shared.load(packageId: packageId)
+        case .ext(let packageId):
+            // Giọng nguồn: danh sách của đúng tiện ích đã có thì dùng lại, khỏi chạy script mỗi lần hàng hiện.
+            let list = ExtensionTTSVoiceList.shared
+            guard voiceId == nil || list.packageId != packageId || !list.hasLoaded else { return }
+            list.load(packageId: packageId)
         }
     }
 
     private var currentSummary: (name: String, detail: String?, isMissing: Bool) {
-        let selected = ttsManager.selectedVoice
+        let selected = voiceId ?? ttsManager.selectedVoice
         switch engine {
         case .siri:
             let list = SiriVoiceList.shared
@@ -58,7 +64,8 @@ struct TTSReaderVoiceSummaryRow: View {
             return (list.hasLoaded ? "Chưa chọn giọng" : "Siri", nil, false)
         case .nghi:
             let directory = NghiVoiceDirectory.shared
-            let name = directory.readerVoiceName(tool: ttsManager.tool, selectedVoice: selected)
+            let name = voiceId.map { id in (directory.catalog + directory.mine).first { $0.id == id }?.name ?? "" }
+                ?? directory.readerVoiceName(tool: ttsManager.tool, selectedVoice: selected)
             guard !name.isEmpty else { return ("Chưa chọn giọng", nil, false) }
             let voice = directory.voice(named: name)
             if let bytes = directory.bytes(of: voice) {
@@ -67,7 +74,7 @@ struct TTSReaderVoiceSummaryRow: View {
             // Lần vẽ đầu (trước khi đọc đĩa xong) chưa biết đã tải hay chưa ⇒ chưa hiện cảnh báo.
             return (voice.name, nil, directory.hasLoaded)
         case .vtts:
-            let voice = ttsManager.vttsDisplayedVoice()
+            let voice = voiceId.map { VttsVoice.resolve($0) } ?? ttsManager.vttsDisplayedVoice()
             if voice.isBundled { return (voice.displayName, "Có sẵn trong app · 2,6 MB", false) }
             if voice.download != nil {
                 // Giọng tải thêm (1.3.1304): chưa tải ⇒ dòng cam (trình đọc tạm đọc bằng giọng mặc định); lần vẽ đầu chưa
@@ -84,13 +91,13 @@ struct TTSReaderVoiceSummaryRow: View {
             return (voice.displayName, detail, false)
         case .vipocket:
             _ = downloads.entries
-            let voice = ViPocketModelStore.storedVoice
+            let voice = ViPocketModelStore.voices.first { $0.id == voiceId } ?? ViPocketModelStore.storedVoice
             if ViPocketModelStore.isInstalled {
                 return (voice.name, "Đã tải · 44,7 MB", false)
             }
             return (voice.name, "Chưa tải model", true)
         case .donglao:
-            let voice = ttsManager.dongLaoDisplayedVoice()
+            let voice = voiceId.flatMap { DongLaoVoiceCatalog.voice(id: $0) } ?? ttsManager.dongLaoDisplayedVoice()
             guard DongLaoModelStore.isInstalled else {
                 return (voice.name, "Chưa tải model", true)
             }

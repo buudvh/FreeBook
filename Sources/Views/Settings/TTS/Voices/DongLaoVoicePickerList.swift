@@ -20,6 +20,8 @@ import SwiftUI
 struct DongLaoVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
+    /// Có ⇒ chọn vào đây (nguồn mẫu nhân bản, thuyết minh phim), không đụng giọng của trình đọc.
+    var source: TTSSourceVoiceSelection? = nil
 
     @ObservedObject var downloads = ModelDownloadCenter.shared
     @ObservedObject var ttsManager = TTSManager.shared
@@ -27,6 +29,8 @@ struct DongLaoVoicePickerList: View {
     /// được) ⇒ dấu ✓ phải tự đổi; đọc lại mỗi lần danh sách hiện (khuôn vtts).
     @State var selectedID = TTSManager.dongLaoVoiceID
     @State var isModelInstalled = DongLaoModelStore.isInstalled
+    /// Giọng preset đã có file — chia nhóm Đã tải / Chưa tải. Giữ sẵn vì mỗi lần kiểm là đọc file của cả 40 giọng.
+    @State var installedVoiceIDs: Set<String> = []
     @State var showingDeleteConfirmation = false
     @State private var isClonePresented = false
     @State var clonedVoices: [DongLaoVoiceCatalog.Voice] = []
@@ -37,28 +41,10 @@ struct DongLaoVoicePickerList: View {
     /// Tăng sau mỗi lần xoá giọng để danh sách vẽ lại (hàng preset tính từ file trên đĩa,
     /// không state quan sát được — xoá xong không đổi state thì hàng hiện như chưa xoá).
     @State var voiceListRevision = 0
-    /// Hàng đầu danh sách: "Nhân bản giọng đọc" (đũa thần, chữ màu nhấn, chevron) — khuôn VieNeu.
     private var cloneEntryRow: some View {
-        Section {
-            Button {
-                TTSVoicePreviewPlayer.shared.stop()
-                isClonePresented = true
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "wand.and.stars")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 36)
-                    Text("Nhân bản giọng đọc")
-                        .font(.body)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                .foregroundColor(.accentColor)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+        TTSVoiceListActionRow(title: "Nhân bản giọng đọc", systemImage: "wand.and.stars") {
+            TTSVoicePreviewPlayer.shared.stop()
+            isClonePresented = true
         }
     }
 
@@ -72,7 +58,7 @@ struct DongLaoVoicePickerList: View {
             detail: isModelInstalled ? voice.subtitle : "chưa tải model",
             progress: downloading ? modelEntry.map { Self.progress(of: $0) } : nil,
             isReady: isModelInstalled,
-            isSelected: selectedID == voice.id,
+            isSelected: isSelected(voice),
             primary: downloading ? .downloading
                 : isModelInstalled
                     ? (TTSVoicePreviewPlayer.shared.isActive(previewKey) ? .stop : .play)
@@ -105,30 +91,41 @@ struct DongLaoVoicePickerList: View {
         downloads.entry(id: ModelDownloadCenter.Target.dongLaoModel)
     }
 
+    private var runningDownloadCount: Int { downloads.entries.filter { $0.state.isRunning }.count }
+
     var body: some View {
         let _ = voiceListRevision
         let normalized = VoiceNameSearch.normalize(query)
         let voices = DongLaoVoiceCatalog.voices.filter {
             VoiceNameSearch.matches($0.name, normalizedQuery: normalized)
         }
+        let ready = voices.filter { isModelInstalled && installedVoiceIDs.contains($0.id) }
+        let missing = voices.filter { !isModelInstalled || !installedVoiceIDs.contains($0.id) }
         let clones = clonedVoices.filter {
             VoiceNameSearch.matches($0.name, normalizedQuery: normalized)
         }
         List {
             Group {
-                if normalized.isEmpty {
+                // Đang chọn giọng nguồn thì không mở nhân bản lồng trong nhân bản.
+                if normalized.isEmpty, source == nil {
                     cloneEntryRow
                 }
                 if !clones.isEmpty {
-                    Section("Giọng clone") {
+                    Section("Giọng của tôi") {
                         ForEach(clones) { voice in cloneRow(voice) }
                     }
                 }
                 if voices.isEmpty && clones.isEmpty {
                     TTSVoiceNoMatchSection(query: query)
-                } else if !voices.isEmpty {
-                    Section("Giọng trên máy") {
-                        ForEach(voices) { voice in row(voice) }
+                }
+                if !ready.isEmpty {
+                    Section("Đã tải") {
+                        ForEach(ready) { voice in row(voice) }
+                    }
+                }
+                if !missing.isEmpty {
+                    Section("Chưa tải") {
+                        ForEach(missing) { voice in row(voice) }
                     }
                 }
                 if isModelInstalled {
@@ -150,6 +147,7 @@ struct DongLaoVoicePickerList: View {
             selectedID = ttsManager.dongLaoDisplayedVoice().id
             isModelInstalled = DongLaoModelStore.isInstalled
             clonedVoices = DongLaoClonedVoiceStore.voices()
+            reloadInstalledVoices()
             DongLaoCoreMLRoute.shared.refreshStatus()
         }
         .glassPremeasuredSheet(isPresented: $isClonePresented, key: "Nhân bản giọng DongLao") {
@@ -194,8 +192,10 @@ struct DongLaoVoicePickerList: View {
             Text("Tên mới phải khác các giọng đang có.")
         }
         .onDisappear { TTSVoicePreviewPlayer.shared.finishSession() }
-        .onChange(of: downloads.isBusy) { _, _ in
+        // Theo số lượt đang chạy (không theo `isBusy`): tải nhiều giọng thì giọng nào xong lên nhóm Đã tải ngay.
+        .onChange(of: runningDownloadCount) { _, _ in
             isModelInstalled = DongLaoModelStore.isInstalled
+            reloadInstalledVoices()
         }
         .confirmationDialog(
             "Xoá model DongLao?",
@@ -206,20 +206,6 @@ struct DongLaoVoicePickerList: View {
             Button("Huỷ", role: .cancel) {}
         } message: {
             Text("Xoá model DongLao (42,4 MB), các giọng preset đã tải và gói decoder Core ML khỏi máy. Giọng clone, gói encoder và bộ phiên âm dùng chung với VieNeu / ViPocket vẫn giữ; tải lại bằng nút ⬇ của một giọng bất kỳ.")
-        }
-    }
-
-    /// Trạng thái decoder Core ML: luôn tự động tải gói (~46,4 MB) + biên dịch + tự
-    /// kiểm ở nền khi đọc DongLao, xong mới dùng; chưa sẵn sàng / lỗi thì đọc ggml.
-    private var coreMLSection: some View {
-        Section {
-            Text(DongLaoCoreMLRoute.shared.statusLine)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        } header: {
-            Text("Decoder Core ML")
-        } footer: {
-            Text("Tự động: tải gói decoder (~46,4 MB) + biên dịch + tự kiểm ở nền, qua mới dùng, lỗi thì đọc ggml như thường.")
         }
     }
 
@@ -274,7 +260,7 @@ struct DongLaoVoicePickerList: View {
             detail: detailText(voice, state: state),
             progress: progress(state),
             isReady: isReady(state),
-            isSelected: selectedID == voice.id,
+            isSelected: isSelected(voice),
             primary: primary(state, previewKey: previewKey),
             badge: .light,
             onPrimary: { primaryTapped(voice, state: state, previewKey: previewKey) },
@@ -364,7 +350,15 @@ struct DongLaoVoicePickerList: View {
         }
     }
 
+    private func isSelected(_ voice: DongLaoVoiceCatalog.Voice) -> Bool {
+        source.map { $0.optionId == Self.previewKey(voice) } ?? (selectedID == voice.id)
+    }
+
     func select(_ voice: DongLaoVoiceCatalog.Voice) {
+        if let source {
+            source.select(optionId: Self.previewKey(voice))
+            return
+        }
         guard selectedID != voice.id else { return }
         selectedID = voice.id
         ttsManager.selectDongLaoVoice(voice)
@@ -386,6 +380,7 @@ struct DongLaoVoicePickerList: View {
             do {
                 try DongLaoModelStore.deleteModel()
                 isModelInstalled = DongLaoModelStore.isInstalled
+                reloadInstalledVoices()
                 // Bỏ tiếng đệm đã tổng hợp — không phát lại tiếng của model vừa xoá.
                 TTSManager.shared.clearPrefetchCache()
                 ToastManager.shared.show(message: "Đã xoá model DongLao.", type: .success)

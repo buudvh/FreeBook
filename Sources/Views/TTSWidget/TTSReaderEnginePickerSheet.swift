@@ -6,8 +6,8 @@ import SwiftUI
 /// Vuốt trái / phải trên sheet chuyển segment kế / trước (anh Bửu 21/12/2026), kèm chuyển động trượt
 /// theo hướng vuốt; cử chỉ chỉ nhận vuốt ngang rõ (ngang trội dọc) nên không xung đột cuộn dọc danh
 /// sách, chạm chọn trình và bấm sao ghim. Segment đã chọn được nhớ bền (`ttsReaderPickerSegment`) —
-/// mở lại sheet vào đúng segment lần trước, qua cả tắt mở app. Sheet một nấc cố định do bên gọi đặt
-/// (`TTSSettingsView`).
+/// mở lại sheet vào đúng segment lần trước, qua cả tắt mở app. Sheet một nấc cố định đặt ở
+/// `ttsReaderEnginePickerSheet`.
 /// Chỉ thay UI chọn trình — chọn trình vẫn gán `TTSManager.tool` như menu cũ, mọi hành vi TTS giữ nguyên.
 struct TTSReaderEnginePickerSheet: View {
     /// Nhóm trình đọc — quyết định segment và badge.
@@ -62,14 +62,46 @@ struct TTSReaderEnginePickerSheet: View {
     /// Chọn trình — gán trình đọc như menu cũ.
     let onSelect: (String) -> Void
 
+    /// Có ⇒ hàng đầu "không chọn trình nào" với chữ này (Giọng dự phòng), chọn ⇒ `onSelect("")`.
+    let noneTitle: String?
+
+    init(
+        items: [Item],
+        selection: String,
+        noneTitle: String? = nil,
+        segmentKey: String = "ttsReaderPickerSegment",
+        onSelect: @escaping (String) -> Void
+    ) {
+        self.items = items
+        self.selection = selection
+        self.noneTitle = noneTitle
+        self.onSelect = onSelect
+        _segmentRaw = AppStorage(wrappedValue: Segment.all.rawValue, segmentKey)
+    }
+
+    /// Ô lọc nhóm chỉ hiện nhóm có trình đọc; mọi trình cùng một nhóm thì ô nhóm thừa.
+    private var segments: [Segment] {
+        let groups = Set(items.map(\.group))
+        guard groups.count > 1 else { return [.all, .favorites] }
+        return Segment.allCases.filter { segment in
+            switch segment {
+            case .all, .favorites: return true
+            case .system: return groups.contains(.system)
+            case .offline: return groups.contains(.offline)
+            case .online: return groups.contains(.online)
+            }
+        }
+    }
+
     @Environment(\.dismiss) private var dismiss
     /// Segment đã chọn lần trước, lưu bền qua tắt mở app — mở sheet vào đúng segment đó.
-    @AppStorage("ttsReaderPickerSegment") private var segmentRaw = Segment.all.rawValue
+    @AppStorage private var segmentRaw: String
     /// Hướng chuyển segment gần nhất (+1 vuốt trái sang kế, -1 vuốt phải về trước) — hướng trượt của danh sách.
     @State private var segmentSlideDirection = 1
 
     private var segment: Segment {
-        Segment(rawValue: segmentRaw) ?? .all
+        let stored = Segment(rawValue: segmentRaw) ?? .all
+        return segments.contains(stored) ? stored : .all
     }
     /// Trình đã ghim, lưu bền qua các lần mở app — mỗi dòng một `tool`.
     @AppStorage("ttsReaderPinnedTools") private var pinnedToolsRaw = ""
@@ -126,6 +158,10 @@ struct TTSReaderEnginePickerSheet: View {
                     } else {
                         ScrollView {
                             LazyVStack(spacing: 0) {
+                                if let noneTitle, segment == .all {
+                                    noneRow(noneTitle)
+                                    Divider().padding(.leading, 44)
+                                }
                                 ForEach(visibleItems) { item in
                                     row(item)
                                     Divider().padding(.leading, 44)
@@ -160,7 +196,7 @@ struct TTSReaderEnginePickerSheet: View {
     }
 
     private func moveSegment(by delta: Int) {
-        let all = Segment.allCases
+        let all = segments
         guard let current = all.firstIndex(of: segment) else { return }
         let next = current + delta
         guard all.indices.contains(next) else { return }
@@ -171,7 +207,7 @@ struct TTSReaderEnginePickerSheet: View {
     }
 
     private func selectSegment(_ option: Segment) {
-        let all = Segment.allCases
+        let all = segments
         if let current = all.firstIndex(of: segment), let target = all.firstIndex(of: option), target != current {
             segmentSlideDirection = target > current ? 1 : -1
         }
@@ -183,7 +219,7 @@ struct TTSReaderEnginePickerSheet: View {
     /// Segmented năm mục khoá **một hàng**: mỗi ô chia đều bề ngang, chữ nhỏ không xuống dòng/cắt.
     private var segmentBar: some View {
         HStack(spacing: 2) {
-            ForEach(Segment.allCases, id: \.self) { option in
+            ForEach(segments, id: \.self) { option in
                 Button {
                     selectSegment(option)
                 } label: {
@@ -224,6 +260,32 @@ struct TTSReaderEnginePickerSheet: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(24)
+    }
+
+    private func noneRow(_ title: String) -> some View {
+        Button {
+            onSelect("")
+            dismiss()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(.accentColor)
+                    .frame(width: 20)
+                    .opacity(selection.isEmpty ? 1 : 0)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.subheadline)
+                    .foregroundColor(.primary)
+                Spacer(minLength: 8)
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 8)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selection.isEmpty ? .isSelected : [])
     }
 
     private func row(_ item: Item) -> some View {
@@ -267,5 +329,34 @@ struct TTSReaderEnginePickerSheet: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(item.tool == selection ? .isSelected : [])
+    }
+}
+
+extension View {
+    /// Trình bày sheet chọn trình đọc. `segmentKey`: nơi nhớ ô lọc — mỗi chỗ dùng một khoá để không đổi ô của chỗ khác.
+    func ttsReaderEnginePickerSheet(
+        isPresented: Binding<Bool>,
+        segmentKey: String = "ttsReaderPickerSegment",
+        items: [TTSReaderEnginePickerSheet.Item],
+        selection: String,
+        noneTitle: String? = nil,
+        onSelect: @escaping (String) -> Void
+    ) -> some View {
+        sheet(isPresented: isPresented) {
+            Group {
+                TTSReaderEnginePickerSheet(
+                    items: items,
+                    selection: selection,
+                    noneTitle: noneTitle,
+                    segmentKey: segmentKey,
+                    onSelect: onSelect
+                )
+                .presentationDragIndicator(.visible)
+                // Một nấc cố định (anh Bửu 21/12/2026: "cố định 1 nấc... đừng có nó kéo đc lên large"):
+                // danh sách trình cuộn trong nấc này, không kéo sheet lên large được.
+                .presentationDetents([.fraction(0.72)])
+            }
+            .appGlassSheet()
+        }
     }
 }

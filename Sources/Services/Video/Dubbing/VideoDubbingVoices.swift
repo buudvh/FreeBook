@@ -6,10 +6,7 @@ import Foundation
 enum VideoDubbingVoices {
     /// Danh mục đọc đĩa ngoài main ⇒ gọi xong phải chờ một nhịp rồi mới `ready()` cho đủ giọng.
     static func reload() {
-        SiriVoiceList.shared.reload()
-        NghiVoiceDirectory.shared.reload()
-        VieNeuVoiceDirectory.shared.reload()
-        VttsImportedVoiceRepository.shared.reload()
+        CloneSampleSourceCatalog.reloadVoiceLists()
     }
 
     static func ready() -> [CloneSampleSynthesizer.Option] {

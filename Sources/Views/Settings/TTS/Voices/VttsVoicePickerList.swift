@@ -5,9 +5,10 @@ import UniformTypeIdentifiers
 /// chép khuôn `NghiVoicePickerList`):
 /// - Hàng đầu "Nhập giọng từ file .vtts" ⇒ bộ chọn file (`DocumentPickerPresenter` — `.fileImporter` không trả kết quả
 ///   trong LiveContainer) ⇒ `VttsImportedVoiceRepository.importVoice` (nạp thử bằng runtime vtts trước khi nhận).
-/// - "Có sẵn trong app" (`VttsVoice.bundled`, không tải / xoá), "Tải thêm" (`VttsVoice.downloadable`, 1.3.1304 — khuôn hàng
+/// - Nhóm: "Giọng của tôi", "Đã tải" (gồm giọng đóng sẵn), "Chưa tải". Giọng đóng sẵn (`VttsVoice.bundled`) không tải / xoá;
+///   giọng tải thêm (`VttsVoice.downloadable`, 1.3.1304 — khuôn hàng
 ///   giọng NghiTTS: ⬇ tải, ■ kèm tiến độ khi đang tải (bấm = huỷ), ▶ + 🗑 khi đã tải; chưa tải thì không chọn được),
-///   "Giọng của tôi" (giọng tự nhập: dòng phụ dung lượng, nút 🗑 cuối hàng hoặc nhấn giữ ⇒ "Xoá giọng", hỏi lại).
+///   giọng tự nhập (dòng phụ dung lượng, nút 🗑 cuối hàng hoặc nhấn giữ ⇒ "Xoá giọng", hỏi lại).
 /// - Mọi hàng: badge Nhẹ, ▶ thử giọng (`TTSVoicePreviewPlayer`, đường `VttsTTSService`). Chạm hàng = chọn giọng qua
 ///   `TTSManager.selectVttsVoice` — trình đọc là vtts thì đổi giọng trình đọc, không thì chỉ lưu cho giọng dự phòng (mở
 ///   từ màn Giọng dự phòng).
@@ -15,6 +16,8 @@ import UniformTypeIdentifiers
 struct VttsVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
+    /// Có ⇒ chọn vào đây (nguồn mẫu nhân bản, thuyết minh phim), không đụng giọng của trình đọc.
+    var source: TTSSourceVoiceSelection? = nil
 
     @ObservedObject private var ttsManager = TTSManager.shared
     /// Giọng đang chọn. `@State` vì chọn cho giọng dự phòng chỉ ghi `UserDefaults` (không quan sát được) ⇒ dấu ✓ phải tự
@@ -34,6 +37,8 @@ struct VttsVoicePickerList: View {
         let downloadable = VttsVoice.downloadable.filter {
             VoiceNameSearch.matches($0.displayName, normalizedQuery: normalized)
         }
+        let downloaded = downloadable.filter { downloads.isInstalled(id: $0.id) }
+        let missing = downloadable.filter { !downloads.isInstalled(id: $0.id) }
         let mine = repository.entries.filter {
             VoiceNameSearch.matches($0.voice.displayName, normalizedQuery: normalized)
         }
@@ -43,22 +48,23 @@ struct VttsVoicePickerList: View {
                     if normalized.isEmpty {
                         importEntryRow
                     }
-                    if !bundled.isEmpty {
-                        Section("Có sẵn trong app") {
+                    if !mine.isEmpty {
+                        Section("Giọng của tôi") {
+                            ForEach(mine) { entry in importedRow(entry) }
+                        }
+                    }
+                    if !bundled.isEmpty || !downloaded.isEmpty {
+                        Section("Đã tải") {
                             ForEach(bundled) { voice in
                                 row(voice, detail: voice.rowDetail,
                                     deleteState: .locked(reason: "giọng đóng sẵn trong app", showsButton: false))
                             }
+                            ForEach(downloaded) { voice in downloadableRow(voice) }
                         }
                     }
-                    if !downloadable.isEmpty {
-                        Section("Tải thêm") {
-                            ForEach(downloadable) { voice in downloadableRow(voice) }
-                        }
-                    }
-                    if !mine.isEmpty {
-                        Section("Giọng của tôi") {
-                            ForEach(mine) { entry in importedRow(entry) }
+                    if !missing.isEmpty {
+                        Section("Chưa tải") {
+                            ForEach(missing) { voice in downloadableRow(voice) }
                         }
                     }
                     if bundled.isEmpty, downloadable.isEmpty, mine.isEmpty, !normalized.isEmpty {
@@ -103,28 +109,10 @@ struct VttsVoicePickerList: View {
 
     // MARK: - Hàng
 
-    /// Hàng đầu: "Nhập giọng từ file .vtts" (chữ màu nhấn, chevron) — khuôn hàng "Nhập giọng từ file .onnx" của NghiTTS.
     private var importEntryRow: some View {
-        Section {
-            Button {
-                preview.stop()
-                isShowingFileImporter = true
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "square.and.arrow.down")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 36)
-                    Text("Nhập giọng từ file .vtts")
-                        .font(.body)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                .foregroundColor(.accentColor)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+        TTSVoiceListActionRow(title: "Nhập giọng từ file .vtts", systemImage: "square.and.arrow.down") {
+            preview.stop()
+            isShowingFileImporter = true
         }
     }
 
@@ -153,7 +141,7 @@ struct VttsVoicePickerList: View {
                 detail: voice.rowDetail,
                 progress: isDownloading ? Self.progress(fraction) : nil,
                 isReady: false,
-                isSelected: selected.id == voice.id,
+                isSelected: isSelected(voice),
                 primary: isDownloading ? .downloading : .download,
                 badge: .light,
                 onPrimary: { isDownloading ? downloads.cancel(voice) : startDownload(voice) },
@@ -177,7 +165,7 @@ struct VttsVoicePickerList: View {
             name: voice.displayName,
             detail: detail,
             isReady: true,
-            isSelected: selected.id == voice.id,
+            isSelected: isSelected(voice),
             primary: preview.isActive(key) ? .stop : .play,
             badge: .light,
             onPrimary: { TTSVoicePreviewToggle.toggle(key: key, request: .vtts(voiceId: voice.id)) },
@@ -193,7 +181,15 @@ struct VttsVoicePickerList: View {
 
     // MARK: - Hành động
 
+    private func isSelected(_ voice: VttsVoice) -> Bool {
+        source.map { $0.optionId == Self.previewKey(voice) } ?? (selected.id == voice.id)
+    }
+
     private func select(_ voice: VttsVoice) {
+        if let source {
+            source.select(optionId: Self.previewKey(voice))
+            return
+        }
         guard selected.id != voice.id else { return }
         selected = voice
         ttsManager.selectVttsVoice(voice)

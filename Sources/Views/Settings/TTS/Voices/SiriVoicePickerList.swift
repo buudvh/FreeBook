@@ -5,6 +5,8 @@ import SwiftUI
 struct SiriVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
+    /// Có ⇒ chọn vào đây (nguồn mẫu nhân bản, thuyết minh phim), không đụng giọng của trình đọc.
+    var source: TTSSourceVoiceSelection? = nil
 
     @ObservedObject private var ttsManager = TTSManager.shared
 
@@ -51,11 +53,12 @@ struct SiriVoicePickerList: View {
             name: voice.name,
             detail: voice.detail,
             isReady: true,
-            isSelected: ttsManager.tool == "system" && ttsManager.selectedVoice == voice.id,
+            isSelected: source.map { $0.optionId == key }
+                ?? (ttsManager.tool == "system" && ttsManager.selectedVoice == voice.id),
             primary: TTSVoicePreviewPlayer.shared.isActive(key) ? .stop : .play,
             badge: .light,
             onPrimary: { TTSVoicePreviewToggle.toggle(key: key, request: .siri(identifier: voice.id)) },
-            onSelect: { select(voice) },
+            onSelect: { select(voice, key: key) },
             deleteState: .locked(reason: "giọng của iOS", showsButton: false)
         )
         .contextMenu {
@@ -66,7 +69,11 @@ struct SiriVoicePickerList: View {
     }
 
     /// Sheet chỉ mở khi trình đọc là Siri; chặn thêm để không ghi giọng Siri vào khoá của engine khác.
-    private func select(_ voice: SiriVoiceList.Item) {
+    private func select(_ voice: SiriVoiceList.Item, key: String) {
+        if let source {
+            source.select(optionId: key)
+            return
+        }
         guard ttsManager.tool == "system", ttsManager.selectedVoice != voice.id else { return }
         ttsManager.selectedVoice = voice.id
     }

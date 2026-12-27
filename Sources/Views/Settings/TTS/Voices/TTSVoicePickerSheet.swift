@@ -8,6 +8,8 @@ import SwiftUI
 /// Thử giọng qua `TTSVoicePreviewPlayer`; sheet đóng thì dừng câu thử (`finishSession`).
 struct TTSVoicePickerSheet: View {
     let engine: TTSVoiceEngine
+    /// Có ⇒ sheet chọn giọng nguồn, không đụng giọng của trình đọc (`TTSSourceVoiceSelection`).
+    var source: TTSSourceVoiceSelection? = nil
 
     @State private var query = ""
 
@@ -29,27 +31,29 @@ struct TTSVoicePickerSheet: View {
     private var content: some View {
         switch engine {
         case .siri:
-            SiriVoicePickerList(query: query)
+            SiriVoicePickerList(query: query, source: source)
         case .nghi:
-            NghiVoicePickerList(query: query)
+            NghiVoicePickerList(query: query, source: source)
         case .vtts:
-            VttsVoicePickerList(query: query)
+            VttsVoicePickerList(query: query, source: source)
         case .vipocket:
-            ViPocketVoicePickerList(query: query)
+            ViPocketVoicePickerList(query: query, source: source)
         case .donglao:
-            DongLaoVoicePickerList(query: query)
+            DongLaoVoicePickerList(query: query, source: source)
         case .ext(let packageId):
-            ExtensionVoicePickerList(packageId: packageId, query: query)
+            ExtensionVoicePickerList(packageId: packageId, query: query, source: source)
         }
     }
 }
 
 extension View {
     /// Trình bày sheet chọn giọng chung (kính, vuốt xuống đóng) cho trình đọc `engine` — `nil` ⇒ đóng.
-    func ttsVoicePickerSheet(engine: Binding<TTSVoiceEngine?>, onDismiss: (() -> Void)? = nil) -> some View {
+    func ttsVoicePickerSheet(
+        engine: Binding<TTSVoiceEngine?>, source: TTSSourceVoiceSelection? = nil, onDismiss: (() -> Void)? = nil
+    ) -> some View {
         sheet(item: engine, onDismiss: onDismiss) { engine in
             Group {
-                TTSVoicePickerSheet(engine: engine)
+                TTSVoicePickerSheet(engine: engine, source: source)
                     .presentationDragIndicator(.visible)
             }
             .appGlassSheet()

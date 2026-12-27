@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// Danh sách giọng của sheet chọn giọng **NghiTTS** (Piper) — thay màn "Quản lý model" cũ (`TTSModelManagerView`).
 ///
 /// - Hàng đầu "Nhập giọng từ file .onnx" ⇒ chọn cặp `.onnx` + `.json` (`NghiVoiceImporter`, chép file ngoài main).
-/// - "Giọng đặc sắc" (4 giọng), "Giọng khác" (phần còn lại của danh mục, đã tải lên trước), "Giọng của tôi" (giọng tự nhập).
+/// - "Giọng của tôi" (giọng tự nhập), "Đã tải", "Chưa tải" — trong mỗi nhóm giọng đặc sắc đứng trước.
 /// - Đã tải ⇒ ▶ thử giọng (`TTSVoicePreviewPlayer`, engine của trình đọc), dòng phụ dung lượng; chưa tải ⇒ ⬇ tải qua
 ///   `ModelDownloadCenter` (kèm thư viện phiên âm nếu máy chưa có), tiến độ trên hàng; đích NghiTTS không huỷ được.
 /// - Xoá giọng theo chuẩn chung (1.3.1395): đã tải ⇒ 🗑 cuối hàng + nhấn giữ "Xoá giọng" (hỏi lại); đang tải / chưa
@@ -13,6 +13,8 @@ import UniformTypeIdentifiers
 struct NghiVoicePickerList: View {
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
+    /// Có ⇒ chọn vào đây (nguồn mẫu nhân bản, thuyết minh phim), không đụng giọng của trình đọc.
+    var source: TTSSourceVoiceSelection? = nil
 
     @ObservedObject private var downloads = ModelDownloadCenter.shared
     @ObservedObject private var ttsManager = TTSManager.shared
@@ -26,8 +28,9 @@ struct NghiVoicePickerList: View {
     var body: some View {
         let normalized = VoiceNameSearch.normalize(query)
         let readerVoice = directory.readerVoiceName(tool: ttsManager.tool, selectedVoice: ttsManager.selectedVoice)
-        let featured = filtered(directory.featured, normalized)
-        let others = filtered(directory.others, normalized)
+        let catalog = filtered(directory.featured + directory.others, normalized)
+        let downloaded = catalog.filter { directory.isDownloaded($0) }
+        let missing = catalog.filter { !directory.isDownloaded($0) }
         let mine = filtered(directory.mine, normalized)
         ZStack {
             List {
@@ -35,16 +38,16 @@ struct NghiVoicePickerList: View {
                     if normalized.isEmpty {
                         importEntryRow
                     }
-                    if !featured.isEmpty {
-                        Section("Giọng đặc sắc") { rows(featured, readerVoice: readerVoice) }
-                    }
-                    if !others.isEmpty {
-                        Section("Giọng khác") { rows(others, readerVoice: readerVoice) }
-                    }
                     if !mine.isEmpty {
                         Section("Giọng của tôi") { rows(mine, readerVoice: readerVoice) }
                     }
-                    if featured.isEmpty, others.isEmpty, mine.isEmpty, !normalized.isEmpty {
+                    if !downloaded.isEmpty {
+                        Section("Đã tải") { rows(downloaded, readerVoice: readerVoice) }
+                    }
+                    if !missing.isEmpty {
+                        Section("Chưa tải") { rows(missing, readerVoice: readerVoice) }
+                    }
+                    if catalog.isEmpty, mine.isEmpty, !normalized.isEmpty {
                         TTSVoiceNoMatchSection(query: query)
                     }
                 }
@@ -87,28 +90,10 @@ struct NghiVoicePickerList: View {
 
     // MARK: - Hàng
 
-    /// Hàng đầu: "Nhập giọng từ file .onnx" (chữ màu nhấn, chevron) — khuôn hàng "Nhân bản giọng đọc" của VieNeu.
     private var importEntryRow: some View {
-        Section {
-            Button {
-                preview.stop()
-                isShowingFileImporter = true
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "square.and.arrow.down")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 36)
-                    Text("Nhập giọng từ file .onnx")
-                        .font(.body)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                .foregroundColor(.accentColor)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+        TTSVoiceListActionRow(title: "Nhập giọng từ file .onnx", systemImage: "square.and.arrow.down") {
+            preview.stop()
+            isShowingFileImporter = true
         }
     }
 
@@ -119,7 +104,8 @@ struct NghiVoicePickerList: View {
 
     private func rows(_ voices: [Voice], readerVoice: String) -> some View {
         ForEach(voices) { voice in
-            row(voice, isSelected: NghiVoiceDirectory.sameName(voice.name, readerVoice))
+            row(voice, isSelected: source.map { $0.optionId == Self.previewKey(voice) }
+                ?? NghiVoiceDirectory.sameName(voice.name, readerVoice))
         }
     }
 
@@ -188,6 +174,10 @@ struct NghiVoicePickerList: View {
 
     private func select(_ voice: Voice) {
         guard directory.isDownloaded(voice) else { return }
+        if let source {
+            source.select(optionId: Self.previewKey(voice))
+            return
+        }
         directory.select(voice)
     }
 

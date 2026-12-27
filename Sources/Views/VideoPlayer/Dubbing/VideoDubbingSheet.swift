@@ -4,8 +4,9 @@ import SwiftUI
 struct VideoDubbingSheet: View {
     private let engine = VideoDubbingEngine.shared
 
-    @State private var options: [CloneSampleSynthesizer.Option] = []
-    @State private var hasLoaded = false
+    @State private var selection = TTSSourceVoiceSelection(allowsOnline: false) { ready in
+        VideoDubbingVoices.resolve(id: VideoDubbingEngine.shared.settings.voiceOptionId, in: ready)
+    }
 
     var body: some View {
         NavigationStack {
@@ -20,29 +21,17 @@ struct VideoDubbingSheet: View {
         .preferredColorScheme(.dark)
         .appAccentTint()
         .presentationDragIndicator(.visible)
-        .task { await loadVoices() }
+        .onChange(of: selection.selected) { _, option in applyVoice(option) }
     }
 
     // MARK: - Các mục
 
     private var voiceSection: some View {
         Section {
-            if options.isEmpty {
-                Text(hasLoaded ? "Chưa có giọng offline nào" : "Đang tìm giọng…")
-                    .foregroundStyle(.secondary)
-            } else {
-                Picker("Trình đọc", selection: engineBinding) {
-                    ForEach(engineTitles, id: \.self) { Text($0).tag($0) }
-                }
-                Picker("Giọng", selection: voiceBinding) {
-                    ForEach(options.filter { $0.engineTitle == selected?.engineTitle }) { option in
-                        Text(option.voiceName).tag(option.id)
-                    }
-                }
-            }
+            TTSSourceVoiceRows(selection: selection, segmentKey: "ttsReaderPickerSegment.dubbing")
         } header: {
             SectionHelpHeader("Giọng đọc", paragraphs: [
-                "Danh sách chỉ gồm giọng chạy ngay trên máy. Giọng chưa có ở đây thì tải ở phần giọng đọc của truyện.",
+                "Chỉ dùng được giọng chạy ngay trên máy. Giọng chưa tải thì bấm hàng giọng rồi bấm nút tải.",
                 "Máy phải đọc kịp phim, nên chọn giọng nhẹ nếu thấy nhiều câu bị bỏ qua."
             ])
         }
@@ -99,40 +88,9 @@ struct VideoDubbingSheet: View {
 
     // MARK: - Giọng
 
-    private var selected: CloneSampleSynthesizer.Option? {
-        VideoDubbingVoices.resolve(id: engine.settings.voiceOptionId, in: options)
-    }
-
-    private var engineTitles: [String] {
-        var seen = Set<String>()
-        return options.map(\.engineTitle).filter { seen.insert($0).inserted }
-    }
-
-    private var engineBinding: Binding<String> {
-        Binding(
-            get: { selected?.engineTitle ?? "" },
-            set: { title in
-                guard title != selected?.engineTitle,
-                      let first = options.first(where: { $0.engineTitle == title }) else { return }
-                engine.update { $0.voiceOptionId = first.id }
-            }
-        )
-    }
-
-    private var voiceBinding: Binding<String> {
-        Binding(
-            get: { selected?.id ?? "" },
-            set: { id in engine.update { $0.voiceOptionId = id } }
-        )
-    }
-
-    /// Danh mục đọc đĩa ngoài main ⇒ lấy lại sau một nhịp cho đủ giọng.
-    private func loadVoices() async {
-        VideoDubbingVoices.reload()
-        options = VideoDubbingVoices.ready()
-        try? await Task.sleep(nanoseconds: 600_000_000)
-        guard !Task.isCancelled else { return }
-        options = VideoDubbingVoices.ready()
-        hasLoaded = true
+    /// Giọng chưa tải thì chưa đổi: phim vẫn đọc bằng giọng cũ tới khi giọng mới dùng được.
+    private func applyVoice(_ option: CloneSampleSynthesizer.Option?) {
+        guard selection.isUserChosen, let option, option.isReady else { return }
+        engine.update { $0.voiceOptionId = option.id }
     }
 }

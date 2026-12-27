@@ -10,8 +10,8 @@ import Foundation
 ///   `AVSpeechSynthesizer.write`), và mọi trình offline trong `OfflineTTSRegistry` (NghiTTS, VieNeu
 ///   Nano/Turbo, vtts, ViPocket, DongLao — preset lẫn clone) nên trình/giọng mới tự xuất hiện theo sổ
 ///   đăng ký + danh mục giọng sẵn có, không khai báo tay từng màn.
-/// - Giọng chưa sẵn sàng (chưa tải model/giọng) vẫn liệt kê kèm lý do; **không tự tải** — anh tự tải ở
-///   sheet Giọng đọc. Online chỉ gọi mạng khi bấm tạo (kể cả nạp danh sách giọng ext còn thiếu).
+/// - Giọng chưa sẵn sàng (chưa tải model/giọng) vẫn liệt kê kèm lý do; tải ngay trong sheet chọn giọng
+///   (`TTSSourceVoiceRows`). Chọn trình online thì nạp danh sách giọng ngay, tiếng chỉ gọi mạng khi bấm tạo.
 /// - Tổng hợp từng câu rồi nối, cắt lặng hai đầu mỗi câu (giữ 0,08 s) + chèn 0,25 s giữa câu; ext online
 ///   giới hạn ký tự mỗi request nên câu dài tự chia nhỏ ≤180 ký tự. Huỷ được giữa các câu.
 enum CloneSampleSynthesizer {

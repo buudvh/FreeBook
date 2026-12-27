@@ -7,6 +7,8 @@ struct ExtensionVoicePickerList: View {
     let packageId: String
     /// Chữ ô tìm (chưa chuẩn hoá).
     let query: String
+    /// Có ⇒ chọn vào đây (nguồn mẫu nhân bản, thuyết minh phim), không đụng giọng của trình đọc.
+    var source: TTSSourceVoiceSelection? = nil
 
     @ObservedObject private var ttsManager = TTSManager.shared
 
@@ -62,11 +64,12 @@ struct ExtensionVoicePickerList: View {
             name: voice.name,
             detail: voice.language,
             isReady: true,
-            isSelected: ttsManager.tool == packageId && ttsManager.selectedVoice == voice.id,
+            isSelected: source.map { $0.optionId == key }
+                ?? (ttsManager.tool == packageId && ttsManager.selectedVoice == voice.id),
             primary: TTSVoicePreviewPlayer.shared.isActive(key) ? .stop : .play,
             badge: .online,
             onPrimary: { primaryTapped(voice, key: key) },
-            onSelect: { select(voice) },
+            onSelect: { select(voice, key: key) },
             deleteState: .locked(reason: "giọng của tiện ích online", showsButton: false)
         )
         .contextMenu {
@@ -88,7 +91,11 @@ struct ExtensionVoicePickerList: View {
     }
 
     /// Sheet chỉ mở khi trình đọc là tiện ích này; chặn thêm để không ghi giọng vào khoá của engine khác.
-    private func select(_ voice: ExtensionTTSVoiceList.Item) {
+    private func select(_ voice: ExtensionTTSVoiceList.Item, key: String) {
+        if let source {
+            source.select(optionId: key)
+            return
+        }
         guard ttsManager.tool == packageId, ttsManager.selectedVoice != voice.id else { return }
         ttsManager.selectedVoice = voice.id
     }

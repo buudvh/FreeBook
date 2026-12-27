@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1465] - 2026-12-27
+
+### feat: chọn trình đọc và giọng đọc ở mọi chỗ giống Cài đặt TTS, giọng đã tải lên trên
+
+- **Nhân bản giọng (tab "TTS khác"), Giọng dự phòng, Thuyết minh phim** dùng cùng hai hàng giọng đọc + "Trình đọc" và cùng sheet với Cài đặt TTS: tìm, nghe thử, tải giọng tại chỗ. Giọng dự phòng có thêm "Không dùng", chỉ trình offline; thuyết minh phim không có trình online.
+- Giọng chọn làm nguồn mẫu / thuyết minh giữ ở `TTSSourceVoiceSelection`, không đổi giọng của trình đọc. Nguồn mẫu mặc định là vtts, không tự chọn trình online.
+- **Sheet chọn giọng** xếp "Giọng của tôi", "Đã tải" (gồm giọng đóng sẵn), "Chưa tải"; tải xong thì giọng lên nhóm Đã tải. Siri, tiện ích, ViPocket, VieNeu Nano không tải riêng từng giọng nên không chia.
+
 ## [1.3.1464] - 2026-12-27
 
 ### feat: phim, nhạc nhập từ máy lên Drive có mã hoá, thiếu file thì lấy lại được
