@@ -40,6 +40,11 @@ final class IncomingShareCoordinator {
 
     func receive(_ url: URL) {
         if url.isFileURL {
+            // Chạm vào bản sao lưu của chính app trong app Tệp.
+            if url.pathExtension.lowercased() == BackupPaths.fileExtension, BackupFolder.contains(url) {
+                ToastManager.shared.show(message: "Bản này đã có sẵn trong Sao lưu & khôi phục.", type: .info)
+                return
+            }
             // Quyền đọc file chỉ chắc chắn có ngay lúc này.
             let isAccessing = url.startAccessingSecurityScopedResource()
             Task {

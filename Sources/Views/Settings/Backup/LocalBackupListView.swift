@@ -55,7 +55,7 @@ struct LocalBackupListView: View {
     }
 
     private var sectionHeader: some View {
-        SectionHelpHeader("Bản sao lưu trong máy", paragraphs: ["File sao lưu nằm trong vùng dữ liệu của app, xoá app là mất — nên xuất ra Files hoặc Google Drive."])
+        SectionHelpHeader("Bản sao lưu trong máy", paragraphs: ["Xem được trong app Tệp: Trên iPhone › Tàng Công Các › Backups. Xoá app là mất các bản này, nên chép ra chỗ khác hoặc tải lên Google Drive."])
     }
 
     private var footer: some View {

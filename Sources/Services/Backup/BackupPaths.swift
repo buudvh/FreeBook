@@ -148,14 +148,8 @@ public enum BackupPaths {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     }
 
-    /// Nơi giữ các file `.fbbackup` tạo trong app.
-    public static var backupsDirectory: URL {
-        let directory = applicationSupport.appendingPathComponent("backups", isDirectory: true)
-        if !FileManager.default.fileExists(atPath: directory.path) {
-            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        }
-        return directory
-    }
+    /// Nơi giữ các file `.fbbackup` tạo trong app (`Documents/Backups/`, xem `BackupFolder`).
+    public static var backupsDirectory: URL { BackupFolder.current() }
 
     /// Nơi `TextPreprocessor` / `TTSReplacementManager` giữ từ điển phiên âm cá nhân và luật thay
     /// ký tự. Getter chỉ dựng đường dẫn, **không** tạo thư mục — phía phục hồi tự tạo khi cần.

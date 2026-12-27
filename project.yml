@@ -111,9 +111,12 @@ targets:
             CFBundleTypeRole: Viewer
             CFBundleURLSchemes:
               - tangcongcac
-        # File app nhận từ bảng Chia sẻ ("mở bằng"). iOS chép file vào `Documents/Inbox`, `IncomingShareFileIntake` chuyển đi.
+        # File app nhận từ bảng Chia sẻ ("mở bằng"). File tới dưới dạng bản chép trong `Documents/Inbox`
+        # hoặc file gốc mở tại chỗ; `IncomingShareFileIntake` phân biệt, không bao giờ xoá file gốc.
         # Thêm định dạng mới thì khai cả ở `BookImportFormat` / `LocalMediaImportRoute` / `BrowserDownloadRoute`.
-        LSSupportsOpeningDocumentsInPlace: false
+        LSSupportsOpeningDocumentsInPlace: true
+        # Cùng khoá trên, làm `Documents/` (Exports, Backups) hiện trong app Tệp. Không để dữ liệu nội bộ vào `Documents/`.
+        UIFileSharingEnabled: true
         CFBundleDocumentTypes:
           - CFBundleTypeName: "Truyện chữ"
             CFBundleTypeRole: Viewer

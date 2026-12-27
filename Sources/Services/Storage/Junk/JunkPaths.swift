@@ -85,7 +85,7 @@ enum JunkPaths {
     /// file xuất, dữ liệu web. (Nháp tiện ích `extension-drafts` của Debug Server bỏ khỏi đây ở 1.3.1263 — server đã gỡ,
     /// `ExtensionDebugServerRetirement` xoá thư mục còn sót.)
     static let protectedComponents: Set<String> = [
-        "CustomVoices", "ai_memory", "ai_chats", "backups", "Exports", "WebKit", "Cookies",
+        "CustomVoices", "ai_memory", "ai_chats", "backups", BackupFolder.directoryName, "Exports", "WebKit", "Cookies",
         ".legado_login", ".telegram_backup_token", ".google_drive_token"
     ]
     /// Bản cứu tay (`*.corrupt-*`, `*.broken-*`, `*.bak-*`).

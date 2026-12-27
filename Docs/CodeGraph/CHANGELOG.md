@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1460] - 2026-12-27
+
+### feat: hiện thư mục Documents trong app Tệp, chuyển bản sao lưu ra đó
+
+- Anh Bửu 2026-12-27: "Có dữ liệu nào nên chuyển ra document ko", duyệt hai việc: hiện Documents trong app Tệp và chuyển bản sao lưu ra đó.
+- App Tệp › Trên iPhone › Tàng Công Các có `Exports` (file xuất) và `Backups` (bản sao lưu). Dữ liệu khác vẫn ở vùng riêng của app.
+- Bản sao lưu cũ tự chuyển sang `Documents/Backups/` ở lần đầu dùng tới; trùng tên thì thêm hậu tố, lỗi thì giữ ở chỗ cũ, vẫn hiện trong danh sách và lần sau thử lại (`BackupFolder`).
+- Chọn hoặc chạm một bản sao lưu nằm sẵn trong thư mục đó thì không nhập thêm bản trùng.
+
 ## [1.3.1459] - 2026-12-27
 
 ### feat: 77 nhạc nền tải về khi cần, ghi công nguồn dữ liệu

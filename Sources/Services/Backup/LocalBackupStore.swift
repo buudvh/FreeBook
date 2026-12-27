@@ -1,6 +1,6 @@
 import Foundation
 
-/// Quản lý các file `.fbbackup` nằm trong `applicationSupportDirectory/backups`.
+/// Quản lý các file `.fbbackup` nằm trong `Documents/Backups/` (`BackupFolder`).
 /// Chỉ làm việc với file — mọi thứ liên quan tới nội dung archive thuộc worker.
 public enum LocalBackupStore {
     public struct Item: Sendable, Identifiable, Equatable {
@@ -8,7 +8,7 @@ public enum LocalBackupStore {
         public let createdAt: Date
         public let byteCount: Int64
 
-        public var id: String { url.lastPathComponent }
+        public var id: String { url.path }
         public var name: String { url.lastPathComponent }
         /// Tên không có phần mở rộng — dùng làm giá trị mặc định khi đổi tên.
         public var baseName: String { url.deletingPathExtension().lastPathComponent }
@@ -21,15 +21,18 @@ public enum LocalBackupStore {
         }
     }
 
-    /// Mới nhất lên đầu.
+    /// Mới nhất lên đầu. Quét cả thư mục cũ để bản chưa chuyển được vẫn hiện.
     public static func list() -> [Item] {
-        let root = BackupPaths.backupsDirectory
+        let current = BackupPaths.backupsDirectory
+        let roots = current == BackupFolder.legacyURL ? [current] : [current, BackupFolder.legacyURL]
         let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey, .creationDateKey]
-        guard let urls = try? FileManager.default.contentsOfDirectory(
-            at: root,
-            includingPropertiesForKeys: keys,
-            options: [.skipsHiddenFiles]
-        ) else { return [] }
+        let urls = roots.flatMap { root in
+            (try? FileManager.default.contentsOfDirectory(
+                at: root,
+                includingPropertiesForKeys: keys,
+                options: [.skipsHiddenFiles]
+            )) ?? []
+        }
 
         let items: [Item] = urls.compactMap { url in
             guard url.pathExtension.lowercased() == BackupPaths.fileExtension else { return nil }
@@ -88,8 +91,11 @@ public enum LocalBackupStore {
     }
 
     /// Chép file người dùng chọn từ Files vào `backups/` để lần sau khôi phục không cần chọn lại.
-    /// Trùng tên thì thêm hậu tố `-1`, `-2`…
+    /// Trùng tên thì thêm hậu tố `-1`, `-2`… File chọn ngay trong thư mục sao lưu thì dùng luôn, không chép thêm bản nữa.
     public static func importArchive(from source: URL) throws -> Item {
+        if BackupFolder.contains(source) {
+            return Item(url: source, createdAt: Date(), byteCount: BackupPaths.fileSize(at: source))
+        }
         let base = sanitize(source.deletingPathExtension().lastPathComponent)
         let root = BackupPaths.backupsDirectory
         var candidate = root.appendingPathComponent(base.isEmpty ? "backup" : base)
