@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1466] - 2026-12-27
+
+### fix: lỗi biên dịch nút Thử lại ở màn Phim, nhạc trên Drive
+
+- `MediaBackupView`: việc của nút "Thử lại" tách thành hàm `retry()`, hết lỗi `ambiguous use of 'init(priority:operation:)'`.
+
 ## [1.3.1465] - 2026-12-27
 
 ### feat: chọn trình đọc và giọng đọc ở mọi chỗ giống Cài đặt TTS, giọng đã tải lên trên

@@ -160,7 +160,7 @@ struct MediaBackupView: View {
         case .unknown:
             return coordinator.isRefreshing
                 ? ("Đang đọc Drive…", "arrow.clockwise", false, {})
-                : ("Thử lại", "arrow.clockwise", true, { Task { await reload() } })
+                : ("Thử lại", "arrow.clockwise", true, retry)
         case .needsNewPassword:
             return ("Đặt mật khẩu", "lock", true, { passwordMode = .create })
         case .needsPassword:
@@ -173,6 +173,12 @@ struct MediaBackupView: View {
             return pending > 0
                 ? ("Tải lên \(pending) file", "icloud.and.arrow.up", true, { coordinator.uploadPending(container: container) })
                 : ("Không còn file cần tải", "checkmark", false, {})
+        }
+    }
+
+    private func retry() {
+        Task {
+            await reload()
         }
     }
 
