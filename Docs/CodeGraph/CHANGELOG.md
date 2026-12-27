@@ -2,6 +2,16 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1455] - 2026-12-27
+
+### feat: giữ NSFW khi rời app, mở khoá để xem tiếp
+
+- Anh Bửu 2026-12-27: "Nếu người dùng ra ngoài app trở về, đừng có tự thoát nfsw như cũ mà hãy để màn che màn hình khi chuyển app", "quét đúng khuôn mặt thì mở ra(giữ nguyên ko thoát)", "Cho chế độ mới này 1 công tắt"; duyệt cách làm và nút thoát trên màn che.
+- Cài đặt › Chung › Khoá app có công tắc "Giữ NSFW khi rời app" (mặc định tắt, cần "Khoá nội dung nhạy cảm"). Rời app lúc đang bật NSFW: khoá ngay, giữ bộ lọc Kệ, công tắc NSFW và màn đang xem; phim không bị thu vào hub.
+- Màn khoá có nút "Thoát NSFW", không cần xác thực. "Khoá cả app" cũng tới hạn thì vẫn phải mở khoá đó; mở khoá một lần cho cả hai.
+- Tắt công tắc thì như cũ. Tắt hẳn app rồi mở lại: NSFW vẫn tự tắt.
+- Chưa thử trên máy.
+
 ## [1.3.1454] - 2026-12-27
 
 ### feat: bấm đọc từ màn tìm trong Kệ thì thoát tìm kiếm rồi mở màn đọc

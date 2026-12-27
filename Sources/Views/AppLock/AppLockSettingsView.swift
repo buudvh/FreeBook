@@ -4,6 +4,7 @@ import SwiftUI
 struct AppLockSettingsView: View {
     @AppStorage(AppLockSettings.locksAppKey) private var locksApp = false
     @AppStorage(AppLockSettings.locksNsfwKey) private var locksNsfw = false
+    @AppStorage(AppLockSettings.keepsNsfwKey) private var keepsNsfw = false
     @AppStorage(AppLockSettings.relockDelayKey) private var relockDelay = AppLockSettings.defaultRelockDelay
     @State private var coversSwitcher = AppLockSettings.coversSwitcher
 
@@ -16,6 +17,10 @@ struct AppLockSettingsView: View {
                 Toggle(isOn: protected($locksNsfw)) {
                     toggleLabel("Khoá nội dung nhạy cảm", detail: "Hỏi khi bật công tắc NSFW", symbol: "eye.slash")
                 }
+                Toggle(isOn: $keepsNsfw) {
+                    toggleLabel("Giữ NSFW khi rời app", detail: "Che màn, mở khoá để xem tiếp", symbol: "eye")
+                }
+                .disabled(!locksNsfw)
             }
 
             Section(header: Text("Khoá lại sau khi rời app")) {
@@ -47,6 +52,7 @@ struct AppLockSettingsView: View {
             } header: {
                 SectionHelpHeader("Riêng tư", paragraphs: [
                     "Face ID không nhận được thì dùng mật mã của máy.",
+                    "Giữ NSFW khi rời app: đang bật NSFW thì rời app là khoá ngay và luôn che màn. Tắt thì rời app là tự thoát NSFW.",
                     "TTS, nhạc và tải truyện vẫn chạy khi app đang khoá. Màn khoá của máy vẫn hiện tên truyện đang nghe."
                 ])
             }

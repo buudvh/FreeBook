@@ -25,6 +25,12 @@ struct AppLockScreen: View {
                     Button("Mở khoá") { controller.requestUnlock() }
                         .buttonStyle(.appFilled(.accentColor, fullWidth: false))
                         .padding(.top, 22)
+                        .disabled(controller.isExitingNsfw)
+                    if controller.isNsfwLocked {
+                        Button("Thoát NSFW") { controller.exitNsfw() }
+                            .frame(minHeight: 44)
+                            .disabled(controller.isExitingNsfw)
+                    }
                 }
             }
             .padding(32)

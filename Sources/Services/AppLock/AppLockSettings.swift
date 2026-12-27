@@ -4,6 +4,7 @@ import Foundation
 enum AppLockSettings {
     static let locksAppKey = "appLockLocksApp"
     static let locksNsfwKey = "appLockLocksNsfw"
+    static let keepsNsfwKey = "appLockKeepsNsfwOnLeave"
     static let relockDelayKey = "appLockRelockDelay"
     static let coversSwitcherKey = "appLockCoversSwitcher"
 
@@ -19,6 +20,14 @@ enum AppLockSettings {
     /// Hỏi Face ID khi bật công tắc NSFW.
     static var locksNsfw: Bool {
         UserDefaults.standard.bool(forKey: locksNsfwKey)
+    }
+
+    /// Đang bật NSFW và có "Giữ NSFW khi rời app": rời app thì khoá chứ không tắt NSFW. Mọi chỗ tắt NSFW lúc rời app /
+    /// mở lại app phải hỏi cờ này.
+    static var keepsNsfwOnLeave: Bool {
+        locksNsfw
+            && UserDefaults.standard.bool(forKey: keepsNsfwKey)
+            && RepositoryFilterPolicy.includesNsfwPreference
     }
 
     static var relockDelay: TimeInterval {

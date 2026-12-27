@@ -5,6 +5,7 @@ import UIKit
 /// 2026-11-07: *"Tắt app, tắt màn hình, về home mở lên lại sẽ về không hiển thị nfsw"*):
 /// - mỗi lần mở app bắt đầu ở `.hide` (công tắc chung cũng tự tắt lúc mở app — `resetNsfwVisibilityOnLaunch`);
 /// - app **vào nền** (khoá màn hình, vuốt về màn hình chính) ⇒ về `.hide`;
+/// - **trừ khi** `AppLockSettings.keepsNsfwOnLeave`: rời app giữ nguyên bộ lọc và công tắc, `AppLockController` khoá màn;
 /// - bấm nút Home trong app (nút Home nổi, nút "Về Khám phá" của màn xem phim) ⇒ về `.hide` (`resetToHidden`).
 ///
 /// **Đồng bộ với công tắc NSFW chung** (`RepositoryFilterPolicy.includeNsfwDefaultsKey`, 1.3.985 — anh Bửu: "đồng bộ tuỳ
@@ -83,6 +84,7 @@ final class ShelfNsfwFilterState {
     // MARK: - Rời app / mở lại
 
     private func handleDidEnterBackground() {
+        guard !AppLockSettings.keepsNsfwOnLeave else { return }
         turnsGlobalOffOnReturn = true
         hideShelf(reason: "rời app")
     }

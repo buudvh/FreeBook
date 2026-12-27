@@ -140,6 +140,11 @@ final class VideoLeaveToHubCoordinator {
 
     private func handleAppDidEnterBackground() {
         guard session.isActive else { return }
+        // "Giữ NSFW khi rời app": màn khoá che phim, mở khoá là về đúng chỗ đang xem.
+        guard !AppLockSettings.keepsNsfwOnLeave else {
+            AppLogger.shared.log("🎬 [VideoLeave] Rời app: đang giữ NSFW sau màn khoá ⇒ giữ nguyên")
+            return
+        }
         // Chỉ khi đang **xem** (màn xem / cửa sổ nhỏ gắn phiên): phim đã nằm sẵn ở hub (hoặc màn đang hiện bìa phim khác)
         // thì rời app không thu gì, không tắt NSFW, không chuyển tab — kẻo khoá máy lúc đang đọc truyện cũng nhảy Khám phá.
         guard session.isScreenAttached else {

@@ -17,7 +17,7 @@ struct NsfwSettingsView: View {
                 Toggle("Làm mờ bìa nội dung nhạy cảm", isOn: $blursNsfwCovers)
             } header: {
                 SectionHelpHeader("Hiển thị", paragraphs: [
-                    "Hiện nội dung nhạy cảm: mặc định tắt. Mỗi lần mở lại app, công tắc tự tắt. Cũng bật/tắt nhanh ở bảng chọn nguồn của Khám phá.",
+                    "Hiện nội dung nhạy cảm: mặc định tắt. Mỗi lần mở lại app, công tắc tự tắt, trừ khi bật Giữ NSFW khi rời app trong Khoá app. Cũng bật/tắt nhanh ở bảng chọn nguồn của Khám phá.",
                     "Làm mờ bìa: bìa truyện, truyện tranh, phim của nguồn NSFW hoặc truyện tự đánh dấu NSFW bị làm mờ ở Kệ, Lịch sử, Khám phá, Tìm kiếm và trang Chi tiết. Mặc định tắt; cũng bật/tắt ở sheet Kiểu hiển thị."
                 ])
             }

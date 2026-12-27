@@ -7,7 +7,14 @@ import UIKit
 final class AppLockController {
     static let shared = AppLockController()
 
-    private(set) var isLocked = false
+    /// "Khoá cả app" đang khoá.
+    private(set) var isAppLocked = false
+    /// Rời app lúc đang bật NSFW, có "Giữ NSFW khi rời app". Một lần xác thực mở cả hai khoá.
+    private(set) var isNsfwLocked = false
+    /// Đã bấm "Thoát NSFW", đang chờ các màn NSFW bên dưới đóng xong.
+    private(set) var isExitingNsfw = false
+
+    var isLocked: Bool { isAppLocked || isNsfwLocked }
 
     @ObservationIgnored private var isStarted = false
     @ObservationIgnored private var isCovering = false
@@ -15,6 +22,9 @@ final class AppLockController {
     /// Tự hỏi Face ID một lần cho mỗi lần khoá. Huỷ hộp Face ID cũng làm app active lại, không có cờ này là hỏi mãi.
     @ObservationIgnored private var promptsWhenActive = false
     @ObservationIgnored private var window: AppLockWindow?
+
+    /// Đủ cho màn của nguồn NSFW đóng lại, kẻo bỏ màn che là thoáng thấy.
+    private static let nsfwExitDelay: Duration = .milliseconds(700)
 
     private init() {}
 
@@ -28,47 +38,66 @@ final class AppLockController {
         observe(UIApplication.didBecomeActiveNotification) { $0.handleDidBecomeActive() }
         observe(UIScene.didActivateNotification) { $0.refreshWindow() }
         guard AppLockSettings.locksApp else { return }
-        lock(reason: "mở app")
+        lockApp(reason: "mở app")
         if UIApplication.shared.applicationState == .active { promptIfNeeded() }
     }
 
     /// Nút "Mở khoá" và lượt hỏi tự động.
     func requestUnlock() {
-        guard isLocked, !AppLockAuthenticator.shared.isAuthenticating else { return }
+        guard isLocked, !isExitingNsfw, !AppLockAuthenticator.shared.isAuthenticating else { return }
         promptsWhenActive = false
         Task {
             let outcome = await AppLockAuthenticator.shared.authenticate(reason: "Mở khoá Tàng Công Các")
             // Máy đã gỡ mật mã thì không còn cách nào xác thực: mở, kẻo mất lối vào app.
             guard outcome != .denied else { return }
-            isLocked = false
+            isAppLocked = false
+            isNsfwLocked = false
             AppLogger.shared.log("🔒 [AppLock] Đã mở khoá")
             refreshWindow()
+        }
+    }
+
+    /// Nút "Thoát NSFW": không cần xác thực. "Khoá cả app" cũng đang khoá thì vẫn phải mở khoá đó.
+    func exitNsfw() {
+        guard isNsfwLocked, !isExitingNsfw, !AppLockAuthenticator.shared.isAuthenticating else { return }
+        isExitingNsfw = true
+        ShelfNsfwFilterState.shared.resetToHidden(reason: "Thoát NSFW ở màn khoá")
+        Task {
+            try? await Task.sleep(for: Self.nsfwExitDelay)
+            isExitingNsfw = false
+            isNsfwLocked = false
+            refreshWindow()
+            if isAppLocked, UIApplication.shared.applicationState == .active { requestUnlock() }
         }
     }
 
     // MARK: - Vòng đời app
 
     private func handleWillResignActive() {
-        guard !AppLockAuthenticator.shared.isAuthenticating, AppLockSettings.coversSwitcher else { return }
+        guard !AppLockAuthenticator.shared.isAuthenticating,
+              AppLockSettings.coversSwitcher || AppLockSettings.keepsNsfwOnLeave else { return }
         isCovering = true
         refreshWindow()
     }
 
     private func handleDidEnterBackground() {
-        leftAppAt = Date()
-        if isLocked {
-            promptsWhenActive = true
-        } else if AppLockSettings.locksApp, AppLockSettings.relockDelay == 0 {
-            lock(reason: "rời app")
+        // Còn khoá NSFW mà rời app lần nữa: giữ mốc cũ, kẻo hạn của "Khoá cả app" bị tính lại từ đầu.
+        if !isLocked || leftAppAt == nil { leftAppAt = Date() }
+        if isLocked { promptsWhenActive = true }
+        if !isNsfwLocked, AppLockSettings.keepsNsfwOnLeave {
+            isNsfwLocked = true
+            didLock(reason: "rời app lúc đang bật NSFW")
+        }
+        if !isAppLocked, AppLockSettings.locksApp, AppLockSettings.relockDelay == 0 {
+            lockApp(reason: "rời app")
         }
     }
 
     private func handleWillEnterForeground() {
-        defer { leftAppAt = nil }
-        guard !isLocked, AppLockSettings.locksApp, let leftAppAt else { return }
+        guard !isAppLocked, AppLockSettings.locksApp, let leftAppAt else { return }
         let away = Date().timeIntervalSince(leftAppAt)
         // Âm = đồng hồ máy bị chỉnh lùi ⇒ khoá cho chắc.
-        if away < 0 || away >= AppLockSettings.relockDelay { lock(reason: "rời app quá lâu") }
+        if away < 0 || away >= AppLockSettings.relockDelay { lockApp(reason: "rời app quá lâu") }
     }
 
     private func handleDidBecomeActive() {
@@ -82,9 +111,13 @@ final class AppLockController {
         requestUnlock()
     }
 
-    private func lock(reason: String) {
+    private func lockApp(reason: String) {
+        isAppLocked = true
+        didLock(reason: reason)
+    }
+
+    private func didLock(reason: String) {
         AppLogger.shared.log("🔒 [AppLock] Khoá: \(reason)")
-        isLocked = true
         promptsWhenActive = true
         refreshWindow()
     }
