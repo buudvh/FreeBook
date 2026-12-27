@@ -13,10 +13,20 @@
 # - Phiên bản thư viện ghim đúng như lúc kiểm trên PC để file ra giống nhau. App đọc
 #   `https://huggingface.co/raikiri1498/TangCongCacData/resolve/main/tts/vieneu/nano-static/<file>` và kiểm sha256 theo
 #   manifest.
+#
+# Mục `background-music` (anh Bửu duyệt 2026-12-27): chép nhạc nền TTS từ thư mục `ambience/` công khai của
+# `Darkrai9x/vbook-settings` (ghim commit) vào `tts/music/`, kèm CREDITS.md. Nằm chung file này vì Trusted Publisher
+# chỉ nhận đúng tên workflow đã khai ở trên. App đọc danh sách + sha256 ở `Sources/Resources/data-urls.json`.
 name: VieNeu Nano static graphs (P1)
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Dữ liệu cần đăng
+        type: choice
+        options: [nano-static, background-music]
+        default: nano-static
 
 concurrency:
   group: vieneu-nano-static
@@ -24,6 +34,7 @@ concurrency:
 
 jobs:
   export:
+    if: inputs.target == 'nano-static'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -60,3 +71,43 @@ jobs:
       run: |
         hf upload raikiri1498/TangCongCacData "$OUT" tts/vieneu/nano-static \
           --commit-message "nano-static: graph tĩnh cho phép thử So EP (P1) từ ${GITHUB_SHA::7}"
+
+  background-music:
+    if: inputs.target == 'background-music'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      SOURCE_COMMIT: 11f499f4b2df13bf266badf629fd5b7dc44f255c
+    steps:
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Fetch pinned tracks
+      run: |
+        set -euo pipefail
+        git init -q source
+        cd source
+        git remote add origin https://github.com/Darkrai9x/vbook-settings
+        git sparse-checkout set ambience
+        git fetch -q --depth 1 --filter=blob:none origin "$SOURCE_COMMIT"
+        git checkout -q FETCH_HEAD
+        mkdir ../music
+        cp ambience/*.m4a ../music/
+        {
+          echo "<!-- Chép nguyên từ https://github.com/Darkrai9x/vbook-settings/tree/$SOURCE_COMMIT/ambience -->"
+          cat ambience/CREDITS.md
+        } > ../music/CREDITS.md
+        test "$(ls ../music/*.m4a | wc -l)" -eq 77
+
+    - name: Publish to Hugging Face (Trusted Publisher OIDC)
+      env:
+        HF_OIDC_RESOURCE: raikiri1498/TangCongCacData
+      run: |
+        pip install -q "huggingface_hub[cli]==2.4.0"
+        hf upload raikiri1498/TangCongCacData music tts/music \
+          --commit-message "tts/music: 77 nhạc nền và tiếng môi trường (CC BY 4.0 / CC0)"
