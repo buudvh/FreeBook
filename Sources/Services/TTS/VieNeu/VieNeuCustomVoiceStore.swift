@@ -201,6 +201,33 @@ final class VieNeuCustomVoiceStore {
         }
     }
 
+    /// Thêm giọng từ bản sao lưu, giữ nguyên id (cặp Nano ↔ Turbo tra theo id). Id đã có ⇒ bỏ qua; trùng tên ⇒ thêm số.
+    /// `sampleDirectory` chứa mẫu theo `sampleFileName`; thiếu mẫu thì giọng vẫn đọc được. Trả số giọng đã thêm.
+    func mergeRestored(_ incoming: [Record], sampleDirectory: URL) throws -> Int {
+        var records = try load()
+        var added = 0
+        try ensureDirectories()
+        for var record in incoming where !records.contains(where: { $0.id == record.id }) {
+            guard BackupVoiceArchiver.isSafeFileName(record.id),
+                  record.speakerEmbedding.count == VieNeuVoiceCatalog.speakerEmbeddingCount,
+                  record.style.count == VieNeuVoiceCatalog.styleCount else {
+                AppLogger.shared.log("❌ [Restore] Giọng Nano \(record.id) không hợp lệ, bỏ qua")
+                continue
+            }
+            record.name = BackupVoiceArchiver.uniqueName(record.name, taken: records.map(\.name))
+            if let name = record.sampleFileName {
+                let source = sampleDirectory.appendingPathComponent(name, isDirectory: false)
+                let isUsable = BackupVoiceArchiver.isSafeFileName(name) && fileManager.fileExists(atPath: source.path)
+                record.sampleFileName = nil
+                if isUsable { record.sampleFileName = try? copySample(from: source, id: record.id) }
+            }
+            records.append(record)
+            added += 1
+        }
+        if added > 0 { try save(records) }
+        return added
+    }
+
     // MARK: - Nội bộ
 
     private func copySample(from source: URL?, id: String) throws -> String? {

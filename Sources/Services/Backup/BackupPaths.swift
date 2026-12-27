@@ -17,6 +17,8 @@ public enum BackupPaths {
     /// Playlist nhạc / video (`BackupPlaylistArchiver`). **Đi kèm nhóm `.books`**, không có `BackupScope` riêng (cùng lý
     /// do `collections`). Archive tạo trước 1.3.802 không có file này.
     public static let playlists = "library/playlists.json"
+    /// Giọng clone và giọng `.vtts` tự nhập (`BackupVoiceArchiver`), luôn đi kèm như `playlists`.
+    static let voicesFolder = "voices"
     /// Dấu trang + ghi chú theo truyện (`BackupAnnotationArchiver`, 1.3.1040), đi kèm nhóm `.books` như `playlists`.
     public static let annotations = "library/annotations.json"
     /// Số liệu đọc / nghe (`BackupReadingStatsArchiver`, 1.3.1448), đi kèm nhóm `.books` như `annotations`.

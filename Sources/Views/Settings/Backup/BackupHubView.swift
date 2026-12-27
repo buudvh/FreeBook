@@ -116,7 +116,7 @@ struct BackupHubView: View {
                 .disabled(coordinator.isBusy)
             }
         } header: {
-            SectionHelpHeader("Thao tác", paragraphs: ["Mọi bản sao lưu đều kèm cài đặt & cấu hình của app, gồm quy tắc mục lục và công cụ tra cứu nhanh (trừ khoá API và token); luật thay ký tự TTS đi theo nhóm Custom VietPhrase / Names. Khôi phục là gộp vào dữ liệu hiện có: truyện, kho, extension đã có trong máy được giữ nguyên, chỉ thêm phần còn thiếu."])
+            SectionHelpHeader("Thao tác", paragraphs: ["Mọi bản sao lưu đều kèm cài đặt & cấu hình của app, gồm quy tắc mục lục và công cụ tra cứu nhanh; khoá API của Trợ lý AI cũng nằm trong đó nên đừng gửi bản sao lưu cho người khác. Giọng clone và giọng .vtts tự nhập luôn đi kèm; giọng tải lại được thì không. Luật thay ký tự TTS đi theo nhóm Custom VietPhrase / Names. Khôi phục là gộp vào dữ liệu hiện có: truyện, kho, extension đã có trong máy được giữ nguyên, chỉ thêm phần còn thiếu."])
         }
     }
 

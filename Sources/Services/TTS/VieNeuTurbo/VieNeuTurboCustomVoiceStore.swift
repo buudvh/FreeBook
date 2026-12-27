@@ -188,6 +188,40 @@ final class VieNeuTurboCustomVoiceStore {
         }
     }
 
+    /// Thêm giọng từ bản sao lưu, giữ nguyên id. `directory` chứa thư mục `<id>/` của từng giọng. Id đã có ⇒ bỏ qua; trùng
+    /// tên ⇒ thêm số; thiếu một trong hai file giọng ⇒ bỏ qua. Trả số giọng đã thêm.
+    func mergeRestored(_ incoming: [Record], from directory: URL) throws -> Int {
+        var added = 0
+        for var record in incoming where VieNeuTurboModelStore.isCustomVoiceId(record.id) {
+            let records = try load()
+            guard !records.contains(where: { $0.id == record.id }) else { continue }
+            let source = directory.appendingPathComponent(record.id, isDirectory: true)
+            var names = [VieNeuTurboModelStore.referenceCodesFileName, VieNeuTurboModelStore.speakerEmbeddingFileName]
+            guard names.allSatisfy({ fileManager.fileExists(atPath: source.appendingPathComponent($0).path) }) else {
+                AppLogger.shared.log("❌ [Restore] Giọng Turbo \(record.id) thiếu file, bỏ qua")
+                continue
+            }
+            if let sample = record.sampleFileName {
+                let hasSample = BackupVoiceArchiver.isSafeFileName(sample)
+                    && fileManager.fileExists(atPath: source.appendingPathComponent(sample).path)
+                if hasSample { names.append(sample) } else { record.sampleFileName = nil }
+            }
+            record.name = BackupVoiceArchiver.uniqueName(record.name, taken: records.map(\.name))
+            let staging = try makeStagingDirectory(id: record.id)
+            do {
+                for name in names {
+                    try fileManager.copyItem(at: source.appendingPathComponent(name), to: staging.appendingPathComponent(name))
+                }
+                try commit(record)
+            } catch {
+                discardStaging(id: record.id)
+                throw error
+            }
+            added += 1
+        }
+        return added
+    }
+
     // MARK: - Nội bộ
 
     private func save(_ records: [Record]) throws {

@@ -10,7 +10,7 @@ import Observation
 /// - Nhập: file phải **nạp được và đọc được một câu** bằng runtime vtts của app (`VttsRuntime.validateModel`) mới vào thư
 ///   mục — file hỏng / không phải vtts / khác phiên bản runtime không bao giờ thành một hàng hỏng trong danh sách. Trùng tên
 ///   ⇒ thay file cũ.
-/// - Không vào Sao lưu (như model NghiTTS / VieNeu tải về). Màn Dung lượng đếm ở dòng "vtts · giọng tự nhập".
+/// - Có vào Sao lưu (`BackupVoiceArchiver`); giọng tải thêm và model tải về thì không. Màn Dung lượng đếm ở dòng "vtts · giọng tự nhập".
 /// - Đọc đĩa **ngoài main** (`reload()`); View chỉ đọc `entries`. Khuôn `NghiVoiceDirectory`.
 @MainActor
 @Observable

@@ -114,6 +114,30 @@ enum DongLaoClonedVoiceStore {
         AppLogger.shared.log("🗣️ [DongLao] Đã xoá giọng clone \(voiceID)")
     }
 
+    /// Thêm giọng từ bản sao lưu, giữ nguyên id. `directory` chứa `<id>.npy`. Id đã có ⇒ bỏ qua; trùng tên ⇒ thêm số; file
+    /// giọng hỏng ⇒ bỏ qua. Trả số giọng đã thêm.
+    static func mergeRestored(_ incoming: [Record], from directory: URL) throws -> Int {
+        var index = loadIndex()
+        var added = 0
+        for var record in incoming where !index.contains(where: { $0.id == record.id }) {
+            let fileName = "\(record.id).npy"
+            guard isClonedVoiceID(record.id), BackupVoiceArchiver.isSafeFileName(fileName),
+                  let data = try? Data(contentsOf: directory.appendingPathComponent(fileName)),
+                  DongLaoVoiceCatalog.parseVoiceEmbedding(data) != nil else {
+                AppLogger.shared.log("❌ [Restore] Giọng DongLao \(record.id) không đọc được, bỏ qua")
+                continue
+            }
+            record.name = BackupVoiceArchiver.uniqueName(
+                record.name, taken: index.map(\.name) + DongLaoVoiceCatalog.voices.map(\.name)
+            )
+            try data.write(to: voiceURL(voiceID: record.id), options: .atomic)
+            index.append(record)
+            added += 1
+        }
+        if added > 0 { try saveIndex(index) }
+        return added
+    }
+
     // MARK: - Index
 
     private static func loadIndex() -> [Record] {

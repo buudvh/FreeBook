@@ -93,6 +93,7 @@ public actor BackupExportWorker {
         counts.settings = try BackupSettingsArchiver.stage(into: staging)
         counts.config = try BackupConfigArchiver.stage(into: staging)
         BackupPlaylistArchiver.stage(into: staging) // playlist: dữ liệu người dùng, luôn đi kèm (không đếm vào manifest)
+        BackupVoiceArchiver.stage(into: staging) // giọng clone + giọng .vtts tự nhập: như playlist
         BackupAnnotationArchiver.stage(into: staging) // dấu trang + ghi chú: như playlist
         await ReadingStatsTracker.shared.flush()
         BackupReadingStatsArchiver.stage(into: staging) // thống kê đọc / nghe: như playlist

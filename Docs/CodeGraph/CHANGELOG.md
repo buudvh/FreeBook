@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1463] - 2026-12-27
+
+### feat: bản sao lưu giữ giọng clone và giọng vtts tự nhập
+
+- **Bản sao lưu luôn kèm giọng clone VieNeu Nano, VieNeu Turbo, DongLao và giọng `.vtts` tự nhập** (`BackupVoiceArchiver`, mục `voices/`). Model và giọng tải lại được thì không gói. Mẫu thu âm WAV nén sang AAC; mẫu trên 3 MB thì bỏ mẫu, vẫn giữ giọng.
+- Khôi phục là gộp, giữ nguyên id (`BackupVoiceRestorer`): giọng đã có thì bỏ qua, trùng tên thì thêm số; giọng `.vtts` phải nạp thử được mới nhận.
+- Dấu vân tay sao lưu tự động tính cả giọng (`formatVersion` 5).
+- Trợ giúp màn Sao lưu nói đúng: khoá API của Trợ lý AI có nằm trong bản sao lưu.
+
 ## [1.3.1462] - 2026-12-27
 
 ### fix: chia sẻ được video từ app Ảnh sang app
