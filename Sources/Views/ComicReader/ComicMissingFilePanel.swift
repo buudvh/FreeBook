@@ -17,7 +17,7 @@ struct ComicMissingFilePanel: View {
                 .font(.footnote)
                 .foregroundStyle(Color.white.opacity(0.7))
                 .multilineTextAlignment(.center)
-            MissingMediaButtons(bookId: launch.bookId, title: launch.bookTitle, kind: .comic)
+            MissingMediaButtons(bookId: launch.bookId, title: launch.bookTitle ?? "Truyện tranh", kind: .comic)
         }
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
