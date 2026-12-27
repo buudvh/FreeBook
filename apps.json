@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1459",
+          "buildVersion": "1575",
+          "date": "2026-12-27T06:19:10Z",
+          "localizedDescription": "- feat: nhận link và file từ bảng Chia sẻ của app khác\n- ci: đăng nhạc nền TTS lên kho dữ liệu app\n- fix: tiện ích chia sẻ biên dịch được với API dành cho extension\n- feat: hiện tiến độ ở màn khoá và trung tâm thông báo\n- docs: ghi công nguồn dữ liệu trên kho Hugging Face\n- feat: 77 nhạc nền tải về khi cần, ghi công nguồn dữ liệu",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1575/TangCongCac-1.3.1459-1575.ipa",
+          "size": 33918048,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1455",
           "buildVersion": "1571",
           "date": "2026-12-27T05:11:35Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1566/TangCongCac-1.3.1451-1566.ipa",
           "size": 37741830,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1447",
-          "buildVersion": "1565",
-          "date": "2026-12-26T15:45:56Z",
-          "localizedDescription": "- feat: khoá app và nội dung NSFW bằng Face ID",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1565/TangCongCac-1.3.1447-1565.ipa",
-          "size": 33664452,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1455",
-      "versionDate": "2026-12-27T05:11:35Z",
-      "versionDescription": "- fix: tìm truyện bằng tên tiếng Việt sau khi khôi phục sao lưu\n- feat: bấm đọc từ màn tìm trong Kệ thì thoát tìm kiếm rồi mở màn đọc\n- feat: giữ NSFW khi rời app, mở khoá để xem tiếp",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1571/TangCongCac-1.3.1455-1571.ipa",
-      "size": 37700998,
+      "version": "1.3.1459",
+      "versionDate": "2026-12-27T06:19:10Z",
+      "versionDescription": "- feat: nhận link và file từ bảng Chia sẻ của app khác\n- ci: đăng nhạc nền TTS lên kho dữ liệu app\n- fix: tiện ích chia sẻ biên dịch được với API dành cho extension\n- feat: hiện tiến độ ở màn khoá và trung tâm thông báo\n- docs: ghi công nguồn dữ liệu trên kho Hugging Face\n- feat: 77 nhạc nền tải về khi cần, ghi công nguồn dữ liệu",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1575/TangCongCac-1.3.1459-1575.ipa",
+      "size": 33918048,
       "appPermissions": {}
     }
   ],
