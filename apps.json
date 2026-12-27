@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1452",
+          "buildVersion": "1568",
+          "date": "2026-12-27T01:19:33Z",
+          "localizedDescription": "- refactor: bỏ chức năng \"Trước đó có gì?\"",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1568/TangCongCac-1.3.1452-1568.ipa",
+          "size": 37696489,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1451",
           "buildVersion": "1566",
           "date": "2026-12-26T17:33:42Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1563/TangCongCac-1.3.1445-1563.ipa",
           "size": 33647571,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1443",
-          "buildVersion": "1561",
-          "date": "2026-12-25T12:59:20Z",
-          "localizedDescription": "- fix: màn Trợ lý AI và Từ điển truyện có nền đặc, không lộ màn phía sau",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1561/TangCongCac-1.3.1443-1561.ipa",
-          "size": 33635865,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1451",
-      "versionDate": "2026-12-26T17:33:42Z",
-      "versionDescription": "- feat: thống kê giờ đọc và giờ nghe\n- feat: nhạc nền khi nghe truyện bằng TTS\n- feat: \"Trước đó có gì?\" tóm tắt trước khi đọc tiếp\n- feat: thuyết minh phim bằng giọng offline",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1566/TangCongCac-1.3.1451-1566.ipa",
-      "size": 37741830,
+      "version": "1.3.1452",
+      "versionDate": "2026-12-27T01:19:33Z",
+      "versionDescription": "- refactor: bỏ chức năng \"Trước đó có gì?\"",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1568/TangCongCac-1.3.1452-1568.ipa",
+      "size": 37696489,
       "appPermissions": {}
     }
   ],
