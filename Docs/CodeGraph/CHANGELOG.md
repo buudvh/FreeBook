@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1461] - 2026-12-27
+
+### fix: CI đăng được bản cài khi main đổi file cấu hình lúc đang build
+
+- Bản 1.3.1457 và 1.3.1458 build xanh nhưng không lên trang tải và `apps.json`: tạo release bị HTTP 403. Suy ra do main đổi file trong `.github/` lúc hai bản đang build (GitHub đòi quyền `workflows` khi gắn release vào commit như vậy).
+- Bị 403 thì gắn release vào đầu `main`, ghi commit thật vào ghi chú. Vẫn không đăng được thì tin Telegram có dòng cảnh báo.
+- Anh Bửu duyệt 2026-12-27.
+
 ## [1.3.1460] - 2026-12-27
 
 ### feat: hiện thư mục Documents trong app Tệp, chuyển bản sao lưu ra đó

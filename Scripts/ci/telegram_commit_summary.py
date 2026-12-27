@@ -15,6 +15,7 @@ lượt build có thể mang hai commit cùng subject.
 """
 
 import argparse
+import os
 import sys
 
 
@@ -73,7 +74,10 @@ def main():
     if args.format == "notes":
         text = "\n".join(f"- {subject}" for subject in subjects)
     else:
-        text = telegram_text(args.header, subjects, args.footer, args.limit)
+        header = args.header
+        if os.environ.get("PUBLISH_FAILED") == "1":  # do `publish_altstore_source.py` đặt
+            header += "\n⚠️ Chưa đăng được lên trang tải / nguồn cập nhật, app sẽ không báo có bản này."
+        text = telegram_text(header, subjects, args.footer, args.limit)
     # Luôn UTF-8, không theo bảng mã của console (Windows mặc định cp1252 không in được emoji).
     sys.stdout.buffer.write(text.encode("utf-8"))
 

@@ -65,8 +65,21 @@ def publish_release(repo, ipa, version, build, notes, sha):
     if run(["gh", "release", "view", tag, "--repo", repo], check=False, capture=True).returncode == 0:
         print(f"Release {tag} đã có (chạy lại workflow) ⇒ xoá rồi tạo lại.")
         run(["gh", "release", "delete", tag, "--repo", repo, "--cleanup-tag", "--yes"])
-    run(["gh", "release", "create", tag, staged, "--repo", repo, "--target", sha,
-         "--title", f"Tàng Công Các {version} ({build})", "--notes", notes or f"Build {build}"])
+    notes = notes or f"Build {build}"
+
+    def create(target, body):
+        return ["gh", "release", "create", tag, staged, "--repo", repo, "--target", target,
+                "--title", f"Tàng Công Các {version} ({build})", "--notes", body]
+
+    first = run(create(sha, notes), check=False, capture=True)
+    if first.returncode != 0:
+        detail = (first.stderr or "").strip()
+        if "HTTP 403" not in detail:
+            raise RuntimeError(f"Không tạo được release {tag}: {detail}")
+        # `GITHUB_TOKEN` không được gắn tag vào commit có file workflow khác `main` (main đổi `.github/` trong lúc lượt này
+        # đang build) ⇒ gắn vào đầu `main`, ghi commit thật vào ghi chú. Mã trong IPA vẫn là của `sha`.
+        print(f"GitHub từ chối gắn release vào {sha[:7]} ({detail}) ⇒ gắn vào main.")
+        run(create("main", f"{notes}\nMã nguồn: commit {sha[:7]}"), capture=True)
     print(f"Đã tạo release {tag} với {asset_name}.")
 
 
@@ -180,4 +193,8 @@ if __name__ == "__main__":
         main()
     except Exception as error:  # noqa: BLE001 — CI chỉ cần dòng lỗi rõ ràng
         print(f"::error::{error}")
+        # Bước đăng `continue-on-error` nên lượt build vẫn xanh: để lại cờ cho tin Telegram báo (`telegram_commit_summary.py`).
+        if os.environ.get("GITHUB_ENV"):
+            with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+                env_file.write("PUBLISH_FAILED=1\n")
         sys.exit(1)
