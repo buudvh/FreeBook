@@ -1,11 +1,10 @@
 import Foundation
 import SwiftData
 
-/// Backfill `titleTrans`/`authorTrans` cho những sách còn để trống.
+/// Backfill `titleTrans`/`authorTrans` cho những sách chưa có bản dịch (`needsTranslation`: còn trống hoặc còn chữ Hán).
 ///
-/// Chạy mỗi lần mở app sau khi từ điển đã nạp xong (mirror pattern nạp dict ban đầu
-/// trong `TranslationManager.init`). Chỉ xử lý sách còn rỗng nên lần đầu chạy hết,
-/// các lần sau no-op. Hai cột này phục vụ tìm kiếm và không phụ thuộc trạng thái
+/// Chạy mỗi lần mở app sau khi từ điển đã nạp xong, và khi từ điển vừa được tải / nhập giữa phiên
+/// (`BookTitleTranslationStartupModifier`). Sách đã dịch đủ thì bỏ qua. Hai cột này phục vụ tìm kiếm và không phụ thuộc trạng thái
 /// toggle dịch (luôn lưu tên đã dịch/phương âm để search bất kể bật/tắt).
 ///
 /// Từ 1.3.846 hai cột tính **sau** bước phồn → giản theo cấu hình của truyện (`searchTranslations`): đổi phồn → giản ở
@@ -40,6 +39,9 @@ public enum BookTitleTranslationMigrator {
     /// Công thức **duy nhất** của `titleTrans` / `authorTrans`: **luôn** dịch / phiên âm (không theo công tắc dịch — cột để
     /// tìm), nhưng chuyển phồn → giản trước theo cấu hình của truyện (Truyện ⇒ Nguồn ⇒ Tất cả, `ChineseTextPipeline`) —
     /// cùng chữ với tên đang hiện khi bật phồn → giản. `config` chụp một lần cho cả lượt nhiều truyện.
+    ///
+    /// Có chữ Hán mà từ điển cần dùng chưa nạp ⇒ trả **rỗng**: hàm dịch lúc đó trả nguyên chữ Hán, lưu vào là tìm tên
+    /// Việt không ra (khôi phục sao lưu trên máy mới thêm truyện trước khi có từ điển). Lượt backfill sau sẽ điền.
     static func searchTranslations(
         title: String,
         author: String,
@@ -53,7 +55,18 @@ public enum BookTitleTranslationMigrator {
             translates: true,
             dictionaryBookId: bookId.isEmpty ? nil : bookId
         )
-        return (ChineseTextPipeline.meta(title, options), ChineseTextPipeline.author(author, options))
+        let manager = TranslationManager.shared
+        let canTranslateTitle = manager.vietPhraseDict != nil || !TranslateUtils.containsChinese(title)
+        let canReadAuthor = !manager.phienAmMap.isEmpty || !TranslateUtils.containsChinese(author)
+        return (
+            canTranslateTitle ? ChineseTextPipeline.meta(title, options) : "",
+            canReadAuthor ? ChineseTextPipeline.author(author, options) : ""
+        )
+    }
+
+    /// Cột chưa có bản dịch: còn trống, hoặc còn chữ Hán (lưu lúc từ điển chưa nạp).
+    static func needsTranslation(original: String, stored: String) -> Bool {
+        !original.isEmpty && (stored.isEmpty || TranslateUtils.containsChinese(stored))
     }
 
     /// Cập nhật lại `titleTrans`/`authorTrans` cho một cuốn sách ngay khi mở từ
@@ -66,15 +79,17 @@ public enum BookTitleTranslationMigrator {
     @discardableResult
     public static func refreshTranslations(for book: Book, in config: TranslationConfigSnapshot? = nil) -> Bool {
         guard TranslationManager.shared.isVietPhraseLoaded else { return false }
-        return assignSearchTranslations(to: book, in: config, onlyEmpty: false)
+        return assignSearchTranslations(to: book, in: config, onlyMissing: false)
     }
 
-    /// Gán hai cột theo `searchTranslations`; `onlyEmpty` ⇒ chỉ cột còn rỗng (backfill). Tên / tác giả gốc rỗng thì bỏ qua
+    /// Gán hai cột theo `searchTranslations`; `onlyMissing` ⇒ chỉ cột chưa có bản dịch (backfill). Tên / tác giả gốc rỗng thì bỏ qua
     /// (dịch ra vẫn rỗng). Trả `true` khi có cột đổi.
     @discardableResult
-    static func assignSearchTranslations(to book: Book, in config: TranslationConfigSnapshot?, onlyEmpty: Bool) -> Bool {
-        let fillsTitle = !book.title.isEmpty && (!onlyEmpty || book.titleTrans.isEmpty)
-        let fillsAuthor = !book.author.isEmpty && (!onlyEmpty || book.authorTrans.isEmpty)
+    static func assignSearchTranslations(to book: Book, in config: TranslationConfigSnapshot?, onlyMissing: Bool) -> Bool {
+        let fillsTitle = !book.title.isEmpty
+            && (!onlyMissing || needsTranslation(original: book.title, stored: book.titleTrans))
+        let fillsAuthor = !book.author.isEmpty
+            && (!onlyMissing || needsTranslation(original: book.author, stored: book.authorTrans))
         guard fillsTitle || fillsAuthor else { return false }
         let values = searchTranslations(
             title: book.title,

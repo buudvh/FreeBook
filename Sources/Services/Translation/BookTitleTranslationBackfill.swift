@@ -27,20 +27,30 @@ internal actor BookTitleTranslationBackfill {
         // Chỉ sách còn trường gốc khác rỗng để dịch: tên/tác giả rỗng dịch ra vẫn rỗng, nếu không lọc
         // thì sách đó bị coi là "pending" và gây save ở mọi lần khởi động.
         let pending = books.filter {
-            ($0.titleTrans.isEmpty && !$0.title.isEmpty) || ($0.authorTrans.isEmpty && !$0.author.isEmpty)
+            BookTitleTranslationMigrator.needsTranslation(original: $0.title, stored: $0.titleTrans)
+                || BookTitleTranslationMigrator.needsTranslation(original: $0.author, stored: $0.authorTrans)
         }
         guard !pending.isEmpty else { return }
 
         let config = TranslationConfigStore.shared.snapshot()
-        for (index, book) in pending.enumerated() {
-            BookTitleTranslationMigrator.assignSearchTranslations(to: book, in: config, onlyEmpty: true)
-            if (index + 1) % Self.batchSize == 0, context.hasChanges {
-                try? context.save()
+        var changed = 0
+        do {
+            for (index, book) in pending.enumerated() {
+                if BookTitleTranslationMigrator.assignSearchTranslations(to: book, in: config, onlyMissing: true) {
+                    changed += 1
+                }
+                if (index + 1) % Self.batchSize == 0, context.hasChanges {
+                    try context.save()
+                }
             }
+            if context.hasChanges { try context.save() }
+        } catch {
+            AppLogger.shared.log("❌ [BookTitleTranslationMigrator] Lỗi lưu tên dịch: \(error.localizedDescription)")
+            return
         }
-        if context.hasChanges { try? context.save() }
-
-        AppLogger.shared.log("✅ [BookTitleTranslationMigrator] Đã backfill tên dịch/phương âm cho \(pending.count) sách")
+        // Tên có chữ ngoài từ điển vẫn còn chữ Hán sau khi dịch ⇒ lượt nào cũng xét lại nhưng không đổi, không ghi.
+        guard changed > 0 else { return }
+        AppLogger.shared.log("✅ [BookTitleTranslationMigrator] Đã dịch tên / tác giả cho \(changed)/\(pending.count) sách")
     }
 
     /// Tính lại hai cột (kể cả cột đã có) cho truyện trong `bookIds`; `nil` ⇒ mọi truyện **đang bật** phồn → giản (lượt một
@@ -65,7 +75,7 @@ internal actor BookTitleTranslationBackfill {
         var changed = 0
         do {
             for (index, book) in targets.enumerated() {
-                if BookTitleTranslationMigrator.assignSearchTranslations(to: book, in: config, onlyEmpty: false) {
+                if BookTitleTranslationMigrator.assignSearchTranslations(to: book, in: config, onlyMissing: false) {
                     changed += 1
                 }
                 if (index + 1) % Self.batchSize == 0, context.hasChanges {

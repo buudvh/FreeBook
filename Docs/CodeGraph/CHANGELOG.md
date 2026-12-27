@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1453] - 2026-12-27
+
+### fix: tìm truyện bằng tên tiếng Việt sau khi khôi phục sao lưu
+
+- Anh Bửu 2026-12-27: "Vì sao đồng bộ xong tìm truyện bằng tiếng việt ko tìm được nữa", duyệt cách sửa và thêm "khi khởi động app thì tự check các truyện tiếng việt chưa có thuộc tính tiêu đề và tác giả được dịch dịch lại lưu vào".
+- Nguyên nhân: khôi phục thêm truyện trước từ điển; máy chưa có từ điển thì `titleTrans` / `authorTrans` bị lưu thành chữ Hán, còn lượt điền lúc mở app chỉ xét cột trống.
+- Từ điển chưa nạp thì để trống hai cột. Khôi phục xong từ điển và cài đặt thì tính lại cho mọi truyện trong bản sao lưu.
+- Mỗi lần mở app, và khi từ điển vừa được tải / nhập, truyện còn trống hoặc còn chữ Hán ở hai cột được dịch lại rồi lưu.
+
 ## [1.3.1452] - 2026-12-27
 
 ### refactor: bỏ chức năng "Trước đó có gì?"

@@ -170,6 +170,8 @@ public actor BackupRestoreWorker {
             TranslateUtils.clearCache()
             TranslationManager.shared.notifyRulesDidUpdate()
         }
+        // Sau cả từ điển lẫn cài đặt dịch: tên Việt để tìm phải theo từ điển vừa khôi phục.
+        await BookTitleTranslationMigrator.refresh(bookIds: books.map { $0.bookId }, container: container)
         let config = options.restoreSettings
             ? BackupConfigArchiver.restore(from: prepared.directory)
             : BackupConfigArchiver.Report()
@@ -380,17 +382,6 @@ public actor BackupRestoreWorker {
             }
             library.merge(mirrored)
         }
-    }
-
-    private func reloadDictionariesIfNeeded(_ dictionaries: BackupDictionaryRestorer.Report) async {
-        let touched = dictionaries.customFiles + dictionaries.bookFiles + dictionaries.sharedFiles
-        guard touched > 0 else { return }
-        do {
-            try await TranslationManager.shared.loadAllDictionaries()
-        } catch {
-            AppLogger.shared.log("⚠️ [Restore] Nạp lại từ điển thất bại: \(error.localizedDescription)")
-        }
-        TranslationManager.shared.notifyDictionariesDidUpdate()
     }
 
     private func decode<T: Decodable>(_ type: T.Type, entry: String) -> T? {
