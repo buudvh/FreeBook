@@ -3,7 +3,7 @@ import SwiftData
 
 /// Màn hình tìm kiếm sách trong Kệ sách + Lịch sử, được push từ nút search trên
 /// `ShelfView`. Dùng chung lịch sử tìm kiếm (`search_history`) với màn hình Tìm Kiếm.
-/// Bấm vào kết quả sẽ mở ReaderView. Chỉ tìm theo **tên truyện** (gốc + bản dịch).
+/// Bấm vào kết quả sẽ thoát màn này rồi Kệ mở màn đọc (`onOpenReader`). Chỉ tìm theo **tên truyện** (gốc + bản dịch).
 ///
 /// Nhấn giữ một kết quả mở `BookActionSheet` **y như Kệ sách**: cùng sheet, cùng
 /// `BookActionRunner`, cùng bộ sheet/navigation phụ (chi tiết, đổi nguồn, sửa thông tin, tải/xuất).
@@ -15,6 +15,13 @@ struct ShelfSearchView: View {
     private let historySectionSpacing: CGFloat = 12
     private let maxVisibleHistoryRows = 4
 
+    /// Thoát tìm kiếm rồi mở màn đọc — Kệ làm, vì màn này đã bị gỡ khi màn đọc hiện (anh Bửu 2026-12-27).
+    private let onOpenReader: (ShelfReaderRoute) -> Void
+
+    init(onOpenReader: @escaping (ShelfReaderRoute) -> Void) {
+        self.onOpenReader = onOpenReader
+    }
+
     @Environment(\.modelContext) var modelContext
 
     @Query(sort: \Book.lastReadDate, order: .reverse) private var allBooks: [Book]
@@ -24,7 +31,6 @@ struct ShelfSearchView: View {
     @ObservedObject private var newChapters = NewChapterInboxManager.shared
 
     @State private var searchQuery = ""
-    @State private var readerRoute: ShelfReaderRoute? = nil
     @State private var actionTarget: BookSheetAction.Target? = nil
     /// `internal` (không `private`): khối hành động nằm ở `ShelfSearchView+Actions` — file khác, mà
     /// `private` của Swift là phạm vi **file**.
@@ -114,7 +120,7 @@ struct ShelfSearchView: View {
                 }
                 if let route = queuedReaderRoute {
                     queuedReaderRoute = nil
-                    readerRoute = route
+                    onOpenReader(route)
                 }
             }) { target in
                 BookActionSheet(
@@ -170,23 +176,6 @@ struct ShelfSearchView: View {
             }
         }
         .backPageTitle("Tìm trong Kệ sách & Lịch sử")
-        .fullScreenCover(item: $readerRoute) { route in
-            NavigationStack {
-                BookContentDestination(
-                    bookId: route.bookId,
-                    extensionPackageId: route.extensionPackageId,
-                    chapterIndex: route.chapterIndex,
-                    onlineChapters: [],
-                    bookTitle: nil,
-                    bookAuthor: nil,
-                    bookCoverUrl: nil,
-                    bookDesc: nil,
-                    bookDetailUrl: route.detailUrl,
-                    bookSourceName: route.sourceName,
-                    initialParagraphIndex: route.paragraphIndex
-                )
-            }
-        }
     }
 
     @ViewBuilder
@@ -335,7 +324,7 @@ struct ShelfSearchView: View {
 
     /// Chạm truyện, hoặc "Đọc tiếp" của sheet (`queued`: sheet còn đang đóng ⇒ mở trong `onDismiss`).
     /// Ẩn bàn phím của ô tìm **trước** khi mở (mọi loại: reader, truyện tranh, phim, âm thanh) — chạm hàng trước đây chỉ
-    /// đặt `readerRoute`, bàn phím ở lại phủ lên màn vừa mở; bộ tắt khi chạm ngoài (`KeyboardDismissGesture`) không đủ: nó
+    /// mở màn đọc, bàn phím ở lại phủ lên màn vừa mở; bộ tắt khi chạm ngoài (`KeyboardDismissGesture`) không đủ: nó
     /// không có khi chọn "Không tắt bàn phím", và rời màn thì phải luôn tắt.
     func openReader(_ book: Book, queued: Bool = false) {
         hideKeyboard()
@@ -344,7 +333,7 @@ struct ShelfSearchView: View {
         if queued {
             queuedReaderRoute = route
         } else {
-            readerRoute = route
+            onOpenReader(route)
         }
     }
 

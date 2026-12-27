@@ -170,6 +170,21 @@ extension ShelfView {
         queuedReaderRoute = ShelfReaderRoute(resuming: book)
     }
 
+    /// Bấm đọc ở màn tìm trong Kệ: thoát tìm kiếm trước, màn đó trượt đi hẳn (`onDisappear`) mới mở màn đọc — cover bật lên
+    /// giữa lúc đang pop dễ không hiện. Bấm liền hai truyện thì giữ truyện đầu.
+    func leaveSearchThenRead(_ route: ShelfReaderRoute) {
+        guard queuedReaderRoute == nil else { return }
+        queuedReaderRoute = route
+        showingShelfSearch = false
+    }
+
+    /// `onDisappear` cũng chạy khi màn tìm bị trang Chi tiết che ⇒ chỉ làm khi đã thoát tìm kiếm và có truyện chờ.
+    func presentReaderQueuedBySearch() {
+        guard !showingShelfSearch, let route = queuedReaderRoute else { return }
+        queuedReaderRoute = nil
+        readerPresentationRoute = route
+    }
+
     // MARK: - Trạng thái rỗng
 
     /// Lọc loại ra 0 truyện (kệ/lịch sử vẫn còn truyện loại khác, vd chỉ còn truyện NSFW đang ẩn). Nút lọc trên header

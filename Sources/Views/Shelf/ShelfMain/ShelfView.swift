@@ -44,7 +44,7 @@ struct ShelfView: View {
     // Thứ tự tab: Downloads → Bộ Sưu Tập → Playlist → Kệ Sách → Lịch Sử (xem `ShelfTab`).
     @State internal var selectedTab: ShelfTab = .shelf
     @State private var showingClearHistoryAlert = false // Hiện hộp chọn khoảng thời gian để xóa lịch sử đọc
-    @State private var showingShelfSearch = false // Hiện màn hình tìm kiếm sách trong Kệ sách & Lịch sử
+    @State internal var showingShelfSearch = false // Hiện màn hình tìm kiếm sách trong Kệ sách & Lịch sử
     @State private var showingNotificationInbox = false // Hiện Trung tâm thông báo (hàng "Thông báo" của ngăn kéo)
 
     // @AppStorage: Đọc/Ghi dữ liệu trực tiếp vào UserDefaults của iOS để lưu cấu hình hệ thống lâu dài.
@@ -335,7 +335,8 @@ struct ShelfView: View {
                 }
             }
             .navigationDestination(isPresented: $showingShelfSearch) {
-                ShelfSearchView()
+                ShelfSearchView(onOpenReader: leaveSearchThenRead)
+                    .onDisappear(perform: presentReaderQueuedBySearch)
             }
             // Scope = loại đang lọc ("Tất cả" khi nút lọc ẩn), cùng scope mà hai trang đang vẽ theo.
             .sheet(isPresented: $showingLayoutSheet) {
