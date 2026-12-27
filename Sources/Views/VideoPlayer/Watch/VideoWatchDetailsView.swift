@@ -61,12 +61,18 @@ struct VideoWatchDetailsView: View {
             }
         )
         .onAppear { VideoOfflineLibrary.shared.refresh(bookId: model.bookId) }
+        // Vừa lấy lại file của phim này ⇒ tập đang báo lỗi thì nạp lại.
+        .onReceive(MediaBackupCoordinator.shared.installed) { bookId in
+            guard bookId == model.bookId, ownsSession, case .failed = session.phase else { return }
+            session.retry()
+        }
     }
 
     private static let topAnchor = "videoWatchTop"
 
     private var content: some View {
-        ScrollView {
+        let missing = VideoMissingFileSection.missingEpisodes(model: model, episodes: episodes)
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 VideoWatchTitleBlock(
                     model: model,
@@ -85,7 +91,11 @@ struct VideoWatchDetailsView: View {
                 detailErrorRow
                 descriptionBlock
                 serverGrid
-                if !episodes.isEmpty {
+                if !missing.isEmpty {
+                    VideoMissingFileSection(
+                        model: model, episodes: episodes, missing: missing, onSelect: { model.play(episodeIndex: $0.index) }
+                    )
+                } else if !episodes.isEmpty {
                     VideoWatchEpisodeStrip(
                         episodes: episodes,
                         currentIndex: currentEpisodeIndex,

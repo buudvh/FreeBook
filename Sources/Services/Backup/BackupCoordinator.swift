@@ -240,6 +240,7 @@ public final class BackupCoordinator: ObservableObject {
         GoogleDriveAuthService.shared.signOut()
         isDriveSignedIn = false
         driveFiles = []
+        MediaBackupCoordinator.shared.driveAccountChanged()
         Task { await GoogleDriveClient.shared.resetCache() }
     }
 

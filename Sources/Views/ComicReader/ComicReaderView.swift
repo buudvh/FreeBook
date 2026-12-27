@@ -180,6 +180,8 @@ struct ComicReaderView: View {
                     .font(.footnote)
                     .foregroundStyle(Color.white.opacity(0.7))
             }
+        case .failed where LocalMediaPackage.isLocalMedia(packageId: launch.extensionPackageId):
+            ComicMissingFilePanel(launch: launch) { viewModel.retry() }
         case .failed(let message, let link):
             statusView {
                 Image(systemName: "exclamationmark.triangle")
@@ -196,9 +198,7 @@ struct ComicReaderView: View {
                     actionButton("Thử lại", systemImage: "arrow.clockwise") { viewModel.retry() }
                     ErrorLinkButton(link: link, presenting: $openingErrorLink, style: .capsule)
                 }
-                EncryptedDNSRetryButton(link: link, packageId: launch.extensionPackageId, style: .capsule) {
-                    viewModel.retry()
-                }
+                EncryptedDNSRetryButton(link: link, packageId: launch.extensionPackageId, style: .capsule) { viewModel.retry() }
                 .padding(.horizontal, 24)
             }
         case .empty:

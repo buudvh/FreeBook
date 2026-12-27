@@ -86,7 +86,7 @@ enum JunkPaths {
     /// `ExtensionDebugServerRetirement` xoá thư mục còn sót.)
     static let protectedComponents: Set<String> = [
         "CustomVoices", "ai_memory", "ai_chats", "backups", BackupFolder.directoryName, "Exports", "WebKit", "Cookies",
-        ".legado_login", ".telegram_backup_token", ".google_drive_token"
+        ".legado_login", ".telegram_backup_token", ".google_drive_token", MediaBackupKeyStore.fallbackFileName
     ]
     /// Bản cứu tay (`*.corrupt-*`, `*.broken-*`, `*.bak-*`).
     static let protectedNameMarkers = [".corrupt-", ".broken-", ".bak-"]

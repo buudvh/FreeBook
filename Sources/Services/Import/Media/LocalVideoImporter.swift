@@ -173,36 +173,9 @@ enum LocalVideoImporter {
         var snapshots: [ChapterMetadataSnapshot] = []
         snapshots.reserveCapacity(total)
         for episode in plan.episodes {
-            let stored = try VideoOfflineStore.importEpisodeFile(movingFrom: episode.fileURL, bookId: bookId, episodeIndex: episode.id)
             let url = episodeURL(bookId: bookId, index: episode.id)
-            let manifest = VideoEpisodeManifest(
-                version: VideoEpisodeManifest.currentVersion,
-                episodeUrl: url,
-                episodeTitle: episode.title,
-                serverTitle: "Trên máy",
-                kind: .file,
-                entryFile: stored.file,
-                qualityLabel: "",
-                totalBytes: stored.bytes,
-                segmentCount: 1,
-                subtitles: [],
-                timeSkips: [],
-                completedAt: Date()
-            )
-            try VideoOfflineStore.saveManifest(manifest, bookId: bookId, episodeIndex: episode.id)
-            snapshots.append(ChapterMetadataSnapshot(
-                title: episode.title,
-                url: url,
-                index: episode.id,
-                host: nil,
-                titleTrans: TranslateUtils.translateChapterTitle(
-                    episode.title,
-                    bookId: bookId,
-                    shouldConvertTraditionalToSimplified: TranslationConfigStore.shared.convertsTraditionalToSimplified(
-                        bookId: bookId, packageId: LocalMediaPackage.videoPackageId
-                    )
-                )
-            ))
+            try store(episode.fileURL, bookId: bookId, index: episode.id, title: episode.title, url: url)
+            snapshots.append(tocSnapshot(bookId: bookId, index: episode.id, title: episode.title))
             await progress(episode.id + 1, total)
         }
         _ = try await ChapterStore.shared.replaceFullTOC(bookId: bookId, chapters: snapshots, protectedTTS: nil)
@@ -211,6 +184,59 @@ enum LocalVideoImporter {
               let manifest = VideoOfflineStore.manifest(bookId: bookId, episodeIndex: first.id) else { return nil }
         let fileURL = VideoOfflineStore.fileURL(bookId: bookId, episodeIndex: first.id, file: manifest.entryFile)
         return await coverFrame(of: fileURL)
+    }
+
+    /// Gắn lại file cho **một** tập của phim đã có (tải từ Drive, hoặc người dùng chọn lại file): **chuyển** file vào kho, giữ
+    /// nguyên mục lục, bìa và tiến độ. Mục lục mất (bản sao lưu không kèm) thì thêm lại đúng tập này.
+    static func installEpisode(from file: URL, bookId: String, index: Int, title: String) async throws {
+        let stored = try await ChapterStore.shared.fetchOrderedTOC(bookId: bookId).first { $0.index == index }
+        try store(
+            file, bookId: bookId, index: index,
+            title: stored?.title ?? title,
+            url: stored?.url ?? episodeURL(bookId: bookId, index: index)
+        )
+        if stored == nil {
+            _ = try await ChapterStore.shared.upsertPage(
+                bookId: bookId, chapters: [tocSnapshot(bookId: bookId, index: index, title: title)]
+            )
+        }
+        await MainActor.run { VideoOfflineLibrary.shared.refresh(bookId: bookId) }
+    }
+
+    /// Chuyển file vào thư mục tập, ghi manifest sau cùng.
+    private static func store(_ file: URL, bookId: String, index: Int, title: String, url: String) throws {
+        let stored = try VideoOfflineStore.importEpisodeFile(movingFrom: file, bookId: bookId, episodeIndex: index)
+        let manifest = VideoEpisodeManifest(
+            version: VideoEpisodeManifest.currentVersion,
+            episodeUrl: url,
+            episodeTitle: title,
+            serverTitle: "Trên máy",
+            kind: .file,
+            entryFile: stored.file,
+            qualityLabel: "",
+            totalBytes: stored.bytes,
+            segmentCount: 1,
+            subtitles: [],
+            timeSkips: [],
+            completedAt: Date()
+        )
+        try VideoOfflineStore.saveManifest(manifest, bookId: bookId, episodeIndex: index)
+    }
+
+    private static func tocSnapshot(bookId: String, index: Int, title: String) -> ChapterMetadataSnapshot {
+        ChapterMetadataSnapshot(
+            title: title,
+            url: episodeURL(bookId: bookId, index: index),
+            index: index,
+            host: nil,
+            titleTrans: TranslateUtils.translateChapterTitle(
+                title,
+                bookId: bookId,
+                shouldConvertTraditionalToSimplified: TranslationConfigStore.shared.convertsTraditionalToSimplified(
+                    bookId: bookId, packageId: LocalMediaPackage.videoPackageId
+                )
+            )
+        )
     }
 
     /// URL tập trong mục lục.

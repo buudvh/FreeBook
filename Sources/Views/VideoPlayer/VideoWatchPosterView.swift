@@ -66,6 +66,18 @@ struct VideoWatchPosterView: View {
                 onTryAnotherServer: {},
                 onOpenErrorLink: onOpenErrorLink
             )
+        case .ready where isResumeFileMissing:
+            VStack(spacing: 6) {
+                Image(systemName: "film")
+                    .font(.system(size: 28, weight: .semibold))
+                Text("Thiếu file phim")
+                    .font(.headline)
+                Text("Tập này chưa có trên máy đang dùng")
+                    .font(.footnote)
+                    .opacity(0.8)
+            }
+            .foregroundStyle(.white)
+            .shadow(radius: 3)
         case .ready:
             VStack(spacing: 10) {
                 playButton
@@ -80,6 +92,11 @@ struct VideoWatchPosterView: View {
                 }
             }
         }
+    }
+
+    private var isResumeFileMissing: Bool {
+        guard let index = model.resumeEpisode?.index else { return false }
+        return VideoMissingFileSection.missingEpisodes(model: model, episodes: model.episodes).contains(index)
     }
 
     private var playButton: some View {

@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 
 /// File nhạc nền trên máy, trong `Application Support/FreeBook/TTS/` (tính vào mục "Giọng đọc & từ điển TTS" của Dung lượng,
-/// không vào bản sao lưu): `Music/<tên file>` người dùng thêm, `MusicLibrary/<id>.m4a` do `TTSMusicDownloader` tải về.
+/// lên Drive qua `MediaBackupCoordinator`): `Music/<tên file>` người dùng thêm, `MusicLibrary/<id>.m4a` do `TTSMusicDownloader` tải về.
 enum TTSMusicLibrary {
     private static var directoryURL: URL { ttsDirectory("Music") }
     private static var downloadsURL: URL { ttsDirectory("MusicLibrary") }
@@ -72,6 +72,14 @@ enum TTSMusicLibrary {
         }
         try FileManager.default.copyItem(at: source, to: target)
         return TTSMusicSound.custom(fileName: target.lastPathComponent)
+    }
+
+    /// Đặt lại file tải từ Drive về, giữ nguyên tên (cài đặt nhạc nền trỏ theo tên file). Đã có file thì giữ file đang có.
+    static func restoreFile(from source: URL, fileName: String) throws {
+        let target = fileURL(fileName)
+        guard !FileManager.default.fileExists(atPath: target.path) else { return }
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: source, to: target)
     }
 
     static func delete(_ sound: TTSMusicSound) throws {

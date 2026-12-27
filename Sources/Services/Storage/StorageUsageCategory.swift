@@ -121,7 +121,8 @@ public enum StorageUsageCategory: String, CaseIterable, Sendable, Identifiable, 
         case .legadoSources: return [.directory(ExtensionFolderLocator.legadoRoot), dir("legado_state")]
         case .tts: return [dir("FreeBook")]
         case .adBlock: return [dir("adblock")]
-        case .backups: return [.directory(BackupFolder.documentsURL), .directory(BackupFolder.legacyURL)]
+        case .backups: return [.directory(BackupFolder.documentsURL), .directory(BackupFolder.legacyURL),
+                                .directory(MediaBackupLocalState.directoryURL), .directory(MediaBackupLocalState.cacheURL)]
         case .library: return [.filesWithPrefix(directory: support, prefix: "library.db")]
         case .playlists: return [dir(PlaylistStore.directoryName)]
         case .annotations: return [dir(BookAnnotationStore.directoryName)]

@@ -66,6 +66,11 @@ struct MainTabView: View {
             ToastManager.shared.show(message: notice.message, type: notice.isError ? .error : .success)
             ModelDownloadCenter.shared.clearNotice()
         }
+        .onReceive(MediaBackupCoordinator.shared.$notice.compactMap { $0 }.receive(on: DispatchQueue.main)) { notice in
+            guard MediaBackupCoordinator.shared.notice == notice else { return }
+            ToastManager.shared.show(message: notice.message, type: notice.isError ? .error : .success)
+            MediaBackupCoordinator.shared.notice = nil
+        }
         .dictionaryMergeToast()
         // Mục Thông báo của nút hub nổi phải biết tab đang chọn để vắng mặt ở tab Kệ Sách (tab đó đã có nút
         // chuông ở toolbar). `selectedTab` là `@State` cục bộ nên không ai đọc được — phát ra ngoài bằng notification.

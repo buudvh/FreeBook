@@ -2,6 +2,59 @@
 
 Lịch sử thay đổi cũ tách khỏi [CHANGELOG.md](CHANGELOG.md) để giữ file chính gọn. Chỉ dùng để tra cứu; không cần đọc khi làm task thường.
 
+## [1.3.1454] - 2026-12-27
+
+### feat: bấm đọc từ màn tìm trong Kệ thì thoát tìm kiếm rồi mở màn đọc
+
+- Anh Bửu 2026-12-27: "bấm đọc truyện từ màn tìm kiếm trong kệ thì nhớ thoát tìm kiếm rồi mở reader nhé", chọn "Duyệt, thoát hẳn tìm kiếm".
+- Chạm kết quả hoặc "Đọc tiếp" của sheet nhấn giữ: màn tìm đóng xong thì Kệ mở màn đọc, đọc xong quay ra là Kệ. Mở Chi tiết từ kết quả tìm vẫn giữ kết quả.
+
+## [1.3.1453] - 2026-12-27
+
+### fix: tìm truyện bằng tên tiếng Việt sau khi khôi phục sao lưu
+
+- Anh Bửu 2026-12-27: "Vì sao đồng bộ xong tìm truyện bằng tiếng việt ko tìm được nữa", duyệt cách sửa và thêm "khi khởi động app thì tự check các truyện tiếng việt chưa có thuộc tính tiêu đề và tác giả được dịch dịch lại lưu vào".
+- Nguyên nhân: khôi phục thêm truyện trước từ điển; máy chưa có từ điển thì `titleTrans` / `authorTrans` bị lưu thành chữ Hán, còn lượt điền lúc mở app chỉ xét cột trống.
+- Từ điển chưa nạp thì để trống hai cột. Khôi phục xong từ điển và cài đặt thì tính lại cho mọi truyện trong bản sao lưu.
+- Mỗi lần mở app, và khi từ điển vừa được tải / nhập, truyện còn trống hoặc còn chữ Hán ở hai cột được dịch lại rồi lưu.
+
+## [1.3.1452] - 2026-12-27
+
+### refactor: bỏ chức năng "Trước đó có gì?"
+
+- Anh Bửu 2026-12-27: "Bỏ trước đó có gì choa", chọn "Bỏ hẳn cả hai chỗ".
+- Gỡ mục trong menu `…` của Reader, thẻ gợi ý khi mở lại truyện bỏ lâu, ô "Tóm tắt" ở Kệ và toàn bộ code riêng. Kết quả chỉ nằm trong bộ nhớ nên không có dữ liệu cũ phải dọn.
+
+## [1.3.1451] - 2026-12-26
+
+### feat: thuyết minh phim bằng giọng offline
+
+- Anh Bửu chọn và duyệt mockup https://claude.ai/artifact/F2UVuEmare1hQSqWiJpz9u (2026-12-26).
+- Ngăn kéo `⋯` của phim có mục "Thuyết minh" khi phim phát bằng trình phát của app và có phụ đề rời. Chưa làm cho phụ đề cứng và trang nhúng.
+- Sheet "Thuyết minh": trình đọc, giọng, âm lượng giọng, tiếng phim khi đang đọc (mặc định 30%), ẩn chữ phụ đề.
+- Tổng hợp trước 20 giây; câu dài đọc nhanh hơn tối đa 1.6x; câu trễ quá 2 giây thì bỏ. Im khi phim dừng, tắt tiếng hoặc TTS truyện đang đọc.
+- Chưa chọn giọng thì lấy giọng của trình đọc nếu là giọng offline.
+
+## [1.3.1450] - 2026-12-26
+
+### feat: "Trước đó có gì?" tóm tắt trước khi đọc tiếp
+
+- Anh Bửu chọn và duyệt mockup https://claude.ai/artifact/F2UVuEmare1hQSqWiJpz9u (2026-12-26).
+- Mở lại truyện đã bỏ từ 7 ngày: thẻ gợi ý ở đáy Reader. Lúc nào cũng mở được từ menu `…` của Reader và ô "Tóm tắt" của sheet tuỳ chọn truyện ở Kệ.
+- AI chỉ chạy khi bấm nút. Nó nhận 10 chương đã tải ngay trước chương đang đọc và các mục trí nhớ AI thuộc chương trước đó; mục trí nhớ không ghi chương thì bỏ. Trợ lý AI vẫn xem mọi chương như cũ.
+- Kết quả: "Vừa xảy ra", "Người cần nhớ", "Còn bỏ ngỏ", kèm link chương; giữ trong phiên app, có nút tạo lại.
+- Provider web nhận câu hỏi ngắn nên mỗi chương chỉ đưa đoạn đầu và cuối.
+
+## [1.3.1449] - 2026-12-26
+
+### feat: nhạc nền khi nghe truyện bằng TTS
+
+- Anh Bửu chọn và duyệt mockup https://claude.ai/artifact/F2UVuEmare1hQSqWiJpz9u (2026-12-26).
+- Sheet nghe truyện có nút "Nhạc nền": bốn tiếng đóng sẵn (mưa, sóng, lửa trại, gió rừng, 4 MB), thêm được file nhạc của mình, chỉnh âm lượng (mặc định 25%), nhỏ dần trong phút cuối của hẹn giờ theo phút, dừng cùng lúc tạm dừng đọc, chỉ dùng cho một truyện.
+- Bốn tiếng do `Scripts/generate_background_sounds.py` tổng hợp, không dùng bản thu của ai. Sửa tiếng thì sửa script rồi chạy lại.
+- `TTSMusicPlayer` chỉ nghe trạng thái TTS, không chen vào đường phát và không tự bật / tắt phiên âm thanh.
+- File thêm vào nằm ở `FreeBook/TTS/Music`, không vào bản sao lưu. Chưa nghe thử trên máy.
+
 ## [1.3.1448] - 2026-12-26
 
 ### feat: thống kê giờ đọc và giờ nghe

@@ -6,8 +6,8 @@ import Foundation
 ///   `Book.isLocalBook` (và bản sao ở `BackupPayload`) vẫn đúng mà không đổi shape `@Model`.
 /// - Loại nội dung suy từ packageId (`ExtensionContentKind.resolveIfKnown`), `BookContentDestination` tự chọn màn.
 /// - Ảnh/phim chỉ nằm ở `ComicOfflineStore`/`VideoOfflineStore`, không có nguồn để tải lại ⇒ mọi lối "Tải offline",
-///   "Xoá bản tải", "Trực tuyến", "Đổi nguồn" phải ẩn với nhóm này. Backup không gói ảnh/video (người dùng chốt) ⇒
-///   khôi phục ra sách rỗng, phải nhập lại file.
+///   "Xoá bản tải", "Trực tuyến", "Đổi nguồn" phải ẩn với nhóm này. Bản sao lưu không gói ảnh/video;
+///   file lên Drive riêng (`MediaBackupCoordinator`), thiếu file thì tải từ Drive hoặc chọn lại file (`LocalMediaReattacher`).
 public enum LocalMediaPackage {
     public static let comicPackageId = "local-comic"
     public static let videoPackageId = "local-video"
@@ -30,8 +30,8 @@ public enum LocalMediaPackage {
     /// file trên máy đã mất (khôi phục từ backup, hoặc bị xoá).
     public static func missingSourceMessage(packageId: String, fallback: String) -> String {
         switch contentKind(packageId: packageId) {
-        case .comic: return "Ảnh của truyện này không còn trên máy — hãy nhập lại file."
-        case .video: return "File phim này không còn trên máy — hãy nhập lại file."
+        case .comic: return "Thiếu file truyện. Mở truyện để tải từ Drive hoặc chọn lại file."
+        case .video: return "Thiếu file phim. Mở trang phim để tải từ Drive hoặc chọn lại file."
         default: return fallback
         }
     }

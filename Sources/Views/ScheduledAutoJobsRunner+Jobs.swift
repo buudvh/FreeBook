@@ -7,7 +7,11 @@ import SwiftUI
 extension ScheduledAutoJobsRunner {
     /// Lượt tự động sao lưu tới các đích đã bật (`DriveAutoBackupPolicy`): hiện đúng một toast cho kết quả.
     func runAutomaticBackupIfDue(container: ModelContainer) async {
-        guard DriveAutoBackupPolicy.shouldRun() else { return }
+        guard DriveAutoBackupPolicy.shouldRun() else {
+            // Chưa tới kỳ: chỉ tải tiếp phim, nhạc của lượt trước còn dở.
+            await MediaBackupCoordinator.shared.runAutomatic(isDue: false, container: container)
+            return
+        }
         try? await Task.sleep(nanoseconds: DriveAutoBackupPolicy.startupDelayNanoseconds)
         guard !Task.isCancelled else { return }
         // Hết nhịp hoãn mà app đã vào nền (TTS / phim giữ app sống) ⇒ để lần quay lại app kiểm lại.
@@ -19,7 +23,8 @@ extension ScheduledAutoJobsRunner {
         let outcome: BackupCoordinator.AutoDriveBackupOutcome
         switch await BackupCoordinator.shared.runScheduledAutoBackup(container: container) {
         case .unchanged:
-            // Không có gì đổi kể từ lượt thành công gần nhất: im lặng như `.notDue`.
+            // Không có gì đổi kể từ lượt thành công gần nhất: im lặng như `.notDue`. Phim, nhạc không nằm trong dấu vân tay.
+            await MediaBackupCoordinator.shared.runAutomatic(isDue: true, container: container)
             return
         case .ran(let ran):
             outcome = ran
@@ -45,6 +50,8 @@ extension ScheduledAutoJobsRunner {
         case .failed(let message):
             ToastManager.shared.show(message: "Tự động sao lưu thất bại: \(message)", type: .error)
         }
+        if case .skipped = outcome { return }
+        await MediaBackupCoordinator.shared.runAutomatic(isDue: true, container: container)
     }
 
     /// Lượt **tự động** dọn truyện lâu không đọc (`StaleBookCleanupPolicy`, mặc định tắt); hoãn lâu hơn lượt sao lưu để

@@ -14,6 +14,8 @@ struct BackupHubView: View {
     @Environment(\.modelContext) private var modelContext
     @ObservedObject private var coordinator = BackupCoordinator.shared
 
+    @ObservedObject private var media = MediaBackupCoordinator.shared
+
     @State private var scopes = BackupScope.defaultSelection
     @State private var showingImporter = false
     @State private var sharingItem: LocalBackupStore.Item?
@@ -54,6 +56,7 @@ struct BackupHubView: View {
         }.glassSheetRows() }
         .backPageTitle("Sao lưu & khôi phục")
         .onAppear { coordinator.refreshLocal() }
+        .task { await media.rescan(container: modelContext.container) }
         .sheet(isPresented: $showingImporter) { importer }
         .sheet(item: $sharingItem) { ShareSheet(activityItems: [$0.url]) }
         .sheet(isPresented: $showingRestoreOptions, onDismiss: discardPreparedRestore) {
@@ -94,7 +97,16 @@ struct BackupHubView: View {
                 let selected = scopes
                 Task { await coordinator.createBackup(container: container, scopes: selected) }
             } label: {
-                Label("Tạo bản sao lưu ngay", systemImage: "arrow.down.doc")
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tạo bản sao lưu ngay")
+                        Text("Kèm giọng clone, giọng .vtts")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "arrow.down.doc")
+                }
             }
             .disabled(coordinator.isBusy)
 
@@ -135,6 +147,27 @@ struct BackupHubView: View {
             }
 
             NavigationLink {
+                MediaBackupView()
+            } label: {
+                HStack {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Phim, nhạc")
+                            Text("File nhập từ máy")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "film")
+                    }
+                    Spacer()
+                    Text(mediaStateText)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+
+            NavigationLink {
                 TelegramBackupSettingsView()
             } label: {
                 HStack {
@@ -158,6 +191,11 @@ struct BackupHubView: View {
                 }
             }
         }
+    }
+
+    private var mediaStateText: String {
+        guard media.hasLoaded, media.totalCount > 0 else { return media.hasLoaded ? "Chưa có file" : " " }
+        return "\(media.uploadedCount)/\(media.totalCount) file"
     }
 
     private var autoBackupStateText: String {
