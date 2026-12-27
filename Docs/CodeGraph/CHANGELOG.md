@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1459] - 2026-12-27
+
+### feat: 77 nhạc nền tải về khi cần, ghi công nguồn dữ liệu
+
+- Anh Bửu 2026-12-27: "Cho nhạc lên data đi, cần thì tải về, tìm thêm vào loại nhạc nền nghe truyện nữa bỏ lên hf đi"; duyệt mockup https://claude.ai/artifact/TfwL2HTkzbPREhki5JA7hZ và chọn lấy hết 77 tiếng. "Nhớ cập nhật readme ghi công đủ nhé", "các dữ liệu khác hf cũng phải ghi công giúp a".
+- Bỏ 4 file nhạc đóng trong app (~3,9 MB). Tiếng nền nằm ở `tts/music/` của kho dữ liệu, bấm ô nào tải ô đó (~0,6 MB), kiểm sha256, lần sau nghe không cần mạng. Nhấn giữ ô đã tải để xoá.
+- Màn Nhạc nền chia nhóm: Đã tải, Cổ trang, Hiện đại, Cảm xúc, Thiên nhiên, Việt Nam, Trong nhà, File của tôi. Thêm trang "Nguồn nhạc và giấy phép".
+- Mưa, sóng, lửa, gió đang chọn đổi sang bản thu thật cùng loại, giữ âm lượng và tuỳ chọn; chưa có trên máy thì tự tải lúc bắt đầu đọc.
+- README có mục Ghi công cho mọi dữ liệu tải về; kho dữ liệu có README nguồn gốc từng thư mục (`Docs/HuggingFace/`). Nguồn của VietPhrase, âm Hán Việt, đại từ và giọng Duy Onyx chưa xác định được.
+- Chưa thử trên máy.
+
 ## [1.3.1458] - 2026-12-27
 
 ### feat: hiện tiến độ ở màn khoá và trung tâm thông báo

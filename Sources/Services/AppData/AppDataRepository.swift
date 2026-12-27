@@ -7,6 +7,7 @@ import Foundation
 /// - `tts/vieneu/` — VieNeu Nano / Turbo / Core ML / nano-static (bản sao `raikiri1498/VieNeu-TTS`)
 /// - `tts/vipocket/` — model ViPocket v2 fp16 (1.3.1408)
 /// - `tts/donglao/` — model q8_0 + giọng preset + encoder clone (weights cắt 8 phần) + gói decoder Core ML DongLao
+/// - `tts/music/` — nhạc nền và tiếng môi trường (`TTSMusicTrack`)
 /// - `translate/` — VietPhrase, Phiên âm, Pronouns, bộ rule dịch nhanh mặc định (bản sao `datasets/raikiri1498/vietpharse`)
 /// - `name-filter/lac/` — model LAC + mô hình đoán tên Latin; `name-filter/` — bảng tên Nhật
 ///

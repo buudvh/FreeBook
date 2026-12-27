@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-27",
   "repository": {
     "id": "raikiri1498/TangCongCacData",
     "type": "huggingface-model",
@@ -225,6 +225,552 @@
         "parts": 8,
         "partsUrlTemplate": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/a5294c40f514e56c9615c575d9fbd86ef98577e9/tts/donglao/encoder/encoder.weights.part-{00..07}"
       }
+    },
+    "music": {
+      "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+      "directory": "tts/music",
+      "note": "Tên, nhóm, tác giả, giấy phép từng tiếng ở background-music.json",
+      "files": [
+        {
+          "path": "tts/music/anh-dao.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/anh-dao.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "dcd39b67c4f61f4b7e63a48a7e5b19c61124508dbfbcb18d3a8025522306446b",
+          "sizeBytes": 732729
+        },
+        {
+          "path": "tts/music/bach.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/bach.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "6012dd7224974631f9e90d4d379b8fda7c69999137c4bd4b4620144348263833",
+          "sizeBytes": 717277
+        },
+        {
+          "path": "tts/music/broom.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/broom.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "87ef152a477d7e713d6ab0b79ecac985415413094541de4910ec774cf92fddd4",
+          "sizeBytes": 612599
+        },
+        {
+          "path": "tts/music/brown-noise.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/brown-noise.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "f16e2d3c9162dc3ce1e413ba9d374e14830065e69f746e2464668b41a5021890",
+          "sizeBytes": 610770
+        },
+        {
+          "path": "tts/music/cafe.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/cafe.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "cbc45d0c305408593d015dc06e22a3041d89b1798ed0064a85d5ead2e4cf5826",
+          "sizeBytes": 610330
+        },
+        {
+          "path": "tts/music/campfire.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/campfire.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "37d0904d95327e4a3ee698fb72ca48df7a046f7a523cb241cff155ba23bb7337",
+          "sizeBytes": 610797
+        },
+        {
+          "path": "tts/music/car-rain.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/car-rain.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "475f15abdd5534a8dd12b18001a5996b9dc62555e5d513db05a8eb8983d4a172",
+          "sizeBytes": 613514
+        },
+        {
+          "path": "tts/music/cave.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/cave.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "e385655ad5ac98290fb75a9081d777cfc16ecc9c61a5cc6744320d1222b3bf9f",
+          "sizeBytes": 611088
+        },
+        {
+          "path": "tts/music/chien-tran.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/chien-tran.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "015d37a000a0cd1bada2a664b83334ed016f3bb500924e3bfcea262b5ee293f3",
+          "sizeBytes": 689535
+        },
+        {
+          "path": "tts/music/cicada.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/cicada.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "f177942012be5cc25fbf32a0a8eed4969424f855441c3308f09a916a29d6fa52",
+          "sizeBytes": 156907
+        },
+        {
+          "path": "tts/music/city-street.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/city-street.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "523eeed73e0e9686a390789e754902686dc8daa020c8e30c76d28eaad25d0af0",
+          "sizeBytes": 610904
+        },
+        {
+          "path": "tts/music/clock.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/clock.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "9cf22a326b6f1d71f3dae212bb486c65d02365042a975686b26d39d61d5eb094",
+          "sizeBytes": 626507
+        },
+        {
+          "path": "tts/music/co-dien.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/co-dien.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "3e0b8d173bc53ae4979f91c84f83cc5e9f3fcbcbcb6fb1a8d60ed334d93cb393",
+          "sizeBytes": 684664
+        },
+        {
+          "path": "tts/music/co-phong.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/co-phong.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "8cb8844dbaf2c293a0127d30973fb0ca6ee4e40b7683ba90f17d302c301a4d1e",
+          "sizeBytes": 717541
+        },
+        {
+          "path": "tts/music/co-tich.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/co-tich.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "63dc2115aa5d9f11b554263ef144ffd95e6223487be5d289a513d43955d8d9ac",
+          "sizeBytes": 658096
+        },
+        {
+          "path": "tts/music/crickets.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/crickets.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "8f3f7c0e8da13b570a8ac798236483ae0ecaf8b256bac51830504d6b5e030c2d",
+          "sizeBytes": 611005
+        },
+        {
+          "path": "tts/music/do-thi.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/do-thi.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "e29ebefaae73cfe3932915f44e1e2aa19f6c00f1110670560931deb14b67b512",
+          "sizeBytes": 586142
+        },
+        {
+          "path": "tts/music/drip.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/drip.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "e672d1a32a6322a1cf9ce6edb7cc15c80a466a3896a58553b34a8bff0a7e3957",
+          "sizeBytes": 615934
+        },
+        {
+          "path": "tts/music/fireplace.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/fireplace.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "f9a95afe40a566e3f18e30292ab9303e1e8c84ce34d744904b1114de4b8cac7d",
+          "sizeBytes": 610745
+        },
+        {
+          "path": "tts/music/forest-birds.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/forest-birds.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "32f569841b93f7bf747782cecfb9b66892b5af892908594d97fe607c34643a63",
+          "sizeBytes": 610330
+        },
+        {
+          "path": "tts/music/frogs.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/frogs.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "3d8545e516f90fdde4f222a05fece3d6c7681c6ee2cda1431026f1752ee88a38",
+          "sizeBytes": 618132
+        },
+        {
+          "path": "tts/music/hai-huoc.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/hai-huoc.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "ae32354f8c84479c9f77559d9b17d99dc64c70d3d9382e1843e79f930695b5e4",
+          "sizeBytes": 563139
+        },
+        {
+          "path": "tts/music/haircut.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/haircut.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "531566c80f6387eb6f70b2ed7a11a0b31c11dc0f70da38861fe80393c9eb1790",
+          "sizeBytes": 412734
+        },
+        {
+          "path": "tts/music/hanoi-oldtown.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/hanoi-oldtown.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "13815459123586ac97d8a336c866a93a1da36bc9aa6f7dd07c6f0af7836c1523",
+          "sizeBytes": 334679
+        },
+        {
+          "path": "tts/music/hanoi-traffic.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/hanoi-traffic.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "84ab2c13e94db8203ba7847a45823f12b30914b62d66508efa41b76d989dc5da",
+          "sizeBytes": 613253
+        },
+        {
+          "path": "tts/music/hoai-niem.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/hoai-niem.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "3ab906dff13b2433bc3a54618fe9164548e997c3ed1c8f685fd58a895bba1382",
+          "sizeBytes": 669402
+        },
+        {
+          "path": "tts/music/hoi-uc.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/hoi-uc.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "55b09aa5429a7ab5321ce142b04fe654ab41c3b1744869d2966a2e126d55e142",
+          "sizeBytes": 651105
+        },
+        {
+          "path": "tts/music/jazz-dem.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/jazz-dem.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "d2dcf047f757e12c39c2461407c8915841ccdcb6a29ca681e3f3c886782e45f1",
+          "sizeBytes": 676258
+        },
+        {
+          "path": "tts/music/keyboard.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/keyboard.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "ec1228d310479e4792b22fe99b4604992c2e997cb1c1282d82cf3ff63833d9ca",
+          "sizeBytes": 607723
+        },
+        {
+          "path": "tts/music/kiem-hiep.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/kiem-hiep.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "9292fbe0eb9d3f2f82eb336c6f999a249273946e16d030e7c94147f14b52690a",
+          "sizeBytes": 586335
+        },
+        {
+          "path": "tts/music/leaves.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/leaves.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "04464ac89c9080544f04c335dc5eab732a64b93e65e6f7309d19603115f2af48",
+          "sizeBytes": 614497
+        },
+        {
+          "path": "tts/music/lo-fi.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/lo-fi.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "c43d61ebc472bcd0bdd40bc1d9a9a15f1d3505c4450dcd780c3a729c3810fbd3",
+          "sizeBytes": 651374
+        },
+        {
+          "path": "tts/music/ma-phap.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/ma-phap.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "496305eb0e579434d7b03979ae3bb5b11dffe9332780815b3e41a6c85119de18",
+          "sizeBytes": 593372
+        },
+        {
+          "path": "tts/music/mop.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/mop.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "1ae390a13911fcbd197dfac5c8b182091953f56992c9810406e089686df7dbc3",
+          "sizeBytes": 614911
+        },
+        {
+          "path": "tts/music/mountain-wind.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/mountain-wind.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "14c5f0a6f31ae05c7049aebf197d4effae519a2aaf20b156cfcb3029208c787d",
+          "sizeBytes": 610742
+        },
+        {
+          "path": "tts/music/ngan-ha.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/ngan-ha.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "9f0fdae858d62e9f6f1ab657968d164a6db73627de430178b5ffd1ce83e82666",
+          "sizeBytes": 567086
+        },
+        {
+          "path": "tts/music/nha-hoang.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/nha-hoang.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "7ddde51a40bc26ead0fc1e312bb1ea1417ee5c609123bf0c80513cad176fa5df",
+          "sizeBytes": 633224
+        },
+        {
+          "path": "tts/music/oc-dao.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/oc-dao.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "21dc85cbaa82f72bd18bc814f6a501cf59781fc91f33bc54c65d22772ecba947",
+          "sizeBytes": 545040
+        },
+        {
+          "path": "tts/music/ocean.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/ocean.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "461bd94a832b5fc20ae339267ae79b36a8ce6c9f9e19fd4b884539d176a4ed13",
+          "sizeBytes": 610330
+        },
+        {
+          "path": "tts/music/pages.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/pages.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "95cfe0bcc16d74ceddc89b0e1022af55ff274d4e9d1f6bd3b3370f9fd1d035b8",
+          "sizeBytes": 619634
+        },
+        {
+          "path": "tts/music/pencil.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/pencil.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "b0c0d49c888c6a7e9d4e3629c5d6ee5ee9eba83495fa9b154fda1ad3aaf05b0f",
+          "sizeBytes": 618688
+        },
+        {
+          "path": "tts/music/phieu-luu.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/phieu-luu.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "65a63f58aeaf8944492e99612468fe2cb3224b7cf06d40248afb358c832a7009",
+          "sizeBytes": 694051
+        },
+        {
+          "path": "tts/music/pho-chieu.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/pho-chieu.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "9da3212ada455d626d9fc80d47e119ab6bb9c2655b545cff6d771e4e3be0d749",
+          "sizeBytes": 639347
+        },
+        {
+          "path": "tts/music/pink-noise.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/pink-noise.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "08871e81fb830c8f7244ed885f32a9c1aba8e7742182747085f447952f9da548",
+          "sizeBytes": 610883
+        },
+        {
+          "path": "tts/music/que-nha.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/que-nha.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "9d3329fb4d7bc8a044292ed5ea16a37f59ffd0741705cdb89aabc25bd0ddd6bd",
+          "sizeBytes": 609267
+        },
+        {
+          "path": "tts/music/rain-inside.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/rain-inside.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "2bd94972cc1e418f7cfe55a4efa50bf2ce44b09dcaab620db2ccc5c5e15ea8bb",
+          "sizeBytes": 421719
+        },
+        {
+          "path": "tts/music/rain-roof.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/rain-roof.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "61b1ddf8186f66253b6b54233af95c036572444f7d3c07d1bf89cae753b17b9d",
+          "sizeBytes": 610330
+        },
+        {
+          "path": "tts/music/rain.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/rain.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "5d3b9584167192186d88eba990552749d7a52ac1f630e6059327d3b28d8f84ee",
+          "sizeBytes": 610330
+        },
+        {
+          "path": "tts/music/rice-cooker.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/rice-cooker.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "aa1436e7897d695a9a389226991ff79b4bcf37c1dac73ac5ecfb99dbaf837744",
+          "sizeBytes": 612982
+        },
+        {
+          "path": "tts/music/river.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/river.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "0efe12ed30ffe10abbe90e31992c6738ccc805ec2b8ab0af0373591f860ab5d1",
+          "sizeBytes": 611033
+        },
+        {
+          "path": "tts/music/sa-truong.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/sa-truong.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "4da4b671dcc2554b2ec86165b6d42b353aab33d9b2db262c53251cd96fdc5284",
+          "sizeBytes": 685543
+        },
+        {
+          "path": "tts/music/saigon-market.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/saigon-market.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "eac7d13b664ee8cf145f09c8e71e62d51de3bb21c34a8a8fc04fdc5bff095beb",
+          "sizeBytes": 249603
+        },
+        {
+          "path": "tts/music/saigon-traffic.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/saigon-traffic.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "7f4fe480cc06fc74154c2d1b1d558544c222aca794c349d9f3b3825496a27b8c",
+          "sizeBytes": 613201
+        },
+        {
+          "path": "tts/music/seagull.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/seagull.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "00e3ffcc10fb208dd301503a82367e177689205e3e37023124ceca1372861f33",
+          "sizeBytes": 372096
+        },
+        {
+          "path": "tts/music/sizzle.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/sizzle.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "eb43b4b15798e65e6b653eaa4c14aeca58c90ae858fba31cc94587d93ba1b224",
+          "sizeBytes": 341405
+        },
+        {
+          "path": "tts/music/son-thuy.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/son-thuy.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "0bb759fc083280aa882ec1b6f56971a32950effad6e7859befd1b151edbf2d60",
+          "sizeBytes": 572083
+        },
+        {
+          "path": "tts/music/song-cam.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/song-cam.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "0c0552b3bb14d8e9bff8d0b998832ba392328da0180729b844c0a27c6a91bb9e",
+          "sizeBytes": 565420
+        },
+        {
+          "path": "tts/music/stream.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/stream.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "3d2a90832eef245f8b4dddb6043bf6b30f62e1072d0d1068f6d61fcd184417ca",
+          "sizeBytes": 610330
+        },
+        {
+          "path": "tts/music/su-thi.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/su-thi.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "1402dc3d828b5faee848762d2eb6c8c69708069901d32d8f728350f549c047a5",
+          "sizeBytes": 633224
+        },
+        {
+          "path": "tts/music/suoi-dan.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/suoi-dan.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "3a6b2d83b146a8a0b1a5d893a0df330c458641d87254d5d38c53b2ffbc27f6e1",
+          "sizeBytes": 617192
+        },
+        {
+          "path": "tts/music/tay-vuc.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/tay-vuc.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "4508e8217d9e344e0cd3b182b4e1afeffb41249600df285d15e7869171e14083",
+          "sizeBytes": 562812
+        },
+        {
+          "path": "tts/music/tea.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/tea.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "35cbc01f9a835dbe480f54f5154b58e5b9fce47b27637f5ed8c8361e04a5d854",
+          "sizeBytes": 166671
+        },
+        {
+          "path": "tts/music/temple.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/temple.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "0a4835c78a0e9c5dc2c2bd779008bd5e972aa78154d07beca17b0a01bbcec38f",
+          "sizeBytes": 331956
+        },
+        {
+          "path": "tts/music/thu-thai.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/thu-thai.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "c7cd091e4d44144ec88d2268d7cf948b1ebf467f8396e7373c31fa8af1465fa4",
+          "sizeBytes": 689238
+        },
+        {
+          "path": "tts/music/thunderstorm.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/thunderstorm.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "c86e5305d220818688c73fcfb5222db01bc9ee4489f5e526293c72e3305477e6",
+          "sizeBytes": 610330
+        },
+        {
+          "path": "tts/music/tieng-sao.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/tieng-sao.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "09c9fcbd22b6725ca498d7c7465455734529f9b893245922010e8d0381a16103",
+          "sizeBytes": 586699
+        },
+        {
+          "path": "tts/music/tinh-linh.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/tinh-linh.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "cbfe79a8ca69c3826fc172e646d8a7576e4c09a0314707a3d43bb76b70cd941d",
+          "sizeBytes": 665727
+        },
+        {
+          "path": "tts/music/tinh-tam.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/tinh-tam.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "a6ea3563ccc0e0635c238abd1e539053ce93be45cdfaee9a80c530eca020a8e5",
+          "sizeBytes": 634637
+        },
+        {
+          "path": "tts/music/tinh-yeu.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/tinh-yeu.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "4823bb26a7276d5137923486198cee557fc80df770d16ff5aa4ed0356d25e75b",
+          "sizeBytes": 627602
+        },
+        {
+          "path": "tts/music/tinroof.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/tinroof.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "5f3afb489f68b66fab98453cb06bd85790d47dec97e113967ff68dadc6521c1e",
+          "sizeBytes": 537376
+        },
+        {
+          "path": "tts/music/tra-lau.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/tra-lau.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "b4a2f8a273b5844120286e03319fa7bcca1df4ba6eee08270cf1494d8ce00876",
+          "sizeBytes": 721144
+        },
+        {
+          "path": "tts/music/train.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/train.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "3602dfdb7eb6f76e5d191a963e7f65fe57716dfaa706b7a736831c2e992ab54d",
+          "sizeBytes": 610624
+        },
+        {
+          "path": "tts/music/trinh-tham.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/trinh-tham.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "23ad339a535354750d41ae94f44900b9fdab6eb2e6722eefbdcaae867ccf682f",
+          "sizeBytes": 651346
+        },
+        {
+          "path": "tts/music/typewriter.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/typewriter.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "2aab442b917f37ceaeac134e120080ae3eecd7d34496ca111fce492e5fd07285",
+          "sizeBytes": 610775
+        },
+        {
+          "path": "tts/music/u-am.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/u-am.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "d17aa56be204f438abd5abd4233cfbd81cf2288d775e021527467c3a7e32fd29",
+          "sizeBytes": 635252
+        },
+        {
+          "path": "tts/music/waterfall.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/waterfall.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "7a0dcac2244cba8dcaf901cc36a5e895ff43e8f90d2d31762a96d5b6174df288",
+          "sizeBytes": 615635
+        },
+        {
+          "path": "tts/music/woodfish.m4a",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/9b20f42c3f2a3c887143f6d950dd0075fb881335/tts/music/woodfish.m4a",
+          "revision": "9b20f42c3f2a3c887143f6d950dd0075fb881335",
+          "sha256": "3a11e49ae7da6d2fb1c18ce3af5abd2db2692f47916aa41a044179307901fa71",
+          "sizeBytes": 288734
+        }
+      ]
     }
   },
   "translate": {

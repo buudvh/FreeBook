@@ -58,7 +58,12 @@ final class TTSMusicPlayer {
         let tts = TTSManager.shared
         guard !tts.playingBookId.isEmpty else { return stop() }
         let config = TTSMusicStore.shared.config(bookId: tts.playingBookId)
-        guard config.isEnabled, let url = TTSMusicLibrary.url(soundId: config.soundId) else { return fadeOutAndPause() }
+        guard config.isEnabled else { return fadeOutAndPause() }
+        guard let url = TTSMusicLibrary.url(soundId: config.soundId) else {
+            fadeOutAndPause()
+            if tts.isPlaying { TTSMusicDownloader.shared.downloadForPlayback(id: config.soundId) }
+            return
+        }
 
         if tts.isPlaying {
             waitsForReading = false

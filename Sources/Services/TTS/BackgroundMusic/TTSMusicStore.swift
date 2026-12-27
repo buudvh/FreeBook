@@ -17,7 +17,9 @@ final class TTSMusicStore: @unchecked Sendable {
     func config(bookId: String) -> TTSMusicConfig {
         lock.lock()
         defer { lock.unlock() }
-        return books[bookId] ?? common
+        var config = books[bookId] ?? common
+        config.soundId = TTSMusicTrack.currentId(config.soundId)
+        return config
     }
 
     func isBookOnly(bookId: String) -> Bool {

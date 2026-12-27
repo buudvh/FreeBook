@@ -1,12 +1,15 @@
 import AVFoundation
 import Foundation
 
-/// File nhạc nền người dùng thêm: `Application Support/FreeBook/TTS/Music/<tên file>` (tính vào mục "Giọng đọc & từ điển
-/// TTS" của Dung lượng, không vào bản sao lưu). Cũng là nơi tra link của tiếng đóng sẵn.
+/// File nhạc nền trên máy, trong `Application Support/FreeBook/TTS/` (tính vào mục "Giọng đọc & từ điển TTS" của Dung lượng,
+/// không vào bản sao lưu): `Music/<tên file>` người dùng thêm, `MusicLibrary/<id>.m4a` do `TTSMusicDownloader` tải về.
 enum TTSMusicLibrary {
-    private static var directoryURL: URL {
+    private static var directoryURL: URL { ttsDirectory("Music") }
+    private static var downloadsURL: URL { ttsDirectory("MusicLibrary") }
+
+    private static func ttsDirectory(_ name: String) -> URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("FreeBook/TTS/Music", isDirectory: true)
+            .appendingPathComponent("FreeBook/TTS/\(name)", isDirectory: true)
     }
 
     static func customSounds() -> [TTSMusicSound] {
@@ -17,12 +20,32 @@ enum TTSMusicLibrary {
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
-    /// `nil` ⇒ file không còn trên máy (đã xoá, hoặc cài đặt vừa khôi phục từ máy khác).
-    static func url(soundId: String) -> URL? {
-        guard let fileName = TTSMusicSound.customFileName(id: soundId) else {
-            return Bundle.main.url(forResource: "tts-music-\(soundId)", withExtension: "caf")
+    static func downloadedIds() -> Set<String> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: downloadsURL.path)) ?? []
+        let onDisk = Set(names)
+        return Set(TTSMusicTrack.all.filter { onDisk.contains($0.fileName) }.map(\.id))
+    }
+
+    /// Chuyển file đã kiểm vào thư mục tiếng tải về.
+    static func storeDownload(_ file: URL, for track: TTSMusicTrack) throws {
+        try FileManager.default.createDirectory(at: downloadsURL, withIntermediateDirectories: true)
+        let target = downloadsURL.appendingPathComponent(track.fileName)
+        if FileManager.default.fileExists(atPath: target.path) {
+            try FileManager.default.removeItem(at: target)
         }
-        let url = fileURL(fileName)
+        try FileManager.default.moveItem(at: file, to: target)
+    }
+
+    /// `nil` ⇒ file không có trên máy (chưa tải, đã xoá, hoặc cài đặt vừa khôi phục từ máy khác).
+    static func url(soundId: String) -> URL? {
+        let url: URL
+        if let fileName = TTSMusicSound.customFileName(id: soundId) {
+            url = fileURL(fileName)
+        } else if let track = TTSMusicTrack.find(soundId) {
+            url = downloadsURL.appendingPathComponent(track.fileName)
+        } else {
+            return nil
+        }
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
@@ -30,7 +53,7 @@ enum TTSMusicLibrary {
         if let fileName = TTSMusicSound.customFileName(id: soundId) {
             return TTSMusicSound.custom(fileName: fileName).title
         }
-        return TTSMusicSound.builtIn.first { $0.id == soundId }?.title ?? "Nhạc nền"
+        return TTSMusicTrack.find(soundId)?.title ?? "Nhạc nền"
     }
 
     /// Chép file vào kho sau khi thử mở bằng trình phát. Trùng tên thì thêm số.

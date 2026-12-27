@@ -4,7 +4,7 @@ import Foundation
 struct TTSMusicConfig: Codable, Equatable, Sendable {
     var isEnabled = false
     /// `TTSMusicSound.id`.
-    var soundId = TTSMusicSound.builtIn[0].id
+    var soundId = "rain"
     /// 0…1, nhân thẳng vào biên độ.
     var volume = 0.25
     var fadesBeforeSleepTimer = true
