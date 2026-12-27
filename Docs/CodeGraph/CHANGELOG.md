@@ -2,6 +2,12 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1457] - 2026-12-27
+
+### fix: tiện ích chia sẻ biên dịch được với API dành cho extension
+
+- Xcode buộc extension bật `APPLICATION_EXTENSION_API_ONLY`; chỗ mở app gọi `UIApplication` qua selector lúc chạy.
+
 ## [1.3.1456] - 2026-12-27
 
 ### feat: nhận link và file từ bảng Chia sẻ của app khác

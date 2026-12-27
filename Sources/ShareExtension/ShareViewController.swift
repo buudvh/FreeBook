@@ -93,15 +93,24 @@ final class ShareViewController: UIViewController {
         var responder: UIResponder? = self
         while let current = responder {
             if let application = current as? UIApplication {
-                let isOpened = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-                    application.open(url, options: [:]) { continuation.resume(returning: $0) }
-                }
-                if isOpened { return true }
+                if await open(url, with: application) { return true }
                 break
             }
             responder = current.next
         }
         return openWithWorkspace(url)
+    }
+
+    /// `UIApplication.open` bị trình biên dịch chặn trong extension ⇒ gọi qua selector.
+    private func open(_ url: URL, with application: UIApplication) async -> Bool {
+        let selector = NSSelectorFromString("openURL:options:completionHandler:")
+        guard application.responds(to: selector), let implementation = application.method(for: selector) else { return false }
+        typealias Completion = @convention(block) (Bool) -> Void
+        typealias OpenFunction = @convention(c) (NSObject, Selector, NSURL, NSDictionary, Completion?) -> Void
+        let function = unsafeBitCast(implementation, to: OpenFunction.self)
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            function(application, selector, url as NSURL, NSDictionary()) { continuation.resume(returning: $0) }
+        }
     }
 
     /// Lối dự phòng khi chuỗi responder không mở được. App cài ngoài App Store nên dùng được API riêng; thiếu lớp / hàm

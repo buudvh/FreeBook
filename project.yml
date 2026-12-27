@@ -238,8 +238,8 @@ targets:
         CODE_SIGN_IDENTITY: ""
         DEVELOPMENT_TEAM: ""
         PRODUCT_BUNDLE_IDENTIFIER: com.raikiri1498.FreeBook.ShareExtension
-        # Mở app chứa qua `UIApplication` trong chuỗi responder ⇒ không bật chế độ chỉ API của extension.
-        APPLICATION_EXTENSION_API_ONLY: "NO"
+        # Xcode bắt buộc YES cho mọi extension ⇒ `ShareViewController` mở app chứa bằng selector lúc chạy.
+        APPLICATION_EXTENSION_API_ONLY: "YES"
         SKIP_INSTALL: "YES"
         MARKETING_VERSION: "1.3.0"
         CURRENT_PROJECT_VERSION: "1"
