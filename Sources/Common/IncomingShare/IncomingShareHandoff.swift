@@ -137,8 +137,7 @@ enum IncomingShareHandoff {
 
     /// App và tiện ích ký cùng hồ sơ ⇒ cùng danh sách nhóm; chọn theo cùng một luật để hai bên ra cùng một nhóm.
     private static let signedAppGroup: String? = {
-        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
-              let data = try? Data(contentsOf: url),
+        guard let data = signingProfileData(),
               let start = data.range(of: Data("<?xml".utf8)),
               let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
               let plist = try? PropertyListSerialization.propertyList(
@@ -149,4 +148,15 @@ enum IncomingShareHandoff {
         let sorted = groups.sorted()
         return sorted.first { $0.lowercased().contains("freebook") } ?? sorted.first
     }()
+
+    /// Có công cụ ký chỉ đặt hồ sơ trong app, không đặt trong tiện ích ⇒ tiện ích đọc hồ sơ của app chứa nó
+    /// (`X.app/PlugIns/Y.appex`).
+    private static func signingProfileData() -> Data? {
+        let profileName = "embedded.mobileprovision"
+        let bundle = Bundle.main.bundleURL
+        if let data = try? Data(contentsOf: bundle.appendingPathComponent(profileName)) { return data }
+        guard bundle.pathExtension == "appex" else { return nil }
+        let app = bundle.deletingLastPathComponent().deletingLastPathComponent()
+        return try? Data(contentsOf: app.appendingPathComponent(profileName))
+    }
 }

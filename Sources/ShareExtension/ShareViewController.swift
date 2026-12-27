@@ -1,7 +1,10 @@
 import UIKit
 import UniformTypeIdentifiers
 
-/// Tiện ích chia sẻ: nhận link (hoặc file chữ) từ app khác, cất vào App Group rồi mở app bằng `tangcongcac://`.
+/// Tiện ích chia sẻ: nhận link, video (hoặc file chữ) từ app khác, cất vào App Group rồi mở app bằng `tangcongcac://`.
+///
+/// Video đi đường này vì app Ảnh không đưa app chỉ khai kiểu file vào bảng Chia sẻ. Sách, truyện tranh… vẫn đi qua kiểu file
+/// khai ở app chính; đừng cho tiện ích nhận thêm, kẻo app hiện hai lần.
 ///
 /// Apple không hỗ trợ chính thức việc tiện ích chia sẻ mở app, nên lượt chia sẻ luôn được cất trước: mở không được thì app
 /// xử lý ở lần mở kế tiếp.
@@ -10,7 +13,11 @@ final class ShareViewController: UIViewController {
     private enum Content {
         case link(String)
         case file(URL)
+        case movie(NSItemProvider, type: String)
     }
+
+    private static let transferFailedMessage =
+        "Không chuyển được file. Hãy lưu file vào app Tệp, rồi mở Tàng Công Các và nhập ở Kệ › nút +."
 
     private let messageLabel = UILabel()
     private let closeButton = UIButton(type: .system)
@@ -50,7 +57,14 @@ final class ShareViewController: UIViewController {
                 return IncomingShareHandoff.save(id: id, link: nil, file: url)
             }.value
             guard isSaved else {
-                showMessage("Không chuyển được file. Ở bảng Chia sẻ, hãy chọn mục mở file bằng Tàng Công Các.")
+                showMessage(Self.transferFailedMessage)
+                return
+            }
+        case .movie(let provider, let type):
+            messageLabel.text = "Đang chuyển video…"
+            isSaved = await saveMovie(from: provider, type: type, id: id)
+            guard isSaved else {
+                showMessage(Self.transferFailedMessage)
                 return
             }
         }
@@ -64,10 +78,24 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    /// Link trước, rồi chữ có link, rồi file.
+    /// Hệ thống đưa video thành file tạm, chỉ còn trong lúc hàm trả lời chạy ⇒ chép sang App Group ngay tại đó. Chép theo
+    /// file, không đọc vào bộ nhớ: tiện ích chia sẻ bị giới hạn bộ nhớ rất thấp.
+    private func saveMovie(from provider: NSItemProvider, type: String, id: UUID) async -> Bool {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            _ = provider.loadFileRepresentation(forTypeIdentifier: type) { url, _ in
+                continuation.resume(returning: url.map { IncomingShareHandoff.save(id: id, link: nil, file: $0) } ?? false)
+            }
+        }
+    }
+
+    /// Video trước (kèm lời nhắn có link thì vẫn là gửi video), rồi link, chữ có link, file.
     private func loadContent() async -> Content? {
         let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
         let providers = items.flatMap { $0.attachments ?? [] }
+        for provider in providers {
+            let movieType = provider.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .movie) == true }
+            if let movieType { return .movie(provider, type: movieType) }
+        }
         var file: URL?
         for type in [UTType.url, .plainText] {
             for provider in providers where provider.hasItemConformingToTypeIdentifier(type.identifier) {

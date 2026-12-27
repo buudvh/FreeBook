@@ -238,6 +238,8 @@ targets:
             NSExtensionActivationRule:
               NSExtensionActivationSupportsWebURLWithMaxCount: 1
               NSExtensionActivationSupportsText: true
+              # Video từ app Ảnh. Sách và các file khác đã có `CFBundleDocumentTypes`, thêm ở đây là app hiện hai lần.
+              NSExtensionActivationSupportsMovieWithMaxCount: 1
     settings:
       base:
         CODE_SIGNING_ALLOWED: "NO"

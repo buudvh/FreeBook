@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1462] - 2026-12-27
+
+### fix: chia sẻ được video từ app Ảnh sang app
+
+- Anh Bửu 2026-12-27: "Nhưng video ko hiển thị", "Từ ảnh".
+- Tiện ích chia sẻ nhận thêm video, mỗi lần một video; chép theo file nên video lớn không tốn bộ nhớ. Sách và các file khác vẫn đi đường cũ để app không hiện hai lần.
+- Tên App Group đọc được cả khi công cụ ký không đặt hồ sơ trong tiện ích.
+- Chưa thử trên máy.
+
 ## [1.3.1461] - 2026-12-27
 
 ### fix: CI đăng được bản cài khi main đổi file cấu hình lúc đang build
