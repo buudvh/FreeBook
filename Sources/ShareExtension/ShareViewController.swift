@@ -1,0 +1,166 @@
+import UIKit
+import UniformTypeIdentifiers
+
+/// Tiện ích chia sẻ: nhận link (hoặc file chữ) từ app khác, cất vào App Group rồi mở app bằng `tangcongcac://`.
+///
+/// Apple không hỗ trợ chính thức việc tiện ích chia sẻ mở app, nên lượt chia sẻ luôn được cất trước: mở không được thì app
+/// xử lý ở lần mở kế tiếp.
+@objc(ShareViewController)
+final class ShareViewController: UIViewController {
+    private enum Content {
+        case link(String)
+        case file(URL)
+    }
+
+    private let messageLabel = UILabel()
+    private let closeButton = UIButton(type: .system)
+    private let spinner = UIActivityIndicatorView(style: .medium)
+    private var hasStarted = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        buildCard()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !hasStarted else { return }
+        hasStarted = true
+        Task { await run() }
+    }
+
+    // MARK: - Xử lý
+
+    private func run() async {
+        guard let content = await loadContent() else {
+            showMessage("Không thấy link hay file nào để gửi sang Tàng Công Các.")
+            return
+        }
+        let id = UUID()
+        var link: String?
+        let isSaved: Bool
+        switch content {
+        case .link(let value):
+            link = value
+            isSaved = IncomingShareHandoff.save(id: id, link: value, file: nil)
+        case .file(let url):
+            isSaved = await Task.detached(priority: .userInitiated) {
+                let isAccessing = url.startAccessingSecurityScopedResource()
+                defer { if isAccessing { url.stopAccessingSecurityScopedResource() } }
+                return IncomingShareHandoff.save(id: id, link: nil, file: url)
+            }.value
+            guard isSaved else {
+                showMessage("Không chuyển được file. Ở bảng Chia sẻ, hãy chọn mục mở file bằng Tàng Công Các.")
+                return
+            }
+        }
+        guard let target = IncomingShareHandoff.openURL(id: id, link: link) else { return }
+        if await openApp(target) {
+            finish()
+        } else if isSaved {
+            showMessage("Đã nhận. Mở Tàng Công Các để xem tiếp.")
+        } else {
+            showMessage("Không mở được Tàng Công Các. Hãy chép link, vào Kệ › nút + › Từ URL rồi dán.")
+        }
+    }
+
+    /// Link trước, rồi chữ có link, rồi file.
+    private func loadContent() async -> Content? {
+        let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
+        let providers = items.flatMap { $0.attachments ?? [] }
+        var file: URL?
+        for type in [UTType.url, .plainText] {
+            for provider in providers where provider.hasItemConformingToTypeIdentifier(type.identifier) {
+                guard let item = try? await provider.loadItem(forTypeIdentifier: type.identifier) else { continue }
+                if let url = item as? URL {
+                    if url.isFileURL {
+                        file = file ?? url
+                    } else if IncomingShareHandoff.isWebURL(url) {
+                        return .link(url.absoluteString)
+                    }
+                    continue
+                }
+                let text = (item as? String) ?? (item as? Data).flatMap { String(data: $0, encoding: .utf8) }
+                if let text, let link = IncomingShareHandoff.webLink(in: text) { return .link(link) }
+            }
+        }
+        return file.map { Content.file($0) }
+    }
+
+    // MARK: - Mở app
+
+    private func openApp(_ url: URL) async -> Bool {
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let application = current as? UIApplication {
+                let isOpened = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+                    application.open(url, options: [:]) { continuation.resume(returning: $0) }
+                }
+                if isOpened { return true }
+                break
+            }
+            responder = current.next
+        }
+        return openWithWorkspace(url)
+    }
+
+    /// Lối dự phòng khi chuỗi responder không mở được. App cài ngoài App Store nên dùng được API riêng; thiếu lớp / hàm
+    /// thì coi như không mở được.
+    private func openWithWorkspace(_ url: URL) -> Bool {
+        let defaultSelector = NSSelectorFromString("defaultWorkspace")
+        let openSelector = NSSelectorFromString("openURL:")
+        guard let workspaceClass = NSClassFromString("LSApplicationWorkspace") as? NSObject.Type,
+              workspaceClass.responds(to: defaultSelector),
+              let workspace = workspaceClass.perform(defaultSelector)?.takeUnretainedValue() as? NSObject,
+              workspace.responds(to: openSelector),
+              let implementation = workspace.method(for: openSelector) else { return false }
+        typealias OpenFunction = @convention(c) (NSObject, Selector, NSURL) -> Bool
+        return unsafeBitCast(implementation, to: OpenFunction.self)(workspace, openSelector, url as NSURL)
+    }
+
+    @objc private func finish() {
+        extensionContext?.completeRequest(returningItems: nil)
+    }
+
+    // MARK: - Giao diện
+
+    private func showMessage(_ text: String) {
+        spinner.stopAnimating()
+        messageLabel.text = text
+        closeButton.isHidden = false
+    }
+
+    private func buildCard() {
+        view.backgroundColor = UIColor.black.withAlphaComponent(0.25)
+        let card = UIView()
+        card.backgroundColor = .secondarySystemBackground
+        card.layer.cornerRadius = 16
+        card.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(card)
+
+        messageLabel.text = "Đang mở Tàng Công Các…"
+        messageLabel.font = .preferredFont(forTextStyle: .body)
+        messageLabel.numberOfLines = 0
+        messageLabel.textAlignment = .center
+        closeButton.setTitle("Đóng", for: .normal)
+        closeButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        closeButton.addTarget(self, action: #selector(finish), for: .touchUpInside)
+        closeButton.isHidden = true
+        spinner.startAnimating()
+
+        let stack = UIStackView(arrangedSubviews: [spinner, messageLabel, closeButton])
+        stack.axis = .vertical
+        stack.spacing = 16
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(stack)
+        NSLayoutConstraint.activate([
+            card.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            card.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            card.widthAnchor.constraint(equalToConstant: 280),
+            stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 24),
+            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -20),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 20),
+            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -20)
+        ])
+    }
+}

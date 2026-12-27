@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1456] - 2026-12-27
+
+### feat: nhận link và file từ bảng Chia sẻ của app khác
+
+- Anh Bửu 2026-12-27: "A muốn thêm chức năng để app ngoài chia sẻ file link cho app"; duyệt cách làm, thêm "bắt ngoại lệ để những chức năng mới ko ảnh hưởng đến live container".
+- Link web: một tiện ích khớp thì mở truyện, nhiều thì hỏi, không có thì mở trình duyệt trong app. Màn mới chồng lên màn đang xem.
+- File truyện, truyện tranh, phim: tự vào Kệ. Zip tiện ích, giọng `.vtts`, bản sao lưu: hỏi trước. Loại khác: báo chưa hỗ trợ.
+- App đang nạp hoặc đang khoá thì giữ lại, vào được app mới xử lý. Mở app bằng link thì không tự mở lại truyện đọc dở.
+- Tiện ích chia sẻ (target `FreeBookShareExtension`) mở app bằng `tangcongcac://`; iOS không cho mở thì cất lượt chia sẻ vào App Group, app xử lý lúc mở kế tiếp. Tên nhóm đọc từ hồ sơ ký; LiveContainer không có hồ sơ thì bỏ qua phần này, link và file LiveContainer gửi thẳng vẫn nhận.
+- Chưa thử trên máy.
+
 ## [1.3.1455] - 2026-12-27
 
 ### feat: giữ NSFW khi rời app, mở khoá để xem tiếp

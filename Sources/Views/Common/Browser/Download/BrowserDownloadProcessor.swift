@@ -34,6 +34,12 @@ final class BrowserDownloadProcessor {
     private(set) var host: Host?
     let session = BrowserDownloadSession.shared
     let held = BrowserDownloadHeldStore.shared
+    /// File app khác gửi vào (`enqueueShared`): không cần trình duyệt đang mở vẫn hỏi được, và không mở bảng chia sẻ ngược lại.
+    private var sharedIds: Set<UUID> = []
+    /// Lượt đang xử lý là file gửi vào. Mỗi lần chỉ một file nên một cờ là đủ.
+    private(set) var isProcessingShared = false
+    /// Hỏi được ngay trên màn hiện tại.
+    var canPrompt: Bool { host != nil || isProcessingShared }
     private var isRunning = false
     private var promptContinuation: CheckedContinuation<PromptAnswer, Never>?
 
@@ -57,13 +63,23 @@ final class BrowserDownloadProcessor {
         answerPrompt(.unanswered)
     }
 
-    /// Mọi lượt tải đều bắt đầu từ một trình duyệt ⇒ nghe từ lần mở trình duyệt đầu tiên, rồi nghe mãi.
+    /// File từ app khác (`IncomingShareCoordinator`), đã nằm trong `BrowserDownloadFiles`: xếp chung hàng với file tải về.
+    func enqueueShared(fileURL: URL, fileName: String) {
+        let id = UUID()
+        sharedIds.insert(id)
+        start()
+        session.events.send(.finished(id: id, fileURL: fileURL, fileName: fileName))
+    }
+
+    /// Nghe từ lần mở trình duyệt đầu tiên hoặc file gửi vào đầu tiên, rồi nghe mãi.
     private func start() {
         guard !isRunning else { return }
         isRunning = true
         Task { @MainActor in
             for await event in session.events.events() {
+                if case .finished(let id, _, _) = event { isProcessingShared = sharedIds.remove(id) != nil }
                 await process(event)
+                isProcessingShared = false
             }
         }
     }

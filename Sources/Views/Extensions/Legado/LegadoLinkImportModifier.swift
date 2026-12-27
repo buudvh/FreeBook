@@ -66,8 +66,13 @@ struct LegadoLinkImportModifier: ViewModifier {
         }
     }
 
+    @MainActor
     private func handle(_ url: URL) {
-        guard let parsed = LegadoSourceLink.parse(url) else { return }
+        guard let parsed = LegadoSourceLink.parse(url) else {
+            // Link web, file, `tangcongcac://` từ app khác.
+            IncomingShareCoordinator.shared.receive(url)
+            return
+        }
         switch parsed {
         case .failure(let issue):
             alert = .result(title: "Không mở được liên kết", message: issue.message)

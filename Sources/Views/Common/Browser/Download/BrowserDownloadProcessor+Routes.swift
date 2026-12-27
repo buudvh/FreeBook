@@ -53,7 +53,7 @@ extension BrowserDownloadProcessor {
             }
         } catch BookImportService.ImportError.passwordRequired {
             ToastManager.shared.show(
-                message: "\(fileName) có mật khẩu — lưu file rồi nhập ở Kệ để nhập mật khẩu.",
+                message: "\(fileName) có mật khẩu — nhập từ file ở Kệ để gõ mật khẩu.",
                 type: .info
             )
             await share(id: id, fileURL: fileURL, announcesHold: false)
@@ -184,6 +184,11 @@ extension BrowserDownloadProcessor {
     /// bảng đóng rồi xoá file tạm. Trình duyệt đã đóng ⇒ chờ ở hub.
     func share(id: UUID, fileURL: URL, announcesHold: Bool = true) async {
         let fileName = fileURL.lastPathComponent
+        // File từ app khác: người dùng còn bản gốc, toast lỗi ở trên là đủ.
+        if isProcessingShared {
+            finish(id: id, fileURL: fileURL)
+            return
+        }
         guard host != nil else {
             hold(id: id, fileURL: fileURL, fileName: fileName, kind: .share, announces: announcesHold)
             return
@@ -209,7 +214,7 @@ extension BrowserDownloadProcessor {
         kind: BrowserDownloadHeldStore.File.Kind,
         ask: @MainActor () async -> PromptAnswer
     ) async -> Bool {
-        guard host != nil else {
+        guard canPrompt else {
             hold(id: id, fileURL: fileURL, fileName: fileName, kind: kind)
             return false
         }

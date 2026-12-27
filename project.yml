@@ -42,6 +42,7 @@ targets:
       - path: Sources
         excludes:
           - "Resources/ExtensionLibraries"
+          - "ShareExtension"
       # Thư viện JS tiện ích nạp bằng `load('<tên>')` (`JSBuiltInLibrary`) — khai tường minh là resource để `.js`
       # chắc chắn vào Copy Bundle Resources, không rơi vào Compile Sources.
       - path: Sources/Resources/ExtensionLibraries
@@ -77,6 +78,8 @@ targets:
       # `Scripts/ci/build_donglao_ios.sh` trước bước `xcodegen generate` (máy Mac chạy script đó trước khi generate).
       - framework: Vendor/AudioCpp/DongLao.xcframework
         embed: true
+      # Tiện ích chia sẻ: app hiện trong bảng Chia sẻ khi gửi link.
+      - target: FreeBookShareExtension
     info:
       path: Sources/Info.plist
       properties:
@@ -99,6 +102,74 @@ targets:
             CFBundleTypeRole: Viewer
             CFBundleURLSchemes:
               - legado
+          # Tiện ích chia sẻ mở app bằng `tangcongcac://share?…` (`IncomingShareHandoff`).
+          - CFBundleURLName: com.raikiri1498.FreeBook.share
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes:
+              - tangcongcac
+        # File app nhận từ bảng Chia sẻ ("mở bằng"). iOS chép file vào `Documents/Inbox`, `IncomingShareFileIntake` chuyển đi.
+        # Thêm định dạng mới thì khai cả ở `BookImportFormat` / `LocalMediaImportRoute` / `BrowserDownloadRoute`.
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: "Truyện chữ"
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.plain-text
+              - public.html
+              - public.xhtml
+              - org.idpf.epub-container
+              - com.adobe.pdf
+              - org.openxmlformats.wordprocessingml.document
+              - com.raikiri1498.freebook.mobi
+              - com.raikiri1498.freebook.fb2
+          - CFBundleTypeName: "Truyện tranh, gói zip"
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.zip-archive
+              - com.pkware.zip-archive
+              - com.raikiri1498.freebook.cbz
+          - CFBundleTypeName: "Phim"
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.mpeg-4
+              - com.apple.quicktime-movie
+              - com.apple.m4v-video
+          - CFBundleTypeName: "Giọng đọc, bản sao lưu Tàng Công Các"
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.raikiri1498.freebook.vtts
+              - com.raikiri1498.freebook.backup
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.raikiri1498.freebook.mobi
+            UTTypeDescription: "Sách MOBI"
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [mobi, azw3, azw, prc]
+          - UTTypeIdentifier: com.raikiri1498.freebook.fb2
+            UTTypeDescription: "Sách FB2"
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [fb2]
+          - UTTypeIdentifier: com.raikiri1498.freebook.cbz
+            UTTypeDescription: "Truyện tranh CBZ"
+            UTTypeConformsTo: [public.data, public.archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbz]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.raikiri1498.freebook.vtts
+            UTTypeDescription: "Giọng đọc vtts"
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [vtts]
+          - UTTypeIdentifier: com.raikiri1498.freebook.backup
+            UTTypeDescription: "Bản sao lưu Tàng Công Các"
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [fbbackup]
         NSLocalNetworkUsageDescription: "Tàng Công Các cần truy cập mạng nội bộ khi bạn mở trang web hoặc nguồn truyện nằm trên mạng nội bộ."
         NSFaceIDUsageDescription: "Tàng Công Các dùng Face ID để mở khoá app hoặc nội dung nhạy cảm khi bạn bật khoá."
         NSMicrophoneUsageDescription: "Tàng Công Các dùng micro để thu 3–8 giây giọng nói làm mẫu, từ đó tạo giọng đọc riêng cho phần đọc truyện. Bản thu chỉ nằm trên máy bạn."
@@ -138,3 +209,37 @@ targets:
           SWIFT_COMPILATION_MODE: singlefile
           DEBUG_INFORMATION_FORMAT: dwarf
           GCC_GENERATE_DEBUGGING_SYMBOLS: "NO"
+  # Tiện ích chia sẻ. App Group không khai ở đây: công cụ ký tự cấp, `IncomingShareHandoff` đọc tên nhóm từ hồ sơ ký.
+  FreeBookShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Sources/ShareExtension
+        excludes:
+          - "Info.plist"
+      - path: Sources/Common/IncomingShare/IncomingShareHandoff.swift
+    info:
+      path: Sources/ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: "Tàng Công Các"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
+    settings:
+      base:
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        DEVELOPMENT_TEAM: ""
+        PRODUCT_BUNDLE_IDENTIFIER: com.raikiri1498.FreeBook.ShareExtension
+        # Mở app chứa qua `UIApplication` trong chuỗi responder ⇒ không bật chế độ chỉ API của extension.
+        APPLICATION_EXTENSION_API_ONLY: "NO"
+        SKIP_INSTALL: "YES"
+        MARKETING_VERSION: "1.3.0"
+        CURRENT_PROJECT_VERSION: "1"

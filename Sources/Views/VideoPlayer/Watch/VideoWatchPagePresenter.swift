@@ -127,6 +127,26 @@ final class VideoWatchPagePresenter {
         }
     }
 
+    /// Trang Chi tiết của truyện mở từ link app khác gửi vào (`IncomingShareCoordinator`), chồng lên màn đang xem.
+    static func openSharedBook(
+        detailUrl: String,
+        packageId: String,
+        sourceName: String,
+        host: String,
+        modelContainer: ModelContainer
+    ) {
+        present(modelContainer: modelContainer, coversWatchScreen: VideoWatchPresenter.hasOpenScreen) { _ in
+            BookDetailView(
+                bookId: BookIdUtils.make(extensionPackageId: packageId, detailUrl: detailUrl),
+                extensionPackageId: packageId,
+                initialDetailUrl: detailUrl,
+                sourceName: sourceName,
+                initialHost: host
+            )
+            .asStackRoot()
+        }
+    }
+
     private static func categoryList(
         _ category: CategoryResult,
         packageId: String,

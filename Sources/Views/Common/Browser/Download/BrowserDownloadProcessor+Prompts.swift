@@ -70,7 +70,7 @@ extension BrowserDownloadProcessor {
     /// Hộp hỏi hai nút Huỷ / `confirmTitle`; trả về khi bấm nút.
     private func confirm(title: String, message: String, confirmTitle: String) async -> PromptAnswer {
         // Màn trên cùng có thể phải chờ: trình duyệt đóng trong lúc đó thì thôi hỏi, file chờ ở hub.
-        guard let top = await Self.promptPresenter(), host != nil else { return .unanswered }
+        guard let top = await Self.promptPresenter(), canPrompt else { return .unanswered }
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "Huỷ", style: .cancel) { [weak self] _ in self?.answerPrompt(.declined) })
         alert.addAction(UIAlertAction(title: confirmTitle, style: .default) { [weak self] _ in self?.answerPrompt(.confirmed) })

@@ -10,6 +10,8 @@ extension ShelfView {
     @MainActor
     func restoreReaderSessionIfNeeded() {
         guard let recentIds = ReaderSessionRestoreStore.takeLaunchCandidates() else { return }
+        // App được mở để xem một link vừa chia sẻ ⇒ mở link đó, không mở lại truyện đọc dở.
+        guard !IncomingShareCoordinator.shared.hasPendingLink else { return }
         // `@Query` lấy cả truyện NSFW bị ẩn ⇒ tra ở đây được, rồi bỏ NSFW bằng đúng luật Kệ dùng để ẩn.
         let candidates: [Book]
         if recentIds.isEmpty {
