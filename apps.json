@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1462",
+          "buildVersion": "1577",
+          "date": "2026-12-27T07:19:13Z",
+          "localizedDescription": "- fix: CI đăng được bản cài khi main đổi file cấu hình lúc đang build\n- fix: chia sẻ được video từ app Ảnh sang app",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1577/TangCongCac-1.3.1462-1577.ipa",
+          "size": 33924045,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1460",
           "buildVersion": "1576",
           "date": "2026-12-27T06:28:24Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1570/TangCongCac-1.3.1454-1570.ipa",
           "size": 37694675,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1452",
-          "buildVersion": "1568",
-          "date": "2026-12-27T01:19:33Z",
-          "localizedDescription": "- refactor: bỏ chức năng \"Trước đó có gì?\"",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1568/TangCongCac-1.3.1452-1568.ipa",
-          "size": 37696489,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1460",
-      "versionDate": "2026-12-27T06:28:24Z",
-      "versionDescription": "- docs: ghi công nguồn dữ liệu trên kho Hugging Face\n- feat: 77 nhạc nền tải về khi cần, ghi công nguồn dữ liệu\n- docs: ghi nguồn giọng NghiTTS và giấy phép Apache-2.0\n- feat: hiện thư mục Documents trong app Tệp, chuyển bản sao lưu ra đó",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1576/TangCongCac-1.3.1460-1576.ipa",
-      "size": 33921934,
+      "version": "1.3.1462",
+      "versionDate": "2026-12-27T07:19:13Z",
+      "versionDescription": "- fix: CI đăng được bản cài khi main đổi file cấu hình lúc đang build\n- fix: chia sẻ được video từ app Ảnh sang app",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1577/TangCongCac-1.3.1462-1577.ipa",
+      "size": 33924045,
       "appPermissions": {}
     }
   ],
