@@ -55,8 +55,9 @@ final class DongLaoCoreMLDecoder: @unchecked Sendable {
         try FileManager.default.createDirectory(
             at: package.rootURL, withIntermediateDirectories: true
         )
+        try package.writeKeyedGraphIfNeeded()
         session = try VieNeuONNXProbeSession(
-            modelPath: package.url("decoder_f\(Self.framesPerChunk).onnx").path,
+            modelPath: package.keyedGraphURL.path,
             provider: "CoreML",
             options: [
                 "ModelFormat": "MLProgram",

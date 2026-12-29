@@ -119,11 +119,7 @@ final class DongLaoCoreMLRoute {
         guard box.failureCount < maxFailures else { return false }
         if box.hasDecoder { return true }
         guard let package = try? DongLaoCoreMLPackage() else { return false }
-        return package.disabledReason == nil
-            && !package.hasCompilingMarker
-            && package.isComplete
-            && package.verifiedMarker != nil
-            && package.compiledEntryCount >= 1
+        return package.isReadyToLoad
     }
 
     nonisolated static var synthesisKeyComponent: String {
@@ -136,10 +132,7 @@ final class DongLaoCoreMLRoute {
     nonisolated static func loadSessionIfVerified() {
         guard !box.hasDecoder, !box.isPreparing,
               box.failureCount < maxFailures,
-              let package = try? DongLaoCoreMLPackage(),
-              package.disabledReason == nil, !package.hasCompilingMarker,
-              package.isComplete, package.verifiedMarker != nil,
-              package.compiledEntryCount >= 1 else { return }
+              let package = try? DongLaoCoreMLPackage(), package.isReadyToLoad else { return }
         let decoder = DongLaoCoreMLDecoder()
         do {
             let started = ProcessInfo.processInfo.systemUptime
@@ -189,6 +182,7 @@ final class DongLaoCoreMLRoute {
         if Self.box.hasDecoder, Self.box.failureCount < Self.maxFailures { return }
         guard !autoPrepareFailed else { return }
         guard let package = try? DongLaoCoreMLPackage() else { return }
+        package.removeStaleCacheDisabledMarker()
         // Marker compiling còn sót: app đã chết giữa biên dịch lần trước (ca A13) ⇒ tắt
         // revision này, không thử lại. Đã verified mà marker còn (chết sau khi ghi
         // verified, trước khi xoá marker) thì tin verified, dọn marker.
@@ -213,6 +207,9 @@ final class DongLaoCoreMLRoute {
             refreshStatus()
             return
         }
+        // Chỉ còn việc nạp từ cache ⇒ để engine tự nạp ngay trước lượt đọc (`loadSessionIfVerified`). Bật
+        // `isPreparing` ở đây là đoạn đó lui ggml; khoá màn thì lượt nào cũng bị hoãn ⇒ ggml mãi.
+        if package.isReadyToLoad { return }
         isPreparing = true
         Self.box.isPreparing = true
         statusLine = "Đang kiểm / tải gói decoder Core ML…"
@@ -272,7 +269,12 @@ final class DongLaoCoreMLRoute {
     ) throws -> DongLaoCoreMLDecoder {
         let decoder = DongLaoCoreMLDecoder()
         let needsCompile = package.verifiedMarker == nil || package.compiledEntryCount == 0
-        if needsCompile { try package.writeCompilingMarker() }
+        if needsCompile {
+            // Dọn bản biên dịch của khoá khác, và dấu verified cũ: để lại thì app chết giữa biên dịch vẫn bị
+            // coi là đã kiểm ⇒ lần mở nào cũng biên dịch lại.
+            package.deleteCache()
+            try package.writeCompilingMarker()
+        }
         do {
             let started = ProcessInfo.processInfo.systemUptime
             try decoder.prepare(package: package)
@@ -280,7 +282,7 @@ final class DongLaoCoreMLRoute {
             let seconds = ProcessInfo.processInfo.systemUptime - started
             if entries > 1 {
                 throw DongLaoCoreMLDecoder.Failure.failure(
-                    "graph bị cắt \(entries) partition Core ML (chờ đúng 1)"
+                    "graph bị cắt thành \(entries) phần Core ML, chờ đúng 1 phần"
                 )
             }
             if needsCompile {

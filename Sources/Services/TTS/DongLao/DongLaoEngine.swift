@@ -91,6 +91,7 @@ final class DongLaoEngine: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         try prepareLocked(voiceID: voiceID)
+        DongLaoCoreMLRoute.loadSessionIfVerified()
     }
 
     /// Nhả engine + từ điển + cache giọng (trình đọc rời DongLao, không làm giọng dự phòng).

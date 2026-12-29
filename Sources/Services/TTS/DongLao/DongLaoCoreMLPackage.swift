@@ -12,8 +12,9 @@ import Foundation
 /// Trên máy (`FreeBook/TTS/DongLao/CoreML/`, nằm trong thư mục DongLao nên màn Dung lượng
 /// đã đếm):
 /// - `Package/` — `decoder_f8.onnx` + `decoder.weights` (46.061.056 byte) + `golden.bin`
-///   + `manifest.json`;
-/// - `Cache/` — bản Core ML đã biên dịch (`ModelCacheDirectory` của ORT, ~46 MB);
+///   + `manifest.json`
+///   + `decoder_f8.keyed.onnx` (app tự ghi: graph gốc + khoá cache, xem `cacheKey`);
+/// - `Cache/<cacheKey>/` — bản Core ML đã biên dịch (`ModelCacheDirectory` của ORT, ~46 MB);
 /// - marker ở gốc: `compiling-<revision>` (đang biên dịch lần đầu), `verified-<revision>`
 ///   (JSON: đã qua golden SNR + partition), `disabled-<revision>` (tắt route cho revision
 ///   này — app chết giữa biên dịch / golden không qua / partition > 1; xem
@@ -60,6 +61,18 @@ final class DongLaoCoreMLPackage: Sendable {
     /// hỏng gói mà payload vẫn đúng hằng trên).
     static let manifestName = "manifest.json"
 
+    /// Khoá cache Core ML (`COREML_CACHE_KEY`, chỉ chữ + số, < 64 ký tự) theo nội dung graph + trọng số. Graph trên kho
+    /// không có khoá ⇒ ORT băm **đường dẫn** file: thư mục dữ liệu app đổi chỗ (cập nhật / cài lại app) là biên dịch thêm
+    /// một mục cạnh mục cũ, đếm thành "2 partition" rồi tắt nhầm Core ML dù graph chỉ có 1 partition (1.3.1468).
+    static let cacheKey: String = {
+        let prefixes = ["decoder_f8.onnx", "decoder.weights"].map { name in
+            String(expectedFiles.first { $0.name == name }?.sha256.prefix(12) ?? "")
+        }
+        return "dldecf8x" + prefixes.joined()
+    }()
+    /// Đuôi lý do trong marker `disabled-…` của bản trước 1.3.1468 do đếm nhầm mục cache cũ.
+    static let staleCacheDisabledSuffix = "partition Core ML (chờ đúng 1)"
+
     enum PackageError: LocalizedError {
         case badURL(String)
         case checksum(String)
@@ -104,10 +117,43 @@ final class DongLaoCoreMLPackage: Sendable {
     var packageBytes: Int64 { Self.bytes(in: directory) }
     var cacheBytes: Int64 { Self.bytes(in: cacheDirectory) }
 
-    /// Số bản Core ML đã biên dịch trong cache (1 graph f=8 ⇒ kỳ vọng đúng 1; > 1 nghĩa là
-    /// graph bị cắt nhiều partition — route coi như hỏng, lui ggml).
+    /// Số bản Core ML đã biên dịch **của đúng graph này** (`cacheKey`; 1 graph f=8 ⇒ kỳ vọng
+    /// đúng 1; > 1 nghĩa là graph bị cắt nhiều partition — route coi như hỏng, lui ggml).
     var compiledEntryCount: Int {
-        VieNeuCoreMLCacheInventory.scan(cacheDirectory).filter { $0.compiledURL != nil }.count
+        VieNeuCoreMLCacheInventory.scan(cacheDirectory)
+            .filter { $0.key == Self.cacheKey && $0.compiledURL != nil }.count
+    }
+
+    // MARK: - Khoá cache
+
+    /// Graph đưa vào session: `decoder_f8.onnx` + metadata `COREML_CACHE_KEY`.
+    var keyedGraphURL: URL { url("decoder_f8.keyed.onnx") }
+
+    /// Ghi `keyedGraphURL` nếu chưa có. Protobuf cho nối thêm trường lặp ở cuối ⇒ chép nguyên
+    /// graph đã kiểm sha256 rồi nối một mục `ModelProto.metadata_props`, không phải đọc hiểu graph.
+    func writeKeyedGraphIfNeeded() throws {
+        let entry = Self.cacheKeyMetadata
+        let source = url("decoder_f8.onnx")
+        guard Self.fileSize(at: keyedGraphURL) != Self.fileSize(at: source) + Int64(entry.count) else { return }
+        try (Data(contentsOf: source) + entry).write(to: keyedGraphURL, options: .atomic)
+    }
+
+    /// `metadata_props` (trường 14) = `StringStringEntryProto { key = 1, value = 2 }`. Mọi độ dài
+    /// ở đây < 128 nên varint gọn trong một byte.
+    private static var cacheKeyMetadata: Data {
+        func field(_ number: UInt8, _ payload: Data) -> Data {
+            precondition(payload.count < 128)
+            return Data([number << 3 | 2, UInt8(payload.count)]) + payload
+        }
+        return field(14, field(1, Data("COREML_CACHE_KEY".utf8)) + field(2, Data(cacheKey.utf8)))
+    }
+
+    /// Core ML bị tắt nhầm vì đếm cả mục cache cũ (trước 1.3.1468) ⇒ gỡ dấu tắt để thử lại.
+    /// Tắt vì lý do khác (app chết giữa biên dịch, golden không qua) thì giữ.
+    func removeStaleCacheDisabledMarker() {
+        guard let reason = disabledReason, reason.hasSuffix(Self.staleCacheDisabledSuffix) else { return }
+        removeDisabledMarker()
+        AppLogger.shared.log("🗣️ [DongLaoCoreML] Gỡ dấu tắt do đếm nhầm cache cũ — thử lại Core ML")
     }
 
     // MARK: - Marker
@@ -138,6 +184,12 @@ final class DongLaoCoreMLPackage: Sendable {
               let marker = try? JSONDecoder().decode(VerifiedMarker.self, from: data),
               marker.revision == Self.revision else { return nil }
         return marker
+    }
+
+    /// Bản biên dịch đã qua tự kiểm còn nguyên ⇒ chỉ cần nạp từ cache (~0,2 s): không tải, không biên dịch.
+    var isReadyToLoad: Bool {
+        disabledReason == nil && !hasCompilingMarker && isComplete
+            && verifiedMarker != nil && compiledEntryCount >= 1
     }
 
     /// Lý do tắt route cho revision này; `nil` = không tắt.
@@ -234,7 +286,10 @@ final class DongLaoCoreMLPackage: Sendable {
                 name: Self.manifestName, expectedBytes: nil, progress: nil
             )
         }
-        if downloadedFiles > 0 { deleteCache() }
+        if downloadedFiles > 0 {
+            deleteCache()
+            try? FileManager.default.removeItem(at: keyedGraphURL)
+        }
         AppLogger.shared.log(
             "🗣️ [DongLaoCoreML] Gói decoder sẵn sàng: \(Self.expectedFiles.count) file, "
                 + "\(total) byte, tải \(downloadedFiles) file (revision \(Self.revision.prefix(8)))"

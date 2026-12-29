@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1468] - 2026-12-29
+
+### fix: DongLao dùng Core ML từ đoạn đầu, không báo nhầm nhiều partition
+
+- Anh Bửu 2026-12-29: "CoreML ko hoạt động qua nhiều đoạn tts", "Đọc lâu thì có đổi qua coreml lại". Log 1.3.1467: "graph bị cắt 8 partition" (24/12 là 2) dù gói Core ML không đổi.
+- Cache Core ML đặt tên theo đường dẫn thư mục app: đường dẫn đổi là biên dịch lại, bản cũ nằm lại và bị đếm thành partition. Nay đặt tên theo nội dung gói, chỉ đếm bản đang dùng, xoá các bản cũ (~46 MB mỗi bản) ở lần biên dịch đầu.
+- Bản đã kiểm còn nguyên thì nạp ngay trước đoạn đầu, kể cả khi khoá màn; trước đây lượt kiểm gói chạy song song làm các đoạn đó lui về ggml.
+- Lần đầu mở bản này vẫn biên dịch lại một lần khi app ở tiền cảnh. Chưa thử trên máy.
+
 ## [1.3.1467] - 2026-12-29
 
 ### fix: bảng Dịch tự đóng sau khi lưu nghĩa cụm có khoảng trắng, ký tự ẩn
