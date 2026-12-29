@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1467",
+          "buildVersion": "1583",
+          "date": "2026-12-29T07:20:09Z",
+          "localizedDescription": "- fix: bảng Dịch tự đóng sau khi lưu nghĩa cụm có khoảng trắng, ký tự ẩn",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1583/TangCongCac-1.3.1467-1583.ipa",
+          "size": 34167105,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1466",
           "buildVersion": "1582",
           "date": "2026-12-27T09:02:02Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1576/TangCongCac-1.3.1460-1576.ipa",
           "size": 33921934,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1459",
-          "buildVersion": "1575",
-          "date": "2026-12-27T06:19:10Z",
-          "localizedDescription": "- feat: nhận link và file từ bảng Chia sẻ của app khác\n- ci: đăng nhạc nền TTS lên kho dữ liệu app\n- fix: tiện ích chia sẻ biên dịch được với API dành cho extension\n- feat: hiện tiến độ ở màn khoá và trung tâm thông báo\n- docs: ghi công nguồn dữ liệu trên kho Hugging Face\n- feat: 77 nhạc nền tải về khi cần, ghi công nguồn dữ liệu",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1575/TangCongCac-1.3.1459-1575.ipa",
-          "size": 33918048,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1466",
-      "versionDate": "2026-12-27T09:02:02Z",
-      "versionDescription": "- feat: phim, nhạc nhập từ máy lên Drive có mã hoá, thiếu file thì lấy lại được\n- fix: lỗi biên dịch màn thiếu file truyện tranh\n- feat: chọn trình đọc và giọng đọc ở mọi chỗ giống Cài đặt TTS, giọng đã tải lên trên\n- fix: lỗi biên dịch nút Thử lại ở màn Phim, nhạc trên Drive",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1582/TangCongCac-1.3.1466-1582.ipa",
-      "size": 34167602,
+      "version": "1.3.1467",
+      "versionDate": "2026-12-29T07:20:09Z",
+      "versionDescription": "- fix: bảng Dịch tự đóng sau khi lưu nghĩa cụm có khoảng trắng, ký tự ẩn",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1583/TangCongCac-1.3.1467-1583.ipa",
+      "size": 34167105,
       "appPermissions": {}
     }
   ],
