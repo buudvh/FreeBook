@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1467] - 2026-12-29
+
+### fix: bảng Dịch tự đóng sau khi lưu nghĩa cụm có khoảng trắng, ký tự ẩn
+
+- Anh Bửu 2026-12-29: "Bị lỗi bấm cập nhật mãi vào màn hình vẫn ko thay đổi gì, a kiểm tra có lưu rồi".
+- Cụm chọn dính khoảng trắng / ký tự ẩn ở hai đầu khác với khoá đã lưu (đã cắt), nên bảng không đóng, màn đọc không dịch lại và hàng "Nghĩa" thiếu nghĩa vừa lưu. Nay cắt hai đầu ngay lúc chọn, ở màn đọc và truyện tranh.
+- Suy ra từ video và code, chưa thử trên máy.
+
 ## [1.3.1466] - 2026-12-27
 
 ### fix: lỗi biên dịch nút Thử lại ở màn Phim, nhạc trên Drive

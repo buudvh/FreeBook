@@ -49,7 +49,9 @@ extension ReaderView {
         let ns = originalSentence as NSString
         guard selectedWordOffset >= 0 && selectedWordOffset + selectedWordLength <= ns.length else { return }
         let word = ns.substring(with: NSRange(location: selectedWordOffset, length: selectedWordLength))
-        self.selectedTextForDefinition = word
+        // Bỏ khoảng trắng / ký tự ẩn ở hai đầu ngay lúc chọn: từ điển lưu khoá đã cắt, để nguyên thì chip không khớp và
+        // `saveDefinition` tưởng đã đổi cụm nên không đóng panel. Vùng chọn giữ nguyên để nút ‹ › nhích qua được khoảng trắng.
+        self.selectedTextForDefinition = word.trimmingCharacters(in: .whitespacesAndNewlines)
         self.junkPatternInput = word
         definitionSession.meaningRevision += 1
         loadDefinitionData()

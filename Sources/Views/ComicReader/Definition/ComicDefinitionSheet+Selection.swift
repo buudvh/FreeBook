@@ -30,7 +30,9 @@ extension ComicDefinitionSheet {
         saveToBookSpecific = pinnedSaveToBookSpecific
         let ns = sentence as NSString
         guard selectedWordOffset >= 0, selectedWordOffset + selectedWordLength <= ns.length else { return }
+        // Cắt hai đầu như `ReaderView.updateEditorFromSelection` — khớp khoá từ điển, lưu xong đóng được sheet.
         selectedTextForDefinition = ns.substring(with: NSRange(location: selectedWordOffset, length: selectedWordLength))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         definitionSession.meaningRevision += 1
         loadDefinitionData()
     }

@@ -68,10 +68,10 @@ struct ComicDefinitionSheet: View {
            NSMaxRange(range) <= sentence.length {
             _selectedWordOffset = State(initialValue: range.location)
             _selectedWordLength = State(initialValue: range.length)
-            _selectedTextForDefinition = State(initialValue: sentence.substring(with: range))
+            _selectedTextForDefinition = State(initialValue: sentence.substring(with: range).trimmingCharacters(in: .whitespacesAndNewlines))
         } else {
             _selectedWordLength = State(initialValue: max(1, sentence.length))
-            _selectedTextForDefinition = State(initialValue: request.sentence)
+            _selectedTextForDefinition = State(initialValue: request.sentence.trimmingCharacters(in: .whitespacesAndNewlines))
         }
     }
 
