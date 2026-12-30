@@ -2,6 +2,14 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1471] - 2026-12-30
+
+### fix: mất tên chương sau khi cập nhật mục lục, chữ gốc của hàng bị gạch xuống hàng
+
+- Anh Bửu 2026-12-30: "Thỉnh thoảng a load chương mới thì bị tình trạng mất tên chương, bấm dịch lại thì hết bị". Cập nhật mục lục nạp trang hai lần liền nhau; lượt đầu bị huỷ giữa lúc dịch thì bộ dịch trả tên rỗng mà vẫn được ghi vào `pageCache`. Lượt bị huỷ nay không ghi gì.
+- Anh Bửu 2026-12-30: "badge không phải name lớn quá, mà từ gốc bị gạch làm đứng rồi, nhưng đừng tự xuống hàng" (duyệt mockup cùng ngày). Màn duyệt name (lọc local, AI, tiện ích name): chữ gốc luôn một hàng, dài quá thì thu nhỏ; nhãn còn "⊘ chung" / "⊘ riêng". Hàng bị loại ở màn đang lọc cũng giữ một hàng.
+- Chưa thử trên máy.
+
 ## [1.3.1470] - 2026-12-30
 
 ### fix: nút nghe của Reader ở đúng góc và tắt khi chương chưa có chữ

@@ -143,7 +143,10 @@ public struct ReaderAINameReviewCardView: View {
                                         .font(.headline)
                                         .foregroundColor(.primary)
                                         .strikethrough(isStruck(item))
-                                        .lineLimit(2)
+                                        // Một hàng, giành chỗ trước nhãn lý do; dài quá thì thu nhỏ, không xuống hàng.
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.6)
+                                        .layoutPriority(1)
 
                                     ReaderAINameReviewBadges(item: item, colorsCategory: showsCategoryFilter)
                                     if let reason = item.localStrike { strikeReasonLabel(reason, autoReason: item.autoFilterReason) }
@@ -350,20 +353,26 @@ public struct ReaderAINameReviewCardView: View {
         names = updated
     }
 
-    /// Lý do gạch của hàng luồng lọc local (chữ nhỏ cạnh badge, không gạch ngang). `autoReason`: luật lọc của "Name từ tiện ích".
+    /// Lý do gạch của hàng luồng lọc local (chữ nhỏ cạnh badge, không gạch ngang). "Không phải name" chỉ ghi ⊘ + phạm vi để
+    /// chừa chỗ cho chữ gốc. `autoReason`: luật lọc của "Name từ tiện ích" — tên luật dài thì cắt đuôi.
     private func strikeReasonLabel(_ reason: AIExtractedName.LocalStrike, autoReason: String?) -> some View {
         let text: String
         switch reason {
         case .skipped: text = "bỏ lần này"
-        case .blockedBook: text = "không phải name · riêng"
-        case .blockedCommon: text = "không phải name · chung"
+        case .blockedBook: text = "riêng"
+        case .blockedCommon: text = "chung"
         case .autoFiltered: text = NameSourceFilterRule.rule(rawValue: autoReason)?.shortTitle ?? "bị lọc"
         }
-        return Text(text)
-            .font(.system(size: 11))
-            .foregroundColor(reason == .skipped || reason == .autoFiltered ? Color.secondary : Color.red.opacity(0.85))
-            .lineLimit(1)
-            .fixedSize()
+        let isBlocked = reason == .blockedBook || reason == .blockedCommon
+        return HStack(spacing: 3) {
+            if isBlocked { Image(systemName: "nosign") }
+            Text(text).lineLimit(1)
+        }
+        .font(.system(size: 11))
+        .foregroundColor(isBlocked ? Color.red.opacity(0.85) : Color.secondary)
+        .fixedSize(horizontal: reason != .autoFiltered, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isBlocked ? "không phải name, \(text)" : text)
     }
 
     /// Chữ Hán của hàng — luồng lọc local gạch chân phần tiền tố / hậu tố đang áp (hàng gạch thì chữ trơn).

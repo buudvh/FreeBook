@@ -37,6 +37,7 @@ public actor BackgroundPagingWorker {
             }
             var map: [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)] = [:]
             for chap in storeChaps {
+                try Task.checkCancellation()
                 let trimmedUrl = chap.url.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmedUrl.isEmpty else {
                     throw BackgroundPagingError.incompletePage
@@ -44,6 +45,8 @@ public actor BackgroundPagingWorker {
                 let displayTitle = ChineseTextPipeline.chapterTitle(chap.title, storedTranslation: chap.titleTrans, options)
                 map[chap.index] = (displayTitle, trimmedUrl, chap.isCached, chap.access)
             }
+            // Huỷ giữa lúc dịch tên cuối ⇒ tên đó rỗng.
+            try Task.checkCancellation()
             return map
         } else {
             let context = ModelContext(container)
@@ -57,6 +60,7 @@ public actor BackgroundPagingWorker {
 
             var map: [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)] = [:]
             for chap in chapters {
+                try Task.checkCancellation()
                 let trimmedUrl = chap.url.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmedUrl.isEmpty else {
                     throw BackgroundPagingError.incompletePage
@@ -64,6 +68,8 @@ public actor BackgroundPagingWorker {
                 let displayTitle = ChineseTextPipeline.chapterTitle(chap.title, storedTranslation: chap.titleTrans, options)
                 map[chap.index] = (displayTitle, trimmedUrl, chap.isCached, .free)
             }
+            // Huỷ giữa lúc dịch tên cuối ⇒ tên đó rỗng.
+            try Task.checkCancellation()
             return map
         }
     }

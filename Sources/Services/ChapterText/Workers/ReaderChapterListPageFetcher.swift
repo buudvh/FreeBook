@@ -128,6 +128,10 @@ extension ReaderChapterListStore {
             fetchedData = data
         }
 
+        // Lượt đã bị huỷ (`setupPlaceholderRows`): bộ dịch dừng giữa chừng trả tên rỗng ⇒ không ghi `pageCache`, cũng không
+        // xoá trang mà lượt mới vừa ghi.
+        guard !Task.isCancelled else { return nil }
+
         let expectedCount = endIdx - startIdx
         if let fetched = fetchedData, fetched.count == expectedCount, fetched.values.allSatisfy({ !$0.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
             self.pageCache[page] = fetched

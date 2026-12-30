@@ -169,11 +169,14 @@ struct LocalNameFilterProgressView: View {
                         .font(.headline)
                         .strikethrough(row.mark == .gone)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .layoutPriority(1)
 
                     if row.mark == .gone {
                         Text("bị loại khi đọc thêm")
                             .font(.caption2)
                             .foregroundColor(.secondary)
+                            .lineLimit(1)
                     } else {
                         LocalNameFilterCategoryBadge(label: row.kindLabel)
                         Text("\(row.count) lần")
