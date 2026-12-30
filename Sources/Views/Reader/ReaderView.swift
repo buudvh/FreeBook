@@ -902,7 +902,7 @@ struct ReaderView: View {
                 ZStack(alignment: .bottomTrailing) {
                     readerContentView
                     readerEdgeControls(geometry: geometry)
-                }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing) // chưa có nội dung nút vẫn ở góc
 
                 Spacer().frame(height: 52)
             }

@@ -225,14 +225,23 @@ extension ReaderView {
         readerTTSControl(geometry: geometry)
     }
 
+    /// Chương đang mở đã có chữ. Chưa có mà bấm nghe thì TTS nhận nội dung rỗng (bật đĩa nghe nhưng im) ⇒ nút tai nghe tắt.
+    private var isChapterTextReady: Bool {
+        guard let vm = viewModel, vm.navigationFailure == nil,
+              vm.pendingNavigationIndex == nil || vm.pendingNavigationIndex == vm.displayedChapterIndex,
+              let chapter = vm.cache.get(vm.displayedChapterIndex), chapter.state == .loaded else { return false }
+        return !chapter.originalContent.isEmpty || !chapter.content.isEmpty
+    }
+
     @ViewBuilder
     internal func readerTTSControl(geometry: GeometryProxy) -> some View {
         readerEdgeButton(
             icon: "headphones",
-            tint: selectedTheme.textColor.opacity(0.9),
+            tint: selectedTheme.textColor.opacity(isChapterTextReady ? 0.9 : 0.3),
             // Tạm dừng tại chỗ ⇒ phát tiếp; trúng chương đang phát ⇒ sheet hỏi; còn lại đọc từ đoạn trên cùng màn hình.
             action: { handleReaderHeadphoneTap(geometry: geometry) }
         )
+        .disabled(!isChapterTextReady)
         .accessibilityLabel("Đọc thành tiếng")
         .mediaDiscAnchor(.button)
         // Tâm nút giữ đúng chỗ cũ (nút cũ 60pt = 44pt + đệm kính 8pt, lề phải 8 / dưới 12).
