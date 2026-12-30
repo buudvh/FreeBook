@@ -104,6 +104,7 @@ enum SourceRebindValidator {
     /// Tên chương để so vị trí: bỏ khoảng trắng hai đầu, gộp khoảng trắng giữa, chữ thường (tiện ích này trim, tiện
     /// ích kia giữ nguyên tên của API).
     static func normalizedTitle(_ title: String) -> String {
-        title.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").lowercased()
+        // Mục lục lưu trước 1.3.1469 còn ký hiệu khoá ở cuối tên, bản mới lấy về đã bỏ.
+        ChapterAccess.locked.strippingMark(title).split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").lowercased()
     }
 }

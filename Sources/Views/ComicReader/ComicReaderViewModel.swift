@@ -366,11 +366,11 @@ final class ComicReaderViewModel {
         }
         if !stored.isEmpty {
             chapters = stored.map {
-                ComicChapterEntry(index: $0.index, title: $0.title, titleTrans: $0.titleTrans, url: $0.url, host: $0.host, isSection: $0.isSection)
+                ComicChapterEntry(index: $0.index, title: $0.title, titleTrans: $0.titleTrans, url: $0.url, host: $0.host, isSection: $0.isSection, access: $0.access)
             }
         } else {
             chapters = launch.onlineChapters.enumerated().map { offset, chapter in
-                ComicChapterEntry(index: offset, title: chapter.name, titleTrans: nil, url: chapter.url, host: chapter.host, isSection: chapter.isSection)
+                ComicChapterEntry(index: offset, title: chapter.name, titleTrans: nil, url: chapter.url, host: chapter.host, isSection: chapter.isSection, access: chapter.access)
             }
         }
         if chapters.isEmpty {

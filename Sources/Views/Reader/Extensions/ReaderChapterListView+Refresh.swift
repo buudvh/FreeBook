@@ -39,7 +39,8 @@ extension ReaderChapterListView {
                             url: item.url,
                             index: index,
                             host: item.host,
-                            isSection: item.isSection
+                            isSection: item.isSection,
+                            access: item.access
                         )
                     }
 
@@ -47,8 +48,10 @@ extension ReaderChapterListView {
                     // dữ liệu vừa `fetchOrderedTOC` bên trong engine. Trước đây tầng này còn fetch toàn bộ mục lục
                     // lần nữa và dựng 2×N chuỗi identity chỉ để biết "có gì đổi không".
                     let readerOldIndex = currentChapterIndex
-                    let readerOldRow = try? await ChapterStore.shared.fetchRange(bookId: book.bookId, startIndex: readerOldIndex, count: 1)
-                    let readerOldUrl = readerOldIndex >= 0 ? (readerOldRow?.first?.url ?? "") : ""
+                    let oldTOC = (try? await ChapterStore.shared.fetchOrderedTOC(bookId: book.bookId)) ?? []
+                    let readerOldUrl = oldTOC.first(where: { $0.index == readerOldIndex })?.url ?? ""
+                    // Chỉ đổi tên / trạng thái khoá, chương vẫn đúng chỗ ⇒ Reader giữ nguyên chỗ đang đọc.
+                    let keepsChapterOrder = oldTOC.map(\.url) == fullTOCSnapshots.map(\.url)
 
                     let ttsIsActive = TTSManager.shared.playingBookId == book.bookId && TTSManager.shared.playingChapterIndex >= 0 && (TTSManager.shared.isPlaying || TTSManager.shared.showFloatingWidget || !TTSManager.shared.playingChapterUrl.isEmpty)
                     let ttsOldIndex = ttsIsActive ? TTSManager.shared.playingChapterIndex : nil
@@ -98,7 +101,7 @@ extension ReaderChapterListView {
                         readerNewIndex: readerNewIndex,
                         ttsOldIndex: ttsOldIndex,
                         ttsNewIndex: ttsNewIndex,
-                        isTOCUnchanged: false,
+                        isTOCUnchanged: keepsChapterOrder,
                         isReaderChapterRemoved: isReaderRemoved,
                         isTTSChapterRemoved: isTTSRemoved
                     )

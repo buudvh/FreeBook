@@ -50,7 +50,8 @@ extension ComicReaderViewModel {
                 titleTrans: titleTrans,
                 url: entry.url,
                 host: entry.host,
-                isSection: entry.isSection
+                isSection: entry.isSection,
+                access: entry.access
             )
         }
     }

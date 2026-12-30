@@ -168,6 +168,7 @@ struct BookDetailTOCView: View {
                                     isCurrent: currentIdx == chap.index,
                                     isRead: currentIdx >= 0 && chap.index < currentIdx,
                                     isCached: chap.isCached || freshlyCachedIndices.contains(chap.index),
+                                    access: chap.access,
                                     palette: .system,
                                     onSelect: { onStartReading(chap.index) }
                                 )
@@ -205,6 +206,7 @@ struct BookDetailTOCView: View {
                                     isCurrent: currentIdx == index,
                                     isRead: currentIdx >= 0 && index < currentIdx,
                                     isCached: freshlyCachedIndices.contains(index),
+                                    access: chap.access,
                                     palette: .system,
                                     onSelect: { onStartReading(index) }
                                 )

@@ -1388,13 +1388,13 @@ struct ReaderView: View {
     private func ttsChapterInfo(at index: Int) async -> TTSChapterInfo? {
         if let snapshot = await viewModel?.fetchChapterSnapshot(at: index) {
             let rawTitle = snapshot.title
-            return TTSChapterInfo(title: rawTitle, url: snapshot.url, index: snapshot.index, host: snapshot.host)
+            return TTSChapterInfo(title: rawTitle, url: snapshot.url, index: snapshot.index, host: snapshot.host, access: snapshot.access)
         }
 
         guard currentOnlineChapters.indices.contains(index) else { return nil }
         let chapter = currentOnlineChapters[index]
         let rawTitle = chapter.name
-        return TTSChapterInfo(title: rawTitle, url: chapter.url, index: index, host: chapter.host)
+        return TTSChapterInfo(title: rawTitle, url: chapter.url, index: index, host: chapter.host, access: chapter.access)
     }
 
     private func nextChapter() {
@@ -1520,7 +1520,7 @@ struct ReaderView: View {
             ttsManager.refreshChaptersQueueInBackground(
                 bookId: bookId,
                 onlineChapters: localBook == nil ? currentOnlineChapters.enumerated().map {
-                    TTSChapterInfo(title: $0.element.name, url: $0.element.url, index: $0.offset, host: $0.element.host)
+                    TTSChapterInfo(title: $0.element.name, url: $0.element.url, index: $0.offset, host: $0.element.host, access: $0.element.access)
                 } : nil
             )
         }

@@ -81,7 +81,9 @@ extension BookSourceChangeCoordinator {
             host: bookHost
         )
         let chapters = tocChapters.enumerated().map { index, item in
-            ChapterMetadataSnapshot(title: item.name, url: item.url, index: index, host: item.host, isSection: item.isSection)
+            ChapterMetadataSnapshot(
+                title: item.name, url: item.url, index: index, host: item.host, isSection: item.isSection, access: item.access
+            )
         }
         return SourceSnapshot(createSnapshot: createSnapshot, chapters: chapters)
     }

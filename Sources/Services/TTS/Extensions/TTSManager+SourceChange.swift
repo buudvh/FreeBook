@@ -21,7 +21,9 @@ extension TTSManager {
         ext: Extension
     ) -> Task<Void, Never>? {
         guard !oldBookId.isEmpty, playingBookId == oldBookId, showFloatingWidget || isPlaying else { return nil }
-        let queue = source.chapters.map { TTSChapterInfo(title: $0.title, url: $0.url, index: $0.index, host: $0.host) }
+        let queue = source.chapters.map {
+            TTSChapterInfo(title: $0.title, url: $0.url, index: $0.index, host: $0.host, access: $0.access)
+        }
         let extensionInfo = TTSExtensionInfo(
             packageId: ext.packageId, localPath: ext.localPath, downloadUrl: ext.downloadUrl, configJson: ext.configJson
         )

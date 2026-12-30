@@ -14,6 +14,7 @@ internal struct StoredChapterSnapshot: Sendable, Equatable {
     internal let updatedAt: Date
     /// Dòng tiêu đề nhóm tập (`type: "section"`) của truyện tranh/video — cột `is_section`.
     internal let isSection: Bool
+    internal let access: ChapterAccess
 
     internal init(
         id: String,
@@ -27,7 +28,8 @@ internal struct StoredChapterSnapshot: Sendable, Equatable {
         offset: Int64 = 0,
         length: Int64 = 0,
         updatedAt: Date = Date(),
-        isSection: Bool = false
+        isSection: Bool = false,
+        access: ChapterAccess = .free
     ) {
         self.id = id
         self.bookId = bookId
@@ -41,5 +43,6 @@ internal struct StoredChapterSnapshot: Sendable, Equatable {
         self.length = length
         self.updatedAt = updatedAt
         self.isSection = isSection
+        self.access = access
     }
 }

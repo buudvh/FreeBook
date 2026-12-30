@@ -10,6 +10,7 @@ struct ComicChapterEntry: Equatable {
     /// Dòng tiêu đề nhóm tập (`type: "section"`, ext nhiều server): không có ảnh, không mở được — mục lục hiện thành
     /// tiêu đề, điều hướng chương bỏ qua.
     var isSection: Bool = false
+    var access: ChapterAccess = .free
     /// Tên đã dịch khi bật dịch (`ComicChapterTitleTranslator`, cùng luật mục lục Chi tiết: bản lưu `titleTrans` /
     /// dịch sống / phồn→giản). `nil` = chưa dịch xong hoặc đang tắt dịch.
     var translatedTitle: String? = nil

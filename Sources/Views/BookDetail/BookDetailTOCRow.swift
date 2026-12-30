@@ -11,6 +11,7 @@ struct BookDetailTOCRow: View {
     let isCurrent: Bool
     let isRead: Bool
     let isCached: Bool
+    var access: ChapterAccess = .free
     let palette: ChapterTOCPalette
     let onSelect: () -> Void
 
@@ -40,6 +41,7 @@ struct BookDetailTOCRow: View {
                             .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 8)
+                    ChapterAccessIcon(access: access, secondaryColor: palette.secondaryText)
                     if isCached {
                         Image(systemName: "arrow.down.circle.fill")
                             .font(.caption)

@@ -206,6 +206,8 @@ Tuỳ chọn: `suggests` và `genres` (`[{ title, input, script }]`, script mặ
 
 `page.js`: `execute(url)` trả mảng chuỗi URL, mỗi chuỗi được đưa nguyên văn vào `toc.js`. Dùng khi mục lục chia nhiều trang. Không có `page` thì `toc` nhận link truyện.
 
+Mục `toc`: `{ name, url, host, description, type, lock, pay }`. `lock: true` là chương đang khoá, `pay: true` là chương trả phí; app tự vẽ icon khoá ở hàng chương nên đừng ghép 🔒 / 🔑 vào `name`. Đã mua thì trả `lock: false, pay: true`; chỉ có `pay` mà thiếu `lock` thì app coi là khoá.
+
 ```javascript
 function execute(url) {
     var res = fetch(url);

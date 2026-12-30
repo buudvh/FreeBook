@@ -115,12 +115,15 @@ public struct TTSChapterInfo: Codable, Equatable, Sendable {
     public let index: Int
     /// Host của chương — cần thiết để repository fetch nội dung khi chưa cache local
     public var host: String?
+    /// Trạng thái khoá để mục lục sheet nghe vẽ icon; `nil` = không biết (dữ liệu lưu trước 1.3.1469).
+    public var access: ChapterAccess?
     
-    public init(title: String, url: String, index: Int, host: String? = nil) {
+    public init(title: String, url: String, index: Int, host: String? = nil, access: ChapterAccess? = nil) {
         self.title = title
         self.url = url
         self.index = index
         self.host = host
+        self.access = access
     }
 }
 

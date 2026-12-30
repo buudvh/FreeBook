@@ -760,7 +760,8 @@ class ReaderViewModel: ObservableObject {
                     title: chapter.name,
                     url: chapter.url,
                     index: index,
-                    host: chapter.host
+                    host: chapter.host,
+                    access: chapter.access
                 )
             }
         )

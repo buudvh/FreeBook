@@ -85,7 +85,8 @@ public final class ChapterListSearchCoordinator {
                         title: chap.title,
                         url: trimmedUrl,
                         isCached: chap.isCached,
-                        isPlaceholder: false
+                        isPlaceholder: false,
+                        access: chap.access
                     )
                     matchedStates[displayPos] = state
                     matchedItems.append(ChapterRowItem(id: displayPos, index: chap.index))
@@ -110,7 +111,8 @@ public final class ChapterListSearchCoordinator {
                             title: ChineseTextPipeline.chapterTitle(convertedName, options.alreadyConverted),
                             url: trimmedUrl,
                             isCached: false,
-                            isPlaceholder: false
+                            isPlaceholder: false,
+                            access: chapter.access
                         )
                         matchedStates[displayPos] = state
                         matchedItems.append(ChapterRowItem(id: displayPos, index: index))

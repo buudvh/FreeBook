@@ -2,6 +2,17 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1469] - 2026-12-30
+
+### feat: icon khoá ở từng dòng chương trong mục lục
+
+- Anh Bửu 2026-12-30: "nếu chữ quá dài thì biểu tượng ko thấy, a muốn hiển thị icon trên hàng mỗi chương" (duyệt mockup và logic cùng ngày).
+- App đọc cờ `lock` / `pay` của script `toc` (truyện chữ, truyện tranh): ổ khoá cam = đang khoá, chìa khoá xám = trả phí đã mở khoá. Chỉ có `pay` thì coi là khoá. Icon có ở mục lục Reader, Chi tiết, truyện tranh và sheet nghe.
+- Chương có cờ thì bỏ ký hiệu khoá tiện ích ghép ở cuối tên. Truyện đã lưu cần cập nhật mục lục một lần.
+- Tải cả truyện bỏ qua chương đang khoá chưa có trên máy; tải lẻ và xuất file giữ như cũ.
+- Cập nhật mục lục mà chương không đổi thứ tự thì Reader giữ nguyên chỗ đang đọc, trước đây nhảy về đầu chương.
+- Chưa thử trên máy.
+
 ## [1.3.1468] - 2026-12-29
 
 ### fix: DongLao dùng Core ML từ đoạn đầu, không báo nhầm nhiều partition

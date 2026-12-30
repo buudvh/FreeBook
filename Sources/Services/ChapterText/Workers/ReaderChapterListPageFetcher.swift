@@ -33,7 +33,8 @@ extension ReaderChapterListStore {
                 title: item.title,
                 url: item.url,
                 isCached: item.isCached || freshlyCachedIndices.contains(logicIdx),
-                isPlaceholder: false
+                isPlaceholder: false,
+                access: item.access
             )
         }
 
@@ -64,7 +65,7 @@ extension ReaderChapterListStore {
         }
     }
 
-    func performPageFetch(page: Int, requestID: UUID) async -> [Int: (title: String, url: String, isCached: Bool)]? {
+    func performPageFetch(page: Int, requestID: UUID) async -> [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)]? {
         if let cached = pageCache[page] {
             return cached
         }
@@ -87,7 +88,7 @@ extension ReaderChapterListStore {
         let minLogicalIndex = logicalIndices.min() ?? 0
         let maxLogicalIndex = logicalIndices.max() ?? 0
 
-        var fetchedData: [Int: (title: String, url: String, isCached: Bool)]? = nil
+        var fetchedData: [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)]? = nil
 
         if let seam = pageLoaderSeam {
             do {
@@ -110,7 +111,7 @@ extension ReaderChapterListStore {
                 fetchedData = nil
             }
         } else {
-            var data: [Int: (title: String, url: String, isCached: Bool)] = [:]
+            var data: [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)] = [:]
             for idx in logicalIndices {
                 if idx < onlineChapters.count {
                     let chap = onlineChapters[idx]
@@ -120,7 +121,7 @@ extension ReaderChapterListStore {
                         let displayTitle = ChineseTextPipeline.chapterTitle(chap.name, ChineseTextPipeline.Options(
                             converts: shouldConvertTraditionalToSimplified, translates: isTranslationEnabled, dictionaryBookId: bookId
                         ))
-                        data[idx] = (displayTitle, trimmedUrl, false)
+                        data[idx] = (displayTitle, trimmedUrl, false, chap.access)
                     }
                 }
             }
@@ -146,7 +147,7 @@ extension ReaderChapterListStore {
         let gen = currentGeneration
         let reqID = UUID()
         self.pageRequestIDs[page] = reqID
-        let task: Task<[Int: (title: String, url: String, isCached: Bool)]?, Never> = Task {
+        let task: Task<[Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)]?, Never> = Task {
             let fetched = await performPageFetch(page: page, requestID: reqID)
             if Task.isCancelled || gen != self.currentGeneration { return nil }
             if let fetched = fetched {

@@ -33,15 +33,15 @@ public final class ReaderChapterListStore {
     private var lastViewportPage: Int? = nil
     var currentGeneration: Int = 0
 
-    var pageLoaderSeam: (@Sendable (Int) async throws -> [Int: (title: String, url: String, isCached: Bool)]?)? = nil
+    var pageLoaderSeam: (@Sendable (Int) async throws -> [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)]?)? = nil
     var pageCacheCount: Int { pageCache.count }
 
     var latestWindowRequestID = UUID()
     var activeLoadingTargetPage: Int? = nil
     var pageRequestIDs: [Int: UUID] = [:]
-    var pageCache: [Int: [Int: (title: String, url: String, isCached: Bool)]] = [:]
+    var pageCache: [Int: [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)]] = [:]
 
-    var inFlightPages: [Int: Task<[Int: (title: String, url: String, isCached: Bool)]?, Never>] = [:]
+    var inFlightPages: [Int: Task<[Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)]?, Never>] = [:]
     var loadTask: Task<Void, Never>? = nil
     var deferredPrefetchTask: Task<Void, Never>? = nil
 
@@ -190,7 +190,7 @@ public final class ReaderChapterListStore {
             let maxPage = includeNeighbors ? min((totalCount - 1) / pageSize, targetPage + 1) : targetPage
             let pagesToLoad = Array(minPage...maxPage)
 
-            var pageTasks: [Int: Task<[Int: (title: String, url: String, isCached: Bool)]?, Never>] = [:]
+            var pageTasks: [Int: Task<[Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)]?, Never>] = [:]
             for p in pagesToLoad {
                 if self.loadedPages.contains(p) { continue }
                 if let existing = self.inFlightPages[p] {
@@ -206,7 +206,7 @@ public final class ReaderChapterListStore {
                 }
             }
 
-            var results: [Int: [Int: (title: String, url: String, isCached: Bool)]] = [:]
+            var results: [Int: [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)]] = [:]
             var allSucceeded = true
             for (p, task) in pageTasks {
                 if let fetched = await task.value {
@@ -236,7 +236,8 @@ public final class ReaderChapterListStore {
                                 title: existing.title,
                                 url: existing.url,
                                 isCached: existing.isCached,
-                                isPlaceholder: existing.isPlaceholder
+                                isPlaceholder: existing.isPlaceholder,
+                                access: existing.access
                             )
                         }
                     }
@@ -251,7 +252,8 @@ public final class ReaderChapterListStore {
                                 title: data.title,
                                 url: data.url,
                                 isCached: data.isCached || self.freshlyCachedIndices.contains(logicIdx),
-                                isPlaceholder: false
+                                isPlaceholder: false,
+                                access: data.access
                             )
                         } else {
                             pageValid = false
@@ -309,7 +311,8 @@ public final class ReaderChapterListStore {
                 title: data.title,
                 url: data.url,
                 isCached: data.isCached || freshlyCachedIndices.contains(logicIdx),
-                isPlaceholder: false
+                isPlaceholder: false,
+                access: data.access
             )
         }
         return ReaderChapterRowState(

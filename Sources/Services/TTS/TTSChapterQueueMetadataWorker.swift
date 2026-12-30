@@ -12,7 +12,7 @@ actor TTSChapterQueueMetadataWorker {
     func fetchLocalQueue(bookId: String) async -> [TTSChapterInfo] {
         if let storeChaps = try? await ChapterStore.shared.fetchOrderedTOC(bookId: bookId), !storeChaps.isEmpty {
             return storeChaps.map {
-                TTSChapterInfo(title: $0.title, url: $0.url, index: $0.index, host: $0.host)
+                TTSChapterInfo(title: $0.title, url: $0.url, index: $0.index, host: $0.host, access: $0.access)
             }
         }
         return []

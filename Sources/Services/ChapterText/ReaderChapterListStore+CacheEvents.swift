@@ -53,7 +53,7 @@ extension ReaderChapterListStore {
             var changed = false
             for index in removed {
                 if let row = patched[index], row.isCached {
-                    patched[index] = (title: row.title, url: row.url, isCached: false)
+                    patched[index] = (title: row.title, url: row.url, isCached: false, access: row.access)
                     changed = true
                 }
             }

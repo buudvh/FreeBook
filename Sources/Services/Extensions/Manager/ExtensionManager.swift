@@ -303,8 +303,9 @@ public final class ExtensionManager: ObservableObject {
             // Truyện tranh/video: giữ dòng `type: "section"` (tiêu đề nhóm tập) và gắn `isSection`. Truyện chữ giữ dòng
             // đó như chương thường để chỉ số chương đã lưu không lệch. Thiếu `host` ⇒ `source` (`+ItemParsing`).
             // No on-the-fly translation during parsing to preserve raw Chinese in memory/DB
-            let flagsSections = ExtensionContentKind.resolve(localPath: localPath).isMedia
-            let results = jsArray.map { Self.chapterItem(from: $0, sourceHost: sourceHost, flagsSections: flagsSections) }
+            let kind = ExtensionContentKind.resolve(localPath: localPath)
+            let readsAccess = kind == .text || kind == .comic
+            let results = jsArray.map { Self.chapterItem(from: $0, sourceHost: sourceHost, flagsSections: kind.isMedia, readsAccess: readsAccess) }
 
             // AppLogger.shared.log("✅ [ExtensionManager] toc parsed \(results.count) chapters")
             updateDiagnostics(action: "toc", input: url, status: "Success", details: "Parsed \(results.count) chapters:")

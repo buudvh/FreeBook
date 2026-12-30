@@ -19,7 +19,7 @@ public actor BackgroundPagingWorker {
         maxLogicalIndex: Int,
         isTranslationEnabled: Bool,
         shouldConvertTraditionalToSimplified: Bool = false
-    ) async throws -> [Int: (title: String, url: String, isCached: Bool)] {
+    ) async throws -> [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)] {
         let count = maxLogicalIndex - minLogicalIndex + 1
         guard count > 0 else { return [:] }
         // Tên hiển thị: dịch ⇒ bản lưu `title_trans` (đã qua phồn → giản của truyện) / dịch sống; tắt dịch ⇒ tên đã chuyển
@@ -35,14 +35,14 @@ public actor BackgroundPagingWorker {
             guard returnedIndices == expectedIndices && storeChaps.count == count else {
                 throw BackgroundPagingError.incompletePage
             }
-            var map: [Int: (title: String, url: String, isCached: Bool)] = [:]
+            var map: [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)] = [:]
             for chap in storeChaps {
                 let trimmedUrl = chap.url.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmedUrl.isEmpty else {
                     throw BackgroundPagingError.incompletePage
                 }
                 let displayTitle = ChineseTextPipeline.chapterTitle(chap.title, storedTranslation: chap.titleTrans, options)
-                map[chap.index] = (displayTitle, trimmedUrl, chap.isCached)
+                map[chap.index] = (displayTitle, trimmedUrl, chap.isCached, chap.access)
             }
             return map
         } else {
@@ -55,14 +55,14 @@ public actor BackgroundPagingWorker {
                 throw BackgroundPagingError.incompletePage
             }
 
-            var map: [Int: (title: String, url: String, isCached: Bool)] = [:]
+            var map: [Int: (title: String, url: String, isCached: Bool, access: ChapterAccess)] = [:]
             for chap in chapters {
                 let trimmedUrl = chap.url.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmedUrl.isEmpty else {
                     throw BackgroundPagingError.incompletePage
                 }
                 let displayTitle = ChineseTextPipeline.chapterTitle(chap.title, storedTranslation: chap.titleTrans, options)
-                map[chap.index] = (displayTitle, trimmedUrl, chap.isCached)
+                map[chap.index] = (displayTitle, trimmedUrl, chap.isCached, .free)
             }
             return map
         }

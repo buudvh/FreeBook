@@ -135,15 +135,29 @@ extension ExtensionManager {
     /// Một dòng mục lục. Thiếu khoá `host` (hoặc `undefined`/`null`) ⇒ `source`; `host: ""` ⇒ giữ `""`.
     /// `flagsSections` (truyện tranh/video): dòng `type: "section"` được giữ và gắn `isSection`; truyện chữ giữ
     /// dòng đó như chương thường (hành vi cũ, chỉ số chương đã lưu không lệch).
-    internal static func chapterItem(from dict: [String: JSValue], sourceHost: String?, flagsSections: Bool) -> ChapterResult {
+    /// `readsAccess` (truyện chữ/tranh — loại có mục lục vẽ icon khoá): đọc cờ `lock` / `pay` và bỏ ký hiệu khoá ở cuối tên.
+    internal static func chapterItem(
+        from dict: [String: JSValue], sourceHost: String?, flagsSections: Bool, readsAccess: Bool
+    ) -> ChapterResult {
         let isSection = flagsSections && JSValueReader.cleanString(dict["type"])?.lowercased() == "section"
+        let access: ChapterAccess = readsAccess && !isSection
+            ? .resolve(lock: optionalFlag(dict["lock"]), pay: optionalFlag(dict["pay"]))
+            : .free
         return ChapterResult(
-            name: firstString(dict, ["name"]) ?? "",
+            name: access.strippingMark(firstString(dict, ["name"]) ?? ""),
             url: firstString(dict, ["url", "link"]) ?? "",
             host: JSValueReader.cleanString(dict["host"]) ?? (sourceHost ?? ""),
             isSection: isSection,
-            itemDescription: JSValueReader.cleanString(dict["description"])?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            itemDescription: JSValueReader.cleanString(dict["description"])?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
+            access: access
         )
+    }
+
+    /// Cờ đúng / sai của script; `nil` = thiếu khoá (`undefined` / `null`), khác với `false`.
+    private static func optionalFlag(_ value: JSValue?) -> Bool? {
+        guard let value, JSValueReader.isPresent(value) else { return nil }
+        if value.isBoolean { return value.toBool() }
+        return ["true", "1"].contains((JSValueReader.string(value) ?? "").lowercased())
     }
 
     /// Tab `home` / thể loại `genre`: `{title, input, script}`, dạng cũ `{name, link}`. Khoá `input` có mặt mà

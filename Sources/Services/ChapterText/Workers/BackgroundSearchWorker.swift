@@ -45,7 +45,8 @@ public actor BackgroundSearchWorker {
                         index: chap.index,
                         title: displayTitle,
                         url: trimmedUrl,
-                        isCached: chap.isCached
+                        isCached: chap.isCached,
+                        access: chap.access
                     ))
                 }
                 return isAscending ? matched : Array(matched.reversed())

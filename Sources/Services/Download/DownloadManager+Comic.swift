@@ -260,7 +260,10 @@ extension DownloadManager {
             throw NSError(domain: "DownloadManager", code: -3, userInfo: [NSLocalizedDescriptionKey: "Chỉ mục chương bắt đầu vượt quá số lượng chương hiện có."])
         }
         // Lọc dòng tiêu đề nhóm **trước** khi áp `limit`: giới hạn N chương phải ra đúng N chương có ảnh.
-        let readable: [StoredChapterSnapshot] = sortedChapters[startIdx...].filter { !$0.isSection }
+        var readable: [StoredChapterSnapshot] = sortedChapters[startIdx...].filter { !$0.isSection }
+        if !task.taskType.isExport {
+            readable = try Self.skippingLockedChapters(readable, bookId: task.bookId)
+        }
         guard let limit = task.limit.limitValue else { return (readable, bookHost, bookUrl) }
         return (Array(readable.prefix(limit)), bookHost, bookUrl)
     }

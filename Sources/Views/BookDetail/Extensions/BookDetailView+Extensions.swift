@@ -138,7 +138,8 @@ extension BookDetailView {
                 url: item.url,
                 index: offset,
                 host: item.host,
-                isSection: item.isSection
+                isSection: item.isSection,
+                access: item.access
             )
         }
     }

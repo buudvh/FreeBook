@@ -101,7 +101,8 @@ extension AIBookToolbox {
                 createSnapshot: nil,
                 chapters: fetched.enumerated().map { index, item in
                     ChapterMetadataSnapshot(
-                        title: item.name, url: item.url, index: index, host: item.host, isSection: item.isSection
+                        title: item.name, url: item.url, index: index, host: item.host, isSection: item.isSection,
+                        access: item.access
                     )
                 },
                 mode: .replaceFullTOC

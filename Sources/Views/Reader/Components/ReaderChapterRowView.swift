@@ -80,6 +80,8 @@ public struct ReaderChapterRowView: View {
 
             annotationBadges
 
+            ChapterAccessIcon(access: chapter.access, secondaryColor: palette.secondaryText)
+
             trailingAccessory
                 .frame(width: 30, height: 30)
         }

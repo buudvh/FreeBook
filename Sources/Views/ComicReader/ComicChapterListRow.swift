@@ -75,6 +75,8 @@ struct ComicChapterListRow: View {
                 }
                 Spacer(minLength: 8)
 
+                ChapterAccessIcon(access: chapter.access, secondaryColor: palette.secondaryText)
+
                 Color.clear
                     .frame(width: 30, height: 30)
                     .overlay {

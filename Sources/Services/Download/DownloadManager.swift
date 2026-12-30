@@ -385,8 +385,11 @@ public final class DownloadManager: ObservableObject {
             }
 
             let limitVal = task.limit.limitValue
-            let endIdx = limitVal == nil ? sortedChapters.count : min(startIdx + limitVal!, sortedChapters.count)
-            let chapsToProcess = Array(sortedChapters[startIdx..<endIdx])
+            var chapsToProcess = Array(sortedChapters[startIdx...])
+            if !task.taskType.isExport {
+                chapsToProcess = try Self.skippingLockedChapters(chapsToProcess, bookId: bgBook.bookId)
+            }
+            if let limitVal { chapsToProcess = Array(chapsToProcess.prefix(limitVal)) }
 
             let total = chapsToProcess.count
             await self.updateProgress(taskId: taskId, progress: 0, total: total)
