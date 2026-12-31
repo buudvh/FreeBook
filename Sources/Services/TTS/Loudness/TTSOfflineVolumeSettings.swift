@@ -23,6 +23,7 @@ enum TTSOfflineVolumeSettings {
         case .nghitts: return "ttsOfflineVolumePercentNghitts"
         case .vieneu: return "ttsOfflineVolumePercentVieneu"
         case .vipocket: return "ttsOfflineVolumePercentVipocket"
+        case .viettiny: return "ttsOfflineVolumePercentViettiny"
         case .donglao: return "ttsOfflineVolumePercentDonglao"
         }
     }

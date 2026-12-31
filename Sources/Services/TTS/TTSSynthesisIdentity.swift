@@ -43,13 +43,16 @@ internal enum TTSSynthesisIdentity {
         // model kia. Nano giữ nguyên `"vieneu"` nên khoá cũ không đổi.
         // ViPocket gắn phiên bản model (`vipocket-v2-fp16`, khuôn VieNeu Turbo): đổi model/giọng
         // là đổi tiếng, khoá cũ không được phát lại. Tiền tố trùng khoá mặc định của service.
+        // VietTiny gắn phiên bản bundle (`viettiny-v0.6.1`, khuôn ViPocket): đổi bundle là đổi tiếng.
         // DongLao gắn phiên bản model + route decoder (`donglao-allq8-coreml` / `-ggml`, khuôn
         // ViPocket): đổi độ chính xác model hay route là đổi tiếng, đệm cũ không phát lại.
         appendString(engine == ViPocketModelStore.tool
             ? "vipocket-v2-fp16"
-            : engine == DongLaoModelStore.tool
-                ? "donglao-allq8-\(DongLaoCoreMLRoute.synthesisKeyComponent)"
-                : VieNeuModelChoice.synthesisEngineIdentity(forEngine: engine, voice: voice, text: finalText))
+            : engine == VietTinyModelStore.tool
+                ? "viettiny-v0.6.1"
+                    : engine == DongLaoModelStore.tool
+                        ? "donglao-allq8-\(DongLaoCoreMLRoute.synthesisKeyComponent)"
+                        : VieNeuModelChoice.synthesisEngineIdentity(forEngine: engine, voice: voice, text: finalText))
         appendString(voice)
 
         // Ô cũ của cao độ Google TTS (đã gỡ — `GoogleTTSRetirement`): giữ số 0 để khoá của mọi engine còn lại không đổi.

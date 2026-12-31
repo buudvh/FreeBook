@@ -7,8 +7,8 @@ import Foundation
 /// (`JunkPaths`): `TTS/VieNeu/{Models,Assets}` = Nano (kể cả graph nhân bản Nano + gói nhân bản Turbo cất chung `Models/`),
 /// `TTS/VieNeu/CoreML` = Tăng tốc Core ML, `TTS/VieNeuTurbo/{Models,Voices}` = Turbo, hai `CustomVoices/` = giọng nhân bản,
 /// `TTS/Models` = Piper (NghiTTS), `TTS/Vtts` = giọng vtts tự nhập (1.3.1043), `TTS/VttsDownloads` = giọng vtts tải thêm
-/// (1.3.1304), `TTS/ViPocket` = model ViPocket, `TTS/DongLao` = model + giọng + gói Core ML DongLao, file nằm ngay trong `TTS/` = từ điển (phiên âm NghiTTS / VieNeu / vtts /
-/// ViPocket / DongLao, bộ thay thế ký tự, bản
+/// (1.3.1304), `TTS/ViPocket` = model ViPocket, `TTS/VietTiny` = bundle 24 giọng VietTiny, `TTS/DongLao` = model + giọng + gói Core ML DongLao, file nằm ngay trong `TTS/` = từ điển (phiên âm NghiTTS / VieNeu / vtts /
+/// ViPocket / VietTiny / DongLao, bộ thay thế ký tự, bản
 /// phiên âm lại + bản sao lưu của nó), còn lại = "Khác của TTS" (mỗi lần đo ghi một dòng log ~10 mục lớn nhất của nó).
 enum StorageUsageTTSBreakdown {
     struct Result {
@@ -32,7 +32,7 @@ enum StorageUsageTTSBreakdown {
     }
 
     private static let order: [StorageUsageDetail.Kind] = [
-        .vieNeuNano, .vieNeuNanoCoreML, .vieNeuTurbo, .clonedVoices, .nghiTTS, .vttsVoices, .viPocket, .dongLao, .ttsDictionaries,
+        .vieNeuNano, .vieNeuNanoCoreML, .vieNeuTurbo, .clonedVoices, .nghiTTS, .vttsVoices, .viPocket, .vietTiny, .dongLao, .ttsDictionaries,
         .ttsJunk,
         .ttsOther
     ]
@@ -41,7 +41,7 @@ enum StorageUsageTTSBreakdown {
     private static let knownFolders = [
         "TTS/VieNeu/CustomVoices", "TTS/VieNeuTurbo/CustomVoices", "TTS/VieNeu/CoreML", "TTS/VieNeu/Models",
         "TTS/VieNeu/Assets", "TTS/VieNeuTurbo/Models", "TTS/VieNeuTurbo/Voices", "TTS/Models", "TTS/Vtts",
-        "TTS/VttsDownloads", "TTS/ViPocket", "TTS/DongLao", "TTS/Music",
+        "TTS/VttsDownloads", "TTS/ViPocket", "TTS/VietTiny", "TTS/DongLao", "TTS/Music",
         "TTS/MusicLibrary"
     ]
 
@@ -100,6 +100,7 @@ enum StorageUsageTTSBreakdown {
         if inside("TTS/Models") { return .nghiTTS }
         if inside("TTS/Vtts") || inside("TTS/VttsDownloads") { return .vttsVoices }
         if inside("TTS/ViPocket") { return .viPocket }
+        if inside("TTS/VietTiny") { return .vietTiny }
         if inside("TTS/DongLao") { return .dongLao }
         if relative.hasPrefix("TTS/"), !relative.dropFirst("TTS/".count).contains("/") { return .ttsDictionaries }
         return .ttsOther

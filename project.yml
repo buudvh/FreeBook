@@ -42,10 +42,15 @@ targets:
       - path: Sources
         excludes:
           - "Resources/ExtensionLibraries"
+          - "Resources/VietTinyG2P.js"
           - "ShareExtension"
       # Thư viện JS tiện ích nạp bằng `load('<tên>')` (`JSBuiltInLibrary`) — khai tường minh là resource để `.js`
       # chắc chắn vào Copy Bundle Resources, không rơi vào Compile Sources.
       - path: Sources/Resources/ExtensionLibraries
+        buildPhase: resources
+      # G2P gốc của VietTiny-TTS chạy JavaScriptCore (`VietTinyG2P`) — khai tường minh là
+      # resource như ExtensionLibraries, tránh `.js` rơi vào Compile Sources.
+      - path: Sources/Resources/VietTinyG2P.js
         buildPhase: resources
       # Tài sản vtts đóng vào app (1 giọng bản M `nu-10` của release + từ điển VLEX, ~4,5 MB; giọng khác tải thêm từ kho
       # dữ liệu — `VttsVoiceDownloadRepository`) — lưu sẵn trong repo ở `Vendor/vtts/assets/vtts`

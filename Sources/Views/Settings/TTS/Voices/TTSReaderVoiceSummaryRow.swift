@@ -43,7 +43,7 @@ struct TTSReaderVoiceSummaryRow: View {
         case .vtts:
             VttsImportedVoiceRepository.shared.reload()
             VttsVoiceDownloadRepository.shared.reload()
-        case .vipocket, .donglao:
+        case .vipocket, .viettiny, .donglao:
             break
         case .ext(let packageId):
             // Giọng nguồn: danh sách của đúng tiện ích đã có thì dùng lại, khỏi chạy script mỗi lần hàng hiện.
@@ -96,6 +96,13 @@ struct TTSReaderVoiceSummaryRow: View {
                 return (voice.name, "Đã tải · 44,7 MB", false)
             }
             return (voice.name, "Chưa tải model", true)
+        case .viettiny:
+            _ = downloads.entries
+            let voice = VietTinyModelStore.voices.first { $0.id == voiceId } ?? VietTinyModelStore.storedVoice
+            if VietTinyModelStore.isInstalled {
+                return (voice.name, "Đã tải · 7,0 MB · 24 giọng", false)
+            }
+            return (voice.name, "Chưa tải bundle giọng", true)
         case .donglao:
             let voice = voiceId.flatMap { DongLaoVoiceCatalog.voice(id: $0) } ?? ttsManager.dongLaoDisplayedVoice()
             guard DongLaoModelStore.isInstalled else {

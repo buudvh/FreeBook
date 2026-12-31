@@ -44,6 +44,8 @@ public final class ModelDownloadCenter: ObservableObject {
         public static let vieNeuTurboVoicePrefix = "vieNeu-turbo-voice-"
         /// Gói ViPocket: model v2 fp16 + `sea_g2p.bin` dùng chung nếu thiếu.
         public static let viPocketModel = "vipocket-model"
+        /// Gói VietTiny: bundle zip 24 giọng (~7,0 MB), tải một lần.
+        public static let vietTinyModel = "viettiny-model"
         /// Gói DongLao: GGUF all-q8 (~42,4 MB) + `sea_g2p.bin` dùng chung nếu thiếu + giọng mặc định.
         public static let dongLaoModel = "donglao-model"
         public static let dongLaoVoicePrefix = "donglao-voice-"

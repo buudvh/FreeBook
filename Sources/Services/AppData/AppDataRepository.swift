@@ -6,6 +6,7 @@ import Foundation
 /// - `tts/nghitts/` — giọng + thư viện phiên âm NghiTTS, từ điển tiếng Nhật của VieNeu (bản sao `raikiri1498/nghitts`)
 /// - `tts/vieneu/` — VieNeu Nano / Turbo / Core ML / nano-static (bản sao `raikiri1498/VieNeu-TTS`)
 /// - `tts/vipocket/` — model ViPocket v2 fp16 (1.3.1408)
+/// - `tts/viettiny/` — bundle zip 24 giọng VietTiny-TTS v0.6.1 (~7,0 MB)
 /// - `tts/donglao/` — model q8_0 + giọng preset + encoder clone (weights cắt 8 phần) + gói decoder Core ML DongLao
 /// - `tts/music/` — nhạc nền và tiếng môi trường (`TTSMusicTrack`)
 /// - `translate/` — VietPhrase, Phiên âm, Pronouns, bộ rule dịch nhanh mặc định (bản sao `datasets/raikiri1498/vietpharse`)

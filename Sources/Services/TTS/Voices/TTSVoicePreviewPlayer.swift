@@ -32,6 +32,8 @@ final class TTSVoicePreviewPlayer {
         case vtts(voiceId: String)
         /// Một giọng ViPocket v2 (model phải đã tải).
         case vipocket(voiceId: String)
+        /// Một giọng VietTiny (bundle 24 giọng phải đã tải).
+        case viettiny(voiceId: String)
         /// Một giọng preset DongLao (`DongLaoVoiceCatalog.Voice.id`; model + giọng phải đã tải).
         case donglao(voiceId: String)
     }
@@ -52,6 +54,7 @@ final class TTSVoicePreviewPlayer {
         case nghiUnavailable
         case vttsUnavailable
         case viPocketUnavailable
+        case vietTinyUnavailable
         case dongLaoUnavailable
 
         var errorDescription: String? {
@@ -59,6 +62,7 @@ final class TTSVoicePreviewPlayer {
             case .nghiUnavailable: return "Chưa khởi tạo được engine NghiTTS."
             case .vttsUnavailable: return "Bản cài này chưa có dữ liệu vtts."
             case .viPocketUnavailable: return "Chưa tải model ViPocket."
+            case .vietTinyUnavailable: return "Chưa tải bundle giọng VietTiny."
             case .dongLaoUnavailable: return "Chưa tải model hoặc giọng DongLao."
             }
         }
@@ -72,6 +76,7 @@ final class TTSVoicePreviewPlayer {
     /// Phiên sheet đã thử một giọng vtts — `finishSession()` nhả runtime nếu trình đọc không dùng vtts.
     @ObservationIgnored private var didPreviewVtts = false
     @ObservationIgnored private var didPreviewViPocket = false
+    @ObservationIgnored private var didPreviewVietTiny = false
     @ObservationIgnored private var didPreviewDongLao = false
 
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -154,6 +159,21 @@ final class TTSVoicePreviewPlayer {
                 )
                 return TTSPlaybackVolumeStage.apply(data, factor: TTSOfflineVolumeSettings.factor(for: .vipocket)).data
             }
+        case .viettiny(let voiceId):
+            let service = VietTinyTTSService.shared
+            guard service.isAvailable else {
+                report(PreviewError.vietTinyUnavailable, key: key)
+                return .started
+            }
+            didPreviewVietTiny = true
+            operation = {
+                let data = try await service.synthesize(
+                    text: Self.sampleText, voice: voiceId, speed: 1.0,
+                    boundaryKind: .paragraphEnd, priority: .demand,
+                    requestID: UUID(), synthesisKey: nil
+                )
+                return TTSPlaybackVolumeStage.apply(data, factor: TTSOfflineVolumeSettings.factor(for: .viettiny)).data
+            }
         case .donglao(let voiceId):
             let service = DongLaoTTSService.shared
             guard service.isAvailable else {
@@ -210,11 +230,13 @@ final class TTSVoicePreviewPlayer {
             lastNghiVoiceId = nil
             didPreviewVtts = false
             didPreviewViPocket = false
+            didPreviewVietTiny = false
             didPreviewDongLao = false
         }
         let tts = TTSManager.shared
         if didPreviewVtts { tts.releaseVttsRuntimeIfUnused(reason: "Đã thử giọng vtts") }
         if didPreviewViPocket { tts.releaseViPocketRuntimeIfUnused(reason: "Đã thử giọng ViPocket") }
+        if didPreviewVietTiny { tts.releaseVietTinyRuntimeIfUnused(reason: "Đã thử giọng VietTiny") }
         if didPreviewDongLao { tts.releaseDongLaoRuntimeIfUnused(reason: "Đã thử giọng DongLao") }
         guard let previewed = lastNghiVoiceId, tts.tool == "nghitts",
               previewed.toASCIIID != tts.selectedVoice.toASCIIID else { return }

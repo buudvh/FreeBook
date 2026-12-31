@@ -39,6 +39,7 @@ tts/
   vtts/           giọng vtts Việt–Anh tải thêm (nu-en, nam-1, Ngọc Huyền) — nguồn gốc, giấy phép ở
                   tts/vtts/README.md, sha256 ở tts/vtts/SHA256SUMS
   vipocket/       model ViPocket-TTS, nguồn ở tts/vipocket/README.md
+  viettiny/       bundle 24 giọng VietTiny-TTS v0.6.1, nguồn ở tts/viettiny/README.md
   donglao/        model DongLao-TTS v1 (đọc, nhân bản giọng, 40 giọng), nguồn ở tts/donglao/README.md
   music/          77 nhạc nền và tiếng môi trường, tác giả từng bài ở tts/music/CREDITS.md
 translate/        vietpharse.txt (VietPhrase), phienam.txt (Phiên âm), pronouns.txt,
@@ -70,6 +71,7 @@ Công sức làm ra dữ liệu thuộc về các tác giả dưới đây. Mỗ
 | `tts/vtts/` | [vtts](https://github.com/tuanpmt/vtts) của tuanpmt | Apache-2.0 |
 | `tts/vtts/` giọng Ngọc Huyền | FreeBook huấn luyện từ dữ liệu [ngochuyen_voice](https://huggingface.co/datasets/pnnbao-ump/ngochuyen_voice) của pnnbao-ump | CC BY-NC 4.0, chỉ dùng phi thương mại |
 | `tts/vipocket/` | [ViPocket-TTS](https://huggingface.co/mahpaoh/ViPocket-TTS-v2) của HoaPham98 | CC BY-NC 4.0, chỉ dùng phi thương mại |
+| `tts/viettiny/` | [VietTiny-TTS](https://huggingface.co/anhnq1130/VietTiny-TTS) của anhnq1130 / quzanh1130; lexicon từ [sea-g2p](https://github.com/pnnbao97/sea-g2p) | Apache-2.0 |
 | `tts/donglao/` | [DongLao-TTS](https://github.com/DongLaoAI/donglao-tts) của DongLaoAI | MIT |
 | `tts/music/` | Kevin MacLeod (incompetech.com) và các tác giả trên Freesound | CC BY 4.0 / CC0 1.0 |
 | `name-filter/lac/` | [LAC 2.1.2](https://github.com/baidu/lac) của Baidu | Apache-2.0 |

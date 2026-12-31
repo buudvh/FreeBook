@@ -79,6 +79,7 @@ struct AppLogSessionInfo {
         // `storedVttsVoice` là thuộc tính tĩnh chỉ đọc `UserDefaults` — không chạm instance của `TTSManager`.
         case TTSManager.VttsSettings.tool: return "vtts · \(TTSManager.storedVttsVoice)"
         case TTSManager.ViPocketSettings.tool: return "ViPocket · \(ViPocketModelStore.storedVoice.name)"
+        case TTSManager.VietTinySettings.tool: return "VietTiny · \(VietTinyModelStore.storedVoice.name)"
         case TTSManager.DongLaoSettings.tool: return "DongLao · \(TTSManager.dongLaoVoiceID)"
         case "nghitts": return "NghiTTS · \(defaults.string(forKey: "nghittsVoice") ?? "?")"
         case "system": return "Siri · \(defaults.string(forKey: "systemVoice") ?? "?")"

@@ -225,6 +225,9 @@ extension TTSManager {
         case .vipocket:
             guard ViPocketTTSService.shared.isAvailable else { return nil }
             return ViPocketTTSService.shared
+        case .viettiny:
+            guard VietTinyTTSService.shared.isAvailable else { return nil }
+            return VietTinyTTSService.shared
         case .donglao:
             guard DongLaoTTSService.shared.isAvailable else { return nil }
             return DongLaoTTSService.shared
@@ -239,6 +242,7 @@ extension TTSManager {
         case .vieneu: return effectiveVieNeuVoice()
         case .vtts: return storedVttsVoice
         case .vipocket: return ViPocketModelStore.storedVoice.id
+        case .viettiny: return VietTinyModelStore.storedVoice.id
         case .donglao: return dongLaoVoiceID
         }
     }
@@ -269,7 +273,7 @@ extension TTSManager {
 
     /// Tốc độ `AVAudioPlayer` của đường remote: đoạn dự phòng phát theo tốc độ của engine dự phòng. vtts đã tự đọc nhanh
     /// tới `vttsSynthesisSpeed` (1.3.1036, `onlineFallbackAudio` tổng hợp với `localSynthesisSpeed`) ⇒ chỉ kéo phần còn lại;
-    /// VieNeu giữ nguyên (tốc độ nghe cố ý là tích hai thanh).
+    /// VieNeu giữ nguyên (tốc độ nghe cố ý là tích hai thanh). VietTiny không tự đọc nhanh (WAV 1,0× như DongLao) ⇒ nhánh mặc định.
     func remotePlaybackRate(for index: Int) -> Double {
         guard let engine = onlineFallbackEngine(forChunk: index) else { return speed }
         let playback = TTSOnlineFallbackSettings.playbackSpeed(for: engine)
@@ -296,6 +300,8 @@ extension TTSManager {
             return "\(engine.title) · \(VttsVoice.resolvePlayable(storedVttsVoice).displayName)"
         case .vipocket:
             return "\(engine.title) · \(ViPocketModelStore.storedVoice.name)"
+        case .viettiny:
+            return "\(engine.title) · \(VietTinyModelStore.storedVoice.name)"
         case .donglao:
             return "\(engine.title) · \(DongLaoVoiceCatalog.voice(id: dongLaoVoiceID)?.name ?? dongLaoVoiceID)"
         }

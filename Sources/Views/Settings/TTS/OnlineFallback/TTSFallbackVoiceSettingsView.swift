@@ -124,6 +124,8 @@ struct TTSFallbackVoiceSettingsView: View {
             TTSReaderVoiceSummaryRow(engine: .vtts) { voicePicker = .vtts }
         case .vipocket:
             TTSReaderVoiceSummaryRow(engine: .vipocket) { voicePicker = .vipocket }
+        case .viettiny:
+            TTSReaderVoiceSummaryRow(engine: .viettiny) { voicePicker = .viettiny }
         case .donglao:
             TTSReaderVoiceSummaryRow(engine: .donglao) { voicePicker = .donglao }
         }
@@ -156,7 +158,7 @@ struct TTSFallbackVoiceSettingsView: View {
         switch engine {
         case .vieneu: return VieNeuSynthesisSpeedRow.helpParagraphs
         case .vtts: return VttsNativeSpeedSliderRow.helpParagraphs
-        case .nghitts, .vipocket, .donglao: return []
+        case .nghitts, .vipocket, .viettiny, .donglao: return []
         }
     }
 

@@ -166,6 +166,18 @@
         }
       ]
     },
+    "viettiny": {
+      "revision": "PENDING_HF_REVISION",
+      "files": [
+        {
+          "path": "tts/viettiny/viettiny-v0.6.1.zip",
+          "url": "https://huggingface.co/raikiri1498/TangCongCacData/resolve/PENDING_HF_REVISION/tts/viettiny/viettiny-v0.6.1.zip",
+          "revision": "PENDING_HF_REVISION",
+          "sha256": "f6e3e9fe9a299c2bd9d8dba747389d75c807901e50471395539173ee3c0f1e79",
+          "sizeBytes": 6994986
+        }
+      ]
+    },
     "donglao": {
       "revision": "a5294c40f514e56c9615c575d9fbd86ef98577e9",
       "directory": "tts/donglao",

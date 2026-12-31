@@ -44,6 +44,11 @@ enum OfflineTTSRegistry {
             supportsAddVoice: false
         ),
         Descriptor(
+            tool: TTSManager.VietTinySettings.tool, menuTitle: "VietTiny Việt–Anh (Offline)",
+            rowTitle: "VietTiny Việt–Anh · Offline", shortName: "VietTiny",
+            supportsAddVoice: false
+        ),
+        Descriptor(
             tool: TTSManager.DongLaoSettings.tool, menuTitle: "DongLao Việt–Anh (Offline)",
             rowTitle: "DongLao Việt–Anh · Offline", shortName: "DongLao",
             supportsAddVoice: true
