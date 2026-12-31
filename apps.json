@@ -14,6 +14,15 @@
       "tintColor": "#2BB3A3",
       "versions": [
         {
+          "version": "1.3.1472",
+          "buildVersion": "1591",
+          "date": "2026-12-31T10:31:48Z",
+          "localizedDescription": "- feat: trình đọc offline VietTiny Việt–Anh — 24 giọng preset, bundle 7,0 MB tải từ kho dữ liệu\n- fix: VietTiny outputNames Set cho ORT session run\n- Merge branch 'feat/viettiny-tts' vào main — trình đọc offline VietTiny Việt–Anh 24 giọng preset (1.3.1472)",
+          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1591/TangCongCac-1.3.1472-1591.ipa",
+          "size": 34292442,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "1.3.1471",
           "buildVersion": "1587",
           "date": "2026-12-30T06:47:17Z",
@@ -48,22 +57,13 @@
           "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1584/TangCongCac-1.3.1468-1584.ipa",
           "size": 34173590,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "1.3.1467",
-          "buildVersion": "1583",
-          "date": "2026-12-29T07:20:09Z",
-          "localizedDescription": "- fix: bảng Dịch tự đóng sau khi lưu nghĩa cụm có khoảng trắng, ký tự ẩn",
-          "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1583/TangCongCac-1.3.1467-1583.ipa",
-          "size": 34167105,
-          "minOSVersion": "17.0"
         }
       ],
-      "version": "1.3.1471",
-      "versionDate": "2026-12-30T06:47:17Z",
-      "versionDescription": "- fix: mất tên chương sau khi cập nhật mục lục, chữ gốc của hàng bị gạch xuống hàng",
-      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1587/TangCongCac-1.3.1471-1587.ipa",
-      "size": 34189431,
+      "version": "1.3.1472",
+      "versionDate": "2026-12-31T10:31:48Z",
+      "versionDescription": "- feat: trình đọc offline VietTiny Việt–Anh — 24 giọng preset, bundle 7,0 MB tải từ kho dữ liệu\n- fix: VietTiny outputNames Set cho ORT session run\n- Merge branch 'feat/viettiny-tts' vào main — trình đọc offline VietTiny Việt–Anh 24 giọng preset (1.3.1472)",
+      "downloadURL": "https://github.com/buudvh/FreeBook/releases/download/build-1591/TangCongCac-1.3.1472-1591.ipa",
+      "size": 34292442,
       "appPermissions": {}
     }
   ],
