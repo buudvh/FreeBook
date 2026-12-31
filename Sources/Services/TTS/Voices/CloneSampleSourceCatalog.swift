@@ -125,6 +125,16 @@ enum CloneSampleSourceCatalog {
                     kind: .vipocket(voiceId: voice.id)
                 )
             }
+        case TTSManager.VietTinySettings.tool:
+            return VietTinyModelStore.voices.map { voice in
+                CloneSampleSynthesizer.Option(
+                    id: "viettiny:\(voice.id)", engineTitle: title, voiceName: voice.name,
+                    detail: "Offline", isOnline: false,
+                    notReadyReason: VietTinyTTSService.shared.isAvailable
+                        ? nil : "Chưa tải bundle giọng VietTiny — bấm hàng giọng đọc để tải.",
+                    kind: .viettiny(voiceId: voice.id)
+                )
+            }
         case TTSManager.DongLaoSettings.tool:
             let serviceReady = DongLaoTTSService.shared.isAvailable
             return (DongLaoClonedVoiceStore.voices() + DongLaoVoiceCatalog.voices).map { voice in

@@ -7,7 +7,7 @@ import SwiftUI
 ///   "Phiên âm tiếng Nhật" (chung Nano và Turbo), "Đọc chậm đoạn có tên" (Nano, `VieNeuNameFrameBoost`), từ điển tiếng Nhật
 ///   (một hàng cao cố định: đã tải ⇒ lối vào, chưa tải ⇒ "Chưa tải · Tải", `VieNeuJapaneseDictionaryRow`);
 /// - NghiTTS: từ điển phiên âm cá nhân, tiền xử lý & ngắt nghỉ, "Phiên âm tiếng Nhật";
-/// - vtts / ViPocket / DongLao / Siri / TTS tiện ích: hàng gộp "Từ điển phiên âm … · Bật ›" (công tắc Áp dụng ở đầu trang từ điển)
+/// - vtts / ViPocket / VietTiny / DongLao / Siri / TTS tiện ích: hàng gộp "Từ điển phiên âm … · Bật ›" (công tắc Áp dụng ở đầu trang từ điển)
 ///   + "Phiên âm tiếng Nhật".
 ///
 /// Đặt **bên trong** một `Section` (mỗi view con là một hàng). Các công tắc đổi chữ đưa vào engine nằm trong
@@ -57,6 +57,12 @@ struct TTSReaderPronunciationRows: View {
                 ViPocketPhoneticDictionaryView(showsApplyToggle: true)
             }
             TTSJapaneseTransliterationRow(tool: tool, showsIcon: true)
+        } else if tool == TTSManager.VietTinySettings.tool {
+            // Từ điển phiên âm VietTiny — khoá `VietTinyPhoneticDictionary.enabledKey`, mặc định bật.
+            TTSPhoneticDictionaryLinkRow("Từ điển phiên âm VietTiny", isEnabled: { VietTinyPhoneticDictionary.isEnabled }) {
+                VietTinyPhoneticDictionaryView(showsApplyToggle: true)
+            }
+            TTSJapaneseTransliterationRow(tool: tool, showsIcon: true)
         } else if tool == TTSManager.DongLaoSettings.tool {
             // Từ điển phiên âm DongLao — khoá `DongLaoPhoneticDictionary.enabledKey`, mặc định bật.
             TTSPhoneticDictionaryLinkRow("Từ điển phiên âm DongLao", isEnabled: { DongLaoPhoneticDictionary.isEnabled }) {
@@ -91,6 +97,12 @@ struct TTSReaderPronunciationRows: View {
                 TTSJapaneseTransliterationRow.helpParagraph(forTool: tool),
                 TTSPhoneticDictionaryLinkRow<EmptyView>.switchNote
             ]
+        case TTSManager.VietTinySettings.tool:
+            return [
+                vietTinyDictionaryHelp,
+                TTSJapaneseTransliterationRow.helpParagraph(forTool: tool),
+                TTSPhoneticDictionaryLinkRow<EmptyView>.switchNote
+            ]
         case TTSManager.DongLaoSettings.tool:
             return [
                 dongLaoDictionaryHelp,
@@ -118,6 +130,9 @@ struct TTSReaderPronunciationRows: View {
 
     static let viPocketDictionaryHelp: LocalizedStringKey =
         "**Từ điển phiên âm ViPocket**: từ gốc → cách đọc tiếng Việt, riêng cho ViPocket (không đụng từ điển NghiTTS / VieNeu / vtts). Áp trước \"Phiên âm tiếng Nhật\" nên mục anh tự thêm luôn thắng. Thêm nhanh: bôi đen một từ trong truyện › **Phiên âm** › **Lưu vào ViPocket**."
+
+    static let vietTinyDictionaryHelp: LocalizedStringKey =
+        "**Từ điển phiên âm VietTiny**: từ gốc → cách đọc tiếng Việt, riêng cho VietTiny (không đụng từ điển NghiTTS / VieNeu / vtts / ViPocket). Áp trước \"Phiên âm tiếng Nhật\" nên mục anh tự thêm luôn thắng. Thêm nhanh: bôi đen một từ trong truyện › **Phiên âm** › **Lưu vào VietTiny**."
 
     static let dongLaoDictionaryHelp: LocalizedStringKey =
         "**Từ điển phiên âm DongLao**: từ gốc → cách đọc tiếng Việt, riêng cho DongLao (không đụng từ điển NghiTTS / VieNeu / vtts / ViPocket). Áp trước \"Phiên âm tiếng Nhật\" nên mục anh tự thêm luôn thắng. Thêm nhanh: bôi đen một từ trong truyện › **Phiên âm** › **Lưu vào DongLao**."

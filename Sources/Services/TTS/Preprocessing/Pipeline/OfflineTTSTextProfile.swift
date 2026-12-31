@@ -27,6 +27,8 @@ struct OfflineTTSTextProfile: Sendable {
         case viPocket
         /// `DongLaoPhoneticDictionary` (khoá giữ dấu), công tắc `donglaoDictionaryEnabled`.
         case dongLao
+        /// `VietTinyPhoneticDictionary` (khoá giữ dấu), công tắc `viettinyDictionaryEnabled`.
+        case vietTiny
     }
 
     enum DictionaryScope: Sendable {
@@ -152,6 +154,21 @@ extension OfflineTTSTextProfile {
         japanese: .spelling,
         encoding: .plainText,
         runtimeReads: []
+    )
+
+    /// VietTiny Việt–Anh: G2P gốc (`web/g2p.js` chạy JavaScriptCore) tự chọn tiếng theo
+    /// câu và tự đọc **mọi** luật số/ngày/giờ/đơn vị/tiền/Anh (golden 17 câu khớp bản
+    /// Python) ⇒ pipeline chỉ còn từ điển phiên âm trên chữ gốc (cách đọc chữ thường đi
+    /// nguyên văn, G2P phiên âm tiếp), NFC, móc tiếng Nhật và ghép mẩu; mọi
+    /// `VietnameseReadingRule` đều thuộc `runtimeReads` để không đọc hai lần.
+    static let vietTiny = OfflineTTSTextProfile(
+        tool: VietTinyModelStore.tool,
+        language: .bilingual,
+        dictionary: DictionarySpec(kind: .vietTiny, scope: .allWords),
+        english: .native,
+        japanese: .spelling,
+        encoding: .plainText,
+        runtimeReads: Set(VietnameseReadingRule.allCases)
     )
 
     /// Luật runtime vtts tự đọc (hoặc chưa chuyển sang Swift — từng luật một, để revert được):

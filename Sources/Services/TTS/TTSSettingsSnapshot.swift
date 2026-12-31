@@ -49,6 +49,7 @@ struct TTSSettingsSnapshot: Equatable {
     let vttsDictionaryEnabled: Bool
     let vieneuDictionaryEnabled: Bool
     let viPocketDictionaryEnabled: Bool
+    let viettinyDictionaryEnabled: Bool
     let dongLaoDictionaryEnabled: Bool
 
     /// Đọc các khoá `UserDefaults` **tại thời điểm gọi** (hai thời điểm: `prepareForSettings`, `resumeAfterSettings`).
@@ -88,6 +89,7 @@ struct TTSSettingsSnapshot: Equatable {
             vttsDictionaryEnabled: VttsPhoneticDictionary.isEnabled,
             vieneuDictionaryEnabled: VieNeuPhoneticLexicon.isEnabled,
             viPocketDictionaryEnabled: ViPocketPhoneticDictionary.isEnabled,
+            viettinyDictionaryEnabled: VietTinyPhoneticDictionary.isEnabled,
             dongLaoDictionaryEnabled: DongLaoPhoneticDictionary.isEnabled
         )
     }

@@ -6,7 +6,7 @@ import Observation
 /// giọng dự phòng.
 ///
 /// `optionId` = `CloneSampleSynthesizer.Option.id` — trùng khoá thử giọng của các danh sách ("siri:…", "nghi:…", "vtts:…",
-/// "vipocket:…", "donglao:…", "ext:<gói>:…"); VieNeu là "vieneu-nano:…" / "vieneu-turbo:…".
+/// "vipocket:…", "viettiny:…", "donglao:…", "ext:<gói>:…"); VieNeu là "vieneu-nano:…" / "vieneu-turbo:…".
 @MainActor
 @Observable
 final class TTSSourceVoiceSelection {
@@ -96,6 +96,7 @@ extension CloneSampleSynthesizer.Option.Kind {
         case .vieneuNano, .vieneuTurbo: return "vieneu"
         case .vtts: return VttsTTSService.tool
         case .vipocket: return ViPocketModelStore.tool
+        case .viettiny: return VietTinyModelStore.tool
         case .donglao: return DongLaoModelStore.tool
         }
     }
@@ -103,7 +104,7 @@ extension CloneSampleSynthesizer.Option.Kind {
     var voiceId: String {
         switch self {
         case .siri(let id), .nghi(let id), .vieneuNano(let id), .vieneuTurbo(let id),
-             .vtts(let id), .vipocket(let id), .donglao(let id):
+             .vtts(let id), .vipocket(let id), .viettiny(let id), .donglao(let id):
             return id
         case .ext(_, _, _, let id, _): return id
         }

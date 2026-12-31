@@ -40,9 +40,11 @@ extension AddWordSheet {
                     pendingDeletion = PendingDeletion(
                         origin: suggestion.origin,
                         text: suggestion.text,
-                        // vtts / ViPocket / DongLao / từ điển trình đọc khác giữ cả macron trong khoá ⇒ khoá của chính từ điển đó.
+                        // vtts / ViPocket / VietTiny / DongLao / từ điển trình đọc khác giữ cả macron trong khoá ⇒ khoá của chính từ điển đó.
                         lookupKey: suggestion.origin == .dongLaoLibrary
                             ? DongLaoPhoneticDictionary.normalizedKey(trimmedKey)
+                            : suggestion.origin == .vietTinyLibrary
+                            ? VietTinyPhoneticDictionary.normalizedKey(trimmedKey)
                             : suggestion.origin == .viPocketLibrary
                             ? ViPocketPhoneticDictionary.normalizedKey(trimmedKey)
                             : suggestion.origin == .vttsLibrary || suggestion.origin == .toolLibrary
@@ -98,6 +100,7 @@ extension AddWordSheet {
             let vieNeuHit = hits.vieNeu
             let vttsHit = hits.vtts
             let viPocketHit = hits.viPocket
+            let vietTinyHit = hits.vietTiny
             let dongLaoHit = hits.dongLao
             let toolHits = hits.tools
 
@@ -110,6 +113,7 @@ extension AddWordSheet {
                     vieNeuHit: vieNeuHit,
                     vttsHit: vttsHit,
                     viPocketHit: viPocketHit,
+                    vietTinyHit: vietTinyHit,
                     dongLaoHit: dongLaoHit,
                     toolHits: toolHits,
                     includeEnglish: includeEnglish
@@ -123,7 +127,7 @@ extension AddWordSheet {
     }
 
     /// Tra **mọi** từ điển phiên âm (vtts từ 1.3.1041, Siri / TTS tiện ích từ 1.3.1212 — một chip mỗi trình đọc có
-    /// mục, ViPocket, DongLao), **không** phụ thuộc `target`. vtts, ViPocket, DongLao và từ điển trình đọc khác tra bằng chữ gốc (`rawWord`, giữ cả macron), hai
+    /// mục, ViPocket, VietTiny, DongLao), **không** phụ thuộc `target`. vtts, ViPocket, VietTiny, DongLao và từ điển trình đọc khác tra bằng chữ gốc (`rawWord`, giữ cả macron), hai
     /// từ điển kia bằng khoá `PhoneticDictionaryKey`.
     ///
     /// Từ 1.3.462 chip gợi ý hiện cả `NGI` lẫn `VIE` để người dùng thấy mục đã có ở đâu — hai từ điển độc
@@ -132,15 +136,16 @@ extension AddWordSheet {
     static func libraryHits(
         for lookupKey: String,
         rawWord: String
-    ) async -> (nghiTTS: String?, vieNeu: String?, vtts: String?, viPocket: String?, dongLao: String?, tools: [TTSToolPhoneticDictionary.Hit]) {
-        guard !lookupKey.isEmpty else { return (nil, nil, nil, nil, nil, []) }
+    ) async -> (nghiTTS: String?, vieNeu: String?, vtts: String?, viPocket: String?, vietTiny: String?, dongLao: String?, tools: [TTSToolPhoneticDictionary.Hit]) {
+        guard !lookupKey.isEmpty else { return (nil, nil, nil, nil, nil, nil, []) }
         let nghiTTS = await TextPreprocessor.shared.lookupWord(lookupKey)
         let vieNeu = await VieNeuJapaneseDictionary.shared.lookup(lookupKey)
         let vtts = await VttsPhoneticDictionary.shared.lookup(rawWord)
         let viPocket = await ViPocketPhoneticDictionary.shared.lookup(rawWord)
+        let vietTiny = await VietTinyPhoneticDictionary.shared.lookup(rawWord)
         let dongLao = await DongLaoPhoneticDictionary.shared.lookup(rawWord)
         let tools = TTSToolPhoneticDictionary.shared.hits(for: rawWord)
-        return (nghiTTS, vieNeu, vtts, viPocket, dongLao, tools)
+        return (nghiTTS, vieNeu, vtts, viPocket, vietTiny, dongLao, tools)
     }
 
     /// Xoá mục khỏi **đúng** từ điển mà chip trỏ tới, rồi gỡ chip đó khỏi danh sách.
@@ -161,6 +166,8 @@ extension AddWordSheet {
                     try await VttsPhoneticDictionary.shared.delete(key: pending.lookupKey)
                 case .viPocketLibrary:
                     try await ViPocketPhoneticDictionary.shared.delete(key: pending.lookupKey)
+                case .vietTinyLibrary:
+                    try await VietTinyPhoneticDictionary.shared.delete(key: pending.lookupKey)
                 case .dongLaoLibrary:
                     try await DongLaoPhoneticDictionary.shared.delete(key: pending.lookupKey)
                 case .toolLibrary:
@@ -187,6 +194,7 @@ extension AddWordSheet {
         case .vieNeuLibrary: return "từ điển VieNeu-TTS"
         case .vttsLibrary: return "từ điển vtts"
         case .viPocketLibrary: return "từ điển ViPocket"
+        case .vietTinyLibrary: return "từ điển VietTiny"
         case .dongLaoLibrary: return "từ điển DongLao"
         case .toolLibrary: return "từ điển " + (tool.map(TTSToolPhoneticDictionary.displayName(forTool:)) ?? "trình đọc")
         case .japanese, .englishIPA, .englishRule: return "từ điển"

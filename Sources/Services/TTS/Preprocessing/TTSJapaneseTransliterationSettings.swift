@@ -10,7 +10,7 @@ import Foundation
 /// ## Giá trị khi chưa có khoá theo trình đọc
 /// - `nghitts`: lấy công tắc cũ "Phiên âm tiếng Anh/Nhật" (`preprocessorTransliterationEnabled`, thiếu = bật);
 /// - `vieneu`: lấy công tắc cũ "Đọc tên Nhật theo âm tiết" (`vieneuJapaneseNameSyllablesEnabled`, thiếu = bật);
-/// - vtts / ViPocket / DongLao: **bật** (1.3.1386, anh Bửu: "mặc định các tts offline để bật phiên âm nhật
+/// - vtts / ViPocket / VietTiny / DongLao: **bật** (1.3.1386, anh Bửu: "mặc định các tts offline để bật phiên âm nhật
 ///   và từ điển phiên âm") — trước đó mặc định tắt; không ghi khoá khi đọc mặc định nên người dùng đã tắt
 ///   thủ công (khoá có giá trị `false`) vẫn được tôn trọng, chỉ máy chưa từng gạt mới đổi sang bật;
 /// - Siri / tiện ích: **tắt** — không phải trình offline, giữ nguyên cách đọc cũ.
@@ -21,7 +21,7 @@ import Foundation
 /// ## Mỗi trình đọc làm gì khi bật
 /// - NghiTTS: nhánh tiếng Nhật của `TextPreprocessor` (kana → romaji, romaji → âm tiết Việt);
 /// - VieNeu: tên kiểu Nhật viết hoa đọc theo âm tiết (`VieNeuJapaneseNameReader`);
-/// - Siri / tiện ích / vtts / ViPocket / DongLao: `TTSJapaneseTextTransliterator` đổi chữ trong
+/// - Siri / tiện ích / vtts / ViPocket / VietTiny / DongLao: `TTSJapaneseTextTransliterator` đổi chữ trong
 ///   `OfflineTTSTextPipeline` (profile `.spelling`) hoặc ở tầng service (Siri / tiện ích).
 enum TTSJapaneseTransliterationSettings {
     static let keyPrefix = "ttsJapaneseTransliterationEnabled."
@@ -33,11 +33,13 @@ enum TTSJapaneseTransliterationSettings {
     static let vttsTool = "vtts"
     /// = `ViPocketModelStore.tool`; khoá `ttsJapaneseTransliterationEnabled.vipocket`, thiếu = bật (1.3.1386).
     static let viPocketTool = "vipocket"
+    /// = `VietTinyModelStore.tool`; khoá `ttsJapaneseTransliterationEnabled.viettiny`, thiếu = bật (1.3.1386).
+    static let vietTinyTool = "viettiny"
     /// = `DongLaoModelStore.tool`; khoá `ttsJapaneseTransliterationEnabled.donglao`, thiếu = bật (1.3.1386).
     static let dongLaoTool = "donglao"
 
     /// Trình đọc **offline** — phiên âm tiếng Nhật mặc định bật khi chưa có khoá (1.3.1386).
-    static let offlineTools: Set<String> = [nghiTool, vieNeuTool, vttsTool, viPocketTool, dongLaoTool]
+    static let offlineTools: Set<String> = [nghiTool, vieNeuTool, vttsTool, viPocketTool, vietTinyTool, dongLaoTool]
 
     static func key(forTool tool: String) -> String {
         keyPrefix + tool

@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1472] - 2026-12-31
+
+### feat: trình đọc VietTiny Việt–Anh 24 giọng offline
+
+- Anh Bửu yêu cầu tích hợp đủ 24 giọng VietTiny-TTS v0.6.1 (anhnq1130/quzanh1130, Apache-2.0; lexicon từ sea-g2p Apache-2.0): một bundle zip ~7,0 MB tải một lần từ kho dữ liệu app `tts/viettiny/` (URL/revision/SHA-256/kích thước ở `data-urls.json` nhóm `tts.viettiny`), giải nén ~7,75 MB vào `TTS/VietTiny/`, 24 kHz, song ngữ Việt–Anh một giọng, giọng mặc định Trúc Ly, không nhân bản giọng, không tự đọc nhanh (WAV 1,0×, trình phát kéo tốc độ như DongLao).
+- Parity đủ đường như ViPocket: sổ đăng ký offline (sau ViPocket, trước DongLao), trình đọc chính + giọng dự phòng + giọng riêng theo truyện, âm lượng offline riêng, từ điển phiên âm riêng `phien-am-viettiny.plist` (chip gợi ý VTN, bôi đen › Phiên âm, nhập/xuất/chia sẻ, sao lưu), phiên âm tiếng Nhật mặc định bật, nghe thử + nguồn mẫu nhân bản/thuyết minh cả 24 giọng, dung lượng tách dòng VietTiny, khoá tổng hợp tiền tố `viettiny-v0.6.1`.
+- Sheet Giọng đọc nhóm 24 giọng theo miền Bắc / Trung / Nam; chưa tải hiện ⬇ mờ + nút tải bundle, đang tải hiện tiến độ/huỷ, đã tải chọn + ▶ thử + xoá bundle (dừng phiên nếu đang đọc/dự phòng, nhả runtime rồi mới xoá, bỏ đệm).
+- Chưa thử trên máy.
+
 ## [1.3.1471] - 2026-12-30
 
 ### fix: mất tên chương sau khi cập nhật mục lục, chữ gốc của hàng bị gạch xuống hàng

@@ -65,6 +65,7 @@ extension TTSManager {
         switch tool {
         case VttsSettings.tool: return "vtts"
         case ViPocketSettings.tool: return "ViPocket"
+        case VietTinySettings.tool: return "VietTiny"
         case DongLaoSettings.tool: return "DongLao"
         case "vieneu": return "VieNeu"
         default: return "NghiTTS"
@@ -144,6 +145,7 @@ extension TTSManager {
         applyVieNeuParamsIfNeeded()
         applyVttsParamsIfNeeded()
         applyViPocketParamsIfNeeded()
+        applyVietTinyParamsIfNeeded()
         applyDongLaoParamsIfNeeded()
     }
 
@@ -187,6 +189,9 @@ extension TTSManager {
         AppLogger.shared.log("[TTSRoute] doi engine=\(tool) local=\(TTSManager.isLocalEngine(tool)) extension=\(TTSManager.isExtensionTool(tool))")
         if oldTool == ViPocketSettings.tool, tool != ViPocketSettings.tool {
             releaseViPocketRuntimeIfUnused(reason: "Trình đọc chuyển sang \(tool)")
+        }
+        if oldTool == VietTinySettings.tool, tool != VietTinySettings.tool {
+            releaseVietTinyRuntimeIfUnused(reason: "Trình đọc chuyển sang \(tool)")
         }
         if oldTool == DongLaoSettings.tool, tool != DongLaoSettings.tool {
             releaseDongLaoRuntimeIfUnused(reason: "Trình đọc chuyển sang \(tool)")

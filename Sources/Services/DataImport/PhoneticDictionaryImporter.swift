@@ -1,6 +1,6 @@
 import Foundation
 
-/// Nhập file vào năm **từ điển phiên âm** (NghiTTS, VieNeu-TTS, vtts — 1.3.1041, ViPocket, DongLao) theo ba `DataImportMode` (popup chọn cách
+/// Nhập file vào sáu **từ điển phiên âm** (NghiTTS, VieNeu-TTS, vtts — 1.3.1041, ViPocket, VietTiny, DongLao) theo ba `DataImportMode` (popup chọn cách
 /// nhập).
 ///
 /// Đặt ngoài `Services/TTS/` có chủ ý: chỉ gọi API công khai của hai kho (`TextPreprocessor.replaceAllWords`,
@@ -12,6 +12,7 @@ import Foundation
 /// - VieNeu: `VieNeuJapaneseDictionary.normalizedKey` (cùng hàm, giữ dấu tiếng Việt); mục khoá / cách đọc rỗng bị bỏ.
 /// - vtts: `VttsPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
 /// - ViPocket: `ViPocketPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
+/// - VietTiny: `VietTinyPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
 /// - DongLao: `DongLaoPhoneticDictionary.normalizedKey` (hạ chữ thường, **giữ dấu**); mục rỗng bị bỏ.
 enum PhoneticDictionaryImporter {
     enum Failure: LocalizedError {
@@ -92,6 +93,23 @@ enum PhoneticDictionaryImporter {
         return merged.summary
     }
 
+    /// Nhập vào từ điển VietTiny. `fileWords` là bảng vừa đọc từ file (chưa chuẩn hoá khoá).
+    static func importVietTiny(_ fileWords: [String: String], mode: DataImportMode) async throws -> KeyedImportSummary {
+        var incoming: [String: String] = [:]
+        for (rawKey, rawValue) in fileWords {
+            let key = VietTinyPhoneticDictionary.normalizedKey(rawKey)
+            let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !key.isEmpty, !value.isEmpty else { continue }
+            incoming[key] = value
+        }
+        guard !incoming.isEmpty else { throw Failure.empty }
+
+        let current = await VietTinyPhoneticDictionary.shared.all()
+        let merged = KeyedImportMerger.merge(existing: current, imported: incoming, mode: mode)
+        try await VietTinyPhoneticDictionary.shared.replaceAll(merged.values)
+        return merged.summary
+    }
+
     /// Nhập vào từ điển DongLao. `fileWords` là bảng vừa đọc từ file (chưa chuẩn hoá khoá).
     static func importDongLao(_ fileWords: [String: String], mode: DataImportMode) async throws -> KeyedImportSummary {
         var incoming: [String: String] = [:]
@@ -139,6 +157,7 @@ extension PhoneticDictionaryImporter {
         case "vieneu": return await VieNeuJapaneseDictionary.shared.all()
         case TTSManager.VttsSettings.tool: return await VttsPhoneticDictionary.shared.all()
         case TTSManager.ViPocketSettings.tool: return await ViPocketPhoneticDictionary.shared.all()
+        case TTSManager.VietTinySettings.tool: return await VietTinyPhoneticDictionary.shared.all()
         case TTSManager.DongLaoSettings.tool: return await DongLaoPhoneticDictionary.shared.all()
         default: return [:]
         }
@@ -154,6 +173,7 @@ extension PhoneticDictionaryImporter {
         case "vieneu": return try await importVieNeu(sourceWords, mode: mode)
         case TTSManager.VttsSettings.tool: return try await importVtts(sourceWords, mode: mode)
         case TTSManager.ViPocketSettings.tool: return try await importViPocket(sourceWords, mode: mode)
+        case TTSManager.VietTinySettings.tool: return try await importVietTiny(sourceWords, mode: mode)
         case TTSManager.DongLaoSettings.tool: return try await importDongLao(sourceWords, mode: mode)
         default: throw Failure.empty
         }

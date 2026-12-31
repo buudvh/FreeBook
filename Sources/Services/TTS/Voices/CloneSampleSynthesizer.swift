@@ -8,7 +8,7 @@ import Foundation
 ///
 /// - Nguồn: ext TTS đã cài (online, vd g.tts), Siri/giọng hệ thống (ghi thành file bằng
 ///   `AVSpeechSynthesizer.write`), và mọi trình offline trong `OfflineTTSRegistry` (NghiTTS, VieNeu
-///   Nano/Turbo, vtts, ViPocket, DongLao — preset lẫn clone) nên trình/giọng mới tự xuất hiện theo sổ
+///   Nano/Turbo, vtts, ViPocket, VietTiny, DongLao — preset lẫn clone) nên trình/giọng mới tự xuất hiện theo sổ
 ///   đăng ký + danh mục giọng sẵn có, không khai báo tay từng màn.
 /// - Giọng chưa sẵn sàng (chưa tải model/giọng) vẫn liệt kê kèm lý do; tải ngay trong sheet chọn giọng
 ///   (`TTSSourceVoiceRows`). Chọn trình online thì nạp danh sách giọng ngay, tiếng chỉ gọi mạng khi bấm tạo.
@@ -75,6 +75,7 @@ enum CloneSampleSynthesizer {
             case vieneuTurbo(voiceId: String)
             case vtts(voiceId: String)
             case vipocket(voiceId: String)
+            case viettiny(voiceId: String)
             case donglao(voiceId: String)
         }
 
@@ -202,7 +203,7 @@ enum CloneSampleSynthesizer {
     }
 
     /// Trả engine nguồn về trạng thái trình đọc như đường thử giọng: VieNeu nạp lại model của trình
-    /// đọc, vtts/ViPocket/DongLao nhả runtime nếu trình đọc không dùng, NghiTTS nạp lại giọng trình đọc.
+    /// đọc, vtts/ViPocket/VietTiny/DongLao nhả runtime nếu trình đọc không dùng, NghiTTS nạp lại giọng trình đọc.
     /// `VideoDubbingEngine` cũng gọi khi thôi thuyết minh.
     @MainActor
     static func cleanUpAfterUse(_ option: Option) {
@@ -216,6 +217,8 @@ enum CloneSampleSynthesizer {
             tts.releaseVttsRuntimeIfUnused(reason: "Đã tạo mẫu clone từ vtts")
         case .vipocket:
             tts.releaseViPocketRuntimeIfUnused(reason: "Đã tạo mẫu clone từ ViPocket")
+        case .viettiny:
+            tts.releaseVietTinyRuntimeIfUnused(reason: "Đã tạo mẫu clone từ VietTiny")
         case .donglao:
             tts.releaseDongLaoRuntimeIfUnused(reason: "Đã tạo mẫu clone từ DongLao")
         case .nghi(let voiceId):
@@ -267,6 +270,11 @@ enum CloneSampleSynthesizer {
             ))
         case .vipocket(let voiceId):
             return try decode(try await ViPocketTTSService.shared.synthesize(
+                text: text, voice: voiceId, speed: 1.0, boundaryKind: .paragraphEnd,
+                priority: .demand, requestID: UUID(), synthesisKey: nil
+            ))
+        case .viettiny(let voiceId):
+            return try decode(try await VietTinyTTSService.shared.synthesize(
                 text: text, voice: voiceId, speed: 1.0, boundaryKind: .paragraphEnd,
                 priority: .demand, requestID: UUID(), synthesisKey: nil
             ))

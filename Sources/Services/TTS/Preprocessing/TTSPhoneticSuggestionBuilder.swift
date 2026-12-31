@@ -46,6 +46,7 @@ public enum TTSPhoneticSuggestionBuilder {
         vieNeuHit: String?,
         vttsHit: String? = nil,
         viPocketHit: String? = nil,
+        vietTinyHit: String? = nil,
         dongLaoHit: String? = nil,
         toolHits: [TTSToolPhoneticDictionary.Hit] = [],
         includeEnglish: Bool = true
@@ -80,6 +81,9 @@ public enum TTSPhoneticSuggestionBuilder {
         if let viPocketHit, !viPocketHit.isEmpty {
             append(viPocketHit, .viPocketLibrary, isChoice: true)
         }
+        if let vietTinyHit, !vietTinyHit.isEmpty {
+            append(vietTinyHit, .vietTinyLibrary, isChoice: true)
+        }
         if let dongLaoHit, !dongLaoHit.isEmpty {
             append(dongLaoHit, .dongLaoLibrary, isChoice: true)
         }
@@ -94,7 +98,7 @@ public enum TTSPhoneticSuggestionBuilder {
             ))
         }
         let hasLibrary = !(nghiTTSHit ?? "").isEmpty || !(vieNeuHit ?? "").isEmpty || !(vttsHit ?? "").isEmpty
-            || !(viPocketHit ?? "").isEmpty || !(dongLaoHit ?? "").isEmpty || !toolHits.isEmpty
+            || !(viPocketHit ?? "").isEmpty || !(vietTinyHit ?? "").isEmpty || !(dongLaoHit ?? "").isEmpty || !toolHits.isEmpty
 
         // Khoá đã gấp dấu ⇒ báo riêng nguyên âm dài của từ gốc ("Mangekyō", 1.3.1136).
         let isJapanese = ForeignScriptClassifier.isJapaneseRomaji(

@@ -13,6 +13,7 @@ enum TTSOnlineFallbackSettings {
         case vieneu
         case vtts
         case vipocket
+        case viettiny
         case donglao
 
         var id: String { rawValue }
@@ -22,6 +23,7 @@ enum TTSOnlineFallbackSettings {
             case .vieneu: return "VieNeu"
             case .vtts: return "vtts"
             case .vipocket: return "ViPocket"
+            case .viettiny: return "VietTiny"
             case .donglao: return "DongLao"
             }
         }
@@ -50,6 +52,7 @@ enum TTSOnlineFallbackSettings {
         case .vieneu: return TTSManager.VieNeuSettingsKey.rate
         case .vtts: return TTSManager.VttsSettings.rateKey
         case .vipocket: return TTSManager.ViPocketSettings.rateKey
+        case .viettiny: return TTSManager.VietTinySettings.rateKey
         case .donglao: return TTSManager.DongLaoSettings.rateKey
         }
     }
@@ -100,6 +103,10 @@ enum TTSOnlineFallbackSettings {
             let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.viPocketTool)
             let dictionary = ViPocketPhoneticDictionary.isEnabled
             return "vipocket|\(ViPocketModelStore.storedVoice.id)|\(speed)|\(japanese)|\(dictionary)"
+        case .viettiny:
+            let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.vietTinyTool)
+            let dictionary = VietTinyPhoneticDictionary.isEnabled
+            return "viettiny|\(VietTinyModelStore.storedVoice.id)|\(speed)|\(japanese)|\(dictionary)"
         case .donglao:
             let japanese = TTSJapaneseTransliterationSettings.isEnabled(forTool: TTSJapaneseTransliterationSettings.dongLaoTool)
             let dictionary = DongLaoPhoneticDictionary.isEnabled

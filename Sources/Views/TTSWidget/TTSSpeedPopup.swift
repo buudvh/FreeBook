@@ -131,7 +131,7 @@ struct TTSSpeedPopup: View {
                     fallbackEngine == nil
                         ? "Cùng một giá trị với **Tốc độ** ở Cài đặt TTS — đổi ở đây là đổi ở đó."
                         : "Đoạn đang phát do giọng dự phòng đọc — popup này chỉnh **tốc độ dự phòng** của \(fallbackEngine?.title ?? ""), chung với màn Giọng dự phòng.",
-                    "Đọc bằng file âm thanh (VieNeu, NghiTTS, vtts, ViPocket, DongLao, tiện ích) đổi ngay ở đoạn đang phát; Siri đổi từ đoạn kế tiếp.",
+                    "Đọc bằng file âm thanh (VieNeu, NghiTTS, vtts, ViPocket, VietTiny, DongLao, tiện ích) đổi ngay ở đoạn đang phát; Siri đổi từ đoạn kế tiếp.",
                     "VieNeu Nano: tốc độ nghe = tốc độ tổng hợp × tốc độ phát. Nhanh quá (Nano trên khoảng 2,7×, Turbo trên 2,0×) máy có thể đọc không kịp, hụt tiếng."
                 ]
             )

@@ -9,6 +9,8 @@ enum TTSVoiceEngine: Hashable, Identifiable {
     case vtts
     /// ViPocket Việt–Anh: hai giọng v2, model tải về (~44,7 MB + sea_g2p.bin dùng chung).
     case vipocket
+    /// VietTiny Việt–Anh: 24 giọng preset, một bundle tải về (~7,0 MB), không clone.
+    case viettiny
     /// DongLao Việt–Anh: 40 giọng preset, model tải về (~42,4 MB) + giọng tải lười từng giọng.
     case donglao
     /// Tiện ích TTS — `packageId` là `tool` của trình đọc.
@@ -22,6 +24,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
         case "nghitts": self = .nghi
         case TTSManager.VttsSettings.tool: self = .vtts
         case TTSManager.ViPocketSettings.tool: self = .vipocket
+        case TTSManager.VietTinySettings.tool: self = .viettiny
         case TTSManager.DongLaoSettings.tool: self = .donglao
         default: self = .ext(packageId: tool)
         }
@@ -33,6 +36,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
         case .nghi: return "nghitts"
         case .vtts: return TTSManager.VttsSettings.tool
         case .vipocket: return TTSManager.ViPocketSettings.tool
+        case .viettiny: return TTSManager.VietTinySettings.tool
         case .donglao: return TTSManager.DongLaoSettings.tool
         case .ext(let packageId): return packageId
         }
@@ -42,7 +46,7 @@ enum TTSVoiceEngine: Hashable, Identifiable {
     @MainActor
     var badge: TTSVoiceBadge {
         switch self {
-        case .siri, .nghi, .vtts, .vipocket, .donglao: return .light
+        case .siri, .nghi, .vtts, .vipocket, .viettiny, .donglao: return .light
         case .ext: return .online
         }
     }
@@ -62,6 +66,8 @@ enum TTSVoiceEngine: Hashable, Identifiable {
                 return ["ViPocket chạy trên máy, hai giọng Ngọc Huyền / Thiền Tâm Đức đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 44,7 MB, kèm bộ phiên âm sea_g2p.bin dùng chung với VieNeu thêm khoảng 62,8 MB vì máy chưa có)."]
             }
             return ["ViPocket chạy trên máy, hai giọng Ngọc Huyền / Thiền Tâm Đức đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 44,7 MB; bộ phiên âm dùng chung với VieNeu máy đã có)."]
+        case .viettiny:
+            return ["VietTiny chạy trên máy, 24 giọng miền Bắc / Trung / Nam đọc tiếng Việt, tiếng Anh và câu trộn. Tải một bundle duy nhất (khoảng 7 MB) là đủ cả 24 giọng; không nhân bản giọng."]
         case .donglao:
             return ["DongLao chạy trên máy, 40 giọng preset, đọc tiếng Việt, tiếng Anh và câu trộn. Tải model một lần (khoảng 42,4 MB); từng giọng tải thêm khi cần bằng nút ⬇ của giọng đó."]
         case .ext:
