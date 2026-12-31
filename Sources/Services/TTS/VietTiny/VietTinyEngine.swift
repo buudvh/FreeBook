@@ -309,7 +309,7 @@ final class VietTinyEngine: @unchecked Sendable {
             for (name, value) in states { inputs[name] = value }
             let outputs = try mainSession.run(
                 withInputs: inputs,
-                outputNames: ["audio_chunk"] + Self.stateSpecs.map { "new_\($0.name)" },
+                outputNames: Set(["audio_chunk"] + Self.stateSpecs.map { "new_\($0.name)" }),
                 runOptions: nil
             )
             _ = [chunkBox, commitBox, hintBox, logDurBox, voiceBox].map { $0.buffer }
