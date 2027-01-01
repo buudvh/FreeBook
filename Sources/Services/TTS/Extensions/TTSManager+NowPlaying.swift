@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import MediaPlayer
 import UIKit
@@ -86,8 +87,29 @@ extension TTSManager {
     }
 
     internal func publishNowPlayingInfo(using metadata: NowPlayingStaticMetadata) {
-        // Metadata nạp bất đồng bộ có thể về sau khi phim / nhạc đã giữ phiên ⇒ không ghi đè.
-        guard !MediaNowPlayingOwnership.isHeldByMedia else { return }
+        // Metadata nạp bất đồng bộ có thể về sau khi phim / nhạc đã giữ phiên ⇒ không ghi đè, trừ khi TTS đang
+        // thật sự đọc: lúc đó phiên màn khoá là của TTS, bên đang giữ phải nhường như ở
+        // `setSystemNowPlayingPlaybackState(.playing)` — nếu không, một cờ giữ phiên sót lại làm mất thẻ màn khoá
+        // suốt phiên đọc dù tiếng vẫn phát (anh Bửu, 2027-01-01: ext lẫn offline, tắt app mở lại vẫn mất).
+        if MediaNowPlayingOwnership.isHeldByMedia {
+            guard isPlaying else { return }
+            AppLogger.shared.log("🎛️ [TTSNowPlaying] TTS đang đọc mà phim/nhạc còn giữ màn khoá ⇒ giành lại")
+            VideoNowPlayingCoordinator.shared.yieldToTTS()
+            AudioNowPlayingCoordinator.shared.yieldToTTS()
+            setRemoteCommandsEnabled(true)
+        }
+        // Phiên âm thanh bị bên khác đổi category/mode/options trong lúc đọc (phim, nhạc, nghe thử giọng) thì iOS
+        // không còn nhận app là Now Playing nữa dù tiếng vẫn phát ⇒ kéo về `.playback/.spokenAudio` không mix.
+        if isPlaying {
+            let session = AVAudioSession.sharedInstance()
+            if session.category != .playback || session.mode != .spokenAudio
+                || session.categoryOptions.contains(.mixWithOthers) {
+                AppLogger.shared.log(
+                    "🎛️ [TTSNowPlaying] Phiên âm thanh lệch (\(session.category.rawValue)/\(session.mode.rawValue)/\(session.categoryOptions.rawValue)) ⇒ cấu hình lại"
+                )
+                reactivateAudioSessionForResume()
+            }
+        }
         let paragraphIndex = currentParagraphIndex
         let paragraphCount = paragraphs.count
         let liveIsPlaying = isPlaying
@@ -119,6 +141,15 @@ extension TTSManager {
 
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = liveIsPlaying ? .playing : .paused
+        syncRemoteCommandState()
+        // Chẩn đoán mất thẻ màn khoá (2027-01-01): ghi đủ điều kiện iOS xét Now Playing để log phân biệt được
+        // app không ghi thẻ với iOS không hiện thẻ. Chỉ ghi khi công tắc log bật, mỗi đoạn một dòng.
+        let session = AVAudioSession.sharedInstance()
+        AppLogger.shared.log(
+            "🎛️ [TTSNowPlaying] Ghi thẻ '\(metadata.displayBookTitle)' rate=\(currentRate) "
+                + "phiên=\(session.category.rawValue)/\(session.mode.rawValue)/\(session.categoryOptions.rawValue) "
+                + "app=\(UIApplication.shared.applicationState.rawValue) giữ=\(MediaNowPlayingOwnership.isHeldByMedia)"
+        )
     }
 
     /// Phim hoặc trình nghe âm thanh vừa trả phiên (đóng trình phát / trình nghe): dựng lại lệnh / Now Playing của TTS —

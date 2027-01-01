@@ -2,6 +2,15 @@
 
 Tài liệu này ghi nhận lịch sử thay đổi, cập nhật của bộ tài liệu CodeGraph sống (Living Documentation) trong dự án **Tàng Công Các**.
 
+## [1.3.1473] - 2027-01-01
+
+### fix: mất thẻ màn khoá khi nghe truyện, TTS tự giành lại phiên Now Playing
+
+- Anh Bửu 2027-01-01: nghe truyện trên app thật, khoá màn hình không có thẻ điều khiển, tiếng vẫn phát; giọng ext lẫn offline, bản trước và tắt app mở lại đều bị. Code ghi thẻ không đổi từ 1.3.1439 và diff VietTiny không đụng phiên âm thanh/Now Playing.
+- `publishNowPlayingInfo` (`TTSManager+NowPlaying`): TTS đang thật sự đọc mà phim/nhạc còn giữ cờ phiên màn khoá thì giành lại (nhường như `setSystemNowPlayingPlaybackState(.playing)`) thay vì bỏ qua ghi thẻ suốt phiên; phiên âm thanh lệch khỏi `.playback/.spokenAudio` không mix thì cấu hình lại; ghi thẻ xong đồng bộ lại lệnh điều khiển.
+- Log chẩn đoán mỗi đoạn khi công tắc log bật: tên truyện, rate, category/mode/options của phiên âm thanh, trạng thái app, cờ giữ phiên — phân biệt app không ghi thẻ với iOS không hiện thẻ.
+- Chưa thử trên máy.
+
 ## [1.3.1472] - 2026-12-31
 
 ### feat: trình đọc VietTiny Việt–Anh 24 giọng offline
